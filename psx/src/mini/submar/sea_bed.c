@@ -74,14 +74,43 @@ extern void SeaBedCutToTwo(BedCorner *alone, BedCorner *second, BedCorner *third
         largest = third; \
     }
 
-/* The colours of two corners, by their height. */
-#define COLOUR_CORNERS(a, b, height0, height1, colour0, colour1) \
-    height0 = work->corners[a].pos.vy; \
-    height1 = work->corners[b].pos.vy; \
-    colour0 = work->colours[height0 / 64]; \
-    colour1 = work->colours[height1 / 64]; \
-    work->corners[a].colour = colour0; \
-    work->corners[b].colour = colour1
+/* A halfword of the work area, an instruction to a statement. What shows them in the original: they come in pairs, set by hand so that none
+ * is used right after its load, and a signed one takes a single instruction where the compiler's own load behind an offset takes three. */
+#define lh_at(value, base, at) __asm__ volatile("lh %0,%2(%1)" : "=r"(value) : "r"(base), "i"(at))
+#define lhu_at(value, base, at) __asm__ volatile("lhu %0,%2(%1)" : "=r"(value) : "r"(base), "i"(at))
+#define PLACE_OF(member) ((s32)&((BedWork *)0)->member)
+#define gte_getsz3v(first, second, third) \
+    do { \
+        __asm__ volatile("mfc2 %0,$17" : "=r"(first)); \
+        __asm__ volatile("mfc2 %0,$18" : "=r"(second)); \
+        __asm__ volatile("mfc2 %0,$19" : "=r"(third)); \
+    } while (0)
+
+/* Triangles with a corner nearer than half the length of the view are cut. */
+#define SET_NEAR(work, length) \
+    do { \
+        (work)->near = (length) / 2; \
+    } while (0)
+
+/* The code and the points of a line along two sides of a cell. */
+#define SET_LINE(line, lineCode, first, second, third) \
+    do { \
+        s32 code = lineCode; \
+        \
+        WORD_OF((line)->x0) = first; \
+        WORD_OF((line)->x1) = second; \
+        WORD_OF((line)->x2) = third; \
+        WORD_OF((line)->r0) = code; \
+    } while (0)
+
+/* The colours of two corners, by their height; both values hold first the height and then the colour. */
+#define COLOUR_CORNERS(a, b, value0, value1) \
+    lhu_at(value0, work, PLACE_OF(corners[a].pos.vy)); \
+    lhu_at(value1, work, PLACE_OF(corners[b].pos.vy)); \
+    value0 = work->colours[value0 / 64]; \
+    value1 = work->colours[value1 / 64]; \
+    work->corners[a].colour = value0; \
+    work->corners[b].colour = value1
 
 /* Moves the four corners on by a cell; the row's heights take the new one. */
 #define NEXT_CELL() \
@@ -129,7 +158,7 @@ void SeaBedDraw(void)
     {
         s32 buffer;
 
-        buffer = sub_draw_buffer[0];
+        buffer = sub_draw_buffer;
         work->triangles = sea_bed_triangle_packets[buffer];
         work->lines = sea_bed_line_packets[buffer];
         work->order = sub_order_tables[buffer];
@@ -176,9 +205,9 @@ void SeaBedDraw(void)
             work->heights[i] = sea_cells[i].ground;
         }
     }
+    SET_NEAR(work, sub_view_length);
     z = 1;
     cell = &sea_cells[SEA_ROW];
-    work->near = sub_view_length / 2;
     work->corners[1].pos.vz = work->corners[0].pos.vz = 0x7E0;
     work->corners[3].pos.vz = work->corners[2].pos.vz = 0x7A0;
     do {
@@ -205,27 +234,26 @@ void SeaBedDraw(void)
             gte_ldv0_at(work, CORNER_PLACE(0));
             gte_ldv1_at(work, CORNER_PLACE(1));
             gte_ldv2_at(work, CORNER_PLACE(2));
-            firstRow = work->firstRow;
-            lastRow = work->lastRow;
+            lh_at(firstRow, work, PLACE_OF(firstRow));
+            lh_at(lastRow, work, PLACE_OF(lastRow));
             if (z >= firstRow && z <= lastRow) {
                 u32 firstColumn, lastColumn;
 
-                firstColumn = work->firstColumn;
-                lastColumn = work->lastColumn;
+                lh_at(firstColumn, work, PLACE_OF(firstColumn));
+                lh_at(lastColumn, work, PLACE_OF(lastColumn));
                 if (x >= firstColumn && x <= lastColumn) {
                     LINE_F3 *line;
                     s32 flags;
                     s32 depth, middle, last;
                     s32 point0, point1, point2;
                     s32 facing;
-                    u16 height0, height1;
-                    u32 colour0, colour1;
+                    u32 corner0, corner1;    /* a height, then its colour */
 
                     gte_rtpt_b();
-                    COLOUR_CORNERS(0, 1, height0, height1, colour0, colour1);
-                    COLOUR_CORNERS(2, 3, height0, height1, colour0, colour1);
+                    COLOUR_CORNERS(0, 1, corner0, corner1);
+                    COLOUR_CORNERS(2, 3, corner0, corner1);
                     gte_getflg(flags);
-                    gte_getsz3(depth, middle, last);
+                    gte_getsz3v(depth, middle, last);
                     gte_getsxy3(point0, point1, point2);
                     gte_nclip_b();
                     line = work->lines;
@@ -300,12 +328,9 @@ void SeaBedDraw(void)
                     s32 point0, point1, point2;
 
                     gte_getsxy3(point0, point1, point2);
-                    gte_getsz3(depth, value, third);
+                    gte_getsz3v(depth, value, third);
                     gte_nclip_b();
-                    WORD_OF(line->r0) = work->lineCode;
-                    WORD_OF(line->x0) = point2;
-                    WORD_OF(line->x1) = point0;
-                    WORD_OF(line->x2) = point1;
+                    SET_LINE(line, work->lineCode, point2, point0, point1);
                     LARGEST(depth, value, third);
                     depth >>= 2;
                     if (depth < ORDER_ENTRIES) {
@@ -327,15 +352,17 @@ void SeaBedDraw(void)
         work->corners[1].pos.vz = work->corners[0].pos.vz = work->corners[0].pos.vz - 64;
         work->corners[3].pos.vz = work->corners[2].pos.vz = work->corners[2].pos.vz - 64;
     } while (++z < SEA_ROW);
-    buffer = sub_draw_buffer[0];
+    buffer = sub_draw_buffer;
     sea_bed_triangles_used = ((u32)work->triangles - (u32)sea_bed_triangle_packets - buffer * sizeof(sea_bed_triangle_packets[0])) / sizeof(POLY_G3);
     sea_bed_lines_used = (u32)work->lines - (u32)sea_bed_line_packets - buffer * sizeof(sea_bed_line_packets[0]);
 }
 
 #define KEEP_DEPTHS(alone, second, third) \
-    work->aloneDepth = alone; \
-    work->secondDepth = second; \
-    work->thirdDepth = third
+    do { \
+        work->aloneDepth = alone; \
+        work->secondDepth = second; \
+        work->thirdDepth = third; \
+    } while (0)
 
 /* Puts a triangle whose colours and points are set into the order table. */
 #define LINK_TRIANGLE(work, triangle) \
@@ -482,14 +509,20 @@ void SeaBedTriangleDraw(BedCorner *first, BedCorner *second, BedCorner *third)
     y += fromY; \
     z += fromZ
 
+/* Mixes a colour with the one the geometry processor holds, by the share that is set. */
+extern __inline__ void MixWithFarColour(s32 colour)
+{
+    gte_ldrgbv(colour);
+    gte_dpcs();
+}
+
 /* Mixes a colour with another by the share that is set. */
 #define MIX_COLOURS(colour, other, red, green, blue) \
     red = ((other) & 0xFF) << 4; \
     green = (u32)(other) >> 4 & 0xFF0; \
     blue = (u32)(other) >> 12 & 0xFF0; \
     gte_ldfcdir(red, green, blue); \
-    gte_ldrgbv(colour); \
-    gte_dpcs()
+    MixWithFarColour(colour)
 
 /*
  * @routine submar 800ACCA8 SeaBedCutToOne

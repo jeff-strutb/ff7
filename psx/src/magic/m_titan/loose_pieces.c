@@ -199,14 +199,12 @@ void *DrawTitanSlabPieces(ModelDrawRequest *request, u32 *order, s32 shift, void
     for (i = 0; i < count; i++) {
         work->center.vx = (corners[0]->vx + corners[1]->vx + corners[2]->vx + corners[3]->vx) / 4;
         work->center.vy = (corners[0]->vy + corners[1]->vy + corners[2]->vy + corners[3]->vy) / 4;
-        k = 0;
         work->center.vz = (corners[0]->vz + corners[1]->vz + corners[2]->vz + corners[3]->vz) / 4;
-        do {
+        for (k = 0; k < 4; k++) {
             work->corners[k].vx = corners[k]->vx - work->center.vx;
             work->corners[k].vy = corners[k]->vy - work->center.vy;
             work->corners[k].vz = corners[k]->vz - work->center.vz;
-            k++;
-        } while (k < 4);
+        }
         RotMatrixYXZ(&piece->turn, matrix);
         matrix->t[0] = work->center.vx + piece->place.vx;
         matrix->t[1] = work->center.vy + piece->place.vy;

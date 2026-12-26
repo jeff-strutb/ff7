@@ -11,7 +11,7 @@
   psx/asm/<segment>/data.s       everything that is no routine and no jump table
 
 A routine is a section of its own, .text.NAME, and a jump table stands behind its routine. build.py
-puts each at the address its header line gives: @routine, @library, @unfiled, @table, @data. Branches
+puts each at the address its header line gives: @routine, @behaves, @library, @unfiled, @table, @data. Branches
 go to labels, calls and data go by name: the name in psx/config, or the token.
 
 Data is its labels, its pointers to routines and to other labels, and between them .incbin of the

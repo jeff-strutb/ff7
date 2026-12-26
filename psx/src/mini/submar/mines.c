@@ -102,34 +102,30 @@ void SeaMinesDraw(void)
     s32 *from;
     s32 *to;
     u32 i;
-    s32 buffer;
-    s32 width;
 
     work = MINE_WORK;
-    work->points = work->pointTable;
-    work->faces = work->faceTable;
-    buffer = sub_draw_buffer[0];
-    width = sonar_ring_width;
-    work->mine = mine_places;
-    work->ringRadius = 1;
-    packet = mine_packets[buffer];
-    work->order = sub_order_tables[buffer];
+    work->order = sub_order_tables[sub_draw_buffer];
     work->minesLeft = sub_stage.mineCount;
     work->playerX = player_sub.pos.vx >> 12;
     work->playerY = player_sub.pos.vy >> 12;
     work->playerZ = player_sub.pos.vz >> 12;
-    work->ringWidth = width;
+    work->mine = mine_places;
+    work->points = work->pointTable;
+    work->faces = work->faceTable;
+    work->ringWidth = sonar_ring_width;
     work->range = sonar_range;
+    work->ringRadius = 1;
+    packet = mine_packets[sub_draw_buffer];
     if (sonar_ring_active != 0) {
         s32 radius;
 
         radius = sonar_ring_radius + sonar_ring_step;
-        if (radius > sonar_range + sonar_ring_width) {
+        if (radius > work->range + work->ringWidth) {
             radius = 1;
             sonar_ring_active = 0;
         }
         sonar_ring_radius = radius;
-        work->ringRadius = radius;
+        work->ringRadius = sonar_ring_radius;
     }
     from = mine_points;
     i = 0;
@@ -152,21 +148,22 @@ void SeaMinesDraw(void)
     }
     do {
         s32 mineX, mineY, mineZ;
+        s32 playerX, playerY, playerZ;
         s32 wayX, wayY, wayZ;
         MinePlace *mine;
         SeaCell *cell;
 
         mine = work->mine;
-        wayX = work->playerX;
-        wayY = work->playerY;
-        wayZ = work->playerZ;
+        playerX = work->playerX;
+        playerY = work->playerY;
+        playerZ = work->playerZ;
         mineX = mine->x;
         mineY = mine->y;
         mineZ = mine->z;
-        wayX = mineX - wayX;
-        wayY = mineY - wayY;
-        wayZ = mineZ - wayZ;
-        gte_ldir3(wayX, wayY, wayZ);
+        wayX = mineX - playerX;
+        wayY = mineY - playerY;
+        wayZ = mineZ - playerZ;
+        gte_ldir3v(wayX, wayY, wayZ);
         gte_sqr0();
         cell = &sea_cells[mine->cell];
         if (!(cell->flags & CELL_MINE)) {

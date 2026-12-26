@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine battle 800D8304 ScatteredTriangleIsOffScreen
+# @behaves battle 800D8304 ScatteredTriangleIsOffScreen
 # WHAT IT DOES: Tells whether a triangle lies outside the battle's picture.
 # HOW: It does when all corners are past the same edge. A corner has x in its lower half and y in the upper one. The
 #      original is written in assembly: it goes back to its caller, or straight on to the next face.
@@ -56,7 +56,7 @@ ScatteredTriangleIsOffScreen:
     jr $ra
      nop
 
-# @routine battle 800D83A4 ScatteredQuadIsOffScreen
+# @behaves battle 800D83A4 ScatteredQuadIsOffScreen
 # WHAT IT DOES: Tells whether a quad lies outside the battle's picture.
 # HOW: As TriangleIsOffScreen, with a fourth corner. The original is written in assembly.
 # Entry: the corners on the screen. Exit: 1 when nothing of it can be seen.

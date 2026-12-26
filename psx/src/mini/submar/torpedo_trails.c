@@ -114,8 +114,8 @@ void DrawTorpedoes(void)
     to = work->colours[0];
     i = 0;
     work->code = 0x3A000000;
-    work->packet = torpedo_trail_packets[sub_draw_buffer[0]];
-    work->order = sub_order_tables[sub_draw_buffer[0]];
+    work->packet = torpedo_trail_packets[sub_draw_buffer];
+    work->order = sub_order_tables[sub_draw_buffer];
     do {
         *to++ = *from++;
     } while (i++ < 20);

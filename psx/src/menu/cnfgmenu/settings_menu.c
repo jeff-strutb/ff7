@@ -318,6 +318,10 @@ void RunConfigMenu(s32 frame)
             DrawRectFrameLow(&box);
         }
         box.x = 0;
+        /* The original has a test here whose outcome nothing reads; what it was is not known. This one keeps x on the screen. */
+        if (x < 0) {
+            x = 0;
+        }
         box.y = 0;
         box.w = 256;
         box.h = 256;

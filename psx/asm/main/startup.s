@@ -13,11 +13,12 @@ StartNothing:
     jr $ra
      nop
 
-# @routine main 800110C0 ProgramStart
+# @behaves main 800110C0 ProgramStart
 # WHAT IT DOES: Starts the program: the console's own program jumps here.
 # HOW: Clears the memory after the program's data, puts the stack at the end of the 2 MB, gives what
 #      lies between the program and the stack to the library as free memory, and calls the main
-#      routine. The original also sets $gp, $sp and $fp, which C cannot say.
+#      routine. The original is assembly. That it sets $gp, $sp and $fp, keeps where it came from in the
+#      first cleared word and stops the console at the end, C can only say with the instructions.
 # Entry: nothing. Exit: never.
 .section .text.ProgramStart, "ax", @progbits
 .globl ProgramStart

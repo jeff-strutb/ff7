@@ -154,7 +154,6 @@ main,func_80036038,MovieStripDone,puts a strip of a picture into the video memor
 main,func_80036100,MovieWaitStrips,waits until all strips of a picture are done
 main,func_80036190,MovieStripDoneMemory,the same as MovieStripDone for a movie that plays from memory
 main,func_80036244,CelFind,finds a cel of a figure and its first part
-main,func_80062518,EmptyRoutine,does nothing
 main,D_80034CF0,unpack_state,the state of the file that is unpacked in parts
 main,D_8003623C,found_cel,the cel that was found last
 main,D_80036240,found_cel_parts,its first part

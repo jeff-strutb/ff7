@@ -7,20 +7,27 @@ program the game loads over it. The rules are those of the PC tree
 | | Exact when |
 |---|---|
 | **Byte exact** | every word the compiler makes of the routine is the original's, with every relocation resolved (`psx/tools/grade.py`) |
+| **Behaviour exact** | for what a person wrote in assembly: thousands of made-up cases give the same memory, result and saved registers from the original and from the C (`psx/tools/behave.py`) |
 | **ASM: byte exact** | the symbolic assembly puts every program back together with 0 differing bytes (`psx/tools/build.py`) |
 
-- **M1** is the code in routines whose C is byte exact.
-- **M2** is the code in M1 routines that are fully named and documented, with
-  their assembly in the build.
+- **M1** is the code in routines whose C is certified: byte exact, or behaviour
+  exact where the original is hand-written assembly.
+- **M2** is the code in routines that are byte exact, fully named and documented,
+  with their assembly in the build.
 
-M1 is stricter here than in the PC tree: there it also counts what was assembly in the
-original when a test finds that the new code behaves the same. Here such a routine counts
-in neither, as no such test decides anything yet.
+Both mean what they mean in the PC tree. Behaviour exact is never a way out for
+what the compiler made: a routine carries `@behaves` only when its own code shows
+that no compiler wrote it, and its header names that. The signs are the
+instructions that trap on overflow, values handed over in registers that a call
+may destroy, a jump into another routine's middle, and variables that lie in the code.
+One routine is counted on weaker grounds: `ModelPartLimitTint` (field, `800B2F40`).
+Three of its loops look like the compiler's output edited by hand, which is likely but
+not proven. Its header says so. That was decided for this routine alone.
 
 Both are bytes of code over all the code bytes of the game: class `game` in
 `psx/config/functions.csv`. Sony's library is outside the count. Code nothing
 reaches is in it. A routine that several programs hold counts in each of them.
-Written is not exact: it is counted apart.
+Written is not certified: it is counted apart.
 
 ## Programs and addresses
 
@@ -44,8 +51,13 @@ If nothing is known to reach it, WHAT IT DOES ends by saying so.
 
 Readable, typed C89 as a person would have written it. No raw words, no register
 variables, and no assembly but the GTE macros of `gte.h`, which the original's
-source used too. Routines the original wrote in assembly are written as C that does
-the same, say so in HOW, and stay inexact.
+source used too. The one exception is where the original's own code shows that its
+source fixed a variable to a register or had an instruction in a macro: a comment
+at the place says what shows it. Routines the original wrote in assembly are written as C that does
+the same, say so in HOW, and carry `@behaves` in place of `@routine`. They count in M1
+when `psx/tools/behave.py` finds no difference. The rebuilt programs take them from the
+assembly. One of them, `ProgramStart`, keeps four lines of assembly: C has no word for
+setting the stack, the frame and the small data's register.
 
 A certificate is for the source as it stands. The check is never loosened to let a
 routine through.

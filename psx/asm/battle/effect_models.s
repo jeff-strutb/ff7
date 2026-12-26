@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine battle 800D29D4 DrawEffectModel
+# @behaves battle 800D29D4 DrawEffectModel
 # WHAT IT DOES: Draws a model: its textured triangles and quads, then its shaded ones.
 # HOW: The caller has set the camera. The faces that look away, that lie outside the picture or that a corner makes
 #      impossible are left out; a mirrored model turns the test for looking away round. With a fade, colours go to
@@ -619,7 +619,7 @@ DrawEffectModel:
     jr $ra
      addu $v0, $a3, $zero
 
-# @routine battle 800D32B4 TriangleIsOffScreen
+# @behaves battle 800D32B4 TriangleIsOffScreen
 # WHAT IT DOES: Tells whether a triangle lies outside the battle's picture.
 # HOW: It does when all corners are past the same edge. A corner has x in its lower half and y in the upper one. The
 #      original is written in assembly: it goes back to its caller, or straight on to the next face.
@@ -672,7 +672,7 @@ TriangleIsOffScreen:
     jr $ra
      nop
 
-# @routine battle 800D3354 QuadIsOffScreen
+# @behaves battle 800D3354 QuadIsOffScreen
 # WHAT IT DOES: Tells whether a quad lies outside the battle's picture.
 # HOW: As TriangleIsOffScreen, with a fourth corner. The original is written in assembly.
 # Entry: the corners on the screen. Exit: 1 when nothing of it can be seen.
@@ -733,7 +733,7 @@ QuadIsOffScreen:
     jr $ra
      nop
 
-# @routine battle 800D3418 MirrorModelX
+# @behaves battle 800D3418 MirrorModelX
 # WHAT IT DOES: Mirrors the model that is drawn from left to right.
 # HOW: Changes the sign of the first column of the turn that the geometry processor holds. Two values share a
 #      register, so a lower half that is 0 is left alone, or it would spill into the upper one. The original is
@@ -768,7 +768,7 @@ MirrorModelX:
     jr $ra
      nop
 
-# @routine battle 800D3474 MirrorModelY
+# @behaves battle 800D3474 MirrorModelY
 # WHAT IT DOES: Mirrors the model that is drawn upside down.
 # HOW: As MirrorModelX, for the second column. The original is written in assembly.
 # Entry: nothing. Exit: nothing.
@@ -798,7 +798,7 @@ MirrorModelY:
     jr $ra
      nop
 
-# @routine battle 800D34C8 MirrorModelZ
+# @behaves battle 800D34C8 MirrorModelZ
 # WHAT IT DOES: Mirrors the model that is drawn from front to back.
 # HOW: As MirrorModelX, for the third column. The original is written in assembly.
 # Entry: nothing. Exit: nothing.
@@ -830,7 +830,7 @@ MirrorModelZ:
     jr $ra
      nop
 
-# @routine battle 800D3520 ModelMovePage
+# @behaves battle 800D3520 ModelMovePage
 # WHAT IT DOES: Gives a model another texture page.
 # HOW: Adds to the page that stands at the head of the model's first list of faces. The original is written in
 #      assembly.

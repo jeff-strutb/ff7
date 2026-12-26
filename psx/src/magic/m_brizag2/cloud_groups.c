@@ -25,22 +25,19 @@ void DrawIce3AllSinkingClouds(void)
     Ice3Task *task;
     s32 cloud;
     s32 i;
-    s16 size;
-    s16 sink;
-    s32 step;
+    s32 value;                  /* the size, then the way down */
 
     task = RUNNING(Ice3Task);
     ice3_all_sinking_cloud_request.frame = task->frame;
     cloud = task->volley;
     for (i = 0; i < 8; i++) {
-        size = ice3_all_clouds[cloud].place.pad;
-        PlaceScaledBillboard(&ice3_all_clouds[cloud].place, size, -(size >> 3));
+        value = ice3_all_clouds[cloud].place.pad;
+        PlaceScaledBillboard(&ice3_all_clouds[cloud].place, value, -(value >> 3));
         ice3_all_next_packet = DrawEffectSpriteFrame(&ice3_all_sinking_cloud_request, battle_frame->depths, 12, ice3_all_next_packet);
         if (!battle_paused) {
-            sink = ice3_all_clouds[cloud].sink;
-            step = sink;
-            ice3_all_clouds[cloud].place.vy += step;
-            ice3_all_clouds[cloud].sink = step - (sink >> 4);
+            value = ice3_all_clouds[cloud].sink;
+            ice3_all_clouds[cloud].place.vy += value;
+            ice3_all_clouds[cloud].sink = value - (value >> 4);
         }
         cloud++;
         if (cloud >= CLOUDS) {

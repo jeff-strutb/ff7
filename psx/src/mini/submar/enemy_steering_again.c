@@ -3,6 +3,10 @@
 #include "gte.h"
 extern s16 arctangents[];
 extern s32 GetTorpedoAngle(s32 height, s32 length);
+#define DIVIDE_UNCHECKED(result, a, b) \
+    __asm__ volatile("div %0,%1" : : "r"(a), "r"(b)); \
+    __asm__ volatile("nop"); \
+    __asm__ volatile("mflo %0" : "=r"(result))
 extern u16 sub_root_table[];
 extern u16 sub_inverse_root_table[];
 extern s32 MakeTorpedoUnitVector(VECTOR *way);
@@ -66,7 +70,7 @@ s32 GetTorpedoAngle(s32 height, s32 length)
         } else {
             along >>= 10;
         }
-        angle = up / along;
+        DIVIDE_UNCHECKED(angle, up, along);
         angle &= 0x3FF;
         angle = arctangents[angle];
         if (swapped == 1) {

@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine jet 800A83F0 CoasterProjectCorners
+# @behaves jet 800A83F0 CoasterProjectCorners
 # WHAT IT DOES: Puts the eight corners of a target on the screen.
 # HOW: Three at a time, twice, and then the last two together with the values behind them, which are not kept. The
 #      original is written by hand.
@@ -57,11 +57,12 @@ CoasterProjectCorners:
     jr $ra
      nop
 
-# @routine jet 800A84DC CoasterDrawModelTriangles
+# @behaves jet 800A84DC CoasterDrawModelTriangles
 # WHAT IT DOES: Draws the triangles of a model.
 # HOW: A triangle that shows its back, or lies too near or too far, is left out. Each corner's colour is mixed with
 #      that of the distance by the cue the processor worked out for the corner. The original is written
 #      by hand.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the request with the model, the next packet and the table. Exit: the next free packet.
 .section .text.CoasterDrawModelTriangles, "ax", @progbits
 .globl CoasterDrawModelTriangles
@@ -143,7 +144,7 @@ CoasterDrawModelTriangles:
     jr $ra
      nop
 
-# @routine jet 800A8604 CoasterDrawShotTriangles
+# @behaves jet 800A8604 CoasterDrawShotTriangles
 # WHAT IT DOES: Draws the triangles of the model that is shown over the picture.
 # HOW: A triangle that shows its back, or lies too near or too far, is left out. Each corner's colour is mixed with
 #      that of the distance by the cue the processor worked out for the corner. Its place in the
@@ -231,10 +232,11 @@ CoasterDrawShotTriangles:
     jr $ra
      nop
 
-# @routine jet 800A8734 CoasterDrawTriangle
+# @behaves jet 800A8734 CoasterDrawTriangle
 # WHAT IT DOES: Draws one triangle of the track or the land.
 # HOW: As CoasterDrawModelTriangles does with each triangle of a model, but only up to a depth of 4000. The original is written by
 #      hand.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the triangle, the packet, the ordering table, and the triangle once more, which is not used. Exit: the next
 #      free packet, which is the same one when nothing was drawn.
 .section .text.CoasterDrawTriangle, "ax", @progbits
@@ -304,11 +306,12 @@ CoasterDrawTriangle:
     jr $ra
      nop
 
-# @routine jet 800A882C CoasterDrawTrackPiece
+# @behaves jet 800A882C CoasterDrawTrackPiece
 # WHAT IT DOES: Draws one piece of the track between two places of the left and the right rail.
 # HOW: It reaches 8 places ahead, and its right side is taken one place further on than its left. Three corners go through the geometry processor
 #      together, the fourth after them. A piece at a depth of 0 or beyond 4000 is left out. Its grey is mixed with the colour of the distance. The
 #      picture is always the same, 32 by 32 texels. The original is written by hand.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the left rail's place, the packet, the ordering table, the right rail's place. Exit: the next free packet, which is the same one when
 #      nothing was drawn.
 .section .text.CoasterDrawTrackPiece, "ax", @progbits

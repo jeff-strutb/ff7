@@ -73,10 +73,7 @@ typedef struct {
 #define NEXT_PACKET (SCREEN->packets[course_packet_count])
 
 /* Hangs the packet that was filled last into the table. */
-#define ADD_PACKET(entry) { \
-    addPrim(&SCREEN->table[entry], &NEXT_PACKET); \
-    course_packet_count++; \
-}
+#define ADD_PACKET(entry) addPrim(&SCREEN->table[entry], &NEXT_PACKET), course_packet_count++
 
 /* Which of the two pictures is built, as one record. Other code uses its two words as globals of their own. */
 typedef struct {

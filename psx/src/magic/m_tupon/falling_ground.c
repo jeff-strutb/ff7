@@ -92,7 +92,6 @@ s32 DrawTyphonTargetSmoke(TyphonPiece *piece)
 void DrawTyphonFallingPiece(TyphonPiece *piece)
 {
     TyphonPiece *smoke;
-    s32 speed;
 
     typhon_falling_piece_work->turn.vx = piece->turn.angle.x * 16;
     typhon_falling_piece_work->turn.vy = piece->turn.angle.y * 16;
@@ -123,9 +122,8 @@ void DrawTyphonFallingPiece(TyphonPiece *piece)
                 piece->state = -1;
             }
         } else {
-            speed = piece->step.vy;
-            piece->step.vy = (speed * 31 >> 5) - 50;
-            piece->turn.angle.x++;
+            piece->step.vy = PART_OF(piece->step.vy, 0xF80) - 50;
+            piece->turn.angle.x += 1;
             piece->turn.angle.y += 8;
             piece->turn.angle.z += 16;
         }

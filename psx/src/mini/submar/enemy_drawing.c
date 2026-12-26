@@ -21,7 +21,7 @@ void DrawEnemySubs(void)
     u8 *packet;
     EnemySub *enemy;
 
-    packet = enemy_model_packets[sub_draw_buffer[0]];
+    packet = enemy_model_packets[sub_draw_buffer];
     enemy = enemy_subs;
     do {
         if ((enemy->flags & ENEMY_SINKS) || ((enemy->flags & (ENEMY_MOVES | ENEMY_STOPPED)) &&
@@ -61,8 +61,8 @@ void DrawEnemyDepthLines(void)
     s32 flags;
 
     enemy = enemy_subs;
-    order = sub_order_tables[sub_draw_buffer[0]];
-    line = (LINE_F3 *)enemy_line_packets[sub_draw_buffer[0]];
+    order = sub_order_tables[sub_draw_buffer];
+    line = (LINE_F3 *)enemy_line_packets[sub_draw_buffer];
     do {
         if ((enemy->flags & (ENEMY_MOVES | ENEMY_STOPPED)) && (enemy->flags & ENEMY_IN_RANGE) &&
             (enemy->alert & 0xF00)) {
@@ -183,7 +183,7 @@ void DrawEnemyFrames(void)
     s16 centreX, centreY;
 
     enemy = enemy_subs;
-    last = enemy_frame_packets[sub_draw_buffer[0]];
+    last = enemy_frame_packets[sub_draw_buffer];
     line = last;
     do {
         if (enemy->alert != 0) {

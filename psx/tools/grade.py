@@ -16,7 +16,8 @@ original's with every relocation resolved:
   literals        strings and jump tables have no name, so the bytes at the original's address must be
                   the same, and a table's entries must be the same places in the code
 
-A file's routines are tagged   @routine <segment> <address> <name>   and all lie in one segment.
+A file's routines are tagged   @routine <segment> <address> <name>   and all lie in one segment. One that was
+assembly has @behaves in its place: behave.py runs it beside the original (docs/STANDARD.md).
 """
 import csv
 import difflib
@@ -43,7 +44,8 @@ FLAGS = ['-O2', '-mips1', '-mcpu=3000', '-w']
 FORCE = {'mem': '-fforce-mem', 'addr': '-fforce-addr', 'unroll': '-funroll-loops', 'inline': '-finline-functions', 'omit': '-fomit-frame-pointer'}
 LATE = ['-mel', '-msoft-float']           # 2.7.2 needs both said; they are 2.6.3's own setting here
 CPP = ['-undef', '-nostdinc', '-lang-c', '-D__GNUC__=2', '-DPSX', '-I' + os.path.join(rom.PSX, 'include')]
-TAG = re.compile(r'@routine\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
+TAG = re.compile(r'@(?:routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
+ANY_TAG = re.compile(r'@(routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
 RESULT = os.path.join(rom.BUILD, 'grade.csv')
 GP = 0x80062D44
 SMALL = (0x80062D44, 0x80063700)          # the kernel's small data, what $gp reaches

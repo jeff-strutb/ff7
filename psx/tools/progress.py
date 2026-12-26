@@ -11,13 +11,14 @@ Progress is code bytes over all the code bytes of the game: class game in psx/co
 code nothing reaches included, Sony's library left out. A routine that several programs hold counts
 in each of them. A routine's bytes count
 
-  written     when a C file holds it and it is not exact yet;
-  M1          when grade.py found it EXACT;
-  M2          when it is in M1, no placeholder is left in its name or its body, its header says
+  written     when a C file holds it and it is not certified yet;
+  M1          when grade.py found it EXACT, or, for what was assembly in the original (tagged
+              @behaves), when behave.py found that it does the same as the original;
+  M2          when it is EXACT, no placeholder is left in its name or its body, its header says
               WHAT IT DOES and HOW, and build.py put its program together with no differing byte.
 
-What is written counts in neither. The inputs are build/psx/grade.csv and build/psx/image.json, which
-are not tracked. Where they or the game are missing, as on a machine that only has the repository,
+What is written counts in neither. The inputs are build/psx/grade.csv, build/psx/behave.csv and
+build/psx/image.json, which are not tracked. Where they or the game are missing, as on a machine that only has the repository,
 --check compares the README, the pictures and functions.csv with each other.
 """
 import collections
@@ -32,16 +33,16 @@ PSX = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(PSX)
 README = os.path.join(PSX, 'README.md')
 PICTURES = 'docs/status.svg', 'docs/status-map.svg'
-GRADE, IMAGE = (os.path.join(ROOT, 'build', 'psx', n) for n in ('grade.csv', 'image.json'))
+GRADE, BEHAVE, IMAGE = (os.path.join(ROOT, 'build', 'psx', n) for n in ('grade.csv', 'behave.csv', 'image.json'))
 TITLE = 'Final Fantasy VII, PlayStation'
 BAR_W, CELL_W = 40, 12
 
-M2, EXACT, WRITTEN, TODO = 'M2', 'byte exact', 'written', 'to do'
-ORDER = (M2, EXACT, WRITTEN, TODO)
-CERTIFIED = (M2, EXACT)
-COLOUR = {M2: '#1f6feb', EXACT: '#8cb4f5', WRITTEN: '#e3b341', TODO: '#d0d7de'}
+M2, EXACT, BEHAVES, WRITTEN, TODO = 'M2', 'byte exact', 'behaviour exact', 'written', 'to do'
+ORDER = (M2, EXACT, BEHAVES, WRITTEN, TODO)
+CERTIFIED = (M2, EXACT, BEHAVES)
+COLOUR = {M2: '#1f6feb', EXACT: '#8cb4f5', BEHAVES: '#2da44e', WRITTEN: '#e3b341', TODO: '#d0d7de'}
 LEGEND = {M2: 'M2: byte exact, named and documented', EXACT: 'M1: byte exact, names or header missing',
-          WRITTEN: 'written, not exact yet', TODO: 'to do'}
+          BEHAVES: 'M1: behaviour exact', WRITTEN: 'written, not certified yet', TODO: 'to do'}
 INK, SUB, TRACK = '#24292f', '#57606a', '#e6e9ed'
 ABOUT = {'main': 'the executable: kernel, sound, disc, menu windows', 'battle': 'the battle program, its start and its end', 'field': 'the field program, the disc change, the ending',
          'world': 'the world map', 'menu': 'the menu screens', 'mini': 'the minigames', 'magic': 'magic, summons and attacks'}
@@ -63,6 +64,7 @@ def functions():
 class Measured:
     def __init__(self):
         sys.path.insert(0, os.path.join(PSX, 'tools'))
+        import behave
         import clone
         import grade
         import names
@@ -80,6 +82,10 @@ class Measured:
             for r in csv.DictReader(open(GRADE, encoding='utf-8')):
                 if r['status'] == 'EXACT':
                     exact.add((r['segment'], int(r['address'], 16), r['file']))
+        behaves = {}
+        if os.path.exists(BEHAVE):
+            behaves = {(r['segment'], int(r['address'], 16), r['file']): r['sha'] for r in csv.DictReader(open(BEHAVE, encoding='utf-8')) if r['status'] == 'SAME'}
+        was_assembly = {(s, a) for s, files in behave.tagged().items() for f in files.values() for a in f.values()}
         whole = set()
         if self.built:
             whole = {s for s, r in json.load(open(IMAGE))['segments'].items() if r['diff'] == 0 and not r['error']}
@@ -95,11 +101,12 @@ class Measured:
                     self.odd.append('%s %08X' % k)
                     continue
                 ok = (*k, rel) in exact
+                alike = k in was_assembly and behaves.get((*k, rel)) == behave.digest(p)
                 if r.status in CERTIFIED or r.status == WRITTEN and not ok:
                     continue
                 r.name = name
                 said = 'WHAT IT DOES:' in note and re.search(r'\bHOW:', note)
-                r.status = WRITTEN if not ok else M2 if said and k[0] in whole and not names.placeholders(name + ' ' + body) else EXACT
+                r.status = (BEHAVES if alike else WRITTEN) if not ok else M2 if said and k[0] in whole and not names.placeholders(name + ' ' + body) else EXACT
         self.code = sum(r.size for r in self.all.values())
         self.sums = collections.defaultdict(lambda: [0, 0])
         for r in self.all.values():
@@ -142,7 +149,7 @@ def headline(m):
 def status_block(m):
     m1, m2, wr = m.of(*CERTIFIED), m.of(M2), m.of(WRITTEN)
     out = ['**%s** of %s B of the game\'s code, code nothing reaches included.' % (headline(m), num(m.code)), '', '```']
-    for what, (b, n) in (('M1  byte exact: the compiler gives back the original\'s words', m1),
+    for what, (b, n) in (('M1  certified: byte exact, or behaviour exact where the original is assembly', m1),
                          ('M2  byte exact, every name in place, every routine documented, its program rebuilt', m2)):
         out += [what, '    %s  %6s   %s / %s B, %s of %s routines' % (
             bar(b, m.code, BAR_W), pct(b, m.code), num(b), num(m.code), num(n), num(len(m.all)))]
@@ -154,12 +161,13 @@ def status_block(m):
     out += ['', '![Progress of the whole game and by area](%s)' % PICTURES[0], '',
             '![Every routine by area, coloured by status](%s)' % PICTURES[1], '',
             'Every box is one routine, sized by its code bytes and grouped by area: blue M2, light blue byte exact '
-            'with names or its header missing, amber written but not exact, grey to do.', '', '| | |', '|---|---|',
-            '| Routines byte exact | %s of %s |' % (num(m1[1]), num(len(m.all))),
-            '| Written, not exact yet | %s routines, %s B |' % (num(wr[1]), num(wr[0])),
+            'with names or its header missing, green behaviour exact, amber written but not certified, grey to do.', '', '| | |', '|---|---|',
+            '| Routines byte exact | %s of %s |' % (num(m.of(M2, EXACT)[1]), num(len(m.all))),
+            '| Routines behaviour exact, assembly in the original | %s, %s B |' % (num(m.of(BEHAVES)[1]), num(m.of(BEHAVES)[0])),
+            '| Written, not certified yet | %s routines, %s B |' % (num(wr[1]), num(wr[0])),
             '| Programs rebuilt with no differing byte | %d of %d |' % m.same,
             '| Outside the count: Sony\'s library | %s B |' % num(m.library), '',
-            'Percentages are rounded down. What is written counts in neither M1 nor M2 until it is exact. '
+            'Percentages are rounded down. What is written counts in neither M1 nor M2 until it is certified. '
             'Generated by `psx/tools/progress.py`.']
     return '\n'.join(out)
 
@@ -169,11 +177,11 @@ def cell(a, b, bars=True):
 
 
 def detail_block(m):
-    out = ['| Area | Routines | Code | Written, not exact | M1 | M2 |', '|---|--:|--:|--:|---|---|']
+    out = ['| Area | Routines | Code | Behaviour exact | Written, not certified | M1 | M2 |', '|---|--:|--:|--:|--:|---|---|']
     for name, size in m.areas() + [(None, m.code)]:
         of = lambda *s: m.of(*s, area=name)
-        out.append('| %s | %s | %s B | %s | %s | %s |' % (
-            '%s: %s' % (name, ABOUT[name]) if name else '**All**', num(of(*ORDER)[1]), num(size), cell(of(WRITTEN)[0], size, False),
+        out.append('| %s | %s | %s B | %s | %s | %s | %s |' % (
+            '%s: %s' % (name, ABOUT[name]) if name else '**All**', num(of(*ORDER)[1]), num(size), cell(of(BEHAVES)[0], size, False), cell(of(WRITTEN)[0], size, False),
             cell(of(*CERTIFIED)[0], size), cell(of(M2)[0], size)))
     return '\n'.join(out)
 
@@ -345,7 +353,7 @@ def main(argv):
     for p in stale:
         with open(p, 'w', encoding='utf-8', newline='\n') as f:
             f.write(want[p])
-    for name, st in (('M1', CERTIFIED), ('M2', (M2,)), ('written, not exact', (WRITTEN,)), ('to do', (TODO,))):
+    for name, st in (('M1', CERTIFIED), ('M2', (M2,)), ('behaviour exact', (BEHAVES,)), ('written, not certified', (WRITTEN,)), ('to do', (TODO,))):
         b, n = m.of(*st)
         print('%-20s %6s %9s of %s bytes %6s routines' % (name, pct(b, m.code), num(b), num(m.code), num(n)))
     if m.odd:

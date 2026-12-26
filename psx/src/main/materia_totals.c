@@ -70,6 +70,7 @@ void StorePartyRates(void)
 void ApplyPercentBonuses(void)
 {
     s32 i;
+    s16 *strength;
 
     for (i = 0; i < 11; i++) {
         if (stat_percents[i] > 100) {
@@ -84,7 +85,8 @@ void ApplyPercentBonuses(void)
             stat_changes[i] &= 0xFF;
         }
     }
-    stats_before_materia[0] = stats_before_materia[0] + stats_before_materia[0] * stat_percents[0] / 100 + stat_changes[0];
+    strength = stats_before_materia;
+    *strength = *strength + *strength * stat_percents[0] / 100 + stat_changes[0];
     stats_before_materia[1] = stats_before_materia[1] + stats_before_materia[1] * stat_percents[1] / 100 + stat_changes[1];
     stats_before_materia[2] = stats_before_materia[2] + stats_before_materia[2] * stat_percents[2] / 100 + stat_changes[2];
     stats_before_materia[3] = stats_before_materia[3] + stats_before_materia[3] * stat_percents[3] / 100 + stat_changes[3];
@@ -94,8 +96,8 @@ void ApplyPercentBonuses(void)
     stats_before_materia[6] = stats_before_materia[6] + stats_before_materia[6] * stat_percents[6] / 100;
     stats_before_materia[7] = stats_before_materia[7] + stats_before_materia[7] * stat_percents[7] / 100;
     stats_before_materia[11] = stats_before_materia[11] + stats_before_materia[11] * stat_percents[9] / 100;
-    if (stats_before_materia[0] > MOST_VALUE) {
-        stats_before_materia[0] = MOST_VALUE;
+    if (*strength > MOST_VALUE) {
+        *strength = MOST_VALUE;
     }
     if (stats_before_materia[1] > MOST_VALUE) {
         stats_before_materia[1] = MOST_VALUE;
@@ -118,8 +120,8 @@ void ApplyPercentBonuses(void)
     if (stats_before_materia[11] > MOST_MP) {
         stats_before_materia[11] = MOST_MP;
     }
-    if (stats_before_materia[0] < 0) {
-        stats_before_materia[0] = 0;
+    if (*strength < 0) {
+        *strength = 0;
     }
     if (stats_before_materia[1] < 0) {
         stats_before_materia[1] = 0;
@@ -144,7 +146,7 @@ void ApplyPercentBonuses(void)
     }
     member_stats->magicAttack = stats_before_materia[8];
     member_stats->magicDefence = stats_before_materia[9];
-    member_stats->strength = stats_before_materia[0];
+    member_stats->strength = *strength;
     member_stats->vitality = stats_before_materia[1];
     member_stats->magic = stats_before_materia[2];
     member_stats->spirit = stats_before_materia[3];

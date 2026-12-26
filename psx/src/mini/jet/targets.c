@@ -69,16 +69,22 @@ void SetUpCoasterTargets(void)
  */
 inline void CoasterChoosePath(u8 path, u8 which)
 {
+    s32 *lengths;
+    s32 *offsets;
     s32 offset;
 
     if (which == 0) {
-        coaster_path_length = coaster_path_lengths[path];
-        offset = coaster_path_offsets[path];
+        lengths = coaster_path_lengths;
+        offsets = coaster_path_offsets;
+        coaster_path_length = lengths[path];
+        offset = offsets[path];
         coaster_path = (SVECTOR *)(coaster_paths + offset);
     }
     if (which == 1) {
-        coaster_path_length = coaster_loaded_track_lengths[path];
-        offset = coaster_loaded_track_offsets[path];
+        lengths = coaster_loaded_track_lengths;
+        offsets = coaster_loaded_track_offsets;
+        coaster_path_length = lengths[path];
+        offset = offsets[path];
         coaster_path = (SVECTOR *)(coaster_tracks + offset);
     }
 }

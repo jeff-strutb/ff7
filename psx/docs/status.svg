@@ -1,57 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="930" height="340" viewBox="0 0 930 340" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="930" height="340" fill="#ffffff"/>
-<text x="16" y="28" font-size="17" fill="#24292f" font-weight="600">Final Fantasy VII, PlayStation: M1 97.3%, M2 97.3%</text>
+<text x="16" y="28" font-size="17" fill="#24292f" font-weight="600">Final Fantasy VII, PlayStation: M1 100.0%, M2 98.8%</text>
 <rect x="16" y="42" width="12" height="12" fill="#1f6feb"/>
 <text x="32" y="52" font-size="11" fill="#57606a">M2: byte exact, named and documented</text>
 <rect x="260" y="42" width="12" height="12" fill="#8cb4f5"/>
 <text x="276" y="52" font-size="11" fill="#57606a">M1: byte exact, names or header missing</text>
-<rect x="522" y="42" width="12" height="12" fill="#e3b341"/>
-<text x="538" y="52" font-size="11" fill="#57606a">written, not exact yet</text>
-<rect x="682" y="42" width="12" height="12" fill="#d0d7de"/>
-<text x="698" y="52" font-size="11" fill="#57606a">to do</text>
+<rect x="522" y="42" width="12" height="12" fill="#2da44e"/>
+<text x="538" y="52" font-size="11" fill="#57606a">M1: behaviour exact</text>
+<rect x="664" y="42" width="12" height="12" fill="#e3b341"/>
+<text x="680" y="52" font-size="11" fill="#57606a">written, not certified yet</text>
+<rect x="848" y="42" width="12" height="12" fill="#d0d7de"/>
+<text x="864" y="52" font-size="11" fill="#57606a">to do</text>
 <text x="16" y="84" font-size="14" fill="#24292f" font-weight="600">Whole game</text>
 <text x="162" y="106" font-size="12" fill="#24292f" text-anchor="end">M1</text>
 <rect x="170" y="94" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="94" width="525.5" height="16" fill="#1f6feb"/>
-<text x="718" y="106" font-size="11" fill="#57606a">97.3% of 3300.1 KB</text>
+<rect x="170.0" y="94" width="533.9" height="16" fill="#1f6feb"/>
+<rect x="703.9" y="94" width="6.1" height="16" fill="#2da44e"/>
+<text x="718" y="106" font-size="11" fill="#57606a">100.0% of 3300.1 KB</text>
 <text x="162" y="128" font-size="12" fill="#24292f" text-anchor="end">M2</text>
 <rect x="170" y="116" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="116" width="525.5" height="16" fill="#1f6feb"/>
-<text x="718" y="128" font-size="11" fill="#57606a">97.3% of 3300.1 KB</text>
+<rect x="170.0" y="116" width="533.9" height="16" fill="#1f6feb"/>
+<text x="718" y="128" font-size="11" fill="#57606a">98.8% of 3300.1 KB</text>
 <text x="16" y="162" font-size="14" fill="#24292f" font-weight="600">By area</text>
 <text x="162" y="184" font-size="12" fill="#24292f" text-anchor="end">magic</text>
 <rect x="170" y="172" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="172" width="538.6" height="16" fill="#1f6feb"/>
-<rect x="708.6" y="172" width="1.4" height="16" fill="#e3b341"/>
-<text x="718" y="184" font-size="11" fill="#57606a">M1 99.7%, M2 99.7% of 1765.1 KB</text>
+<rect x="170.0" y="172" width="540.0" height="16" fill="#1f6feb"/>
+<text x="718" y="184" font-size="11" fill="#57606a">M1 100.0%, M2 100.0% of 1765.1 KB</text>
 <text x="162" y="206" font-size="12" fill="#24292f" text-anchor="end">mini</text>
 <rect x="170" y="194" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="194" width="497.3" height="16" fill="#1f6feb"/>
-<rect x="667.3" y="194" width="42.7" height="16" fill="#e3b341"/>
-<text x="718" y="206" font-size="11" fill="#57606a">M1 92.0%, M2 92.0% of 576.8 KB</text>
+<rect x="170.0" y="194" width="527.9" height="16" fill="#1f6feb"/>
+<rect x="697.9" y="194" width="12.1" height="16" fill="#2da44e"/>
+<text x="718" y="206" font-size="11" fill="#57606a">M1 100.0%, M2 97.7% of 576.8 KB</text>
 <text x="162" y="228" font-size="12" fill="#24292f" text-anchor="end">battle</text>
 <rect x="170" y="216" width="540" height="16" rx="3" fill="#e6e9ed"/>
 <rect x="170.0" y="216" width="530.0" height="16" fill="#1f6feb"/>
-<rect x="700.0" y="216" width="10.0" height="16" fill="#e3b341"/>
-<text x="718" y="228" font-size="11" fill="#57606a">M1 98.1%, M2 98.1% of 296.0 KB</text>
+<rect x="700.0" y="216" width="10.0" height="16" fill="#2da44e"/>
+<text x="718" y="228" font-size="11" fill="#57606a">M1 100.0%, M2 98.1% of 296.0 KB</text>
 <text x="162" y="250" font-size="12" fill="#24292f" text-anchor="end">field</text>
 <rect x="170" y="238" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="238" width="498.2" height="16" fill="#1f6feb"/>
-<rect x="668.2" y="238" width="41.8" height="16" fill="#e3b341"/>
-<text x="718" y="250" font-size="11" fill="#57606a">M1 92.2%, M2 92.2% of 248.2 KB</text>
+<rect x="170.0" y="238" width="515.3" height="16" fill="#1f6feb"/>
+<rect x="685.3" y="238" width="24.7" height="16" fill="#2da44e"/>
+<text x="718" y="250" font-size="11" fill="#57606a">M1 100.0%, M2 95.4% of 248.2 KB</text>
 <text x="162" y="272" font-size="12" fill="#24292f" text-anchor="end">main</text>
 <rect x="170" y="260" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="260" width="531.7" height="16" fill="#1f6feb"/>
-<rect x="701.7" y="260" width="8.3" height="16" fill="#e3b341"/>
-<text x="718" y="272" font-size="11" fill="#57606a">M1 98.4%, M2 98.4% of 148.4 KB</text>
+<rect x="170.0" y="260" width="536.9" height="16" fill="#1f6feb"/>
+<rect x="706.9" y="260" width="3.1" height="16" fill="#2da44e"/>
+<text x="718" y="272" font-size="11" fill="#57606a">M1 100.0%, M2 99.4% of 148.4 KB</text>
 <text x="162" y="294" font-size="12" fill="#24292f" text-anchor="end">world</text>
 <rect x="170" y="282" width="540" height="16" rx="3" fill="#e6e9ed"/>
 <rect x="170.0" y="282" width="513.6" height="16" fill="#1f6feb"/>
-<rect x="683.6" y="282" width="26.4" height="16" fill="#e3b341"/>
-<text x="718" y="294" font-size="11" fill="#57606a">M1 95.1%, M2 95.1% of 140.0 KB</text>
+<rect x="683.6" y="282" width="26.4" height="16" fill="#2da44e"/>
+<text x="718" y="294" font-size="11" fill="#57606a">M1 100.0%, M2 95.1% of 140.0 KB</text>
 <text x="162" y="316" font-size="12" fill="#24292f" text-anchor="end">menu</text>
 <rect x="170" y="304" width="540" height="16" rx="3" fill="#e6e9ed"/>
-<rect x="170.0" y="304" width="520.0" height="16" fill="#1f6feb"/>
-<rect x="690.0" y="304" width="20.0" height="16" fill="#e3b341"/>
-<text x="718" y="316" font-size="11" fill="#57606a">M1 96.2%, M2 96.2% of 125.5 KB</text>
+<rect x="170.0" y="304" width="540.0" height="16" fill="#1f6feb"/>
+<text x="718" y="316" font-size="11" fill="#57606a">M1 100.0%, M2 100.0% of 125.5 KB</text>
 </svg>

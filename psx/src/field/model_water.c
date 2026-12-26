@@ -38,8 +38,9 @@ void ModelWaterRingsInit(Model *model, s32 number);
  *      each bone that has a part are turned into the view; when the surface lies between them, or up to an eighth
  *      of the bone's length past its end, a ring is put where they meet, 40 pixels wide and smaller with the
  *      distance, never below 8. The rings lie in front of everything: the depth worked out for them always ends as
- *      0. Each of the four pictures of a ring stays for three calls. The original also works out the mean depth of
- *      the two ends and then uses it for nothing; that is not here.
+ *      0. Each of the four pictures of a ring stays for three calls. The mean depth of the two ends is worked out
+ *      for nothing: it is taken only where it equals the bone's length, which is taken otherwise. The words show that
+ *      both ways end with the same value; that the length is what the original compared with is a guess.
  * Entry: the model, the effect's bytes: 0 and the model's number, then the height, three shorts of colour and the
  *        bits for effect 4; or 1 and the number. The ordering table is in model_ot. Exit: 0, it never ends.
  */
@@ -60,6 +61,7 @@ s32 ModelWaterStep(Model *model, u8 *data)
     u8 *to;
     s32 count, i, part, half, nearer;
     s32 buffer;
+    s32 value;                  /* the depths of both ends, then the bone's length */
     s16 size;
 
     switch (data[0]) {
@@ -151,7 +153,13 @@ s32 ModelWaterStep(Model *model, u8 *data)
                     } else {
                         ring[i].on = 0;
                     }
-                    depth[2] -= ring[i].length / 8 < 0;
+                    value = depth[0] + depth[1];
+                    if (value >> 1 == ring[i].length) {
+                        value >>= 1;
+                    } else {
+                        value = ring[i].length;
+                    }
+                    depth[2] -= value / 8 < 0;
                     if (depth[2] != 0) {
                         depth[2] = 0;
                     }

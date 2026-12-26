@@ -230,7 +230,8 @@ void BackgroundTilesList(FieldBuffer *buffer)
 {
     s16 *run;
     s16 i, n;
-    s32 value;                  /* the states a tile shows in, then its depth */
+    s32 states;                 /* the states of its group in which a tile shows */
+    s32 depth;
 
     run = (*tile_section)->runs;
     while (1) {
@@ -263,12 +264,17 @@ void BackgroundTilesList(FieldBuffer *buffer)
             n = run[2];
             while (n != 0) {
                 if (buffer->tiles[i].x0 > layer2_view.vx - 336 && buffer->tiles[i].x0 < layer2_view.vx) {
-                    if ((buffer->tileStates[i].group & 0x3F) == 0
-                        || (field_state.tileGroupStates[buffer->tileStates[i].group & 0x3F]
-                            & (value = buffer->tileStates[i].state))) {
-                        value = buffer->tiles[i].r0 + (buffer->tiles[i].g0 << 8);
-                        addPrim(&buffer->ot[value], &buffer->tiles[i]);
-                        addPrim(&buffer->ot[value], &buffer->tileModes[i - layer2_mode_shift]);
+                    if ((buffer->tileStates[i].group & 0x3F) != 0) {
+                        states = buffer->tileStates[i].state;
+                        if (field_state.tileGroupStates[buffer->tileStates[i].group & 0x3F] & states) {
+                            depth = buffer->tiles[i].r0 + (buffer->tiles[i].g0 << 8);
+                            addPrim(&buffer->ot[depth], &buffer->tiles[i]);
+                            addPrim(&buffer->ot[depth], &buffer->tileModes[i - layer2_mode_shift]);
+                        }
+                    } else {
+                        depth = buffer->tiles[i].r0 + (buffer->tiles[i].g0 << 8);
+                        addPrim(&buffer->ot[depth], &buffer->tiles[i]);
+                        addPrim(&buffer->ot[depth], &buffer->tileModes[i - layer2_mode_shift]);
                     }
                 }
                 n--;
@@ -304,9 +310,12 @@ void BackgroundTilesList(FieldBuffer *buffer)
                         buffer->bigTiles[i].y0 -= field_lines->layer3Height;
                     }
                 }
-                if ((buffer->tileStates[i + smallTileCount].group & 0x3F) == 0
-                    || (field_state.tileGroupStates[buffer->tileStates[i + smallTileCount].group & 0x3F]
-                        & (value = buffer->tileStates[i + smallTileCount].state))) {
+                if ((buffer->tileStates[i + smallTileCount].group & 0x3F) != 0) {
+                    states = buffer->tileStates[i + smallTileCount].state;
+                    if (field_state.tileGroupStates[buffer->tileStates[i + smallTileCount].group & 0x3F] & states) {
+                        addPrim(&buffer->ot[field_state.layer3Depth], &buffer->bigTiles[i]);
+                    }
+                } else {
                     addPrim(&buffer->ot[field_state.layer3Depth], &buffer->bigTiles[i]);
                 }
                 n--;
@@ -342,9 +351,12 @@ void BackgroundTilesList(FieldBuffer *buffer)
                     }
                 }
                 if (buffer->bigTiles[i].x0 > layer4_view.vx - 352 && buffer->bigTiles[i].x0 < layer4_view.vx) {
-                    if ((buffer->tileStates[i + smallTileCount].group & 0x3F) == 0
-                        || (field_state.tileGroupStates[buffer->tileStates[i + smallTileCount].group & 0x3F]
-                            & (value = buffer->tileStates[i + smallTileCount].state))) {
+                    if ((buffer->tileStates[i + smallTileCount].group & 0x3F) != 0) {
+                        states = buffer->tileStates[i + smallTileCount].state;
+                        if (field_state.tileGroupStates[buffer->tileStates[i + smallTileCount].group & 0x3F] & states) {
+                            addPrim(&buffer->ot[field_state.layer4Depth], &buffer->bigTiles[i]);
+                        }
+                    } else {
                         addPrim(&buffer->ot[field_state.layer4Depth], &buffer->bigTiles[i]);
                     }
                 }

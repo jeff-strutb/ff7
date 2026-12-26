@@ -46,7 +46,7 @@ extern SinCos sine_table[];
 void ModelPartDraw(ModelPart *part);
 
 /*
- * @routine field 800AE23C ModelDraw
+ * @behaves field 800AE23C ModelDraw
  * WHAT IT DOES: Draws every part of a model.
  * HOW: Sets each part's bone matrix in the geometry processor. While a drawing effect runs, the bones are without
  *      the view, and the first matrix, which holds it, is multiplied in first. The original is assembly: its frame
@@ -94,7 +94,7 @@ void ModelDraw(Model *model)
 }
 
 /*
- * @routine field 800AE4DC ModelPartDraw
+ * @behaves field 800AE4DC ModelPartDraw
  * WHAT IT DOES: Draws one part of a model.
  * HOW: Projects all its points to fast RAM, then fills in the corners of the packets, kind by kind. A polygon that
  *      shows its back is left out of the ordering table; the others go in at their mean depth. The original is
@@ -463,7 +463,7 @@ void ModelPartDraw(ModelPart *part)
 }
 
 /*
- * @routine field 800AEE24 ModelPose
+ * @behaves field 800AEE24 ModelPose
  * WHAT IT DOES: Works out where all of a model's bones are in one picture of an animation.
  * HOW: Every bone hangs on its parent, whose matrix is already in fast RAM: its own turns are multiplied to it, y,
  *      then x, then z, and its place is the parent's length along z with the animation's moves. An angle or a move
@@ -485,6 +485,7 @@ void ModelPose(Model *model, MATRIX *root, s32 animation, s32 frame)
     s32 rx, ry, rz;
     s32 frames;
     s32 i;
+    s32 row;
 
     if (model->on == 0) {
         return;
@@ -586,7 +587,12 @@ void ModelPose(Model *model, MATRIX *root, s32 animation, s32 frame)
         gte_rt();
         gte_stlvl(own->t);
         if (copy != NULL) {
-            COPY_8(copy, own);
+            for (row = 0; row < 3; row++) {
+                copy->m[row][0] = own->m[row][0];
+                copy->m[row][1] = own->m[row][1];
+                copy->m[row][2] = own->m[row][2];
+                copy->t[row] = own->t[row];
+            }
         }
     }
 }

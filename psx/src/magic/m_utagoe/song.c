@@ -147,12 +147,16 @@ void RunSong(void)
  */
 void PrepareSong(void)
 {
+    ShownEffectTask *tasks;
     ShownEffectTask *task;
+    s32 number;
     s32 height;
 
-    RUNNING_TASK->state = -1;
+    effect_tasks[current_effect_task].state = -1;
     GetActorBonePosition(song_singer, battleModels[song_singer].centerPart, &song_singer_middle);
-    task = START_TASK(RunSong);
+    number = StartEffectTask(RunSong);
+    tasks = (ShownEffectTask *)effect_tasks;
+    task = &tasks[number];
     GetTargetsCentre(song_targets, &task->place);
     task->place.vy = -1536;
     task->stepX = GOAL_REACH;

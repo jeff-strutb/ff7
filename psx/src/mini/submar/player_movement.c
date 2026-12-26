@@ -91,6 +91,25 @@ void GetPlayerSubAxes(SVECTOR *angles, SubAxes *axes)
         (way).vz = pitchCosine * headingCosine >> 12; \
     }
 
+/* Puts the light where the player's submarine is and turns it along its course. Gives back the direction. */
+#define MOVE_LIGHT(wayX, wayY, wayZ) \
+    do { \
+        s32 x, y, z; \
+        \
+        y = player_sub.pos.vy; \
+        x = player_sub.pos.vx; \
+        z = player_sub.pos.vz; \
+        sub_light.place.vx = x >> 12; \
+        sub_light.place.vz = z >> 12; \
+        sub_light.place.vy = y >> 12; \
+        wayX = player_sub.courseDirection.vx; \
+        wayY = player_sub.courseDirection.vy; \
+        wayZ = player_sub.courseDirection.vz; \
+        sub_light.direction.vx = wayX; \
+        sub_light.direction.vy = wayY; \
+        sub_light.direction.vz = wayZ; \
+    } while (0)
+
 /*
  * @routine submar 800A832C MovePlayerSub
  * WHAT IT DOES: Moves the player's submarine on by a frame, and lets it hit mines and its tubes load.
@@ -157,26 +176,15 @@ void MovePlayerSub(void)
         }
     }
     {
-        s32 x, y, z;
-
-        x = player_sub.pos.vx;
-        z = player_sub.pos.vz;
-        y = player_sub.pos.vy;
-        sub_light.place.vz = z >> 12;
-        sub_light.place.vx = x >> 12;
-        sub_light.place.vy = y >> 12;
-    }
-    sub_light.direction.vy = player_sub.courseDirection.vy;
-    sub_light.direction.vz = player_sub.courseDirection.vz;
-    sub_light.direction.vx = player_sub.courseDirection.vx;
-    {
+        s16 lightX, lightY, lightZ;
         s32 x, y, z;
         s32 share;
         s32 column, row;
 
-        x = sub_light.direction.vx;
-        y = sub_light.direction.vy;
-        z = sub_light.direction.vz;
+        MOVE_LIGHT(lightX, lightY, lightZ);
+        x = lightX;
+        y = lightY;
+        z = lightZ;
         gte_ldir3(x, y, z);
         z = 0;
         x = z;
@@ -192,7 +200,7 @@ void MovePlayerSub(void)
                     gte_nop();
                     gte_getflg(share);
                     gte_nop();
-                    if (((u16)share & 0x80000000) == 0) { /* never set in 16 bits */
+                    if (((u16)share >> 31) == 0) { /* always so: only 16 bits are left */
                         gte_getmac3(x, y, z);
                     }
                 }

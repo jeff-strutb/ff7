@@ -37,7 +37,7 @@ import rom  # noqa: E402
 import sym  # noqa: E402
 
 JOBS = 4
-HEAD = re.compile(r'^# @(routine|library|unfiled|table|data) (\w+) ([0-9A-F]{8}) (\w+)', re.M)
+HEAD = re.compile(r'^# @(routine|behaves|library|unfiled|table|data) (\w+) ([0-9A-F]{8}) (\w+)', re.M)
 LABEL = re.compile(r'^L_([0-9A-F]{8})$')
 R_32, R_26, R_HI16, R_LO16, R_GPREL16, R_PC16 = 2, 4, 5, 6, 7, 10
 OUT = os.path.join(rom.BUILD, 'image')

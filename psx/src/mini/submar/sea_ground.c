@@ -91,7 +91,25 @@ typedef struct {
     } else { \
         sum <<= bits - 24; \
     }
+
+/* Two registers from an offset, an instruction to a statement. */
+#define gte_ldv0v_at(p, n) \
+    __asm__ volatile("lwc2 $0,%1(%0)" : : "r"(p), "i"(n)); \
+    __asm__ volatile("lwc2 $1,%1(%0)" : : "r"(p), "i"((n) + 4))
+#define gte_ldv1v_at(p, n) \
+    __asm__ volatile("lwc2 $2,%1(%0)" : : "r"(p), "i"(n)); \
+    __asm__ volatile("lwc2 $3,%1(%0)" : : "r"(p), "i"((n) + 4))
+#define gte_ldv2v_at(p, n) \
+    __asm__ volatile("lwc2 $4,%1(%0)" : : "r"(p), "i"(n)); \
+    __asm__ volatile("lwc2 $5,%1(%0)" : : "r"(p), "i"((n) + 4))
+/* A halfword of the work area, an instruction to a statement. What shows them in the original: they are set by hand between the
+ * sums so that none is used right after its load, and each takes one instruction where the compiler's own load behind an offset
+ * takes three. */
+#define lh_at(value, base, at) __asm__ volatile("lh %0,%2(%1)" : "=r"(value) : "r"(base), "i"(at))
 #define PLACE_OF(member) ((s32)&((GroundWork *)0)->member)
+/* A register's copy as an instruction of its own. What shows it in the original: the compiler puts its own copy at the end of the
+ * routine into the branch that passes over the second loop, and there it did not. The words do not show how it was written. */
+#define MOVE_TO(to, from) __asm__ volatile("move %0,%1" : "=r"(to) : "r"(from))
 
 /*
  * @routine submar 800A1F9C SeaGroundDraw
@@ -115,10 +133,12 @@ POLY_F4 *SeaGroundDraw(void)
     s32 i;
     u32 height;
     u32 step;
+    s32 value;
 
     work = (GroundWork *)0x1F800000;
-    packet = (POLY_F4 *)sea_ground_packets[sub_draw_buffer[0]];
-    work->order = sub_order_tables[sub_draw_buffer[0]];
+    value = sub_draw_buffer;
+    work->order = sub_order_tables[value];
+    packet = (POLY_F4 *)sea_ground_packets[value];
     WORD_OF(work->light.place.vx) = WORD_OF(sub_light.place.vx);
     WORD_OF(work->light.place.vz) = WORD_OF(sub_light.place.vz);
     WORD_OF(work->light.direction.vx) = WORD_OF(sub_light.direction.vx);
@@ -154,25 +174,23 @@ POLY_F4 *SeaGroundDraw(void)
         work->corners[1].vz = work->corners[0].vz = near;
         work->corners[3].vz = work->corners[2].vz = far;
         for (column = work->lastColumn; column >= work->firstColumn; column--) {
-            SVECTOR *direction;
             s32 index;
             s32 x, y, z;
             s32 sum;
             s32 bits, shift;
             s32 inverse;
-            s32 value;                   /* the distance, then the cosine */
+            s32 distance;
 
             cell = &sea_cells[row * SEA_ROW + column];
             if ((work->cell.height = cell->height) == cell->ground) {
                 continue;
             }
-            direction = &work->light.direction;
             index = cell->target;
             gte_ldrgbv(work->code | work->colours[index / 64]);
             SET_TOP(work, column * 64 - 0x800, column * 64 - 0x800 + 64, work->cell.height);
-            x = work->corners[0].vx;
-            y = work->corners[0].vy;
-            z = work->corners[0].vz;
+            lh_at(x, work, PLACE_OF(corners[0].vx));
+            lh_at(y, work, PLACE_OF(corners[0].vy));
+            lh_at(z, work, PLACE_OF(corners[0].vz));
             x -= work->light.place.vx;
             x += 32;
             y -= work->light.place.vy;
@@ -190,11 +208,13 @@ POLY_F4 *SeaGroundDraw(void)
             SCALE(sum, bits, shift);
             inverse = sub_inverse_root_table[sum - 64];
             gte_lddp(inverse);
-            work->distance = value = sub_root_table[sum - 64] << shift >> 12;
-            if (work->light.range >= value) {
+            sum = sub_root_table[sum - 64] << shift >> 12;
+            distance = sum;
+            work->distance = sum;
+            sum = shift;
+            if (work->light.range >= distance) {
                 s32 flags;
 
-                sum = shift;
                 gte_gpf0_b();
                 gte_ldv3c(work->corners);
                 gte_getmac3v(x, y, z);
@@ -212,8 +232,8 @@ POLY_F4 *SeaGroundDraw(void)
                 if (flags >= 0) {
                     s32 facing;
 
-                    gte_ldv0_at(work, PLACE_OF(corners[3]));
-                    gte_ldv1(direction);
+                    gte_ldv0v_at(work, PLACE_OF(corners[3]));
+                    gte_ldv1v_at(&work->light.direction, 0);
                     gte_getopz(facing);
                     gte_nop();
                     gte_rtps_b();
@@ -227,22 +247,22 @@ POLY_F4 *SeaGroundDraw(void)
                             s32 depth;
 
                             gte_avsz4_b();
-                            gte_ldv0_at(work, PLACE_OF(normal));
+                            gte_ldv0v_at(work, PLACE_OF(normal));
                             gte_getotz(depth);
                             gte_stotz_at(work, PLACE_OF(depth));
                             if (depth < ORDER_ENTRIES) {
                                 s32 r, g, b;
-                                s32 limit, share;
+                                s32 limit, share, cosine;
 
                                 gte_llv1_b();
                                 share = 0;
                                 r = work->light.r;
                                 g = work->light.g;
                                 b = work->light.b;
-                                gte_getmac1(value);
+                                gte_getmac1(cosine);
                                 limit = work->light.limit;
-                                if (value >= limit) {
-                                    share = (value - limit) * 128 / (4096 - limit);
+                                if (cosine >= limit) {
+                                    share = (cosine - limit) * 128 / (4096 - limit);
                                     gte_nop();
                                     if (share > 128) {
                                         share = 128;
@@ -281,13 +301,16 @@ POLY_F4 *SeaGroundDraw(void)
         work->front = 0x800 - row * 64;
         for (column = work->lastColumn; column >= work->firstColumn; column--) {
             s32 red, green, blue;
+            u32 colour;
 
             cell = &sea_cells[row * SEA_ROW + column];
             WORD_OF(work->cell.height) = WORD_OF(cell->height);
             WORD_OF(work->cell.previous) = WORD_OF(cell->previous);
             WORD_OF(work->cell.previousRow) = WORD_OF(cell->previousRow);
             if ((work->cell.height = cell->height) != cell->ground) {
-                gte_ldrgbv(work->colours[cell->target >> 6] | work->code);
+                colour = cell->target >> 6;
+                colour = work->code | work->colours[colour];
+                gte_ldrgbv(colour);
                 red = 0;
                 green = 0;
                 blue = 0;
@@ -379,19 +402,14 @@ POLY_F4 *SeaGroundDraw(void)
                     }
                     }
                     if (work->hasWall != 0) {
-                        SVECTOR *direction;
-                        s32 top;
-
-                        direction = &work->light.direction;
                         height = work->cell.height;
                         work->corners[1].vy = work->corners[0].vy = height;
-                        gte_ldv0_at(work, PLACE_OF(corners[0]));
-                        gte_ldv1_at(work, PLACE_OF(corners[1]));
+                        gte_ldv0v_at(work, PLACE_OF(corners[0]));
+                        gte_ldv1v_at(work, PLACE_OF(corners[1]));
                         gte_rtpt();
                         step = 64 - (height & 0x3F);
-                        top = work->cell.wallTop;
-                        if (height + step > top) {
-                            step = top - height;
+                        if (height + step > work->cell.wallTop) {
+                            step = work->cell.wallTop - height;
                         }
                         work->corners[2].vy = height;
                         work->corners[1].vy = work->corners[0].vy = height + step;
@@ -405,20 +423,26 @@ POLY_F4 *SeaGroundDraw(void)
                             s32 bits, shift;
                             s32 inverse;
 
-                            x = work->corners[0].vx + work->corners[1].vx;
+                            lh_at(x, work, PLACE_OF(corners[0].vx));
+                            lh_at(value, work, PLACE_OF(corners[1].vx));
+                            lh_at(y, work, PLACE_OF(corners[0].vy));
+                            x += value;
+                            lh_at(value, work, PLACE_OF(corners[2].vy));
                             x /= 2;
-                            y = work->corners[0].vy + work->corners[2].vy;
+                            lh_at(z, work, PLACE_OF(corners[0].vz));
+                            y += value;
+                            lh_at(value, work, PLACE_OF(corners[1].vz));
                             y /= 2;
-                            z = work->corners[0].vz + work->corners[1].vz;
+                            z += value;
                             z /= 2;
                             x -= work->light.place.vx;
                             y -= work->light.place.vy;
                             z -= work->light.place.vz;
                             gte_ldir3v(x, y, z);
-                            gte_ldv0_at(work, PLACE_OF(corners[0]));
+                            gte_ldv0v_at(work, PLACE_OF(corners[0]));
                             gte_sqr0_b();
-                            gte_ldv1_at(work, PLACE_OF(corners[1]));
-                            gte_ldv2_at(work, PLACE_OF(corners[1]));
+                            gte_ldv1v_at(work, PLACE_OF(corners[1]));
+                            gte_ldv2v_at(work, PLACE_OF(corners[1]));
                             gte_nop();
                             gte_getmac3v(sum, shift, bits);
                             sum += shift;
@@ -439,7 +463,6 @@ POLY_F4 *SeaGroundDraw(void)
                                     step = 64;
                                 }
                             } else {
-                                s32 flags;
                                 s32 first, next;
 
                                 gte_getmac3v(x, y, z);
@@ -458,7 +481,7 @@ POLY_F4 *SeaGroundDraw(void)
                                 }
                                 work->corners[2].vy = height;
                                 work->corners[1].vy = work->corners[0].vy = height + step;
-                                gte_getflg(flags);
+                                gte_getflg(value);
                                 gte_stsxy0_at(work, PLACE_OF(points[2]));
                                 gte_stsxy1_at(work, PLACE_OF(points[3]));
                                 gte_ldsz03(first, next);
@@ -469,15 +492,15 @@ POLY_F4 *SeaGroundDraw(void)
                                 next = work->points[1];
                                 work->points[0] = work->points[2];
                                 work->points[1] = work->points[3];
-                                if (flags >= 0) {
+                                if (value >= 0) {
                                     gte_nop();
                                     gte_ldsxy1v(first);
-                                    gte_getotz(flags);
+                                    gte_getotz(value);
                                     gte_nop();
-                                    if (flags < ORDER_ENTRIES) {
+                                    if (value < ORDER_ENTRIES) {
                                         s32 facing;
 
-                                        work->depth = flags;
+                                        work->depth = value;
                                         gte_nclip_b();
                                         WORD_OF(packet->x0) = first;
                                         WORD_OF(packet->x1) = next;
@@ -487,7 +510,7 @@ POLY_F4 *SeaGroundDraw(void)
                                         gte_ldsxy2v(next);
                                         gte_nclip();
                                         gte_nop();
-                                        gte_ldv1(direction);
+                                        gte_ldv1v_at(&work->light.direction, 0);
                                         gte_getopz(facing);
                                         gte_nop();
                                         if (work->facing < 0 || facing > 0) {
@@ -499,7 +522,7 @@ POLY_F4 *SeaGroundDraw(void)
                                             r = work->light.r;
                                             g = work->light.g;
                                             b = work->light.b;
-                                            gte_ldv0_at(work, PLACE_OF(normal));
+                                            gte_ldv0v_at(work, PLACE_OF(normal));
                                             gte_ldlightcol_0();
                                             gte_getmac1(cosine);
                                             limit = work->light.limit;
@@ -541,5 +564,10 @@ POLY_F4 *SeaGroundDraw(void)
             }
         }
     }
-    return packet;
+    {
+        POLY_F4 *end;
+
+        MOVE_TO(end, packet);
+        return end;
+    }
 }

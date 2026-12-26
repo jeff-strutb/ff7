@@ -27,12 +27,25 @@ typedef struct { u16 clut, tpage; } GroundTexture;
 #define POINTS ((ScreenPoint *)0x1F800000)
 #define VERTICES ((SVECTOR *)0x1F800000)
 
+#define gte_mtc2(value, reg) __asm__ volatile("mtc2 %0,$" #reg : : "r"(value))
+#define gte_mfc2(value, reg) __asm__ volatile("mfc2 %0,$" #reg ";nop" : "=r"(value))
+#define gte_ctc2(value, reg) __asm__ volatile("ctc2 %0,$" #reg : : "r"(value))
 #define gte_ldpoints(a, b, c) __asm__ volatile("lwc2 $12,0(%0);lwc2 $13,0(%1);lwc2 $14,0(%2)" : : "r"(a), "r"(b), "r"(c))
 #define gte_stpoints(r) __asm__ volatile("swc2 $12,0(%0);swc2 $17,4(%0);swc2 $13,8(%0);swc2 $18,12(%0);swc2 $14,16(%0);swc2 $19,20(%0)" : : "r"(r) : "memory")
 #define gte_ldlast(r) __asm__ volatile("mfc2 %0,$14;nop" : "=r"(r))
 #define gte_lddepth(r) __asm__ volatile("mfc2 %0,$19;nop" : "=r"(r))
 #define gte_ldopz(r) __asm__ volatile("mfc2 %0,$24;nop" : "=r"(r))
+#define gte_cross() __asm__ volatile("nop;nop;cop2 0x170000C")
 #define gte_nct() __asm__ volatile("nop;nop;cop2 0x0D80420")
+
+/* On which side of the line from one corner to the next the point lies: the product's part along y. */
+#define SIDE_PRODUCT(from, to) \
+    gte_ctc2(to->vx - from->vx, 0); \
+    gte_ctc2(to->vz - from->vz, 4); \
+    gte_mtc2(point->vx - from->vx, 9); \
+    gte_mtc2(point->vz - from->vz, 11); \
+    gte_cross(); \
+    gte_mfc2(outside, 26)
 
 extern u32 world_near_depth;
 extern s32 world_fog_start;
@@ -41,7 +54,7 @@ extern WorldTriangle *world_path_triangle;
 extern GroundTexture world_ground_textures[];
 
 /*
- * @routine world 800BCA78 BendWorldBlock
+ * @behaves world 800BCA78 BendWorldBlock
  * WHAT IT DOES: Copies the corners of a block to the fast RAM and bends the ground down at a distance.
  * HOW: Written in assembly in the original. Projects each corner. What lies beyond the distance sinks by the square of the
  *      rest, divided by 64, plus its way from the middle of the screen, divided by 32. The result of one corner is used
@@ -78,7 +91,7 @@ void BendWorldBlock(SVECTOR *corner, s32 distance)
 }
 
 /*
- * @routine world 800BCB2C ProjectWorldBlock
+ * @behaves world 800BCB2C ProjectWorldBlock
  * WHAT IT DOES: Projects the corners of a block in the fast RAM.
  * HOW: Written in assembly in the original. Takes three at a time, 126 in all, and writes the place on the screen and the depth
  *      over each. While the next three are on their way it marks which of the last three lie on the screen from side to
@@ -107,13 +120,14 @@ void ProjectWorldBlock(void)
 }
 
 /*
- * @routine world 800BCBE8 DrawWorldTriangles
+ * @behaves world 800BCBE8 DrawWorldTriangles
  * WHAT IT DOES: Draws the triangles of a block of ground.
  * HOW: Written in assembly in the original. A triangle needs a corner between left and right, one between top and bottom, and has
  *      to face the view. The farthest corner gives its place in the picture's list and, past a distance, a darker row of
  *      its palette in steps of 64, at most 15. The light on the corners comes from the geometry processor. A near
  *      triangle with corners on both sides of 160, across and down, says that the view is covered. The triangle that
- *      world_path_triangle watches for is forgotten when it comes by.
+ *      world_path_triangle watches for is forgotten when it comes by. The packet takes over the list's whole word, not only
+ *      its address.
  * Entry: the triangles, their end, the corners' normals, the packets. Exit: nothing.
  */
 void DrawWorldTriangles(WorldTriangle *triangle, WorldTriangle *end, SVECTOR *normals, POLY_GT3 *packet)
@@ -122,6 +136,7 @@ void DrawWorldTriangles(WorldTriangle *triangle, WorldTriangle *end, SVECTOR *no
     ScreenPoint *b;
     ScreenPoint *c;
     GroundTexture *texture;
+    u32 *entry;
     s32 na, nb, nc;
     s32 facing;
     s32 far;
@@ -173,7 +188,9 @@ void DrawWorldTriangles(WorldTriangle *triangle, WorldTriangle *end, SVECTOR *no
                 *(u16 *)&packet->u1 = *(u16 *)&triangle->u1;
                 packet->tpage = texture->tpage;
                 *(u32 *)&packet->u2 = *(u32 *)&triangle->u2;
-                addPrim(&world_ordering_table[far >> 4], packet);
+                entry = &world_ordering_table[far >> 4];
+                packet->tag = (packet->tag & 0xFF000000) | *entry;
+                *entry = (u32)packet & 0xFFFFFF;
                 gte_strgb3(&packet->r0, &packet->r1, &packet->r2);
                 packet++;
             }
@@ -183,7 +200,7 @@ void DrawWorldTriangles(WorldTriangle *triangle, WorldTriangle *end, SVECTOR *no
 }
 
 /*
- * @routine world 800BCECC GetTriangleHeight
+ * @behaves world 800BCECC GetTriangleHeight
  * WHAT IT DOES: Says whether a point lies above a triangle of the ground, and how high the ground is there.
  * HOW: Written in assembly in the original, with the products from the geometry processor. The point must not lie outside of
  *      any side. The height then comes from the triangle's plane; when that stands upright it is the mean of the three
@@ -195,31 +212,39 @@ s32 GetTriangleHeight(WorldTriangle *triangle, SVECTOR *point, s32 *height)
     SVECTOR *a;
     SVECTOR *b;
     SVECTOR *c;
-    s32 across_x, across_y, across_z;
-    s32 along_x, along_y, along_z;
     s32 nx, ny, nz;
+    s32 outside;
 
     a = &VERTICES[triangle->corners & 0x7F];
     b = &VERTICES[triangle->corners >> 8 & 0x7F];
     c = &VERTICES[triangle->corners >> 16 & 0x7F];
-    if ((b->vz - a->vz) * (point->vx - a->vx) - (b->vx - a->vx) * (point->vz - a->vz) > 0) {
+    gte_ctc2(0, 2);
+    gte_mtc2(0, 10);
+    SIDE_PRODUCT(a, b);
+    if (outside > 0) {
         return 0;
     }
-    if ((c->vz - b->vz) * (point->vx - b->vx) - (c->vx - b->vx) * (point->vz - b->vz) > 0) {
+    SIDE_PRODUCT(b, c);
+    if (outside > 0) {
         return 0;
     }
-    if ((a->vz - c->vz) * (point->vx - c->vx) - (a->vx - c->vx) * (point->vz - c->vz) > 0) {
+    SIDE_PRODUCT(c, a);
+    if (outside > 0) {
         return 0;
     }
-    across_x = b->vx - a->vx;
-    across_y = b->vy - a->vy;
-    across_z = b->vz - a->vz;
-    along_x = c->vx - a->vx;
-    along_y = c->vy - a->vy;
-    along_z = c->vz - a->vz;
-    nx = (across_y * along_z - across_z * along_y) >> 8;
-    ny = (across_z * along_x - across_x * along_z) >> 8;
-    nz = (across_x * along_y - across_y * along_x) >> 8;
+    gte_ctc2(b->vx - a->vx, 0);
+    gte_ctc2(b->vy - a->vy, 2);
+    gte_ctc2(b->vz - a->vz, 4);
+    gte_mtc2(c->vx - a->vx, 9);
+    gte_mtc2(c->vy - a->vy, 10);
+    gte_mtc2(c->vz - a->vz, 11);
+    gte_cross();
+    gte_mfc2(nx, 25);
+    gte_mfc2(ny, 26);
+    gte_mfc2(nz, 27);
+    nx >>= 8;
+    ny >>= 8;
+    nz >>= 8;
     if (ny) {
         *height = (ny * a->vy + nx * (a->vx - point->vx) + nz * (a->vz - point->vz)) / ny;
     } else {

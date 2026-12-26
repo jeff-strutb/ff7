@@ -177,8 +177,8 @@ void UpdateSubHud(void)
     WORD_OF(panel_hull_bar.bar.r1) = value;
     WORD_OF(panel_hull_bar.bar.r3) = value;
 
-    value = panel_sonar_step[1] + 1;
-    letter = panel_sonar_step[2];
+    value = panel_strip_step[0] + 1;
+    letter = panel_strip_picture[0];
     if (value > 39) {
         value = 0;
         letter++;
@@ -186,8 +186,8 @@ void UpdateSubHud(void)
             letter = 0;
         }
     }
-    panel_sonar_step[2] = letter;
-    panel_sonar_step[1] = value;
+    panel_strip_picture[0] = letter;
+    panel_strip_step[0] = value;
     {
         s16 left, right;
         u8 start, startU, endU;

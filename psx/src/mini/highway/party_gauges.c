@@ -3,6 +3,13 @@
 #include "highway.h"
 #include "chase_more.h"
 
+/* the colour of a bar: green, and after a blow redder the stronger the flash is */
+#define GET_BAR_COLOUR(red, green, flash) \
+    do { \
+        (red) = (flash) * 2; \
+        (green) = 128 - (flash); \
+    } while (0)
+
 /*
  * @routine highway 800AE98C HurtHighwayParty
  * WHAT IT DOES: takes strength from one of the five.
@@ -102,8 +109,7 @@ u8 face;
     } else {
         width = 0;
     }
-    green = 128 - flash;
-    red = flash * 2;
+    GET_BAR_COLOUR(red, green, flash);
     if (chase_strengths[number].left == 0) {
         faceR = 48;
         faceG = 48;

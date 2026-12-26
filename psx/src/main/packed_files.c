@@ -64,7 +64,7 @@ void FileUnpack(u8 *from, u8 *to)
 }
 
 /*
- * @routine main 80034D18 FileFindEntry
+ * @behaves main 80034D18 FileFindEntry
  * WHAT IT DOES: Finds an entry in a file of files.
  * HOW: The file begins with a table of the places, counted from its start. The original is from an assembly
  *      file, with the routines below: their record unpack_state lies in the code, right in front of it.
@@ -93,7 +93,7 @@ void UnpackBegin(u8 *from, u8 *to)
 }
 
 /*
- * @routine main 80034D5C UnpackPart
+ * @behaves main 80034D5C UnpackPart
  * WHAT IT DOES: Unpacks one part of a file.
  * HOW: The original is written by hand: it loads the registers that the routine below left and jumps into
  *      its middle. Here that routine reads the record itself and is told whether the file begins.
@@ -106,7 +106,7 @@ s32 UnpackPart(void)
 }
 
 /*
- * @routine main 80034DB0 UnpackBreak
+ * @behaves main 80034DB0 UnpackBreak
  * WHAT IT DOES: Breaks off the unpacking at the end of a part.
  * HOW: Keeps all that the next part needs. The original is written by hand: it stores the registers and
  *      goes back to the caller of UnpackPart.
@@ -126,7 +126,7 @@ s32 UnpackBreak(u8 *from, u8 *to, s32 left, s32 bits, s32 pieces, s32 place)
 }
 
 /*
- * @routine main 80034E00 UnpackRun
+ * @behaves main 80034E00 UnpackRun
  * WHAT IT DOES: Unpacks a file up to the end of the part that is there.
  * HOW: As FileUnpack, but it counts the bytes of the part, 18432, and breaks off when they are used up,
  *      also between the two bytes of a piece. The original is written by hand and goes on in its middle;

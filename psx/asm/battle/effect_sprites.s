@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine battle 800D4D90 DrawEffectSpriteFrame
+# @behaves battle 800D4D90 DrawEffectSpriteFrame
 # WHAT IT DOES: Draws one frame of an animated picture.
 # HOW: Walks over the frames before it. Each piece becomes a textured quad; all lie at one depth, that of the matrix
 #      the caller has set, and nothing is drawn when it is behind the camera. The original is written in assembly.

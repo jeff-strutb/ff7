@@ -20,25 +20,20 @@ void DrawPlayerDepthLine(void)
     LINE_F3 *line;
     u32 *order;
     s32 buffer;
-    s32 x;
-    s32 y;
+    s32 x, y, z;
     s32 top;
     s32 step;
     s32 point;
     s32 colour;
     s32 flags;
 
-    buffer = sub_draw_buffer[0];
+    z = (u32)player_sub.pos.vz >> 12;
+    buffer = sub_draw_buffer;
     line = player_depth_line_packets[buffer];
     order = sub_order_tables[buffer];
-    {
-        s32 z;
-
-        z = (u32)player_sub.pos.vz >> 12;
-        gte_ldVZ0(z);
-        gte_ldVZ1(z);
-        gte_ldVZ2(z);
-    }
+    gte_ldVZ0(z);
+    gte_ldVZ1(z);
+    gte_ldVZ2(z);
     y = sea_cells[player_sub.cell].height;
     top = player_sub.pos.vy >> 12;
     step = y % 64;

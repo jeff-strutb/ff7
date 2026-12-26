@@ -38,10 +38,11 @@ void AimTorpedoes(void)
     SteeringWork *work;
     Torpedo *torpedo;
     s32 x, y, z;
-    s32 sum;
-    s32 second;
-    s32 bits;
-    s32 shift;
+    /* The original's source keeps these four in the registers that Sony's macros use: the compiler had others free. */
+    register s32 sum __asm__("$12");
+    register s32 second __asm__("$13");
+    register s32 bits __asm__("$14");
+    register s32 shift __asm__("$13");
 
     work = (SteeringWork *)0x1F800000;
     torpedo = torpedoes;
@@ -154,16 +155,16 @@ void GetTorpedoAxes(SVECTOR *angles, SubAxes *axes)
         u32 pair;
         s32 cosine;
         s32 sine;
+        s32 one;
 
-        cosine = SINE_COSINE(angles->vy);
-        sine = cosine & 0xFFFF;
-        cosine = (u32)cosine >> 16;
+        pair = SINE_COSINE(angles->vy);
+        sine = pair & 0xFFFF;
+        cosine = pair >> 16;
+        one = 4096;
         gte_ldR11R12(cosine);
         gte_ldR13R21(sine);
-        pair = 4096;
-        gte_ldR22R23(pair);
-        pair = -sine;
-        sine = pair & 0xFFFF;
+        gte_ldR22R23(one);
+        sine = -sine & 0xFFFF;
         gte_ldR31R32(sine);
         gte_ldR33(cosine);
     }
@@ -343,14 +344,25 @@ void MeasureTorpedoToPlayer(Torpedo *torpedo)
         torpedo->toPlayer.vx = x;
         torpedo->toPlayer.vy = y;
         torpedo->toPlayer.vz = z;
-        gte_getmac3(sum, second, third);
+        gte_getmac1(sum);
+        gte_getmac2(second);
+        gte_getmac3rd(third);
         sum += second;
         sum += third;
         gte_ldlzc(sum);
         gte_ldir3v(x, y, z);
         gte_getlzc(bits);
     }
-    SCALE_SQUARE(sum, bits, shift);
+    bits = bits >> 1 << 1;
+    shift = (31 - bits) / 2;
+    if (bits == 32) {
+        sum = 0;
+    }
+    if (bits < 24) {
+        sum >>= 24 - bits;
+    } else {
+        sum <<= bits - 24;
+    }
     inverse = sub_inverse_root_table[sum - 64];
     gte_lddp(inverse);
     sum = sub_root_table[sum - 64];
@@ -362,7 +374,9 @@ void MeasureTorpedoToPlayer(Torpedo *torpedo)
         s32 pair;
         s32 share;
 
-        gte_getmac3(toX, toY, toZ);
+        gte_getmac1(toX);
+        gte_getmac2(toY);
+        gte_getmac3rd(toZ);
         toX >>= shift;
         toY >>= shift;
         toZ >>= shift;

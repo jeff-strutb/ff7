@@ -44,14 +44,16 @@ typedef struct {
 #define gte_ldtr(x, y, z) __asm__ volatile("ctc2 %0,$5;ctc2 %1,$6;ctc2 %2,$7" : : "r"(x), "r"(y), "r"(z))
 
 /* Three points at once: they go into the rows of the rotation matrix, so that one product with the bone's row gives
- * the distance of all three. The first two points are read ahead into $12 to $15. */
+ * the distance of all three. The first two points are read ahead into first_xy to second_z. */
 #define gte_ReadFirst(p) \
-    __asm__("lw $12,%0" : : "m"(((s32 *)(p))[0]) : "$12"); \
-    __asm__("lw $13,%0" : : "m"(((s32 *)(p))[1]) : "$13"); \
-    __asm__("lw $14,%0" : : "m"(((s32 *)(p))[2]) : "$14"); \
-    __asm__("lw $15,%0" : : "m"(((s32 *)(p))[3]) : "$15")
-#define gte_ReadAhead(p) __asm__ volatile("lw $12,0(%0);lw $13,4(%0);lw $14,8(%0);lw $15,12(%0)" : : "r"(p) : "$12", "$13", "$14", "$15")
-#define gte_SetRowsAhead() __asm__ volatile("ctc2 $12,$0;andi $13,$13,0xFFFF;sll $12,$14,16;or $13,$13,$12;ctc2 $13,$1;srl $13,$14,16;andi $12,$15,0xFFFF;sll $12,$12,16;or $14,$13,$12;ctc2 $14,$2" : : : "$12", "$13", "$14")
+    first_xy = ((s32 *)(p))[0]; \
+    first_z = ((s32 *)(p))[1]; \
+    second_xy = ((s32 *)(p))[2]; \
+    second_z = ((s32 *)(p))[3]
+#define gte_ReadAhead(p) __asm__ volatile("lw $12,0(%4);lw $13,4(%4);lw $14,8(%4);lw $15,12(%4)" \
+    : "=r"(first_xy), "=r"(first_z), "=r"(second_xy), "=r"(second_z) : "r"(p))
+#define gte_SetRowsAhead() __asm__ volatile("ctc2 $12,$0;andi $13,$13,0xFFFF;sll $12,$14,16;or $13,$13,$12;ctc2 $13,$1;srl $13,$14,16;andi $12,$15,0xFFFF;sll $12,$12,16;or $14,$13,$12;ctc2 $14,$2" \
+    : "=r"(first_xy), "=r"(first_z), "=r"(second_xy) : "0"(first_xy), "1"(first_z), "2"(second_xy), "r"(second_z))
 #define gte_SetThirdRow(p) __asm__ volatile("lw $12,16(%0);lw $13,20(%0);ctc2 $12,$3;ctc2 $13,$4;lw $14,8(%0)" : : "r"(p) : "$12", "$13", "$14")
 #define gte_SetFirstRow(p) __asm__ volatile("lw $12,0(%0);lw $13,4(%0);ctc2 $12,$0;ctc2 $13,$1" : : "r"(p) : "$12", "$13")
 
@@ -265,6 +267,12 @@ void ModelPartMixByDepth(ModelPart *part)
     s32 red, green, blue;
     s32 distance;
     u8 code;
+    /* The original's source keeps these four in the registers that Sony's macros use: the compiler had others free, and
+     * it put the sum for range behind the load of the points' address, which it does only when loads of its own follow. */
+    register s32 first_xy __asm__("$12");
+    register s32 first_z __asm__("$13");
+    register s32 second_xy __asm__("$14");
+    register s32 second_z __asm__("$15");
 
     gte_ReadFirst(part->data + 4);
     points = (SVECTOR *)(part->data + 4);

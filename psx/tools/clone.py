@@ -284,8 +284,8 @@ class Cloner:
         put = lambda t: HEXA.sub(fixed, IDENT.sub(one, t))
         me = new.get(name, self.t.of(g.seg, g.va, True))
         lines = [x for x in note.split('\n')]
-        note = '\n'.join(IDENT.sub(one, x) if '@routine' not in x else grade.TAG.sub('@routine %s %08X %s' % (g.seg, g.va, me), x) for x in lines)
-        note = '\n'.join(x if '@routine' in x else re.sub(r'\b[A-Za-z_]\w*\b', lambda y: new.get(y.group(0), y.group(0)), x) for x in note.split('\n'))
+        note = '\n'.join(IDENT.sub(one, x) if not grade.TAG.search(x) else grade.ANY_TAG.sub(lambda y: '@%s %s %08X %s' % (y.group(1), g.seg, g.va, me), x) for x in lines)
+        note = '\n'.join(x if grade.TAG.search(x) else re.sub(r'\b[A-Za-z_]\w*\b', lambda y: new.get(y.group(0), y.group(0)), x) for x in note.split('\n'))
         note, body = self.told(f, g, note), put(body)
         decl = [put(d) for d in decl]
         for x, y in self.fixes.pop((g.seg, g.va), ()):
@@ -316,7 +316,7 @@ class Cloner:
         calls = [(i.target, j.target) for i, j in zip(f.ins, g.ins) if i.m == 'jal']
         if len(f.ins) > 16 or all(a == b or form(f.seg, a) == form(g.seg, b) for a, b in calls):
             return note
-        tag = re.search(r'^.*@routine.*$', note, re.M).group(0)
+        tag = re.search(r'^.*@(?:routine|behaves).*$', note, re.M).group(0)
         says = []
         for _, b in calls:
             w = self.what(g.seg, b)

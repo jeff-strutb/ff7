@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine battle 800D6260 DrawEffectSprite
+# @behaves battle 800D6260 DrawEffectSprite
 # WHAT IT DOES: Draws a part of a texture at a place in the battle.
 # HOW: The original is written in assembly. The place lies in the plane of the matrix that is set; its unit is 8, and so
 #      is that of the size, which is the picture's own. Three corners are worked out together and the fourth

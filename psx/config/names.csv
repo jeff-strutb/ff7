@@ -703,7 +703,6 @@ main,D_8004A630,script_random_step,how far opcode 99 goes on in the table of cha
 main,D_8004A634,disc_step_table,the routine of every state of the reader
 main,D_8004BC98,sin_cos_rows,sine and cosine of the angles of 4096 steps; 4096 is one
 main,D_8004FC98,arctangents,the angles of 1024 ratios from 0 to 1; 4096 is a whole round
-main,func_80062518,EmptyRoutine,does nothing
 main,D_80062D34,stack_size,the bytes kept for the stack when the free memory is given to the library
 main,D_80062D44,swirl_copy_area,the part of the video memory that a step of the swirl copies
 main,D_80062D4C,random_word_count,counts the calls of BattleRandomWord; seven of eight go on to the next place

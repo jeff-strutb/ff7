@@ -275,19 +275,19 @@ void DrawPandorasBoxFullPicture(void)
     right = 320;
     for (i = 0; i < 170; i++) {
         line = i * 7 / 10 << 8;
-        setColour0(packet, 0x606060);
+        leftEdge = pictureLeft + line;
+        rightEdge = pictureRight + line;
         setPoint0(packet, left);
         setPoint1(packet, right);
         setPoint2(packet, left + 0x20000);
         setPoint3(packet, right + 0x20000);
-        left += 0x10000;
-        right += 0x10000;
-        leftEdge = pictureLeft + line;
-        rightEdge = pictureRight + line;
+        setColour0(packet, 0x606060);
         setTexture0(packet, leftEdge);
         setTexture1(packet, rightEdge);
         setTexture2(packet, leftEdge + 0x10000);
         setTexture3(packet, rightEdge + 0x10000);
+        left += 0x10000;
+        right += 0x10000;
         setlen(packet, 9);
         setcode(packet, 0x2E);
         addPrim(&battle_frame->depths[4], packet);

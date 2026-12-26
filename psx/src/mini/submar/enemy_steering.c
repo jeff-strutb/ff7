@@ -4,6 +4,13 @@
 #include "submar.h"
 #include "submar_gte.h"
 
+/* A division without the compiler's tests for 0 and overflow. The original had it as a macro in assembly: every other division of the game's C has
+ * the tests, and no compiler leaves a slot between the two steps. */
+#define DIVIDE_UNCHECKED(result, a, b) \
+    __asm__ volatile("div %0,%1" : : "r"(a), "r"(b)); \
+    __asm__ volatile("nop"); \
+    __asm__ volatile("mflo %0" : "=r"(result))
+
 /* What the steering keeps in fast RAM: the way to the point ahead, and the direction to the side of it. */
 typedef struct {
     VECTOR way;
@@ -46,10 +53,11 @@ void AimEnemySubs(void)
     SteeringWork *work;
     EnemySub *enemy;
     s32 x, y, z;
-    s32 sum;
-    s32 second;
-    s32 bits;
-    s32 shift;
+    /* The original's source keeps these four in the registers that Sony's macros use: the compiler had others free. */
+    register s32 sum __asm__("$12");
+    register s32 second __asm__("$13");
+    register s32 bits __asm__("$14");
+    register s32 shift __asm__("$13");
 
     work = (SteeringWork *)0x1F800000;
     enemy = enemy_subs;
@@ -143,7 +151,7 @@ s32 GetEnemySubAngle(s32 height, s32 length)
         } else {
             along >>= 10;
         }
-        angle = up / along;
+        DIVIDE_UNCHECKED(angle, up, along);
         angle &= 0x3FF;
         angle = arctangents[angle];
         if (swapped == 1) {

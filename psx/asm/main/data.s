@@ -2265,13 +2265,7 @@ D_80052390:
     .incbin "orig/psx/SCUS_941.63", 0x42B90, 0x10000
 .globl D_80062390
 D_80062390:
-    .incbin "orig/psx/SCUS_941.63", 0x52B90, 0x188
-
-# @data main 80062520 D_80062520
-.section .data.D_80062520, "aw", @progbits
-.globl D_80062520
-D_80062520:
-    .incbin "orig/psx/SCUS_941.63", 0x52D20, 0x670
+    .incbin "orig/psx/SCUS_941.63", 0x52B90, 0x800
 .globl D_80062B90
 D_80062B90:
     .incbin "orig/psx/SCUS_941.63", 0x53390, 0x4

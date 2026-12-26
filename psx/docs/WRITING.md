@@ -345,7 +345,9 @@ source says.
 - `D += (r & mask) + c` adds the constant first. `f(D = x)` as an argument, with two stores before it, moves the argument earlier.
 - **Assembly in the original.** `add`, `addi` and `sub`, the forms that trap, are never made by GCC: a routine with one of them was written in
   assembly. So was, most likely, one that takes values in `t0` to `t9` from its caller or has a `jr` slot left empty in 2.7.2's parts. Write it as C
-  that does the same, say so in HOW, and spend no rounds on it: it stays inexact.
+  that does the same, say so in HOW, tag it `@behaves` in place of `@routine`, and spend no rounds on its words. Give it a test in
+  `psx/tools/behave/tests.py` and run `python3 psx/tools/behave.py --cover NAME`. What it finds is mostly a store in a branch's slot, which
+  happens on both ways: into a packet that is then not drawn, or a word that is copied without its empty half.
 - `x << 8 | x >> 8` on a `u16` becomes a rotation with a fixed order; a `u32` local keeps the source's order.
 - A table value that is tested and then used is loaded twice, `lh` and `lhu`, when its variable serves for other values too.
 - `a ? -500 : 500` and `a == 0 ? 500 : -500` branch the other way round.
@@ -458,6 +460,55 @@ source says.
 - `i = 0;` set again in front of each use stops a jump from being cut short.
 - Several outputs of one asm statement: a store right behind it folds into the asm. One asm for each register.
 - An index worked out in a local of its own keeps the table's `la` inside the loop.
+- A sum or difference that lands in its first operand's register where the original has a new one: that operand's local is an `s32` that is set
+  in another block too.
+- 2.6.3: a `u8` member with `x++` keeps its load early, `x += 1` puts the load and the sum next to the store.
+- A constant's register changed over with another short-lived one, and its store with a neighbour: move the statement behind the neighbour's.
+- `move rN,zero` in the slot of a division's `bgez`, in front of a loop: a plain `for`, and the quotient goes to a place that is not volatile.
+- `task = &tasks[number]` with `tasks` set after the call loads the table before the shift. `state = -1` without a cast macro saves 8 bytes of frame.
+- Table pointers as locals that both arms of an `if` share keep a parameter in its argument register.
+- A test whose outcome nothing reads, between two stores, keeps the first store in front of the rest.
+- `-6(a0)` for an array element where ours has `16(fp)`: the array's first element is reached through a pointer local.
+- Two locals set in a `do { } while (0)` macro in front of an `if` keep their order and registers.
+- `addr`: a global's address set up again later in a routine: one part uses the record, the other the word's own name.
+- A constant that wrongly leaves a big loop, or stays in it: write the macros in the loop with and without braces. Each pair adds up to two to the
+  constant's life. Each constant that leaves lowers the limit by 3, and one that already left an inner loop doubles the loop's counted size.
+- A store or `la` slightly out of place beside a global: declare it as an array or a record's member, not as a plain word or the neighbour's element.
+- Values changed over between registers late in a long routine: give each meaning its own local.
+- Variables and all their temporaries in `t4` to `t6` while `v0` is free: the source fixed them there. `div`, `nop`, `mflo` without the tests: a
+  macro in assembly. Both are written so, with a comment that says what shows it.
+- `lhu, sll, sra` through a pointer set to 0x1F800000 is normal; only offset 0 or a constant address gives `lh`.
+- A gap behind a load that is filled with other work in front of words read for a GTE macro: the words are C loads into variables bound to `$12` to
+  `$15`. The scheduler leaves no such gap in front of an asm statement.
+- A result that nothing uses in front of a register copy: an `if` whose two arms became equal. The condition uses the value, the outcome its variable.
+- A pointer that is stepped but set at the top: the start has a variable of its own, and each block copies it. A loop over corners has its own counter.
+- Right length and the same instructions, but loop counters and pointers in too late a register all through: the source has `if (a || b) { X }` as
+  `if (!a) { if (b) { X } } else { X }`. The compiler joins the two copies only after it has given out the registers. The test for it: work out from
+  the priorities (log2 of the uses * uses / life) how much longer a variable would have to live; two that lack the same number point at the copy.
+- `mask = T[i].state; if (S[g] & mask)` with an `s32` local loads the tile's byte first; both in one expression change the order or the registers.
+- A load of a global that stays behind a store through a register, where the original has it in front: the global is a plain word, not an array or a
+  record's member. A plain word is known not to overlap a member. The opposite order asks for the opposite declaration.
+- Loads in another order and short-lived values in the wrong registers near several results of the GTE: one asm statement for each result.
+- Only the second scheduler has the order wrong: look at the registers the values got and at what may overlap, not at the order of the statements.
+- The compiler's own `.s` marks the places it leaves empty with `#nop`. Where the original has unrelated work in just these places and all registers are
+  the plain loop's, the `.s` may have been edited by hand. That is a sign, not a proof.
+- `(u16)x & 0x80000000`, a test that is always false, leaves 8 unused bytes in the frame; `(u16)x >> 31` gives the same code without them. To find such a
+  place: a register that `.lreg` lists as used and that has no place in `.greg`'s dispositions costs 8 bytes; its number leads to the statement.
+- Several `sh`, and only then all their `sll` and `sra` in a row in front of an `mtc2`: the stores stand in a `do { } while (0)` macro, and the values
+  are `s16` locals used again behind it. A member read before such a macro and behind it is loaded again unless it is the first one read on both sides.
+- Is only a barrier missing? Put an empty `__asm__ volatile("")` at the place in a trial copy. If order and registers come right, look for the macro
+  that ended there.
+- A value for a GTE load that comes through an `extern __inline__` routine goes straight into the instruction's own register and is not shared. A
+  constant for one that sits in v0 and not in t0 is a local set before the first GTE statement of its group.
+- Fields used inside a `do { } while (0)` macro weigh more when the registers are given out: that alone can move three registers round.
+- A value for several GTE loads with the tables' addresses in changed-over registers: the value is worked out before the addresses.
+- The order of the PC version's statements is a good first try for the setting up of a work area.
+- A plain `lh N(reg)` from fast RAM where the compiler's own reads take `lhu, sll, sra`: an instruction in a macro. Loads and sums set between each
+  other by hand, so that none is used right after its load, show it.
+- An address moved out of all loops though it is used only deep inside: the GTE load is a macro of two statements with `&work->field` written in, not
+  a pointer local. Two long-lived registers changed over: one statement for each instruction of the GTE macros, as each use then counts by itself.
+- A load at the start of a routine that stands earlier than ours: its variable is set again later. One that is set once is placed right before its use.
+- A copy that ours folds away: the source variable is set again between the copy and its use.
 - Spill places on the stack follow the order of the declarations. Try that before a local nobody uses.
 - `$gp` reaches a global only when the file knows its size: `extern s16 X;`, not `extern s16 X[];`.
 

@@ -1,13 +1,27 @@
 /* The six racers of a chocobo race: what they can do, how they are set up, and how they run each frame. */
 #include "ff7.h"
 #include "gte.h"
+#define course_record D_800B74F8_word
 #include "chocobo.h"
+#undef course_record
 
 #define RACER_NAMES 43
 
 /* How wide the lanes the racers may use are, of the 256 parts of the course. */
 #define LANE_LEAST 48
 #define LANE_MOST 216
+
+/* The size and the steps of the course as one record. Most of the code uses the words by their own names. */
+typedef struct {
+    s32 unk00;
+    s32 steps;
+    CourseSegment *segments;
+} CourseRecord;
+
+extern CourseRecord course_record;
+
+/* The segments of the record, by their address. */
+#define COURSE_SEGMENTS (*(CourseSegment **)((s32)&course_record + 8))
 
 /* Bits that stay of a fraction of the way: the sign and what is less than one unit. */
 #define FRACTION_BITS 0x80000FFF
@@ -519,6 +533,7 @@ void RunRacer(s16 number)
     s32 rest;
     s32 i, j;
     s32 n;
+    CourseSegment *course;
     s32 step;
     s16 cue;
     s32 height;
@@ -767,15 +782,16 @@ void RunRacer(s16 number)
         } else if (racer->lane < LANE_LEAST) {
             racer->lane = LANE_LEAST;
         }
+        course = COURSE_SEGMENTS;
         rest = 256 - racer->lane;
         step = racer->next;
-        racer->aim.vx = BETWEEN_EDGES(course_segments[step], vx, racer->lane, rest);
-        racer->aim.vy = BETWEEN_EDGES(course_segments[step], vy, racer->lane, rest);
-        racer->aim.vz = BETWEEN_EDGES(course_segments[step], vz, racer->lane, rest);
+        racer->aim.vx = BETWEEN_EDGES(course[step], vx, racer->lane, rest);
+        racer->aim.vy = BETWEEN_EDGES(course[step], vy, racer->lane, rest);
+        racer->aim.vz = BETWEEN_EDGES(course[step], vz, racer->lane, rest);
         step = (racer->next + 1) % course_length;
-        target.vx = BETWEEN_EDGES(course_segments[step], vx, racer->lane, rest);
-        target.vy = BETWEEN_EDGES(course_segments[step], vy, racer->lane, rest);
-        target.vz = BETWEEN_EDGES(course_segments[step], vz, racer->lane, rest);
+        target.vx = BETWEEN_EDGES(course[step], vx, racer->lane, rest);
+        target.vy = BETWEEN_EDGES(course[step], vy, racer->lane, rest);
+        target.vz = BETWEEN_EDGES(course[step], vz, racer->lane, rest);
         ahead.vx = target.vx - racer->place.vx;
         ahead.vy = 0;
         ahead.vz = target.vz - racer->place.vz;

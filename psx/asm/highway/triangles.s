@@ -3,10 +3,11 @@
 .set noat
 .set nomacro
 
-# @routine highway 800B3BFC DrawChasePlainMeshes
+# @behaves highway 800B3BFC DrawChasePlainMeshes
 # WHAT IT DOES: draws the triangles of a model without textures.
 # HOW: a triangle that shows its back, or lies too near or too far, is left out. Each corner's colour is mixed with
 #      that of the mist by the cue the processor worked out for the corner. The original is assembly.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the request with the triangles, the next packet and the ordering table. Exit: the next free packet.
 .section .text.DrawChasePlainMeshes, "ax", @progbits
 .globl DrawChasePlainMeshes
@@ -89,7 +90,7 @@ DrawChasePlainMeshes:
     jr $ra
      nop
 
-# @routine highway 800B3D28 DrawChaseFarPlainMeshes
+# @behaves highway 800B3D28 DrawChaseFarPlainMeshes
 # WHAT IT DOES: draws the triangles of a model without textures that stands far away.
 # HOW: a triangle that shows its back is left out. All go to one place of the ordering table and keep their colours.
 #      The cues of two corners are read and not used. The original is assembly.
@@ -156,7 +157,7 @@ DrawChaseFarPlainMeshes:
     jr $ra
      nop
 
-# @routine highway 800B3E04 DrawChaseShadedMeshAtOrder
+# @behaves highway 800B3E04 DrawChaseShadedMeshAtOrder
 # WHAT IT DOES: draws a triangle with a texture and a colour for each corner that goes to one place of the ordering
 #      table. Nothing is known to call it.
 # HOW: all three corners get the same grey. A triangle that shows its back is left out. The original is assembly.
@@ -213,10 +214,11 @@ DrawChaseShadedMeshAtOrder:
     jr $ra
      nop
 
-# @routine highway 800B3EC0 DrawChaseFarTexturedMesh
+# @behaves highway 800B3EC0 DrawChaseFarTexturedMesh
 # WHAT IT DOES: draws a triangle with a texture that stands far away.
 # HOW: it goes to one place of the ordering table. A triangle that shows its back is left out. The original is
 #      assembly.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the triangle, the packet and the place in the ordering table. Exit: the next free packet.
 .section .text.DrawChaseFarTexturedMesh, "ax", @progbits
 .globl DrawChaseFarTexturedMesh
@@ -268,10 +270,11 @@ DrawChaseFarTexturedMesh:
     jr $ra
      nop
 
-# @routine highway 800B3F74 DrawChaseShadedMesh
+# @behaves highway 800B3F74 DrawChaseShadedMesh
 # WHAT IT DOES: draws a triangle with a texture and a colour for each corner by its depth. Nothing is known to call it.
 # HOW: all three corners get the same grey. A triangle that shows its back or lies too near is left out. The original
 #      is assembly.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the triangle, the packet and the ordering table. Exit: the next free packet.
 .section .text.DrawChaseShadedMesh, "ax", @progbits
 .globl DrawChaseShadedMesh
@@ -332,9 +335,10 @@ DrawChaseShadedMesh:
     jr $ra
      nop
 
-# @routine highway 800B404C DrawChaseTexturedMesh
+# @behaves highway 800B404C DrawChaseTexturedMesh
 # WHAT IT DOES: draws a triangle with a texture by its depth.
 # HOW: a triangle that shows its back or lies too near is left out. The original is assembly.
+#      The first corner is in the packet before the last test, so it stays there when nothing is drawn.
 # Entry: the triangle, the packet and the ordering table. Exit: the next free packet.
 .section .text.DrawChaseTexturedMesh, "ax", @progbits
 .globl DrawChaseTexturedMesh
@@ -413,7 +417,7 @@ ProjectChaseCorners:
     jr $ra
      nop
 
-# @routine highway 800B414C GiveRoadPacketPicture
+# @behaves highway 800B414C GiveRoadPacketPicture
 # WHAT IT DOES: gives the packet of a piece of road its picture, unless the piece lies too far away. Nothing is known
 #      to call it.
 # HOW: takes the largest of four depths, two of each edge. The third value handed over is not used. The original is

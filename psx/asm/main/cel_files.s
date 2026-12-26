@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine main 80036244 CelFind
+# @behaves main 80036244 CelFind
 # WHAT IT DOES: Finds a cel of a figure and its first part.
 # HOW: The rows of the cels stand behind the table of the parts' places. The first word at such a place is
 #      the count of the parts. The original is from an assembly file: its two globals lie in the code, right
@@ -34,14 +34,3 @@ CelFind:
     sw $a3, %lo(found_cel_parts)($at)
     jr $ra
      nop
-
-# @routine main 80062518 EmptyRoutine
-# WHAT IT DOES: Does nothing.
-# HOW: It stands among the library's routines; the original is two returns in a row. Nothing is known to
-#      reach it.
-# Entry: nothing. Exit: nothing.
-.section .text.EmptyRoutine, "ax", @progbits
-.globl EmptyRoutine
-EmptyRoutine:
-    jr $ra
-     jr $ra

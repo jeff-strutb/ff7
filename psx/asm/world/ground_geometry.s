@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine world 800BCA78 BendWorldBlock
+# @behaves world 800BCA78 BendWorldBlock
 # WHAT IT DOES: Copies the corners of a block to the fast RAM and bends the ground down at a distance.
 # HOW: Written in assembly in the original. Projects each corner. What lies beyond the distance sinks by the square of the
 #      rest, divided by 64, plus its way from the middle of the screen, divided by 32. The result of one corner is used
@@ -61,7 +61,7 @@ BendWorldBlock:
     jr $ra
      nop
 
-# @routine world 800BCB2C ProjectWorldBlock
+# @behaves world 800BCB2C ProjectWorldBlock
 # WHAT IT DOES: Projects the corners of a block in the fast RAM.
 # HOW: Written in assembly in the original. Takes three at a time, 126 in all, and writes the place on the screen and the depth
 #      over each. While the next three are on their way it marks which of the last three lie on the screen from side to
@@ -120,13 +120,14 @@ ProjectWorldBlock:
     jr $ra
      nop
 
-# @routine world 800BCBE8 DrawWorldTriangles
+# @behaves world 800BCBE8 DrawWorldTriangles
 # WHAT IT DOES: Draws the triangles of a block of ground.
 # HOW: Written in assembly in the original. A triangle needs a corner between left and right, one between top and bottom, and has
 #      to face the view. The farthest corner gives its place in the picture's list and, past a distance, a darker row of
 #      its palette in steps of 64, at most 15. The light on the corners comes from the geometry processor. A near
 #      triangle with corners on both sides of 160, across and down, says that the view is covered. The triangle that
-#      world_path_triangle watches for is forgotten when it comes by.
+#      world_path_triangle watches for is forgotten when it comes by. The packet takes over the list's whole word, not only
+#      its address.
 # Entry: the triangles, their end, the corners' normals, the packets. Exit: nothing.
 .section .text.DrawWorldTriangles, "ax", @progbits
 .globl DrawWorldTriangles
@@ -324,7 +325,7 @@ DrawWorldTriangles:
     jr $ra
      nop
 
-# @routine world 800BCECC GetTriangleHeight
+# @behaves world 800BCECC GetTriangleHeight
 # WHAT IT DOES: Says whether a point lies above a triangle of the ground, and how high the ground is there.
 # HOW: Written in assembly in the original, with the products from the geometry processor. The point must not lie outside of
 #      any side. The height then comes from the triangle's plane; when that stands upright it is the mean of the three

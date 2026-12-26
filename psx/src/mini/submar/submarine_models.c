@@ -138,6 +138,17 @@ void SubModelMatrix(SVECTOR *angles, MATRIX *matrix)
         gte_stcolumn_fast(TURNED_AT(0, 2), TURNED_AT(1, 2), TURNED_AT(2, 2)); \
     }
 
+/* Sets the turn and the shift of the geometry processor from a matrix. */
+extern __inline__ void SetTurn(MATRIX *matrix)
+{
+    gte_SetRotMatrix(matrix);
+}
+
+extern __inline__ void SetShift(MATRIX *matrix)
+{
+    gte_SetTransMatrix(matrix);
+}
+
 /* The place of a point, by its number. */
 #define POINT_AT(points, number) ((SVECTOR *)((number) * sizeof(SVECTOR) + (u32)(points)))
 
@@ -165,14 +176,14 @@ u8 *SubModelDraw(u8 *packets, SubModel *model)
 
         TURN_Y(sub_model_turn, cosine);
     }
-    gte_SetRotMatrix(&sub_camera_matrix);
+    SetTurn(&sub_camera_matrix);
     KEEP_COLUMNS(work->turned);
-    gte_SetTransMatrix(&sub_camera_matrix);
+    SetShift(&sub_camera_matrix);
     gte_ldv0(&sub_model_place);
     gte_rtv0tr();
     gte_SetRotMatrix(&work->turned);
     gte_mvmac_tr();
-    work->order = sub_order_tables[sub_draw_buffer[0]];
+    work->order = sub_order_tables[sub_draw_buffer];
     work->points = part->points;
     work->faces = part->faces;
     work->colours = part->colours;

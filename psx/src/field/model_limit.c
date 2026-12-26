@@ -51,12 +51,12 @@ void ModelPartLimitTint(ModelPart *part, s16 r, s16 g, s16 b);
     corners = *(u32 *)face; \
     code = CODE_OF(packet); \
     if (how & LIMIT_CORNERS) { \
-        for (j = 0; j < n; j++) { \
-            color = WORD(((FACE *)face)->color[j]); \
-            if (far[(corners >> (j * 8)) & 0xFF] < limit) { \
-                ADD_TINT(&((PACKET *)packet)->corner[j].color); \
+        for (k = 0; k < n; k++) { \
+            color = WORD(((FACE *)face)->color[k]); \
+            if (far[(corners >> (k * 8)) & 0xFF] < limit) { \
+                ADD_TINT(&((PACKET *)packet)->corner[k].color); \
             } else { \
-                WORD(((PACKET *)packet)->corner[j].color) = color; \
+                WORD(((PACKET *)packet)->corner[k].color) = color; \
             } \
         } \
     } else if (MEAN(corners) < limit) { \
@@ -129,13 +129,16 @@ s32 ModelLimitTint(Model *model, u8 *data)
 }
 
 /*
- * @routine field 800B2F40 ModelPartLimitTint
+ * @behaves field 800B2F40 ModelPartLimitTint
  * WHAT IT DOES: Adds a colour to the polygons of one part of a model that lie beyond the limit.
  * HOW: Turns every point into the view and keeps its height or its depth in fast RAM. A corner, or a polygon by
  *      the mean of its corners, that is below the limit gets its colour from the model's file plus the added one;
- *      the others get their colour from the file alone. The packet's code is put back each time. In the original
- *      the last two kinds of polygon were reworked by hand behind the compiler: a register is saved, and the next
- *      corner's colour is loaded while the geometry processor works. Here they are the plain loops.
+ *      the others get their colour from the file alone. The packet's code is put back each time. For the last two
+ *      kinds of polygon in the picture the original loads the next corner's colour while the geometry processor
+ *      works, except in the mean of the four corners. Here they are the plain loops, which give the same colours.
+ *      Those three loops look like the compiler's output edited by hand: the work stands exactly where the compiler
+ *      leaves empty places, twice even between a division's mfhi and its subu, and all else is what the plain loops
+ *      give. That is likely, not proven.
  * Entry: the part, the colour; the bits and the limit are at 1F800200, the matrix in the geometry processor. Exit:
  *        nothing.
  */
@@ -145,11 +148,11 @@ void ModelPartLimitTint(ModelPart *part, s16 r, s16 g, s16 b)
     s32 *far = (s32 *)0x1F800010;
     s32 how = *(s32 *)0x1F800200;
     s16 limit = *(u16 *)0x1F800204;
-    SVECTOR *point = (SVECTOR *)(part->data + 4);
+    SVECTOR *points = (SVECTOR *)(part->data + 4);
     u8 *face, *packet;
     u32 counts, corners;
     u32 color;
-    u32 i, j;
+    u32 i, j, k;
     s32 red, green, blue;
     u8 code;
 
@@ -157,6 +160,7 @@ void ModelPartLimitTint(ModelPart *part, s16 r, s16 g, s16 b)
         i = 0;
         if (i < count) {
             s32 *to = (s32 *)0x1F800010;
+            SVECTOR *point = points;
 
             gte_read_point(point);
             do {
@@ -173,6 +177,7 @@ void ModelPartLimitTint(ModelPart *part, s16 r, s16 g, s16 b)
         i = 0;
         if (i < count) {
             s32 *to = (s32 *)0x1F800010;
+            SVECTOR *point = points;
 
             gte_read_point(point);
             do {
@@ -259,13 +264,13 @@ void ModelPartLimitTint(ModelPart *part, s16 r, s16 g, s16 b)
         PAINT_SEEN(PAINT_FLAT, PacketF4, FaceF4, 4, MEAN_4);
         count = COUNT_3(counts);
         {
-            s32 j;
+            s32 j, k;
 
             PAINT_SEEN(PAINT_CORNERS, PacketG3, FaceG3, 3, MEAN_3);
         }
         count = COUNT_4(counts);
         {
-            s32 j;
+            s32 j, k;
 
             PAINT_SEEN(PAINT_CORNERS, PacketG4, FaceG4, 4, MEAN_4);
         }

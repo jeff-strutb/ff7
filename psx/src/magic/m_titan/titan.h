@@ -47,7 +47,7 @@ typedef struct {
 /* Working memory for one piece, in the fast RAM. */
 typedef struct {
     SVECTOR corners[4];         /* 00: seen from the piece's middle */
-    volatile SVECTOR center;    /* 20 */
+    SVECTOR center;             /* 20 */
     MATRIX matrix;              /* 28 */
 } PieceWork;
 

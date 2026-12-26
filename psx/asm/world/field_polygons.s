@@ -3,7 +3,7 @@
 .set noat
 .set nomacro
 
-# @routine world 800C08A8 ModelDraw
+# @behaves world 800C08A8 ModelDraw
 # WHAT IT DOES: Draws every part of a model.
 # HOW: Sets each part's bone matrix in the geometry processor. While a drawing effect runs, the bones are without
 #      the view, and the first matrix, which holds it, is multiplied in first. The original is assembly: its frame
@@ -186,7 +186,7 @@ ModelDraw:
     jr $ra
      nop
 
-# @routine world 800C0B48 ModelPartDraw
+# @behaves world 800C0B48 ModelPartDraw
 # WHAT IT DOES: Draws one part of a model.
 # HOW: Projects all its points to fast RAM, then fills in the corners of the packets, kind by kind. A polygon that
 #      shows its back is left out of the ordering table; the others go in at their mean depth. The original is
@@ -834,7 +834,7 @@ ModelPartDraw:
     jr $ra
      nop
 
-# @routine world 800C1490 ModelPose
+# @behaves world 800C1490 ModelPose
 # WHAT IT DOES: Works out where all of a model's bones are in one picture of an animation.
 # HOW: Every bone hangs on its parent, whose matrix is already in fast RAM: its own turns are multiplied to it, y,
 #      then x, then z, and its place is the parent's length along z with the animation's moves. An angle or a move

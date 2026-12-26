@@ -48,7 +48,7 @@ extern s32 ScatteredTriangleIsOffScreen(s32 a, s32 b, s32 c);
 extern s32 ScatteredQuadIsOffScreen(s32 a, s32 b, s32 c, s32 d);
 
 /*
- * @routine battle 800D7D3C DrawScatteredModel
+ * @behaves battle 800D7D3C DrawScatteredModel
  * WHAT IT DOES: Draws the textured faces of a model that flies apart.
  * HOW: The caller has set the camera. Each face takes the next step and all its corners are moved by it. The rest is as
  *      for a whole model: faces that look away, that lie outside the picture or that a corner makes impossible are left

@@ -7,7 +7,7 @@
 
 extern s16 sub_shake_now_y;                /* the shake's way down: sub_shake_now.y by its own name */
 
-#define TURN_PAUSE_OVER() do { sub_state_flags[0] ^= SUB_PAUSED; } while (0)
+#define TURN_PAUSE_OVER() do { sub_state_flags ^= SUB_PAUSED; } while (0)
 
 /*
  * @routine submar 800A00BC UpdateSubmarine
@@ -40,7 +40,7 @@ u16 UpdateSubmarine(u8 stage)
         sub_stage_number[0] = stage;
     }
     sub_stage_won = 0;
-    sub_state_flags[0] = 0;
+    sub_state_flags = 0;
     SubPanelPicturesLoad();
     StartSubNoises(sub_stage_number[0]);
     if (sub_stage_number[0] == 0) {
@@ -61,7 +61,7 @@ u16 UpdateSubmarine(u8 stage)
     SubStageLoad(sub_stage_number[0]);
     PlacePlayerSub(&sub_stage.player);
     SubPanelInit();
-    sub_draw_buffer[0] = 0;
+    sub_draw_buffer = 0;
     LoadSeaHeights();
     if (sub_stage.mineCount > 500) {
         sub_stage.mineCount = 500;
@@ -69,36 +69,36 @@ u16 UpdateSubmarine(u8 stage)
     ScatterSubMines(sub_stage.mineCount);
     ResetTorpedoes();
     SeaMinesList(sub_stage.mineCount);
-    PutDispEnv(&sub_display_envs[sub_draw_buffer[0]]);
-    PutDrawEnv(&sub_draw_envs[sub_draw_buffer[0]]);
-    ClearOTagR(sub_order_tables[sub_draw_buffer[0]], ORDER_ENTRIES);
+    PutDispEnv(&sub_display_envs[sub_draw_buffer]);
+    PutDrawEnv(&sub_draw_envs[sub_draw_buffer]);
+    ClearOTagR(sub_order_tables[sub_draw_buffer], ORDER_ENTRIES);
     MovePlayerSub();
     PlayerSubTouch();
     UpdateSubCamera();
     AimEnemySubs();
     UpdateEnemySubs();
-    enemy_frame_packets[sub_draw_buffer[0]][0].tag = 0xFFFFFF;
+    enemy_frame_packets[sub_draw_buffer][0].tag = 0xFFFFFF;
     UpdateSubHud();
     enemies_may_shoot = 0;
     sub_clock.last = sub_clock.start = VSync(-1);
     sub_clock.limit = sub_stage.timeLimit;
     sub_clock.endTime = sub_stage_number[0] != 0 ? 1200 : 900;
     for (;;) {
-        DrawOTag(&sub_order_tables[sub_draw_buffer[0]][sub_order_last]);
-        DrawOTag(enemy_frame_packets[sub_draw_buffer[0]]);
+        DrawOTag(&sub_order_tables[sub_draw_buffer][sub_order_last]);
+        DrawOTag(enemy_frame_packets[sub_draw_buffer]);
         DrawOTag(warning_order_table);
         DrawOTag(panel_order_table);
-        sub_draw_buffer[0] = (sub_draw_buffer[0] ^ 1) & 1;
-        ClearOTagR(sub_order_tables[sub_draw_buffer[0]], ORDER_ENTRIES);
+        sub_draw_buffer = (sub_draw_buffer ^ 1) & 1;
+        ClearOTagR(sub_order_tables[sub_draw_buffer], ORDER_ENTRIES);
         SubPadsRead();
-        if (sub_state_flags[0] & SUB_ENDED) {
+        if (sub_state_flags & SUB_ENDED) {
             sub_buttons_before = 0;
             sub_buttons_repeated = 0;
             sub_buttons[0] = 0;
             sub_buttons_pressed[0] = 0;
         } else {
             fire = 0;
-            if (!(sub_state_flags[0] & SUB_PAUSED)) {
+            if (!(sub_state_flags & SUB_PAUSED)) {
                 fire = sonar_ring_active == 0;
             }
             if (sub_stage.sonarAllowed == 0 && !(sub_buttons[0] & 0x20)) {
@@ -116,7 +116,7 @@ u16 UpdateSubmarine(u8 stage)
                 sound = 153;
                 message = 4;
                 TURN_PAUSE_OVER();
-                on = sub_state_flags[0] & SUB_PAUSED;
+                on = sub_state_flags & SUB_PAUSED;
                 if (on == 0) {
                     sound = 152;
                     message = 0;
@@ -125,42 +125,42 @@ u16 UpdateSubmarine(u8 stage)
                 SubMessageShow(message);
                 sound_command.command = sound;
                 RunSoundCommand();
-                sub_state_flags[0] &= ~(SUB_ASKS_TO_QUIT | SUB_YES_CHOSEN);
+                sub_state_flags &= ~(SUB_ASKS_TO_QUIT | SUB_YES_CHOSEN);
             }
         }
-        if (sub_stage_number[0] != 0 && (sub_state_flags[0] & SUB_PAUSED) && (sub_buttons_pressed[0] & 0x100)) {
+        if (sub_stage_number[0] != 0 && (sub_state_flags & SUB_PAUSED) && (sub_buttons_pressed[0] & 0x100)) {
             sound = 0;
-            sub_state_flags[0] ^= SUB_ASKS_TO_QUIT;
-            sub_state_flags[0] &= ~SUB_YES_CHOSEN;
+            sub_state_flags ^= SUB_ASKS_TO_QUIT;
+            sub_state_flags &= ~SUB_YES_CHOSEN;
             SubQuitAnswerShow(0);
             message = 5;
-            if (!(sub_state_flags[0] & SUB_ASKS_TO_QUIT)) {
+            if (!(sub_state_flags & SUB_ASKS_TO_QUIT)) {
                 sound = 1;
                 message = 4;
             }
             SubPanelPartShow(15, sound);
             SubMessageShow(message);
         }
-        if ((sub_state_flags[0] & (SUB_PAUSED | SUB_ASKS_TO_QUIT)) == 5 && (sub_buttons_pressed[0] & 0xA020)) {
+        if ((sub_state_flags & (SUB_PAUSED | SUB_ASKS_TO_QUIT)) == 5 && (sub_buttons_pressed[0] & 0xA020)) {
             sound_command.command = 48;
             sound_command.values[0] = 1;
             RunSoundCommand();
             if (sub_buttons_pressed[0] & 0x8000) {
-                sub_state_flags[0] |= SUB_YES_CHOSEN;
+                sub_state_flags |= SUB_YES_CHOSEN;
             } else if (sub_buttons_pressed[0] & 0x2000) {
-                sub_state_flags[0] &= ~SUB_YES_CHOSEN;
+                sub_state_flags &= ~SUB_YES_CHOSEN;
             } else if (sub_buttons_pressed[0] & 0x20) {
-                if (sub_state_flags[0] & SUB_YES_CHOSEN) {
+                if (sub_state_flags & SUB_YES_CHOSEN) {
                     sub_outcome[0] = 5;
                     break;
                 }
-                sub_state_flags[0] &= ~(SUB_ASKS_TO_QUIT | SUB_YES_CHOSEN);
+                sub_state_flags &= ~(SUB_ASKS_TO_QUIT | SUB_YES_CHOSEN);
                 SubPanelPartShow(15, 1);
                 SubMessageShow(4);
             }
-            SubQuitAnswerShow(sub_state_flags[0] & SUB_YES_CHOSEN);
+            SubQuitAnswerShow(sub_state_flags & SUB_YES_CHOSEN);
         }
-        if (!(sub_state_flags[0] & SUB_PAUSED)) {
+        if (!(sub_state_flags & SUB_PAUSED)) {
             SteerPlayerSub();
         }
         UpdateSubCamera();
@@ -172,14 +172,14 @@ u16 UpdateSubmarine(u8 stage)
         sub_model_turn.vx = player_sub.rot.vx;
         sub_model_turn.vy = player_sub.rot.vy;
         sub_model_turn.vz = player_sub.rot.vz;
-        SubModelDraw(player_model_packets[sub_draw_buffer[0]], player_sub.model);
-        if (!(sub_state_flags[0] & (SUB_PAUSED | SUB_ENDED))) {
+        SubModelDraw(player_model_packets[sub_draw_buffer], player_sub.model);
+        if (!(sub_state_flags & (SUB_PAUSED | SUB_ENDED))) {
             MovePlayerSub();
             PlayerSubTouch();
         }
         gte_SetRotMatrix(&sub_camera_matrix);
         gte_SetTransMatrix(&sub_camera_matrix);
-        if (!(sub_state_flags[0] & SUB_PAUSED)) {
+        if (!(sub_state_flags & SUB_PAUSED)) {
             UpdateSeaCells();
         }
         SeaGroundDraw();
@@ -187,40 +187,40 @@ u16 UpdateSubmarine(u8 stage)
         AimEnemySubs();
         gte_SetRotMatrix(&sub_camera_matrix);
         gte_SetTransMatrix(&sub_camera_matrix);
-        if (!(sub_state_flags[0] & (SUB_PAUSED | SUB_ENDED))) {
+        if (!(sub_state_flags & (SUB_PAUSED | SUB_ENDED))) {
             UpdateEnemySubs();
         }
         LockEnemySub();
         DrawEnemyDepthLines();
         DrawEnemySubs();
-        enemy_frame_packets[sub_draw_buffer[0]][0].tag = 0xFFFFFF;
-        if (!(sub_state_flags[0] & SUB_ENDED)) {
+        enemy_frame_packets[sub_draw_buffer][0].tag = 0xFFFFFF;
+        if (!(sub_state_flags & SUB_ENDED)) {
             DrawEnemyFrames();
         }
-        if (!(sub_state_flags[0] & (SUB_PAUSED | SUB_ENDED))) {
+        if (!(sub_state_flags & (SUB_PAUSED | SUB_ENDED))) {
             UpdateTorpedoes();
         }
         DrawTorpedoes();
         SeaBedDraw();
         SubOrderTableTrim();
-        if (!(sub_state_flags[0] & SUB_PAUSED)) {
+        if (!(sub_state_flags & SUB_PAUSED)) {
             ShakeSubPicture();
         }
         sub_shake_now.x = sub_shake_x;
         sub_shake_now.y = sub_shake_y;
-        buffer = sub_draw_buffer[0];
+        buffer = sub_draw_buffer;
         env = &sub_draw_envs[buffer];
         env->ofs[0] = sub_screen_centre_x[buffer] + sub_shake_now.x;
         env->ofs[1] = sub_screen_centre_y[buffer] + sub_shake_now_y;
-        if (!(sub_state_flags[0] & SUB_PAUSED)) {
-            if (!(sub_state_flags[0] & SUB_ENDED)) {
+        if (!(sub_state_flags & SUB_PAUSED)) {
+            if (!(sub_state_flags & SUB_ENDED)) {
                 PlayTorpedoNoise();
                 PlayEnemySubNoise();
             }
             UpdateSubHud();
         }
         ClearOTag(warning_order_table, 8);
-        if (!(sub_state_flags[0] & SUB_ENDED)) {
+        if (!(sub_state_flags & SUB_ENDED)) {
             SubWarningsShow();
         }
         if (sub_stage_number[0] == 0) {
@@ -236,7 +236,7 @@ u16 UpdateSubmarine(u8 stage)
                 RunSoundCommand();
             }
         }
-        if (!(sub_state_flags[0] & SUB_ENDED) && sub_clock.seconds > 17) {
+        if (!(sub_state_flags & SUB_ENDED) && sub_clock.seconds > 17) {
             sound_command.command = 193;
             sound_command.values[0] = 8;
             sound_command.values[1] = sub_warning_volume;
@@ -255,23 +255,23 @@ u16 UpdateSubmarine(u8 stage)
             DrawSync(0);
         }
         VSync(2);
-        PutDispEnv(&sub_display_envs[sub_draw_buffer[0]]);
-        PutDrawEnv(&sub_draw_envs[sub_draw_buffer[0]]);
+        PutDispEnv(&sub_display_envs[sub_draw_buffer]);
+        PutDrawEnv(&sub_draw_envs[sub_draw_buffer]);
         SetDispMask(1);
         sub_clock.now = step = VSync(-1);
         step -= sub_clock.last;
-        if (sub_state_flags[0] & SUB_PAUSED) {
+        if (sub_state_flags & SUB_PAUSED) {
             step = 0;
         }
         sub_clock.step = step;
         sub_clock.played += step;
-        if (!(sub_state_flags[0] & SUB_ENDED)) {
+        if (!(sub_state_flags & SUB_ENDED)) {
             sub_clock.left = sub_clock.limit - sub_clock.played;
         }
         sub_clock.seconds = sub_clock.played / 60;
         sub_clock.hours = sub_clock.played / 3600;
         sub_clock.last = sub_clock.now;
-        if (!(sub_state_flags[0] & SUB_ENDED)) {
+        if (!(sub_state_flags & SUB_ENDED)) {
             outcome = 0;
             if (sub_stage_number[0] == 0) {
                 if (player_sub.hull <= 0) {
@@ -326,7 +326,7 @@ u16 UpdateSubmarine(u8 stage)
                 sound_command.values[0] = 300;
                 sound_command.values[1] = 0;
                 RunSoundCommand();
-                sub_state_flags[0] |= SUB_ENDED;
+                sub_state_flags |= SUB_ENDED;
                 break;
             }
         } else {
@@ -463,8 +463,8 @@ void SubOrderTableTrim(void)
     s32 near;
 
     last = 0;
-    entry = &sub_order_tables[sub_draw_buffer[0]][ORDER_ENTRIES - 1];
-    stop = sub_order_tables[sub_draw_buffer[0]];
+    entry = &sub_order_tables[sub_draw_buffer][ORDER_ENTRIES - 1];
+    stop = sub_order_tables[sub_draw_buffer];
     for (i = ORDER_ENTRIES - 1; entry > stop; i--) {
         if (*entry != LINK_TO(entry) - 4) {
             last = i;
@@ -473,15 +473,15 @@ void SubOrderTableTrim(void)
         entry--;
     }
     near = 0;
-    entry = &sub_order_tables[sub_draw_buffer[0]][1];
+    entry = &sub_order_tables[sub_draw_buffer][1];
     if (*entry == LINK_TO(stop)) {
         i = 2;
-        stop = &sub_order_tables[sub_draw_buffer[0]][ORDER_ENTRIES - 1];
+        stop = &sub_order_tables[sub_draw_buffer][ORDER_ENTRIES - 1];
         entry++;
         for (; entry < stop; i++) {
             if (*entry != LINK_TO(entry) - 4) {
                 near = i;
-                entry[-1] = LINK_TO(sub_order_tables[sub_draw_buffer[0]]);
+                entry[-1] = LINK_TO(sub_order_tables[sub_draw_buffer]);
                 break;
             }
             entry++;

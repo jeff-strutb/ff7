@@ -28,6 +28,10 @@ import rom  # noqa: E402
 BAD = {'.word', 'ld', 'sd', 'ldl', 'ldr', 'sdl', 'sdr', 'll', 'sc', 'lwu', 'cache', 'sync', 'teq', 'daddi', 'daddiu', 'eret',
        'beql', 'bnel', 'blezl', 'bgtzl', 'bltzl', 'bgezl', 'lwc1', 'swc1', 'ldc1', 'sdc1', 'tlbr', 'tlbwi', 'tlbwr', 'tlbp'}
 
+# Reads as a routine of two instructions, but is an entry of the table by which Sony's movie decoder unpacks: DecDCTvlc
+# loads the table's address, and nothing calls the place.
+NO_CODE = {('main', 0x80062518)}
+
 
 class Func:
     """seg, va, size (bytes), ins (decoded when first asked for), refs {index: address} for each low half that completes an
@@ -255,6 +259,8 @@ def one(name):
         calls = new
     out, libs = [], library()
     for a, e, tables in got:
+        if (name, a) in NO_CODE:
+            continue
         f = Func()
         f.seg, f.va, f.end = name, a, e
         f.size = e - a

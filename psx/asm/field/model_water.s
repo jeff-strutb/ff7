@@ -10,8 +10,9 @@
 #      each bone that has a part are turned into the view; when the surface lies between them, or up to an eighth
 #      of the bone's length past its end, a ring is put where they meet, 40 pixels wide and smaller with the
 #      distance, never below 8. The rings lie in front of everything: the depth worked out for them always ends as
-#      0. Each of the four pictures of a ring stays for three calls. The original also works out the mean depth of
-#      the two ends and then uses it for nothing; that is not here.
+#      0. Each of the four pictures of a ring stays for three calls. The mean depth of the two ends is worked out
+#      for nothing: it is taken only where it equals the bone's length, which is taken otherwise. The words show that
+#      both ways end with the same value; that the length is what the original compared with is a guess.
 # Entry: the model, the effect's bytes: 0 and the model's number, then the height, three shorts of colour and the
 #        bits for effect 4; or 1 and the number. The ordering table is in model_ot. Exit: 0, it never ends.
 .section .text.ModelWaterStep, "ax", @progbits

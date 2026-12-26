@@ -226,7 +226,7 @@ MagicNothing:
     jr $ra
      nop
 
-# @routine main 8001C3CC MemoryCopyFast
+# @behaves main 8001C3CC MemoryCopyFast
 # WHAT IT DOES: Copies memory.
 # HOW: Sixteen bytes at a time in words, then the rest byte by byte. The original is in assembly: it
 #      uses the registers t0 to t3 and loads in a branch's slot.

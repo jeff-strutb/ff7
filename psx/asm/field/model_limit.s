@@ -106,13 +106,16 @@ ModelLimitTint:
     jr $ra
      nop
 
-# @routine field 800B2F40 ModelPartLimitTint
+# @behaves field 800B2F40 ModelPartLimitTint
 # WHAT IT DOES: Adds a colour to the polygons of one part of a model that lie beyond the limit.
 # HOW: Turns every point into the view and keeps its height or its depth in fast RAM. A corner, or a polygon by
 #      the mean of its corners, that is below the limit gets its colour from the model's file plus the added one;
-#      the others get their colour from the file alone. The packet's code is put back each time. In the original
-#      the last two kinds of polygon were reworked by hand behind the compiler: a register is saved, and the next
-#      corner's colour is loaded while the geometry processor works. Here they are the plain loops.
+#      the others get their colour from the file alone. The packet's code is put back each time. For the last two
+#      kinds of polygon in the picture the original loads the next corner's colour while the geometry processor
+#      works, except in the mean of the four corners. Here they are the plain loops, which give the same colours.
+#      Those three loops look like the compiler's output edited by hand: the work stands exactly where the compiler
+#      leaves empty places, twice even between a division's mfhi and its subu, and all else is what the plain loops
+#      give. That is likely, not proven.
 # Entry: the part, the colour; the bits and the limit are at 1F800200, the matrix in the geometry processor. Exit:
 #        nothing.
 .section .text.ModelPartLimitTint, "ax", @progbits
