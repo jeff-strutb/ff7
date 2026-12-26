@@ -1,0 +1,11 @@
+--- a/src/highway/highway_loop.cpp
++++ b/src/highway/highway_loop.cpp
+@@ -216,7 +216,7 @@
+     if (!highwayRoad) {
+         return 0;
+     }
+-    result = ((int (*)(GraphicsState *))StartHighwayActors)(GetGraphicsState());
++    result = StartHighwayActors(GetGraphicsState());
+     ResetHighwayEffects();
+     OpenSnowboardText(24, 240, 640, 240, 0, 0);
+     ClearHighwayInput();

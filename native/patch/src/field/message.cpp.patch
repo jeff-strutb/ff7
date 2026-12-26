@@ -1,0 +1,34 @@
+--- a/src/field/message.cpp
++++ b/src/field/message.cpp
+@@ -265,6 +265,7 @@
+  *        of the choice.
+  * Exit: 1 when the question is over or there are no texts, else 0; the choice is changed. */
+ /* @implements 0x00631011 ff7 RunFieldQuestion */
++extern void touch_question(int window, int first, int last, s16 *choice);
+ int RunFieldQuestion(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *choice)
+ {
+     switch (fieldWindows[window].state) {
+@@ -320,6 +321,7 @@
+                 }
+                 (*choice)++;
+             }
++            touch_question(window, firstLine, lastLine, choice);   /* platform/touch/field.cpp */
+             if (*choice < firstLine) {
+                 *choice = firstLine;
+             }
+@@ -382,6 +384,7 @@
+  * Entry: number of the window, number of the text.
+  * Exit: 1 when the field has no texts, else 0; the window belongs to the running entity. */
+ /* @implements 0x006314F6 ff7 OpenFieldWindow */
++extern int touch_text(int window, int text, int field);
+ int OpenFieldWindow(s16 window, s16 textNumber)
+ {
+     if (!fieldTexts) {
+@@ -409,6 +412,7 @@
+     windowTextPlace[window] = REF(fieldTexts);
+     windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
+     windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
++    windowTextPlace[window] = touch_text(window, windowTextPlace[window], currentFieldId);    /* platform/touch/field.cpp */
+     windowWriteSpeed[window] = 1;
+     windowLetterBudget[window] = 0;
+     windowScrolledLines[window] = 0;

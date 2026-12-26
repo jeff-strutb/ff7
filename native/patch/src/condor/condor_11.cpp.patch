@@ -1,0 +1,28 @@
+--- a/src/condor/condor_11.cpp
++++ b/src/condor/condor_11.cpp
+@@ -624,9 +624,9 @@
+ /* @implements 0x006096B8 ff7 SetHireMoney */
+ void SetHireMoney(HireKindValues *kindEntry)
+ {
+-    u8 highDigits[4];
+-    u8 theLowDigits[4];
+-    u8 lastSigns[4];
++    u8 highDigits[12];                           /* read as one list below */
++    u8 *theLowDigits = highDigits + 4;
++    u8 *lastSigns = highDigits + 8;
+     int curDigit;
+ 
+     numberToSplit = fortMoney;
+@@ -673,9 +673,9 @@
+ /* @implements 0x0060983D ff7 UpdateFortUnitHealth */
+ void UpdateFortUnitHealth(void)
+ {
+-    u8 highDigits[4];
+-    u8 theLowDigits[4];
+-    u8 lastDigits[4];
++    u8 highDigits[12];                           /* read as one list below */
++    u8 *theLowDigits = highDigits + 4;
++    u8 *lastDigits = highDigits + 8;
+     int curDigit;
+ 
+     highDigits[0] = 0;

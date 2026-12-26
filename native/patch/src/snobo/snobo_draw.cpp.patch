@@ -1,0 +1,89 @@
+--- a/src/snobo/snobo_draw.cpp
++++ b/src/snobo/snobo_draw.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
+ 
+ /* WHAT IT DOES: Reads the buttons for the snowboard game.
+  * HOW: Goes over a table of fourteen buttons; each has the bit it is asked for with and the bit
+@@ -589,10 +591,11 @@
+         }
+         L.thisHorizon = -(L.tileX >> 2) - 64;
+         if (snowboardInStory == 1) {
+-            L.tileX = 0x400 - (L.turn >> 2) & 0x3ff;
++            int more = gfx_view.x0 < 0 ? ((int)-gfx_view.x0 / 2 + 64) / 64 : 0;      /* tiles beside the 640 */
++            L.tileX = 0x400 - (L.turn >> 2) - more * 64 & 0x3ff;
+             L.textureX = L.tileX & 0xc0;
+             L.theQuarter = L.tileX >> 8;
+-            L.tileX = -((L.tileX & 0x3f) + 160);
++            L.tileX = -((L.tileX & 0x3f) + 160 + more * 64);
+             while (1) {
+                 L.oneTile->firstColour = 0x65000000;
+                 L.oneTile->firstPlace = L.thisHorizon << 16 | *(int *)&L.tileX & 0xffff;
+@@ -600,7 +603,7 @@
+                 L.oneTile->secondPlace = 0x800040;
+                 this->DrawMountainTile((MountainTile *)L.oneTile, L.theQuarter);
+                 L.tileX += 64;
+-                if (L.tileX >= 160) {
++                if (L.tileX >= 160 + more * 64) {
+                     break;
+                 }
+                 L.textureX += 64;
+@@ -616,6 +619,20 @@
+         } else {
+             L.bandCount = 2;
+             L.band = (SkyBand *)storySkyBands;
++        }
++        SkyBand *highest = L.band;
++        for (int i = 1; i < L.bandCount; i++) {
++            highest = L.band[i].top < highest->top ? &L.band[i] : highest;
++        }
++        if ((L.thisHorizon + highest->top) * 2 + 240 > (int)gfx_view.y0) {     /* above the highest band its upper colour goes on */
++            L.oneTile->firstColour = L.oneTile->secondColour = L.oneTile->thirdColour = L.oneTile->fourthColour = highest->topColour;
++            L.bandPlace = ((int)gfx_view.y0 - 240) / 2 - 1 << 16;
++            L.oneTile->firstPlace = L.bandPlace | 0xff60;
++            L.oneTile->secondPlace = L.bandPlace | 0xa0;
++            L.bandPlace = L.thisHorizon + highest->top << 16;
++            L.oneTile->thirdPlace = L.bandPlace | 0xff60;
++            L.oneTile->fourthPlace = L.bandPlace | 0xa0;
++            this->DrawSkyBand((SkyBandPacket *)L.oneTile);
+         }
+         for (; L.bandCount--; L.band++) {
+             L.oneTile->secondColour = L.band->topColour;
+@@ -827,7 +844,7 @@
+ 
+     ReserveSpritePrimitives(1, ((SkyPanel *)this)->skyList);
+     cornerA = ((SkyPanel *)this)->skyList->currentVertices;
+-    cornerA->x = (float)panelLeft + 0.0f;
++    cornerA->x = gfx_view.x0;
+     cornerA->y = (float)((band->topLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
+     cornerA->z = 0x3f7fff58;
+     cornerA->rhw = 0x3f800000;
+@@ -836,7 +853,7 @@
+     cornerA->u = 0;
+     cornerA->v = 0;
+     bottomLeft = ((SkyPanel *)this)->skyList->currentVertices + 1;
+-    bottomLeft->x = (float)panelLeft + 0.0f;
++    bottomLeft->x = gfx_view.x0;
+     bottomLeft->y = (float)((band->bottomLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
+     bottomLeft->z = 0x3f7fff58;
+     bottomLeft->rhw = 0x3f800000;
+@@ -845,7 +862,7 @@
+     bottomLeft->u = 0;
+     bottomLeft->v = 0;
+     theTopRight = ((SkyPanel *)this)->skyList->currentVertices + 2;
+-    theTopRight->x = (float)(640 / panelDivisorX) + (float)panelLeft;
++    theTopRight->x = gfx_view.x1;
+     theTopRight->y = (float)((band->topRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
+     theTopRight->z = 0x3f7fff58;
+     theTopRight->rhw = 0x3f800000;
+@@ -854,7 +871,7 @@
+     theTopRight->u = 0;
+     theTopRight->v = 0;
+     bottomRight = ((SkyPanel *)this)->skyList->currentVertices + 3;
+-    bottomRight->x = (float)(640 / panelDivisorX) + (float)panelLeft;
++    bottomRight->x = gfx_view.x1;
+     bottomRight->y = (float)((band->bottomRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
+     bottomRight->z = 0x3f7fff58;
+     bottomRight->rhw = 0x3f800000;

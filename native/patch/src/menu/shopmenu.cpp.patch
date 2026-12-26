@@ -1,0 +1,28 @@
+--- a/src/menu/shopmenu.cpp
++++ b/src/menu/shopmenu.cpp
+@@ -1309,10 +1309,10 @@
+                 DrawMenuText(250, 244, materiaMasterLabel, 7, 0x3dcccccd);
+             }
+             DrawMenuText(108, 270, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);
+-            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
+             DrawMenuText(207, 244, abilityPointsLabel, 5, 0x3dcccccd);
+             DrawMenuText(8, 300, ((char *)ff7_data_at(9519256)), 5, 0x3dcccccd);
+-            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
+             switch (materiaEffectKind) {
+             case 1:
+                 L.ownIndex = 0;
+@@ -1523,10 +1523,10 @@
+                 DrawMenuTextLow(125, 122, materiaMasterLabel, 7, 0x3dcccccd);
+             }
+             DrawMenuTextLow(54, 135, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);
+-            DrawMenuTextLow(94, 150, "%QUIP", 5, 0x3dcccccd);
++            DrawMenuTextLow(94, 150, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
+             DrawMenuTextLow(104, 122, abilityPointsLabel, 5, 0x3dcccccd);
+             DrawMenuTextLow(4, 150, ((char *)ff7_data_at(9519256)), 5, 0x3dcccccd);
+-            DrawMenuTextLow(94, 150, "%QUIP", 5, 0x3dcccccd);
++            DrawMenuTextLow(94, 150, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
+             switch (materiaEffectKind) {
+             case 1:
+                 L.ownIndex = 0;

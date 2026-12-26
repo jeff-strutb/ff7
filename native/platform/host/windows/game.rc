@@ -1,0 +1,35 @@
+/* game.rc: what the Windows build says about itself: its icon, its name and version, and a
+ * manifest (no elevation, true pixels on every monitor, UTF-8 paths). game_rc.h, written by
+ * game_rc.sh, has the version, and the icon when the build could take one from the player's
+ * own ff7.exe. */
+#include <windows.h>
+#include "game_rc.h"
+
+1 RT_MANIFEST "game.manifest"
+#ifdef GAME_ICON
+1 ICON GAME_ICON
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     GAME_VER_MAJOR, GAME_VER_MINOR, 0, 0
+PRODUCTVERSION  GAME_VER_MAJOR, GAME_VER_MINOR, 0, 0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Final Fantasy VII"
+      VALUE "ProductName", "Final Fantasy VII"
+      VALUE "FileVersion", GAME_VERSION
+      VALUE "ProductVersion", GAME_VERSION
+      VALUE "InternalName", "ff7"
+      VALUE "OriginalFilename", "ff7.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,18 @@
+--- a/src/field/opcode.cpp
++++ b/src/field/opcode.cpp
+@@ -1080,6 +1080,7 @@
+  * Entry: the buttons to test.
+  * Exit: 0, so that the script goes on. */
+ /* @implements 0x00612273 ff7 JumpOnKeys */
++extern void touch_script_asks(int buttons);
+ int JumpOnKeys(u16 keys)
+ {
+     int unused;
+@@ -1088,6 +1089,7 @@
+     wantedKeys = 0;
+     wantedKeys = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 1);
+     wantedKeys |= *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 2) * 256;
++    touch_script_asks(wantedKeys);   /* platform/touch/field.cpp */
+     if (keys & wantedKeys) {
+         scriptPlace[currentEntity] += 4;
+     } else {

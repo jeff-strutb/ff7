@@ -1,0 +1,25 @@
+--- a/src/snobo/snobo_loop.cpp
++++ b/src/snobo/snobo_loop.cpp
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 /Oi /GX */
+ #include "game.h"
++extern unsigned slopeFace;                  /* the name of the face that is drawn: tmd.cpp */
+ 
+ /* The single precision forms, as the C library header gives them. The brackets round the whole
+  * result are the header's too: they make the compiler keep the result in single precision. */
+@@ -1921,6 +1922,7 @@
+                 *(Block16 *)((char *)L.myPoints + L.theI * 16) = *(Block16 *)((char *)work + *(int *)((char *)&L.firstNumberKept + L.theI * 4) * 16 + 236);
+                 L.myColours[L.theI] = SwapColour(*(int *)((char *)work + *(int *)((char *)&L.firstNumberKept + L.theI * 4) * 4 + 0x4ec));
+             }
++            slopeFace = 0x5B000000 | (unsigned)((work->part * 64 + work->piece) * 72 + L.faceCount) & 0xffffff;
+             (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangle((SlopeTriangle *)L.myPoints, L.myColours);
+         }
+     } else {
+@@ -1937,6 +1939,7 @@
+             L.cornerB = L.square + 1;
+             L.cornerC = L.square + 7;
+             L.fourth = L.square + 8;
++            slopeFace = 0x5B000000 | (unsigned)((work->part * 64 + work->piece) * 72 + L.square) & 0xffffff;
+             L.colour = SwapColour(*(int *)((char *)&L.evenColourVar + (L.square & 1) * 4));
+             (AT(Object *, snowboard->slopeDrawer))->DrawSlopeQuad(AT(SlopeFirstCorner *, (REF(work) + L.first * 16 + 236)), AT(SlopeSecondCorner *, (REF(work) + L.cornerB * 16 + 236)), AT(SlopeThirdCorner *, (REF(work) + L.cornerC * 16 + 236)), AT(SlopeFourthCorner *, (REF(work) + L.fourth * 16 + 236)), L.colour);
+         }

@@ -1,0 +1,11 @@
+--- a/src/lib/graphics/line_clip.cpp
++++ b/src/lib/graphics/line_clip.cpp
+@@ -8,7 +8,7 @@
+ /* @behaves 0x006A3200 ff7 MultiplyDivide */
+ int MultiplyDivide(int value, int factor, int divisor)
+ {
+-    return (__int64)value * factor / divisor;
++    return (int)((__int64)value * factor / divisor);
+ }
+ 
+ /* WHAT IT DOES: Clips a line to the viewport and prepares it for drawing.

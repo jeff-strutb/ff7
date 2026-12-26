@@ -1,0 +1,8 @@
+# The films (platform/movie/movie_seam.cpp): DirectShow, and the DirectDraw set-up of a test program
+# that nothing calls.
+src/lib/movie/movie.cpp
+src/lib/movie/ddstream.cpp
+# the field camera's record for a picture: it comes with the PlayStation's picture, not from moviecam.lgp
+GetMovieCameraFrame
+# the opening's music, which the PC had in its film and the PlayStation starts by the field's script
+RunFieldMusicCommand

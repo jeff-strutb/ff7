@@ -1,0 +1,12 @@
+--- a/src/lib/file/file.cpp
++++ b/src/lib/file/file.cpp
+@@ -48,7 +48,8 @@
+     if (L.state && CreateGameWindow(programHandle, L.state)) {
+         ff7_SystemParametersInfoA(97, 1, REF(&L.taskSwitchState), 0);
+         while (!L.state->endRequested) {
+-            if (ff7_PeekMessageA(REF(L.message), 0, 0, 0, 1)) {
++            /* a quick save may just have been loaded: the record is another one then */
++            if (ff7_PeekMessageA(REF(L.message), 0, 0, 0, 1), L.state = GetGraphicsState(), 0) {
+                 ff7_TranslateMessage(REF(L.message));
+                 ff7_DispatchMessageA(REF(L.message));
+             } else if (L.state->quitRequested) {

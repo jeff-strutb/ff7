@@ -1,0 +1,11 @@
+--- a/src/battle/battle_draw.cpp
++++ b/src/battle/battle_draw.cpp
+@@ -2680,6 +2680,8 @@
+             }
+             L.centrePartHere = battleActorStates[actor].centerPart;
+             L.thePartPlace = REF(&battleActorStates[0].partPositions) + actor * 0x1aec + L.centrePartHere * 12;
++            void touch_battle_drawn(int);     /* platform/touch/battle.cpp */
++            touch_battle_drawn(actor);
+             if (ProjectPointToScreen(AT(Matrix4 *, (actor * 0x1aec + REF(actorViewMatrices))), L.thePartPlace, (ClipPoint *)L.theClipPoint, (ScreenPoint *)&L.seenX)) {
+                 actorScreenPlaces[actor].markX = (int)(int)(long long)(L.seenX);
+                 actorScreenPlaces[actor].markY = (int)(int)(long long)(L.screenY);

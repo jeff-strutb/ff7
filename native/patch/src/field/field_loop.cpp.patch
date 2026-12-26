@@ -1,0 +1,14 @@
+--- a/src/field/field_loop.cpp
++++ b/src/field/field_loop.cpp
+@@ -258,11 +258,6 @@
+     UseMovieCamera();
+     L.keys = ReadFieldKeys(REF(&fieldScrollX), REF(&fieldScrollY));
+     fieldMovieFrame = GetMovieFrameNumber();
+-    if (fieldNumber == 116 && fieldMovieFrame == 0x6e0) {
+-        PlayMidiSong(2, 0, 0);
+-        fieldState->fieldMusic = 2;
+-        currentFieldMusic = 2;
+-    }
+     if (currentGameMode != 5) {
+         RunFieldEvents();
+     }

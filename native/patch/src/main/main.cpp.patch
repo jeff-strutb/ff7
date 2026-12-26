@@ -1,0 +1,12 @@
+--- a/src/main/main.cpp
++++ b/src/main/main.cpp
+@@ -377,7 +377,8 @@
+         L.curStatus = 0;
+         ClearMenuGraphics();
+         StartInput(graphics);
+-        LoadButtonFile();
++        void LoadPlayerButtons(void);          /* platform/os/input.cpp has the bindings */
++        LoadPlayerButtons();
+         SetInputRepeat(200, 50);
+         SetNewGamePosition();
+         if (isSoundOn) {

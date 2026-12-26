@@ -1,0 +1,114 @@
+# What the PC release censored in the script, and what tools/uncensor.py puts back.
+#
+#   in the PC's text | instead | messages, as field#number (world: the world map's own)
+#
+# Where the USA PlayStation release prints the word, it is that word. Where both English releases print
+# signs in its place, the Japanese says how strong it is and the word is one of that strength. Everything
+# else in a message, the PC's corrections and its button names too, stays as the PC has it.
+# "usa" alone takes the whole message from the USA PlayStation release.
+# A space at an end is written _.
+^%$@#&$# | Bastard | sbwy4_22#19 blackbgh#19 blackbgi#19 canon_1#19 canon_2#19 md8_32#19 md8_6#19 md8_b1#19 md8_b2#19 md8brdg2#19 mtcrl_2#19 semkin_1#19 semkin_2#19 semkin_3#19 semkin_4#19 semkin_5#19 semkin_6#19 semkin_7#19 semkin_8#19 spgate#19 spipe_1#19 spipe_2#19 tunnel_4#19 tunnel_5#19 tunnel_6#19 zcoal_1#19 zcoal_2#19 zcoal_3#19
+$#@^% | shit | sbwy4_22#66 blackbgh#66 blackbgi#66 canon_1#66 canon_2#66 md8_32#66 md8_6#66 md8_b1#66 md8_b2#66 md8brdg2#66 mtcrl_2#66 semkin_1#66 semkin_2#66 semkin_3#66 semkin_4#66 semkin_5#66 semkin_6#66 semkin_7#66 semkin_8#66 spgate#66 spipe_1#66 spipe_2#66 tunnel_4#66 tunnel_5#66 tunnel_6#66 zcoal_1#66 zcoal_2#66 zcoal_3#66
+_%$#&$*&^%^ | Goddamn this shit! | sbwy4_22#149 blackbgh#149 blackbgi#149 canon_1#149 canon_2#149 md8_32#149 md8_6#149 md8_b1#149 md8_b2#149 md8brdg2#149 mtcrl_2#149 semkin_1#149 semkin_2#149 semkin_3#149 semkin_4#149 semkin_5#149 semkin_6#149 semkin_7#149 semkin_8#149 spgate#149 spipe_1#149 spipe_2#149 tunnel_4#149 tunnel_5#149 tunnel_6#149 zcoal_1#149 zcoal_2#149 zcoal_3#149
+^%$#&$ | shit | sbwy4_22#210 blackbgh#210 blackbgi#210 canon_1#210 canon_2#210 md8_32#210 md8_6#210 md8_b1#210 md8_b2#210 md8brdg2#210 mtcrl_2#210 semkin_1#210 semkin_2#210 semkin_3#210 semkin_4#210 semkin_5#210 semkin_6#210 semkin_7#210 semkin_8#210 spgate#210 spipe_1#210 spipe_2#210 tunnel_4#210 tunnel_5#210 tunnel_6#210 zcoal_1#210 zcoal_2#210 zcoal_3#210
+^%#@ | Shit | sbwy4_22#229 blackbgh#229 blackbgi#229 canon_1#229 canon_2#229 md8_32#229 md8_6#229 md8_b1#229 md8_b2#229 md8brdg2#229 mtcrl_2#229 semkin_1#229 semkin_2#229 semkin_3#229 semkin_4#229 semkin_5#229 semkin_6#229 semkin_7#229 semkin_8#229 spgate#229 spipe_1#229 spipe_2#229 tunnel_4#229 tunnel_5#229 tunnel_6#229 zcoal_1#229 zcoal_2#229 zcoal_3#229
+(*^% | Dumbass | cargoin#16
+SH- | SHI- | sbwy4_22#235 blackbgh#235 blackbgi#235 canon_1#235 canon_2#235 md8_32#235 md8_6#235 md8_b1#235 md8_b2#235 md8brdg2#235 mtcrl_2#235 semkin_1#235 semkin_2#235 semkin_3#235 semkin_4#235 semkin_5#235 semkin_6#235 semkin_7#235 semkin_8#235 spgate#235 spipe_1#235 spipe_2#235 tunnel_4#235 tunnel_5#235 tunnel_6#235 zcoal_1#235 zcoal_2#235 zcoal_3#235
+^#@# | bastard | tower5#37 datiao_1#37 datiao_2#37 datiao_3#37 datiao_4#37 datiao_5#37 datiao_6#37 datiao_7#37 datiao_8#37
+$#%@&T$*^%$_ | bastard | tower5#64 datiao_1#64 datiao_2#64 datiao_3#64 datiao_4#64 datiao_5#64 datiao_6#64 datiao_7#64 datiao_8#64
+#^%@ | ass | ancnt1#90 ancnt2#90 ancnt3#90 ancnt4#90 bonevil#90 colne_b1#90 colne_b3#90 mtnvl3#90 mtnvl4#90 rckt3#90 rckt32#90 sea#90 sky#90 whitein#90
+$#&% | Shit | ancnt1#203 ancnt2#203 ancnt3#203 ancnt4#203 bonevil#203 colne_b1#203 colne_b3#203 mtnvl3#198 mtnvl3#203 mtnvl4#198 mtnvl4#203 rckt3#198 rckt3#203 rckt32#198 rckt32#203 sea#198 sea#203 sky#198 sky#203 whitein#198 whitein#203
+%#^@ | Shit | ancnt1#198
+“%^@& | Shit | ancnt2#198 ancnt3#198
+%^@& | Shit | ancnt4#198
+#%^@ | Shit | bonevil#198
+*%$# | Shit | colne_b1#198
+%^$# | Shit | colne_b3#198
+*&^%(* | Shit | blin1#10
+care how | give a damn how | blin66_6#24
+@$#*^% | Bullshit | blin69_1#37 blin70_1#37 blin70_2#37 blin70_3#37 mds5_5#37 mtnvl2#37 mtnvl5#37 nvmkin1#37 roadend#37 sinin3#37 whitebg3#37
+&*%$ | Shit | blin69_1#61 blin70_1#61 blin70_2#61 blin70_3#61 mds5_5#61 mtnvl2#61 mtnvl5#61 nvmkin1#61 roadend#61 sinin3#61 whitebg3#61
+^#$^% | Shit | blin69_1#132 blin70_1#132 blin70_2#132 blin70_3#132 mds5_5#132 mtnvl2#132 mtnvl5#132 nvmkin1#132 roadend#132 sinin3#132 whitebg3#132
+$*&^% | wench | blue_1#152 junair2#152 junone7#152 sininb1#152 sininb2#152
+&$*% | wench | blue_2#152
+…The more | Shit…the more | bwhlin#54
+&*$*%$ | bastard | chorace#17 chorace2#17
+*&$# | hell | chorace#26 chorace2#26
+*%#@ | crap | colne_3#17
+$#&^ | damn | delmin2#2
+stuff | shit | eleout#66 junbin1#66 junbin12#66 junbin21#66 junbin22#66 junbin3#66 junbin4#66 junbin5#66 junin2#66 junone2#66 junone3#66 junone4#66 junone5#66 junone6#66
+things | shit | sandun_1#66 sandun_2#66 sango1#66
+^%$#& | bitch | eleout#97 junbin1#97 junbin12#97 junbin21#97 junbin22#97 junbin3#97 junbin4#97 junbin5#97 junin2#97 junone2#97 junone3#97 junone4#97 junone5#97 junone6#97 sandun_1#97 sandun_2#97 sango1#97
+#$*& | Shi- | eleout#128
+$#% | Shi | junbin1#128 junbin12#128 junbin21#128 junbin22#128 junbin3#128 junbin4#128 junbin5#128 junin2#128 junone2#128 junone3#128 junone4#128 junone5#128 junone6#128 sandun_1#128 sandun_2#128 sango1#128
+@#&^%$ | Dammit | elevtr1#56
+&^$#%^ | shithead | fr_e#97 hekiga#97 loslake1#97 loslake3#97 md8_5#97 nvmkin23#97 sango3#97 slfrst_1#97 slfrst_2#97 white1#97 white2#97
+#&$* | screw | fship_25#147
+*&$*&%$ | bastard | fship_25#153
+What the hell's | “Shit! What the hell's | fship_25#207
+all you want | all you damn want | gldgate#11
+&%$^%$ | goddamn | itown2#0 itown2#1
+&$^%$ | bastard | itown2#2
+&^$#&$#_ | bastard | itown2#3
+*&%$^% | shit! | itown_w#27
+^%$#^ and it | damn key, it | itown_w#41
+usa | | jailin2#23
+@#$% | Shit | jailin2#26 kuro_1#5 losin3#69 lost1#69 lost2#69 lost3#69 tin_1#61 tin_1#77 tin_1#82 tin_1#84 tin_1#93
+#$#&@ | bastard | jtemplb#46 jtemplc#46
+wetting | crapping | las2_1#76
+%#@^ | Shit | las4_0#57
+@#$% | shit | losin1#25 losin3#25 lost1#25 lost2#25 lost3#25
+@#$$ | Shit | losin1#69
+^%$# | shit | sango2#25
+&$#% | Shit | sango2#69 tin_1#59
+DAMMIT ALL | DAMMIT ALL TO HELL | mds6_22#7
+&$#&@ | Jesus | mds7#44
+&*%$ | damn | mds7#44
+%*& | fart | mds7_w1#12
+%#*^ | ass | mds7_w1#19
+&$*# | Shi…… | mds7pb_1#114
+*%^& | ass | mrkt3#29
+#$*&^% | goddamn | mrkt3#29
+Take the t | Take the damn t | mtcrl_8#7
+^%$# | Shit | ncorel#21 rckt#142 rckt2#142 rcktbas1#142 rcktbas2#142 rkt_i#142 rkt_w#142 rktinn1#142 rktinn2#142 rktmin1#142 rktmin2#142 rktsid#142
+$#@& | shit | ncorel#23
+^$#@%$_ | Goddammit | ncorel2#12
+$^%$# | goddamn | rckt#70 rckt2#70 rcktbas1#70 rcktbas2#70 rkt_i#70 rkt_w#70 rktinn1#70 rktinn2#70 rktmin1#70 rktmin2#70 rktsid#70
+*#$% | damn | rckt#72 rckt2#72 rcktbas1#72 rcktbas2#72 rkt_i#72 rkt_w#72 rktinn1#72 rktinn2#72 rktmin1#72 rktmin2#72 rktsid#72
+&$!@& | damn | rckt#73 rckt2#73 rcktbas1#73 rcktbas2#73 rkt_i#73 rkt_w#73 rktinn1#73 rktinn2#73 rktmin1#73 rktmin2#73 rktsid#73
+#$##@& | dumbass | rckt#124 rckt2#124 rcktbas1#124 rcktbas2#124 rkt_i#124 rkt_w#124 rktinn1#124 rktinn2#124 rktmin1#124 rktmin2#124 rktsid#124
+*&%$#^$ | bastard | rckt#125 rckt2#125 rcktbas1#125 rcktbas2#125 rkt_i#125 rkt_w#125 rktinn1#125 rktinn2#125 rktmin1#125 rktmin2#125 rktsid#125
+^$#%$@# | goddamn | rckt#131 rckt2#131 rcktbas1#131 rcktbas2#131 rkt_i#131 rkt_w#131 rktinn1#131 rktinn2#131 rktmin1#131 rktmin2#131 rktsid#131
+^%$# | Damn | rckt#143 rckt2#143 rcktbas1#143 rcktbas2#143 rkt_i#143 rkt_w#143 rktinn1#143 rktinn2#143 rktmin1#143 rktmin2#143 rktsid#143
+butts | asses | rckt#146 rckt2#146 rcktbas1#146 rcktbas2#146 rkt_i#146 rkt_w#146 rktinn1#146 rktinn2#146 rktmin1#146 rktmin2#146
+^$#& | Shit | rckt#176 rckt2#176 rcktbas1#176 rcktbas2#176 rkt_i#176 rkt_w#176 rktinn1#176 rktinn2#176 rktmin1#176 rktmin2#176 rktsid#176
+&$#$^@ | bastard | rckt#176 rckt2#176 rcktbas1#176 rcktbas2#176 rkt_i#176 rkt_w#176 rktinn1#176 rktinn2#176 rktmin1#176 rktmin2#176 rktsid#176
+&^#^% | Shit | rckt#186 rckt2#186 rcktbas1#186 rcktbas2#186 rkt_i#186 rkt_w#186 rktinn1#186 rktinn2#186 rktmin1#186 rktmin2#186 rktsid#186
+Sit down in | Sit your asses in | rktsid#146
+*&$^$# | goddamn | rcktin1#26 rcktin2#26 rcktin3#26 rcktin4#26 rcktin5#26 rcktin6#26 rcktin7#26 rcktin8#26
+*%$^# | damn | rcktin1#31 rcktin2#31 rcktin3#31 rcktin4#31 rcktin5#31 rcktin6#31 rcktin7#31 rcktin8#31
+^%$@ | shit | rcktin1#40 rcktin2#40 rcktin3#40 rcktin4#40 rcktin5#40 rcktin6#40 rcktin7#40 rcktin8#40
+&%$# | hell | rcktin1#42 rcktin2#42 rcktin3#42 rcktin4#42 rcktin5#42 rcktin6#42 rcktin7#42 rcktin8#42
+$#^% | shit | rcktin1#46 rcktin2#46 rcktin3#46 rcktin4#46 rcktin5#46 rcktin6#46 rcktin7#46 rcktin8#46
+#$!% | SHIT | rcktin1#46 rcktin2#46 rcktin3#46 rcktin4#46 rcktin5#46 rcktin6#46 rcktin7#46 rcktin8#46
+#% | IT | rcktin1#57 rcktin2#57 rcktin3#57 rcktin4#57 rcktin5#57 rcktin6#57 rcktin7#57 rcktin8#57
+&$#$# | shit | rcktin1#189 rcktin2#189 rcktin3#189 rcktin4#189 rcktin5#189 rcktin6#189 rcktin7#189 rcktin8#189
+%#@& | dumbass | rcktin1#197 rcktin2#197 rcktin3#197 rcktin4#197 rcktin5#197 rcktin6#197 rcktin7#197 rcktin8#197
+&$#% | jackass | rcktin1#204 rcktin2#204 rcktin3#204 rcktin4#204 rcktin5#204 rcktin6#204 rcktin7#204 rcktin8#204
+$#&^%$* | goddamn | rcktin1#211 rcktin2#211 rcktin3#211 rcktin4#211 rcktin5#211 rcktin6#211 rcktin7#211 rcktin8#211
+$#%& | SHIT | southmk1#3 southmk2#3
+&#%^ | Shit | southmk1#43 southmk2#43
+#%$@ | Shit | subin_1b#77
+&^#$# | goddamn | tin_1#5
+^$#^$. | bastard | tin_1#59
+#*&^% | bastard | trnad_1#44
+*#$^@ | bastard | uutai2#11
+%^$*& | bastard | uutai2#15
+$%*& | shit | yougan#45 yougan3#45
+$#@^% | damn | yougan#60 yougan3#60
+&*&$ | damn | yougan#70 yougan3#70
+^%#^$@ | shit | yougan#74 yougan3#74
+$#@^% | brat | yougan#81 yougan3#81
+&^%$ | Shit | yougan2#15
+#&^%$ | goddamn | yougan2#21
+*&$*& | Shit | world#37

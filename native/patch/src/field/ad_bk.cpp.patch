@@ -1,0 +1,50 @@
+--- a/src/field/ad_bk.cpp
++++ b/src/field/ad_bk.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
+ 
+ /* WHAT IT DOES: Sets the four layers of the background to empty.
+  * HOW: Clears sizes, counts and marks of every layer and frees tiles that are left. Nothing is
+@@ -437,17 +439,29 @@
+ /* @implements 0x006435A6 ff7 KeepViewInsideField */
+ void KeepViewInsideField(EffectScratchVector *viewPoint)
+ {
+-    if (viewPoint->x > fieldTriggers->cameraRight - 160) {
+-        viewPoint->x = fieldTriggers->cameraRight - 160;
+-    }
+-    if (viewPoint->x < fieldTriggers->cameraLeft + 160) {
+-        viewPoint->x = fieldTriggers->cameraLeft + 160;
+-    }
+-    if (viewPoint->y > fieldTriggers->cameraBottom - 120) {
+-        viewPoint->y = fieldTriggers->cameraBottom - 120;
+-    }
+-    if (viewPoint->y < fieldTriggers->cameraTop + 120) {
+-        viewPoint->y = fieldTriggers->cameraTop + 120;
++    /* the port: as far from the borders as the window's shape asks for, when the picture is that large */
++    int across = 160 + (gfx_view.x0 < 0 ? (int)(-gfx_view.x0 / 2) : 0);
++    int down = 120 + (gfx_view.y0 < 0 ? (int)(-gfx_view.y0 / 2) : 0);
++    int room = (fieldTriggers->cameraRight - fieldTriggers->cameraLeft) / 2;
++
++    if (across > room) {
++        across = room > 160 ? room : 160;
++    }
++    room = (fieldTriggers->cameraBottom - fieldTriggers->cameraTop) / 2;
++    if (down > room) {
++        down = room > 120 ? room : 120;
++    }
++    if (viewPoint->x > fieldTriggers->cameraRight - across) {
++        viewPoint->x = fieldTriggers->cameraRight - across;
++    }
++    if (viewPoint->x < fieldTriggers->cameraLeft + across) {
++        viewPoint->x = fieldTriggers->cameraLeft + across;
++    }
++    if (viewPoint->y > fieldTriggers->cameraBottom - down) {
++        viewPoint->y = fieldTriggers->cameraBottom - down;
++    }
++    if (viewPoint->y < fieldTriggers->cameraTop + down) {
++        viewPoint->y = fieldTriggers->cameraTop + down;
+     }
+ }
+ 

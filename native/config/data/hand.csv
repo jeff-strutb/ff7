@@ -1,0 +1,19 @@
+word,kind,reason
+0090295C,address,a place in the graphics driver's table of functions: func_00686C65 was rewritten in 1.02 and its new place could not be matched
+0090AEA8,address,the first of four tables a record points at (0090AEA8 to 0090AEB4); the table stands between two pieces that moved differently
+007F9FA8,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007F9FBC,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007F9FF4,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA044,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA048,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA05C,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA0CC,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA114,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA148,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA18C,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA1BC,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA1C0,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA1D4,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA1F0,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA208,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"
+007FA21C,number,"a colour: these tables hold vertex colours such as 00804000, 00FF8000 and 00401000"

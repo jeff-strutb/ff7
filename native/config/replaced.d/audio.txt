@@ -1,0 +1,13 @@
+# The sound (platform/audio/sound_seam.cpp): the PlayStation's own driver and samples take the place of all
+# of the PC's: DirectSound, the wave and MIDI drivers, Creative's library, and the fades and channels on top.
+# src/lib/sound/sound_02.cpp (the songs' file names) stays; nothing calls it.
+src/lib/sound/acm.cpp
+src/lib/sound/dx_snd.cpp
+src/lib/sound/ds_error.cpp
+src/lib/sound/mm_error.cpp
+src/lib/sound/midi1.cpp
+src/lib/sound/sound.cpp
+src/lib/sound/sound_01.cpp
+src/lib/sound/sound_thread.cpp
+src/lib/sound/creative/sf_error.cpp
+src/lib/sound/creative/sfutils.cpp

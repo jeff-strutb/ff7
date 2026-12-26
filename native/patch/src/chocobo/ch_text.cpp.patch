@@ -1,0 +1,11 @@
+--- a/src/chocobo/ch_text.cpp
++++ b/src/chocobo/ch_text.cpp
+@@ -1,4 +1,8 @@
+ #include "game.h"
++
++/* The three prizes lie side by side and are filled as one list: they have to be one to the compiler, too. */
++#define racePrize2 (racePrize1 + 1)
++#define racePrize3 (racePrize1[2])
+ 
+ /* WHAT IT DOES: Does nothing.
+  * HOW: Empty.

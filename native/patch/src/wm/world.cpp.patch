@@ -1,0 +1,11 @@
+--- a/src/wm/world.cpp
++++ b/src/wm/world.cpp
+@@ -60,7 +60,7 @@
+             worldScreenHeight = 240;
+         }
+         PsxSetColumnOrder(1);
+-        PsxSetViewSize(0, 0x406e0000);
++        PsxSetViewSize(240.0);
+         SetInputRepeat(200, 50);
+         AllocWorldMemory();
+         isWorldMapStarted = 0;

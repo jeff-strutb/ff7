@@ -1,0 +1,34 @@
+--- a/src/wm/bg_mesh.cpp
++++ b/src/wm/bg_mesh.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
+ 
+ /* WHAT IT DOES: Rounds a float to the nearest whole number.
+  * HOW: A half goes to the even neighbour. Written out here as plain C++; hand-written assembly
+@@ -112,10 +114,11 @@
+     int thisLeft;
+ 
+     indexNow = 0;
+-    thisLeft = worldScreenLeft;
+-    theTop = worldScreenTop;
+-    right = worldScreenWidth + worldScreenLeft;
+-    bottomHere = worldScreenHeight + worldScreenTop;
++    /* the window's own borders, and so much more that a triangle comes in unseen */
++    thisLeft = worldScreenLeft + (int)gfx_view.x0 - 160;
++    theTop = worldScreenTop + (int)gfx_view.y0 - 160;
++    right = worldScreenLeft + (int)gfx_view.x1 + 160;
++    bottomHere = worldScreenTop + (int)gfx_view.y1 + 160;
+     TransformPointToClip(REF(worldScreenMatrix), indexNow * 12 + REF(&worldVertices[0].x), indexNow * 16 + REF(&worldClipPoints[0].x));
+     TransformPointToClip(REF(worldScreenMatrix), (indexNow + 1) * 12 + REF(&worldVertices[0].x), (indexNow + 1) * 16 + REF(&worldClipPoints[0].x));
+     TransformPointToClip(REF(worldScreenMatrix), (indexNow + 2) * 12 + REF(&worldVertices[0].x), (indexNow + 2) * 16 + REF(&worldClipPoints[0].x));
+@@ -419,6 +422,8 @@
+                 L.firstCorner->z = worldClipPoints[L.oneTriangle->vertexA].z * L.ownFirstRhw;
+                 L.firstCorner->rhw = *(int *)&L.ownFirstRhw;
+                 L.firstCorner->colour = L.ownFirstLit;
++                /* its name, by which the next step finds it again: GFX_NAMED in platform/gfx/dev.h */
++                *(int *)L.firstCorner->_14 = 0x5A000000 | ((unsigned)REF(L.oneTriangle) >> 2 & 0xffffff);
+                 L.firstCorner->u = *(int *)&L.firstUCur;
+                 L.firstCorner->v = *(int *)&L.textureVaHeld;
+                 L.curSecondRhw = 1.0f / worldClipPoints[L.oneTriangle->vertexB].w;

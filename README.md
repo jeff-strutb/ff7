@@ -301,6 +301,8 @@ source and any game data. A changed file is graded again before it counts.
     tools/lift/              wrote the first draft of the tree from the program's code
     tools/common/            the commit checks; .githooks/ has the hooks that run them
     docs/                    the standard, how to write, the compiler, the pictures
+    native/                  the native port for Windows, macOS, Linux, iOS and Android, built from
+                             src/ and include/ (native/PORT.md)
     ports/                   room for platform layers; nothing yet
     reference/, orig/        your discs and installers, and the programs taken from them (not tracked)
     build/                   everything generated (not tracked)

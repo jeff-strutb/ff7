@@ -1,0 +1,21 @@
+--- a/src/chocobo/ch_race.cpp
++++ b/src/chocobo/ch_race.cpp
+@@ -370,8 +370,7 @@
+     int segments[6];
+     int inner;
+     int racer;
+-    int racerOrder[5];
+-    int lastPlaced;
++    int racerOrder[6];                           /* the original had 5 and the next word */
+ 
+     for (racer = 0; racer < 6; racer++) {
+         segments[racer] = chocoboRacers[racer].segment;
+@@ -392,7 +391,7 @@
+     for (racer = 0; racer < 6; racer++) {
+         chocoboRacers[racerOrder[racer]].rank = racer;
+     }
+-    lastRacer = lastPlaced;
++    lastRacer = racerOrder[5];
+     for (racer = 0; racer < 6; racer++) {
+         MoveRacer(racer);
+     }

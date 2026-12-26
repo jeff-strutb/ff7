@@ -1,0 +1,24 @@
+--- a/src/lib/polygon/anm.cpp
++++ b/src/lib/polygon/anm.cpp
+@@ -501,10 +501,10 @@
+         L.root = L.firstTop;
+         if (skeleton->poseEffect && *skeleton->poseEffect) {
+             L.curBuildRoot = REF(BuildRootMatrixWithEffect);
+-            L.buildBone = REF(BuildBoneMatrixWithEffect);
++            L.buildBone = REF_ANSWER(BuildBoneMatrixWithEffect);
+         } else {
+             L.curBuildRoot = REF(BuildRootMatrix);
+-            L.buildBone = REF(BuildBoneMatrix);
++            L.buildBone = REF_ANSWER(BuildBoneMatrix);
+         }
+         (AT(int (*)(int, int, int, int), L.curBuildRoot))(REF(L.root), REF(L.myFrame), REF(animation), REF(skeleton));
+         if (*(int *)((char *)skeleton + 12) & 0x400) {
+@@ -580,7 +580,7 @@
+                     PushStackSlot(L.oneStack);
+                     L.theNewTop = PeekPointerStack(L.oneStack);
+                     L.curMatrixOfBone = L.theNewTop;
+-                    if (animation->boneCount > 0) {
++                    if (animation->boneCount > L.boneIndex) {   /* field 95: 21 bones for a model of 23 */
+                         L.anglesUsed = L.myFrame->boneAngles + L.boneIndex * 12;
+                     } else {
+                         L.anglesUsed = REF(drawnZeroAngles);

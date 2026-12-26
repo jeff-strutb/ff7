@@ -1,0 +1,7 @@
+first,end,reason
+007AC70C,007AC720,exception scope of the runtime's start code
+007AE1D0,007AE260,exception scopes of the runtime's functions
+007AE3D8,007AF600,the compiler's tables for C++ exceptions and the import names
+007B0040,007B0070,the runtime's own start and end lists
+007B1ED0,007B5640,the runtime's data: locale tables and messages and its floating point tables
+0098E0E0,0098E4B8,the runtime's floating point functions: names and jump tables

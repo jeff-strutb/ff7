@@ -1,0 +1,23 @@
+--- a/src/field/encounter.cpp
++++ b/src/field/encounter.cpp
+@@ -151,8 +151,7 @@
+ /* @implements 0x0060B663 ff7 CountEncounterStepSimply */
+ void CountEncounterStepSimply(void)
+ {
+-    s16 ownSlowDivisors[2];
+-    s16 fastDivisors[2];
++    s16 ownSlowDivisors[4];
+     u8 ownRandom;
+     int battle;
+     u8 curChance;
+@@ -160,8 +159,8 @@
+ 
+     ownSlowDivisors[0] = 40;
+     ownSlowDivisors[1] = 20;
+-    fastDivisors[0] = 12;
+-    fastDivisors[1] = 8;
++    ownSlowDivisors[2] = 12;
++    ownSlowDivisors[3] = 8;
+     if (!fieldEncounterTable) {
+         table = encounterTables;
+     } else {

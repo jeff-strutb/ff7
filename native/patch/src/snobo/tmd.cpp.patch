@@ -1,0 +1,45 @@
+--- a/src/snobo/tmd.cpp
++++ b/src/snobo/tmd.cpp
+@@ -1,5 +1,9 @@
+ /* @flags /Od /Ob1 */
+ #include "game.h"
++/* Which face is drawn next, for its name: GFX_FACE in platform/gfx/dev.h. By it the pictures between two steps
++ * find the face again. */
++unsigned slopeFace;
++static unsigned face_name(int face) { return 0x5B000000 | (unsigned)face >> 2 & 0xffffff; }
+ 
+ /* A colour made from the number a model holds. */
+ struct ModelColour {
+@@ -377,6 +381,7 @@
+         colourA = SwapColour(faces->firstColour);
+         theColourC = SwapColour(faces->thirdColour);
+         theColourB = SwapColour(faces->secondColour);
++        slopeFace = face_name(REF(faces));
+         (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangleFrom(REF(work) + curCornerA * 16 + 16, REF(work) + curCornerC * 16 + 16, REF(work) + curCornerB * 16 + 16, colourA, theColourC, theColourB);
+     }
+ }
+@@ -407,6 +412,7 @@
+         for (j = 0; j < 3; j++) {
+             curFaded[j] = ((Fader *)this)->FadeWithDepth(colours[j], *AT(float *, (REF(work) + cornerNumbers[j] * 16 + 24)), shade);
+         }
++        slopeFace = face_name(REF(faces));
+         (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangleFrom(REF(work) + cornerNumbers[0] * 16 + 16, REF(work) + cornerNumbers[1] * 16 + 16, REF(work) + cornerNumbers[2] * 16 + 16, curFaded[0], curFaded[1], curFaded[2]);
+     }
+ }
+@@ -464,6 +470,7 @@
+                 L.vertexNow->z = L.myScreenZ;
+                 L.vertexNow->rhw = L.reciprocal;
+                 L.vertexNow->colour = *(int *)((char *)&L.colourA + L.curJ * 4);
++                ((int *)(TranslucentVertex *)L.vertexNow)[5] = L.curJ ? 0 : face_name(REF(faces));
+             }
+         }
+     }
+@@ -654,7 +661,7 @@
+                     L.vertex->z = L.ownScreenZ;
+                     L.vertex->rhw = L.rhw;
+                     L.vertex->colour = L.colour_kept;
+-                    L.vertex->specular = L.specularUsed;
++                    L.vertex->specular = L.cornerValue ? L.specularUsed : face_name(REF(faces));
+                     L.vertex->u = *(int *)((char *)&L.theTextureUA + L.cornerValue * 8);
+                     L.vertex->v = *(int *)((char *)&L.textureVAHere + L.cornerValue * 8);
+                 }

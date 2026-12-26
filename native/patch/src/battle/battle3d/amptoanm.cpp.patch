@@ -1,0 +1,25 @@
+--- a/src/battle/battle3d/amptoanm.cpp
++++ b/src/battle/battle3d/amptoanm.cpp
+@@ -464,8 +464,10 @@
+     } L;
+ 
+     MakeAnimationFileName(fileNumber, REF(modelName), REF(L.path));
+-    L.fileDataHeld = LoadWholeFileWithSettings(settings, &L.length, L.path);
++    /* the empty entries at the end of a file are 4 bytes long and are read as a pose all the same */
++    L.fileDataHeld = LoadFileWithSpareRoom(settings, 512, &L.length, L.path);
+     if (L.fileDataHeld) {
++        ff7_memset((char *)L.fileDataHeld + L.length, 0, 512);
+         L.reader = L.fileDataHeld;
+         L.count = L.reader;
+         *(int *)&L.reader += 4;
+@@ -500,8 +502,9 @@
+ 
+     MakeAnimationFileName(animationNumber, modelName, REF(L.thisPath));
+     L.animation = 0;
+-    L.fileData = LoadWholeFileWithSettings(settings, &L.fileSize, L.thisPath);
++    L.fileData = LoadFileWithSpareRoom(settings, 512, &L.fileSize, L.thisPath);
+     if (L.fileData) {
++        ff7_memset((char *)L.fileData + L.fileSize, 0, 512);
+         L.thisHeader = L.fileData;
+         L.packed = L.fileData;
+         *(int *)&L.packed += 12;

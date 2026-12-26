@@ -1,0 +1,11 @@
+--- a/src/submarine/submarine.cpp
++++ b/src/submarine/submarine.cpp
+@@ -183,7 +183,7 @@
+     LoadSoundEffect(560, 0);
+     LoadSoundEffect(568, 0);
+     LoadSoundEffect(579, 0);
+-    PsxSetViewSize(0, 0x406e0000);
++    PsxSetViewSize(240.0);
+     subStageWon = 0;
+     subPauseFlags = 0;
+     subStageRuns = 1;

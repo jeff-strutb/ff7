@@ -1,0 +1,67 @@
+--- a/src/field/ad_list.cpp
++++ b/src/field/ad_list.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++float tilesWide = 1, tilesHigh = 1;             /* a layer drawn larger: ad_tile.cpp */
++int tilesPlain[42];                             /* so many of each page's waiting tiles are not that layer's */
+ 
+ /* WHAT IT DOES: Takes memory for the 42 lists of tiles that wait to be drawn, one for each
+  *      texture page.
+@@ -115,7 +117,7 @@
+                         *(int *)((char *)cornerOne + 28) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                         cornerTwo = AT(TileCornerTwo *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 32));
+                         cornerTwo->x = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+-                        cornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
++                        cornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesHigh);
+                         cornerTwo->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         cornerTwo->rhw = 0x3f800000;
+                         cornerTwo->colour = fieldTintColour;
+@@ -123,7 +125,7 @@
+                         cornerTwo->u = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                         cornerTwo->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                         cornerThree = AT(TileCornerThree *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 64));
+-                        cornerThree->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
++                        cornerThree->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesWide);
+                         cornerThree->y = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                         cornerThree->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         cornerThree->rhw = 0x3f800000;
+@@ -132,8 +134,8 @@
+                         cornerThree->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                         cornerThree->v = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                         cornerFour = AT(ScreenVertex *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 96));
+-                        cornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+-                        cornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
++                        cornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesWide);
++                        cornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesHigh);
+                         cornerFour->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         cornerFour->rhw = 0x3f800000;
+                         cornerFour->colour = fieldTintColour;
+@@ -156,7 +158,7 @@
+                         *(int *)((char *)plainCornerOne + 28) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                         thePlainCornerTwo = AT(PlainTileCornerTwo *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 32));
+                         thePlainCornerTwo->x = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+-                        thePlainCornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
++                        thePlainCornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesHigh);
+                         thePlainCornerTwo->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         thePlainCornerTwo->rhw = 0x3f800000;
+                         thePlainCornerTwo->colour = fieldTintColour;
+@@ -164,7 +166,7 @@
+                         thePlainCornerTwo->u = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                         thePlainCornerTwo->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                         plainCornerThreeUsed = AT(PlainTileCornerThree *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 64));
+-                        plainCornerThreeUsed->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
++                        plainCornerThreeUsed->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesWide);
+                         plainCornerThreeUsed->y = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                         plainCornerThreeUsed->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         plainCornerThreeUsed->rhw = 0x3f800000;
+@@ -173,8 +175,8 @@
+                         plainCornerThreeUsed->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                         plainCornerThreeUsed->v = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                         thisPlainCornerFour = AT(ScreenVertex *, (*(int *)(AT(char *, *(int *)(AT(char *, tilePages[curPage]) + 8)) + 112) + 96));
+-                        thisPlainCornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+-                        thisPlainCornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
++                        thisPlainCornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesWide);
++                        thisPlainCornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize * (oneTile < tilesPlain[curPage] ? 1 : tilesHigh);
+                         thisPlainCornerFour->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                         thisPlainCornerFour->rhw = 0x3f800000;
+                         thisPlainCornerFour->colour = fieldTintColour;

@@ -1,0 +1,5 @@
+# Made from the decompilation and the player's own copy of the game. The slash in front keeps
+# patch/src out of it.
+/gen/
+/src/
+/include/game/

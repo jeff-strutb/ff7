@@ -1,0 +1,10 @@
+# The clock, input, start-up and settings (platform/os/clock.cpp, input.cpp, startup.cpp).
+# src/lib/file/registry.cpp stays the game's own: it is its list of loaded data, not Windows' registry.
+src/lib/clock/clock.cpp
+src/lib/input/input.cpp
+src/main/initpath.cpp
+src/main/registry.cpp
+src/main/viewport_type.cpp
+SetUpGame       # main.cpp: the check for swap space, set-up and disc before the start
+GetInsertedDisc       # disc_change.cpp: which disc is in the drive
+OnDiscMessage       # disc_change.cpp: Windows said that a drive changed

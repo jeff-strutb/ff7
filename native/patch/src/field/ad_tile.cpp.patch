@@ -1,0 +1,127 @@
+--- a/src/field/ad_tile.cpp
++++ b/src/field/ad_tile.cpp
+@@ -1,4 +1,12 @@
+ #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern float tilesWide, tilesHigh;           /* ad_list.cpp */
++extern int tilesPlain[42];
++static int is_over_screen(void);
++extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
++/* how many of the field's points the window shows past each side of the 320 x 224 */
++static int beyond_x() { return gfx_view.x0 < 0 ? (int)(-gfx_view.x0 / fieldPixelScale) + 1 : 0; }
++static int beyond_y() { return (int)((16 - gfx_view.y0) / fieldPixelScale) + 1; }
+ 
+ /* WHAT IT DOES: Turns a pixel with 6 bits of green into one with 5 bits of green.
+  * HOW: Moves red and green down by a bit. The lowest bit of green is not cut off, so it falls
+@@ -490,7 +498,7 @@
+     }
+     for (index = 0; index < layer2TileCount; index++) {
+         tileNow = *(s16 *)((char *)layer2Order + index * 4);
+-        if (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) > viewY - 256 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) < viewY && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) > viewX - 336 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) < viewX && (!*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52) || *(u8 *)((char *)layer2Tiles + tileNow * 4188 + 53) & tileGroupStates[*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52)]))))) {
++        if (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) > viewY - 256 - beyond_y() && (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) < viewY + beyond_y() && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) > viewX - 336 - beyond_x() && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) < viewX + beyond_x() && (!*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52) || *(u8 *)((char *)layer2Tiles + tileNow * 4188 + 53) & tileGroupStates[*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52)]))))) {
+             *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
+             theScreenX = *(s16 *)((char *)layer2Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
+             oneScreenY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
+@@ -534,7 +542,7 @@
+     for (index = 0; index < layer1TileCount; index++) {
+         tileNow = *(s16 *)((char *)layer1Order + index * 4);
+         *(int *)((char *)layer1Tiles + tileNow * 4188 + 0x1044) = 1;
+-        if (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) > viewY - 256 && (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) < viewY && (*(s16 *)((char *)layer1Tiles + tileNow * 4188) > viewX - 336 && *(s16 *)((char *)layer1Tiles + tileNow * 4188) < viewX))) {
++        if (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) > viewY - 256 - beyond_y() && (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) < viewY + beyond_y() && (*(s16 *)((char *)layer1Tiles + tileNow * 4188) > viewX - 336 - beyond_x() && *(s16 *)((char *)layer1Tiles + tileNow * 4188) < viewX + beyond_x()))) {
+             theScreenX = *(s16 *)((char *)layer1Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
+             oneScreenY = *(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
+             QueueTile((float)theScreenX, (float)oneScreenY, 0x3f7fec57, *(int *)((char *)layer1Tiles + tileNow * 4188 + 16), *(int *)((char *)layer1Tiles + tileNow * 4188 + 20), AT(void *, *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 48)), *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 0x1056));
+@@ -584,9 +592,57 @@
+     if (layer2Loaded) {
+         QueueLayer2Tiles(viewX, viewY);
+     }
++    if (is_over_screen()) {                      /* it covers the window, whatever its shape */
++        for (int page = 0; page < 42; page++) {
++            tilesPlain[page] = queuedTiles[page].tileCount;
++        }
++        tilesWide = (gfx_view.x1 - gfx_view.x0) / 640;
++        tilesHigh = (gfx_view.y1 - gfx_view.y0) / 448;
++    }
+     QueueLayer4Tiles(layer4ViewX, layer4ViewY);
+     WriteQueuedTiles();
+-    return 1;
++    tilesWide = tilesHigh = 1;
++    return 1;
++}
++
++/* A fourth layer of flames or driving snow that is laid over the screen, not over the field: exactly the 320 x 224
++ * that the game shows, all of it seen through, before a larger picture. */
++static int is_over_screen(void)
++{
++    static int field = -1, over;
++    int i;
++    if (field == currentFieldId || !layer4Loaded) {
++        return layer4Loaded && over;
++    }
++    field = currentFieldId;
++    over = layer4TileCount > 0 && fieldTriggers->cameraRight - fieldTriggers->cameraLeft > 320;
++    for (i = 0; i < layer4TileCount && over; i++) {
++        over = layer4Tiles[i].blends && layer4Tiles[i].x >= -160 && layer4Tiles[i].x < 160 && layer4Tiles[i].y >= -120 && layer4Tiles[i].y < 104;
++    }
++    return over;
++}
++
++/* A tile of the third or the fourth layer at every place where the layer's next turn brings it into the window. */
++static void QueueRepeatedTile(int x, int y, int width, int height, int depth, int u, int v, void *palette, int page)
++{
++    int across, down;
++    for (across = -4; across <= 4; across++) {
++        for (down = -4; down <= 4; down++) {
++            int atX = x + across * width * fieldPixelScale, atY = y + down * height * fieldPixelScale;
++            if ((across && width < 32) || (down && height < 32)) {
++                continue;
++            }
++            if (tilesWide != 1 || tilesHigh != 1) {
++                if (!across && !down) {
++                    QueueTile(gfx_view.x0 + x * tilesWide, gfx_view.y0 - 16 + y * tilesHigh, depth, u, v, palette, page);
++                }
++                continue;
++            }
++            if (atX > gfx_view.x0 - 64 && atX < gfx_view.x1 && atY > gfx_view.y0 - 80 && atY < gfx_view.y1) {
++                QueueTile((float)atX, (float)atY, depth, u, v, palette, page);
++            }
++        }
++    }
+ }
+ 
+ /* WHAT IT DOES: Puts the tiles of the third layer, mostly a sky or another far background, on
+@@ -646,9 +702,9 @@
+             L.theX = L.theX * fieldPixelScale + L.shiftX;
+             L.curY = L.curY * fieldPixelScale + L.shiftY;
+             if (!layer3Tiles[L.ownTile].blends) {
+-                QueueTile((float)L.theX, (float)L.curY, *(int *)&L.thisDepth, *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 20), AT(void *, layer3Tiles[L.ownTile].palette), layer3Tiles[L.ownTile].page);
+-            } else {
+-                QueueTile((float)L.theX, (float)L.curY, *(int *)&L.thisDepth, *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 20), AT(void *, layer3Tiles[L.ownTile].palette), layer3Tiles[L.ownTile].blendPage);
++                QueueRepeatedTile(L.theX, L.curY, fieldTriggers->layer3Width, fieldTriggers->layer3Height, *(int *)&L.thisDepth, *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 20), AT(void *, layer3Tiles[L.ownTile].palette), layer3Tiles[L.ownTile].page);
++            } else {
++                QueueRepeatedTile(L.theX, L.curY, fieldTriggers->layer3Width, fieldTriggers->layer3Height, *(int *)&L.thisDepth, *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + L.ownTile * 4188 + 20), AT(void *, layer3Tiles[L.ownTile].palette), layer3Tiles[L.ownTile].blendPage);
+             }
+         }
+     }
+@@ -704,7 +760,7 @@
+                 L.theX -= fieldTriggers->layer4Width;
+             }
+         }
+-        if (L.theX > viewX - 352 && (L.theX < viewX && (!layer4Tiles[L.ownTile].stateGroup || layer4Tiles[L.ownTile].stateMask & tileGroupStates[layer4Tiles[L.ownTile].stateGroup]))) {
++        if (((!layer4Tiles[L.ownTile].stateGroup || layer4Tiles[L.ownTile].stateMask & tileGroupStates[layer4Tiles[L.ownTile].stateGroup]))) {
+             layer4Tiles[L.ownTile].drawn = 1;
+             L.theX = L.theX * fieldPixelScale + L.shiftX;
+             L.curY = L.curY * fieldPixelScale + L.shiftY;
+@@ -712,9 +768,9 @@
+                 continue;
+             }
+             if (!layer4Tiles[L.ownTile].blends) {
+-                QueueTile((float)L.theX, (float)L.curY, *(int *)&L.thisDepth, *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 20), AT(void *, layer4Tiles[L.ownTile].palette), layer4Tiles[L.ownTile].page);
+-            } else {
+-                QueueTile((float)L.theX, (float)L.curY, *(int *)&L.thisDepth, *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 20), AT(void *, layer4Tiles[L.ownTile].palette), layer4Tiles[L.ownTile].blendPage);
++                QueueRepeatedTile(L.theX, L.curY, fieldTriggers->layer4Width, fieldTriggers->layer4Height, *(int *)&L.thisDepth, *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 20), AT(void *, layer4Tiles[L.ownTile].palette), layer4Tiles[L.ownTile].page);
++            } else {
++                QueueRepeatedTile(L.theX, L.curY, fieldTriggers->layer4Width, fieldTriggers->layer4Height, *(int *)&L.thisDepth, *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + L.ownTile * 4188 + 20), AT(void *, layer4Tiles[L.ownTile].palette), layer4Tiles[L.ownTile].blendPage);
+             }
+         }
+     }

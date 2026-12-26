@@ -1,0 +1,18 @@
+--- a/src/highway/highway_08.cpp
++++ b/src/highway/highway_08.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern float polygonRim;                        /* src/lib/polygon/polygon.cpp */
+ 
+ /* WHAT IT DOES: Makes the list for the models beside the road.
+  * HOW: Counts the file names once, then takes room for a model and a mark for each and clears
+@@ -103,7 +104,9 @@
+             L.curOptions.archiveNumber = 8;
+             L.curOptions.nameRoutine = 0;
+         }
++        polygonRim = L.theI == 167 ? 4.0f : 1.0f;    /* the open sky: high enough for a tall window */
+         (*(ref<int> *)this)[L.theI] = LoadModel(&L.curOptions, highwayModelNames[L.theI], GetGraphicsState());
++        polygonRim = 1.0f;
+         if ((*(ref<int> *)this)[L.theI]) {
+             (*AT(ref<u8> *, (REF(this) + 4)))[L.theI] = 1;
+         }

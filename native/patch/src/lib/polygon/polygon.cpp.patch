@@ -1,0 +1,24 @@
+--- a/src/lib/polygon/polygon.cpp
++++ b/src/lib/polygon/polygon.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++float polygonRim = 1.0f;                       /* the upper rim of the next model is put so many times as high */
+ 
+ /* A colour, blue first in memory. */
+ struct Colour {
+@@ -484,6 +485,15 @@
+                         CreatePolygonLists(L.polygonData);
+                         UnpackPolygonTables(REF(L.polygonData));
+                     }
++                    if (polygonRim != 1.0f) {
++                        float *place = AT(float *, L.polygonData->vertices), top = 0;
++                        for (int i = 0; i < L.polygonData->vertexCount; i++) {
++                            top = place[i * 3 + 1] < top ? place[i * 3 + 1] : top;
++                        }
++                        for (int i = 0; i < L.polygonData->vertexCount; i++) {
++                            place[i * 3 + 1] *= place[i * 3 + 1] < top + 1 ? polygonRim : 1;
++                        }
++                    }
+                     L.hasFailed = 0;
+                 } else {
+                     ff7_sprintf(REF(L.theMessage), REF("ERROR: INVALID VERSION IN POLYGON FILE %s \n"), REF(path));

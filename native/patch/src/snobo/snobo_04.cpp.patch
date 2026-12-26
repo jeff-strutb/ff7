@@ -1,0 +1,56 @@
+--- a/src/snobo/snobo_04.cpp
++++ b/src/snobo/snobo_04.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern unsigned slopeFace;                  /* the name of the face that is drawn: tmd.cpp */
+ 
+ /* WHAT IT DOES: Makes the object that draws the faces of the slope.
+  * HOW: Keeps the renderer, the camera and the projection, works out the reverse of the
+@@ -574,6 +575,7 @@
+         L.listA = ((SlopeDrawerTriangles *)this)->triangleList;
+         if (ReserveSpritePrimitives(1, L.listA)) {
+             L.vertex = L.listA->currentVertices;
++            L.vertex->specular = slopeFace;
+             L.k = 0;
+             while (L.k < 3) {
+                 L.inverse_here = L.inverses[L.k];
+@@ -602,6 +604,7 @@
+         if (ReserveSpritePrimitives(2, L.squareList)) {
+             L.order = &L.pickA;
+             L.vertexB = L.squareList->currentVertices;
++            L.vertexB->specular = slopeFace;
+             for (L.n = 0; L.n < 4; L.n++) {
+                 L.inverses[L.n] = 1.0f / *(float *)((char *)L.cutDepths + L.n * 16);
+             }
+@@ -622,6 +625,7 @@
+             }
+             *(int *)((char *)L.squareList + 112) += L.squareList->vertexBytes;
+             L.vertexB = L.squareList->currentVertices;
++            L.vertexB->specular = slopeFace ^ 0x800000;
+             for (L.n = 0; L.n < 3; L.n++) {
+                 L.theHalfIndex = *L.order;
+                 L.order++;
+@@ -762,6 +766,7 @@
+                     L.vertex->y = L.screenYWord;
+                     L.vertex->z = L.screenZAUsed;
+                     L.vertex->rhw = L.theInverseA;
++                    ((int *)(SlopeWholeVertex *)L.vertex)[5] = slopeFace;
+                     L.vertex->colour = colour;
+                 }
+                 ((SlopeDrawerQuads *)this)->hasQuads = 1;
+@@ -779,6 +784,7 @@
+                             L.vertexB->y = L.screenYB;
+                             L.vertexB->z = L.myCutZ;
+                             L.vertexB->rhw = L.ownCutInverse;
++                            ((int *)(SlopeCutVertex *)L.vertexB)[5] = slopeFace ^ L.theHalf << 23;
+                             L.vertexB->colour = colour;
+                         }
+                     }
+@@ -793,6 +799,7 @@
+                             L.vertexC->y = L.pieceYUsed;
+                             L.vertexC->z = L.onePieceZ;
+                             L.vertexC->rhw = L.myPieceInverse;
++                            ((int *)(SlopePieceVertex *)L.vertexC)[5] = slopeFace ^ L.theHalf << 23;
+                             L.vertexC->colour = colour;
+                         }
+                     }

@@ -1,0 +1,3 @@
+name,reason
+mouseDataFormat,DirectInput's description of a mouse (c_dfDIMouse) in the code section; only src/lib/input/input.cpp asks for it
+keyboardDataFormat,DirectInput's description of a keyboard (c_dfDIKeyboard) in the code section; only src/lib/input/input.cpp asks for it

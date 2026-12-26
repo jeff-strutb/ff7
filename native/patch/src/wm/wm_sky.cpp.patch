@@ -1,0 +1,147 @@
+--- a/src/wm/wm_sky.cpp
++++ b/src/wm/wm_sky.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
+ 
+ /* WHAT IT DOES: Lights the whole picture up for a moment.
+  * HOW: The layer that darkens the picture is drawn bright for two frames; it only shows while
+@@ -407,22 +409,23 @@
+     PsxTransMatrix((PsxMatrixNode *)L.matrix, (EffectScratchWork *)&L.turnedX);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     L.myCornerOffsetZ = 0;
+-    L.offset[0] = 0xff4c;
+-    L.offset[1] = -L.theHorizon - 24;
++    /* 180 from the middle for a window of 4 : 3, further for a wider or a higher one */
++    L.offset[0] = -(200 - (int)gfx_view.x0) / 2 - 80;
++    L.offset[1] = -L.theHorizon - 24 + (int)gfx_view.y0 / 2;
+     PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
+     L.polygon->cornerXa = L.turnedX * worldScreenScale;
+     L.polygon->cornerYa = L.turnedY * worldScreenScale;
+-    L.offset[0] = 180;
+-    L.offset[1] = -L.theHorizon - 24;
++    L.offset[0] = (200 - (int)gfx_view.x0) / 2 + 80;
++    L.offset[1] = -L.theHorizon - 24 + (int)gfx_view.y0 / 2;
+     PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
+     L.polygon->cornerXb = L.turnedX * worldScreenScale;
+     L.polygon->cornerYb = L.turnedY * worldScreenScale;
+-    L.offset[0] = 0xff4c;
++    L.offset[0] = -(200 - (int)gfx_view.x0) / 2 - 80;
+     L.offset[1] = 0;
+     PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
+     L.polygon->cornerXc = L.turnedX * worldScreenScale;
+     L.polygon->cornerYc = L.turnedY * worldScreenScale;
+-    L.offset[0] = 180;
++    L.offset[0] = (200 - (int)gfx_view.x0) / 2 + 80;
+     L.offset[1] = 0;
+     PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
+     L.polygon->cornerXd = L.turnedX * worldScreenScale;
+@@ -525,6 +528,42 @@
+         L.theFourthVertex->specular = -0x1000000;
+         L.theFourthVertex->u = *(int *)&L.rightU;
+         L.theFourthVertex->v = *(int *)&L.bottomV;
++    }
++}
++
++/* The clouds go on past the 320 points of the game's picture when the window is wider. */
++static void DrawCloudsBeyond(int bottom)
++{
++    FRAME {
++        SLOT WorldSkyQuad quad;
++        SLOT s16 corner[4];
++        SLOT int turned[4];
++        SLOT int flags;
++    } L;
++    int half = (int)(320 - gfx_view.x0) / 2 + 20, side, i;
++
++    if (gfx_view.x0 >= 0) {
++        return;
++    }
++    for (side = 0; side < 2; side++) {
++        int x = side ? 160 : -half, end = side ? half : -160;
++        while (x < end) {
++            int u = (x + 96 - worldCloudPosition) & 255, w = 256 - u < end - x ? 256 - u : end - x;
++            L.quad = *(WorldSkyQuad *)worldCloudQuads;
++            for (i = 0; i < 4; i++) {
++                s16 *out = i == 0 ? &L.quad.screenXa : i == 1 ? &L.quad.screenXb : i == 2 ? &L.quad.screenXc : &L.quad.screenXd;
++                L.corner[0] = i & 1 ? x + w : x;
++                L.corner[1] = i & 2 ? bottom : bottom - 64;
++                L.corner[2] = 0;
++                PsxRotTrans((EffectScratchVector *)L.corner, (EffectScratchWork *)L.turned, &L.flags);
++                out[0] = L.turned[0];
++                out[1] = L.turned[1];
++            }
++            L.quad.textureUa = L.quad.textureUc = u;
++            L.quad.textureUb = L.quad.textureUd = u + w > 255 ? 255 : u + w;
++            DrawWorldSkyPicture(&L.quad);
++            x += w;
++        }
+     }
+ }
+ 
+@@ -729,7 +768,8 @@
+         L.quad->textureUd = 255 - worldCloudPosition;
+         L.quad->textureUb = L.quad->textureUd;
+         DrawWorldSkyPicture(L.quad);
+-        if (isMeteorShown && (L.theScreenXk > worldScreenLeft && L.curScreenXi < worldScreenTop + 320)) {
++        DrawCloudsBeyond(L.bottomHere);
++        if (isMeteorShown && (L.theScreenXk > worldScreenLeft + (int)gfx_view.x0 / 2 && L.curScreenXi < worldScreenTop + (int)gfx_view.x1 / 2)) {
+             L.curMeteorQuad = (WorldSkyQuad *)worldMeteorQuad;
+             L.curMeteorQuad->screenXa = L.curScreenXi;
+             L.curMeteorQuad->screenYa = L.oneScreenYi;
+@@ -1099,14 +1139,15 @@
+         if (worldFadeLevels[L.i]) {
+             if (L.i) {
+                 if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[L.i])) && IsWorldDrawingOn()) {
+-                    L.leftUValue = (float)worldFadeLayerOffsets[L.i].left * 0.00390625f;
+-                    L.topVHere = (float)worldFadeLayerOffsets[L.i].top * 0.00390625f;
+-                    L.sizeU = (float)worldScreenWidth * 0.00390625f;
+-                    L.sizeV = (float)(u32)worldScreenHeight * 0.00390625f;
++                    /* the snow fills the window, whatever its shape */
++                    L.leftUValue = ((float)worldFadeLayerOffsets[L.i].left + gfx_view.x0) * 0.00390625f;
++                    L.topVHere = ((float)worldFadeLayerOffsets[L.i].top + gfx_view.y0) * 0.00390625f;
++                    L.sizeU = (gfx_view.x1 - gfx_view.x0) * 0.00390625f;
++                    L.sizeV = (gfx_view.y1 - gfx_view.y0) * 0.00390625f;
+                     *(u8 *)((char *)L.ownColour + 3) = 128;
+                     L.ownFirstSnowVertex = AT(ScreenVertex *, *(int *)(AT(char *, worldFadeLists[L.i]) + 112));
+-                    L.ownFirstSnowVertex->x = (float)L.thisLeft;
+-                    L.ownFirstSnowVertex->y = (float)L.thisTop;
++                    L.ownFirstSnowVertex->x = gfx_view.x0;
++                    L.ownFirstSnowVertex->y = gfx_view.y0;
+                     L.ownFirstSnowVertex->z = 0;
+                     L.ownFirstSnowVertex->rhw = 0x3f800000;
+                     L.ownFirstSnowVertex->colour = L.ownColour[0];
+@@ -1114,8 +1155,8 @@
+                     L.ownFirstSnowVertex->u = *(int *)&L.leftUValue;
+                     L.ownFirstSnowVertex->v = *(int *)&L.topVHere;
+                     L.curSecondSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 32));
+-                    L.curSecondSnowVertex->x = (float)L.thisLeft;
+-                    L.curSecondSnowVertex->y = (float)(u32)worldScreenHeight + (float)L.thisTop;
++                    L.curSecondSnowVertex->x = gfx_view.x0;
++                    L.curSecondSnowVertex->y = gfx_view.y1;
+                     L.curSecondSnowVertex->z = 0;
+                     L.curSecondSnowVertex->rhw = 0x3f800000;
+                     L.curSecondSnowVertex->colour = L.ownColour[0];
+@@ -1123,8 +1164,8 @@
+                     L.curSecondSnowVertex->u = *(int *)&L.leftUValue;
+                     *(float *)&L.curSecondSnowVertex->v = L.topVHere + L.sizeV;
+                     L.thirdSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 64));
+-                    L.thirdSnowVertex->x = (float)worldScreenWidth + (float)L.thisLeft;
+-                    L.thirdSnowVertex->y = (float)L.thisTop;
++                    L.thirdSnowVertex->x = gfx_view.x1;
++                    L.thirdSnowVertex->y = gfx_view.y0;
+                     L.thirdSnowVertex->z = 0;
+                     L.thirdSnowVertex->rhw = 0x3f800000;
+                     L.thirdSnowVertex->colour = L.ownColour[0];
+@@ -1132,8 +1173,8 @@
+                     *(float *)&L.thirdSnowVertex->u = L.leftUValue + L.sizeU;
+                     L.thirdSnowVertex->v = *(int *)&L.topVHere;
+                     L.snowVertexD = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 96));
+-                    L.snowVertexD->x = (float)worldScreenWidth + (float)L.thisLeft;
+-                    L.snowVertexD->y = (float)(u32)worldScreenHeight + (float)L.thisTop;
++                    L.snowVertexD->x = gfx_view.x1;
++                    L.snowVertexD->y = gfx_view.y1;
+                     L.snowVertexD->z = 0;
+                     L.snowVertexD->rhw = 0x3f800000;
+                     L.snowVertexD->colour = L.ownColour[0];

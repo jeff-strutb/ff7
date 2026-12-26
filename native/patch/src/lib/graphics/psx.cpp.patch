@@ -1,0 +1,19 @@
+--- a/src/lib/graphics/psx.cpp
++++ b/src/lib/graphics/psx.cpp
+@@ -347,13 +347,9 @@
+  * Entry: viewSize the double.
+  * Exit: nothing. */
+ /* @implements 0x0066146A ff7 PsxSetViewSize */
+-void PsxSetViewSize(int viewSize_in, ...)
+-{
+-    FRAME {
+-        SLOT int viewSize;
+-    } A;
+-    A.viewSize = viewSize_in;
+-    *(Block8 *)((char *)psxLibraryState + 8) = *(Block8 *)&A.viewSize;
++void PsxSetViewSize(double viewSize)
++{
++    *(Block8 *)((char *)psxLibraryState + 8) = *(Block8 *)&viewSize;
+ }
+ 
+ /* WHAT IT DOES: Gives the distance of the view plane for an opening angle. Nothing is known to

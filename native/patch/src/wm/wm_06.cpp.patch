@@ -1,0 +1,34 @@
+--- a/src/wm/wm_06.cpp
++++ b/src/wm/wm_06.cpp
+@@ -266,6 +266,7 @@
+  *        is.
+  * Exit: 1 when the window has closed or could not open, else 0; the chosen line is changed. */
+ /* @implements 0x0075F551 ff7 RunWorldChoiceWindow */
++extern void touch_question(int window, int first, int last, s16 *choice);
+ int RunWorldChoiceWindow(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *line)
+ {
+     switch (fieldWindows[window].state) {
+@@ -321,6 +322,7 @@
+                 }
+                 (*line)++;
+             }
++            touch_question(window, firstLine, lastLine, line);   /* platform/touch/field.cpp */
+             if (*line < firstLine) {
+                 *line = firstLine;
+             }
+@@ -378,6 +380,7 @@
+  * Entry: the window and the number of the text.
+  * Exit: 1 when there is no text file, else 0. */
+ /* @implements 0x0075F9E6 ff7 OpenWorldWindow */
++extern int touch_text(int window, int text, int field);
+ int OpenWorldWindow(s16 window, s16 textNumber)
+ {
+     if (!worldTextFile) {
+@@ -406,6 +409,7 @@
+     worldWindowSource[window] = REF(worldTextFile);
+     worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 2);
+     worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 3) * 256;
++    worldWindowSource[window] = touch_text(window, worldWindowSource[window], 1);    /* platform/touch/field.cpp */
+     worldWindowSpeed[window] = 1;
+     worldWindowCredit[window] = 0;
+     worldWindowLinesGone[window] = 0;

@@ -1,0 +1,16 @@
+--- a/src/field/ad_pal.cpp
++++ b/src/field/ad_pal.cpp
+@@ -439,11 +439,11 @@
+ /* @implements 0x0064878F ff7 MakeMixingTables */
+ int MakeMixingTables(void)
+ {
+-    halfLightTable = AT(u16 *, ((int (*)(int, int, int, int))MakeDarkerColourTable)(0, 0x3fe00000, 16, REF(mixingPixelFormat)));
++    halfLightTable = MakeDarkerColourTable(0.5, 16, (TextureImage *)mixingPixelFormat);
+     if (!halfLightTable) {
+         return 0;
+     }
+-    quarterLightTable = AT(u16 *, ((int (*)(int, int, int, int))MakeDarkerColourTable)(0, 0x3fd00000, 16, REF(mixingPixelFormat)));
++    quarterLightTable = MakeDarkerColourTable(0.25, 16, (TextureImage *)mixingPixelFormat);
+     if (!quarterLightTable) {
+         return 0;
+     }

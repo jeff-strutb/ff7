@@ -1,0 +1,13 @@
+--- a/src/menu/menu_text.cpp
++++ b/src/menu/menu_text.cpp
+@@ -34,8 +34,8 @@
+ /* @implements 0x006C3E3F ff7 ApplyBindingEdit */
+ void ApplyBindingEdit(void)
+ {
+-    *(Block300 *)((char *)inputBindings + 4) = *(Block300 *)((char *)editedBindings + 4);
+-    *(Block300 *)customBindings = *(Block300 *)((char *)editedBindings + 4);
++    void TakePlayerButtons(int);          /* platform/os/input.cpp has the bindings */
++    TakePlayerButtons(REF((char *)editedBindings + 4));
+ }
+ 
+ /* WHAT IT DOES: Reads the key or pad button the player wants to assign.

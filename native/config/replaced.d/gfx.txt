@@ -1,0 +1,153 @@
+# The graphics library's Direct3D and software drivers (platform/gfx/driver.cpp, textures.cpp,
+# device.cpp). What is plain work on the game's records stays in the core.
+src/lib/graphics/directx.cpp
+src/lib/graphics/dx_driver.cpp
+src/lib/graphics/dx_view.cpp
+src/lib/graphics/dx_caps.cpp
+src/lib/graphics/dx_dbg.cpp
+src/lib/graphics/dx_mesh.cpp
+src/lib/graphics/dx_rendx.cpp
+src/lib/graphics/sw/sw.cpp
+src/lib/graphics/sw/sw_01.cpp
+src/lib/graphics/sw/sw_02.cpp
+src/lib/graphics/sw/sw_03.cpp
+src/lib/graphics/sw/sw_04.cpp
+src/lib/graphics/sw/sw_05.cpp
+src/lib/graphics/sw/sw_07.cpp
+src/lib/graphics/sw/sw_09.cpp
+src/lib/graphics/sw/sw_10.cpp
+src/lib/graphics/sw/sw_11.cpp
+src/lib/graphics/sw/sw_12.cpp
+src/lib/graphics/sw/sw_13.cpp
+src/lib/graphics/sw/sw_15.cpp
+src/lib/graphics/sw/sw_16.cpp
+src/lib/graphics/sw/sw_driver.cpp
+src/lib/graphics/sw/sw_offset.cpp
+src/lib/graphics/sw/sw_vert.cpp
+src/lib/graphics/sw/z.cpp
+# dx_mat.cpp: the device's matrix handles
+ReleaseMaterial
+ReleaseMaterialAt
+CreateDirect3dMaterial
+DeleteDeviceMatrix
+CreateDeviceMatrix
+SetDeviceMatrix
+ReadDeviceMatrix
+# dx_pal.cpp, dx_graph.cpp: surfaces, textures and the device's palettes
+CreateDevicePalette
+AttachPaletteToSurface
+FreePalette
+SetDevicePaletteEntries
+UploadPalette
+FindTextureFormat
+IsDirectTextureFormat
+IsScreenTextureFormat
+IsPaletteTextureFormat
+CopyImageToSurface
+ReleaseTextureSurfaces
+UnloadDirect3dTexture
+LoadDirect3dTexture
+RestoreLostTexture
+# dx_spr.cpp: groups of sprites
+StartFlatSprites3d
+StartTexturedSprites3d
+StartOnePaletteSprites3d
+StartManyPaletteSprites3d
+DrawScreenBlock
+DrawScreenBlockByPalette
+DrawLineBlock
+DrawSpaceBlock
+DrawSpaceBlockByPalette
+# dx_sfx.cpp: the vertex buffers, and the picture of the screen
+UnlockVertexBuffer
+LockVertexBuffer
+CopyPicturePixels
+MakePictureImage
+# dx_rend.cpp, dx_rend5.cpp, dx_rendi.cpp: sets, layers and states
+FreePolygonSet
+BuildExecuteBuffer
+DrawLayerByBuffer
+DrawLayerPasses
+ReleaseDirect3d2
+OpenDirect3d2Interface
+SetDirect3d2Targets
+ApplyDirect3dRenderState
+DrawLayerByBatch
+SetDirect3dFeature
+ApplyTexturedDeviceState
+SelectTexturePalette
+DrawPolygonSetByBuffer
+DrawPolygonSetByBatch
+BeginDirect3dScene
+EndDirect3dScene
+DrawDeferredByBuffer
+DrawDeferredByBatch
+# dx_3d2d.cpp: the list sorted by depth
+DrawSortedTriangles
+DrawSortedMesh
+DrawSortedMeshTriangle
+DrawSortedListItem
+# dll_driver.cpp: there are no plug-in drivers
+ChooseGraphicsDriver
+DrawPolygonSetInScene
+DrawPolygonSetAnyTime
+# the software renderer (sw_06.cpp, sw_08.cpp and sw_14.cpp also hold work that the core needs)
+DrawKeyTexelSprite
+DrawWholeTexelSprite
+DrawKeyDepthSprite
+DrawWholeDepthSprite
+MixKeyTexelSprite
+MixWholeTexelSprite
+MixKeyDepthSprite
+MixWholeDepthSprite
+AddKeyTexelSprite
+AddWholeTexelSprite
+AddKeyDepthSprite
+AddWholeDepthSprite
+DrawDoubleKeyTexelSprite
+DrawDoubleWholeTexelSprite
+DrawDoubleKeyDepthSprite
+DrawDoubleWholeDepthSprite
+AddDoubleKeyTexelSprite
+AddDoubleWholeTexelSprite
+AddDoubleKeyDepthSprite
+AddDoubleWholeDepthSprite
+FillScaledSpriteOffsets
+DrawScaledKeyTexelSprite
+DrawScaledWholeTexelSprite
+DrawScaledKeyDepthSprite
+DrawScaledWholeDepthSprite
+DrawSoftwareSprites
+# DirectDraw in the modes (platform/gfx/surfaces.cpp): the wrappers, and the picture functions of
+# ad_image.cpp that draw to its surfaces, which nothing calls
+src/field/ad_ddraw.cpp
+src/condor/cd_ddraw.cpp
+src/chocobo/ch_ddraw.cpp
+CopyHelpToSurface       # cd_tim.cpp: the help picture at Fort Condor
+DrawFieldWithSurfaces
+FillFieldRectangle
+FillOpenFieldWindow
+DrawLayer2Tiles
+DrawLayer2Behind
+DrawLayer3ToSurface
+DrawLayer4ToSurface
+DrawFieldIcon
+ShowFieldImage
+DrawMixedLayer2Pixels
+WriteCoasterText       # coaster.cpp: text over the picture with GDI
+OnBattleKey       # battle_loop.cpp: the makers' own keys (frame limit off, text over the picture)
+# the frame limiters (platform/gfx/pace.cpp)
+WaitForFrameTime       # battle
+WaitForFieldFrameEnd       # field
+WaitForLateFieldFrame
+WaitForWorldFrame       # world map
+WaitForMenuFrame       # menus
+WaitForCondorFrame       # condor war
+WaitForRaceFrame       # chocobo races
+KeepSubStepTime       # submarine
+WaitSwirlFrame       # the swirl
+WaitForCreditsFrame       # credits
+WaitInCredits
+MeasureCoasterTime       # coaster
+CountSnowboardFrames       # snowboard
+MeasureHighwayFrameTime       # motorcycle

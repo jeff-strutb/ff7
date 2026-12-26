@@ -1,0 +1,29 @@
+--- a/src/menu/configmenu.cpp
++++ b/src/menu/configmenu.cpp
+@@ -222,14 +222,16 @@
+                             L.theChoice--;
+                             optionFlags &= 0xfff3;
+                             optionFlags |= L.theChoice * 4;
+-                            SetDefaultKeyBindings();
++                            void ChoosePlayerButtons(int);          /* platform/os/input.cpp has the bindings */
++                            ChoosePlayerButtons(0);
+                         }
+                         if (IsMenuInputRepeated(0x2000, 4) && L.theChoice != 1) {
+                             PlaySoundEffect(1);
+                             L.theChoice++;
+                             optionFlags &= 0xfff3;
+                             optionFlags |= L.theChoice * 4;
+-                            UseCustomButtons();
++                            void ChoosePlayerButtons(int);
++                            ChoosePlayerButtons(1);
+                         }
+                         break;
+                     case 3:
+@@ -547,7 +549,6 @@
+ void SaveConfigSettings(void)
+ {
+     SaveVolumeSettings(configMusicVolume, configEffectsVolume);
+-    SaveButtonFile();
+ }
+ 
+ /* WHAT IT DOES: Draws the part of the configuration screen that changes the window colours and

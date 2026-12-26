@@ -1,0 +1,15 @@
+--- a/src/field/ad_data_rest.cpp
++++ b/src/field/ad_data_rest.cpp
+@@ -1820,6 +1820,12 @@
+             }
+         }
+         OrderTilesByPalette((int *)layer2Order, layer2TileCount, (BackgroundTile *)layer2Tiles, paletteCount);
++        /* the port: a tile of kind 2 is taken away from the picture; its palette's number says so to the driver */
++        for (L.tile = 0; L.tile < layer2TileCount; L.tile++) {
++            if (*(int *)((char *)layer2Tiles + L.tile * 4188 + 0x103c) && *(u16 *)((char *)layer2Tiles + L.tile * 4188 + 0x1054) == 2) {
++                *(u16 *)((char *)layer2Tiles + L.tile * 4188 + 48) |= 0x80;
++            }
++        }
+     }
+     if (fieldNumber == 204) {
+         for (L.tile = 0; L.tile < 9; L.tile++) {

@@ -1,0 +1,116 @@
+# Final Fantasy VII: the native port
+
+The decompiled game as a native 64-bit program for macOS and iOS (Metal), Linux and Android (Vulkan) and
+Windows (Direct3D 12, with Direct3D 11 behind it). Nothing is emulated: no processor, no operating system,
+no graphics card. The game's code is compiled by the platform's own compiler, and a thin platform
+layer answers what the game asks of a machine.
+
+## Rules
+
+1. **The original game first.** The core is the decompilation's own code. The platform layer
+   answers it; it does not change what the game computes.
+2. **`src/` and `include/` at the repository's root are never edited for the port.** The core in
+   `native/src` and `native/include/game` is made from them by `native/tools/nativize`. A change the
+   port needs in one function goes in `native/patch`, never by hand in the made files.
+3. **The player's own copy, at build time.** Nothing derived from the game is committed.
+   `native/gen` and `build/native` hold what the build takes from `orig/ff7.exe`, the PC game's data
+   and the PlayStation discs.
+4. **No Win32 in the core's way.** `lib/graphics/dx_*`, `lib/graphics/directx`, `lib/graphics/sw`,
+   DirectSound, DirectInput, DirectShow and the registry are replaced at the game's own seams, not
+   imitated call by call.
+5. Plain C11 for the platform layer (Objective-C where Cocoa and Metal need it). Short comments that
+   say what a thing does and why, in plain words.
+
+## Memory model
+
+A pointer in a record is a `ref<T>`: a native pointer's distance from the program's start, in 32 bits
+(`include/ref.h` says how and why). So the memory of one run fits another run of the same build, and a quick save
+is the game's memory as it is. The game's records, files and pointer arithmetic keep the original's layout, so every
+offset the decompilation proved is still right. Locals and parameters are native pointers.
+
+All that the game can point at lies in one 4 GB window: the program, its data, the game thread's
+stack and the game's heap (`platform/os/mem.c`). Memory a platform module hands to the game comes
+from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
+
+`FF7_REF_CHECK=1` builds with every conversion to a ref checked.
+
+## The parts
+
+| Path | What | Interface |
+|---|---|---|
+| `tools/nativize/` | makes the core from the decompilation | |
+| `tools/datalift.py` | makes `gen/data.*`: the game's data as native objects | `include/data.h` |
+| `platform/os/` | heap, C library, files, settings, clock, input | `include/os.h` |
+| `platform/gfx/` | the game's driver table over `rdr.h`, and the frame's pacing | `include/gfx.h` |
+| `platform/render/{metal,vulkan,d3d,null}/` | the renderers | `render/rdr.h` |
+| `platform/audio/` | the PlayStation's sound: its driver and sound chip written anew, music, effects, a film's track | `include/snd.h` |
+| `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
+| `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
+| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors | `include/mov.h` |
+| `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
+
+## The picture
+
+- Drawn at the drawable's own pixels, whatever the window's size and shape. There is no internal
+  resolution.
+- **3D fills the window at any shape.** The game's vertical angle is kept and a wide window sees more
+  to the sides; a tall window keeps the horizontal angle and sees more above and below. No limit is
+  put on the ratio. The game's own culling is widened to the same view.
+- 2D keeps its shape, 640 x 480 scaled to fit and centred. What the game draws over the whole
+  screen (fades, clears, the battle swirl) covers the whole window. Field backgrounds are pictures of
+  a fixed size: the view shows as much of one as the window has room for, up to its edges. Layers that repeat go on
+  past the 640, and those laid over the screen (flames, driving snow) are stretched over the window. The skies of the
+  world map, the snowboard and the motorcycle go on to its edges, too.
+
+## Time
+
+- The clock ticks **60 times a second**. Each of the game's modes keeps its own speed as whole
+  ticks: menus every tick, the field and the world map every second, battles every fourth. Game speed
+  never depends on the display.
+- Frames are drawn at the display's refresh rate, with no other limit. Between two steps of a mode
+  the picture is blended from the last two: `platform/gfx` keeps the draws of both steps, pairs them
+  by object, and blends transformed positions. A cut, a new object or a changed count is not blended.
+
+## What comes from which release
+
+| Part | Release |
+|---|---|
+| Game, script, pictures, models | PC, with its corrections of the PlayStation's text |
+| Music, sound effects, films | PlayStation (USA), as they are on the discs |
+| What the PC release censored | put back: `config/script/uncensored.txt` lists every changed message and its source |
+
+- `tools/psxsound.py` and `tools/psxmovies.py` copy sound and films off the discs byte for byte, to
+  `build/native/data/psx`. Nothing is converted: the program plays the disc's data itself.
+- `tools/uncensor.py` writes the PC's `flevel.lgp` and `world_us.lgp` with the messages put back, to
+  `build/native/data`. It also gives two fields the darkening tiles back that the PC release lost.
+- **The files in that folder take the place of the ones in the game's data folder** (`FF7_MADE` names
+  another folder). `package_app.sh` puts both in the program.
+
+What was wrong in the original and is right here: `ORIGINAL_BUGS.md`.
+
+## Building
+
+```bash
+native/build.sh
+```
+
+`HOST` is macos, ios, android, linux, windows or null; `RENDER` is metal, vulkan, d3d or null. The output goes to
+`build/native/$HOST-$RENDER`. `package_app.sh`, `package_ios.sh` and `package_android.sh` make what is installed.
+`FF7_D3D=11` takes Direct3D 11 where 12 is there. `FF7_SILENT=1` runs without sound.
+
+On Linux and Windows the program runs from its folder: the game's `data` folder beside it, or `FF7_DATA`, and
+`build/native/data` as `FF7_MADE`. The Linux window is an X11 one; a Wayland desktop shows it through XWayland.
+
+## Checks
+
+The null host plays a script without a window or sound and writes pictures:
+
+```bash
+HOST=null RENDER=metal native/build.sh
+FF7_DATA=... FF7_CHECK=script.txt build/native/null-metal/ff7
+```
+
+`include/check.h` lists the script's commands: keys, pictures, a field, battle, menu or small game
+asked for by number, an action in a battle, a wait. `FF7_CHECK_WAV=FILE` writes the sound,
+`FF7_CHECK_TEX=DIR` the textures. `FF7_HEAP=1` puts a fence behind every block of the game's heap,
+`FF7_HEAP=2` in front of it.

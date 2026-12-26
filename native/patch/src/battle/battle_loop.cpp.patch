@@ -1,0 +1,11 @@
+--- a/src/battle/battle_loop.cpp
++++ b/src/battle/battle_loop.cpp
+@@ -24,7 +24,7 @@
+         SetSourceConversion(1);
+     }
+     PsxSetColumnOrder(1);
+-    PsxSetViewSize(0, 0x406e0000);
++    PsxSetViewSize(240.0);
+     L.skeletonFlags = 0x8051;
+     SetSkeletonFlags(&L.skeletonFlags);
+     graphics->viewCenterX = 0.0f;

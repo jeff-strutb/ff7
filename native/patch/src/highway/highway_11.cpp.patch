@@ -1,0 +1,42 @@
+--- a/src/highway/highway_11.cpp
++++ b/src/highway/highway_11.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++/* The name of a piece of the road or a wall, by which the pictures between two steps find it again: GFX_FACE in
++ * platform/gfx/dev.h. The road's pieces are counted on for as long as it is laid. */
++static int surface_name(int piece, int rest) { return 0x5B000000 | (highwayPieceCount + piece % 80 & 0x1fffff) << 1 | (piece > 78) | rest << 22; }
+ 
+ /* WHAT IT DOES: Makes a set of pictures the road is drawn with.
+  * HOW: Counts the names up to the first zero. For each it makes two sprites, one that takes
+@@ -155,6 +158,7 @@
+                     L.oneFourVertex->screenZ = L.pointZ;
+                     L.oneFourVertex->rhw = L.fourRhw;
+                     L.oneFourVertex->colour = L.clippedColours[L.oneN];
++                    *(int *)L.oneFourVertex->_14 = surface_name(pieceNumber, 0);
+                     L.oneFourVertex->pictureU = *(int *)((char *)&L.clippedUHere + L.oneN * 8);
+                     L.oneFourVertex->pictureV = *(int *)((char *)L.theClippedV + L.oneN * 8);
+                 }
+@@ -171,6 +175,7 @@
+                     L.vertex->screenZ = L.pointZLocal;
+                     L.vertex->rhw = L.threeRhw;
+                     L.vertex->colour = L.clippedColours[L.threeIndex];
++                    *(int *)L.vertex->_14 = surface_name(pieceNumber, 0);
+                     L.vertex->pictureU = *(int *)((char *)&L.clippedUHere + L.threeIndex * 8);
+                     L.vertex->pictureV = *(int *)((char *)L.theClippedV + L.threeIndex * 8);
+                 }
+@@ -188,6 +193,7 @@
+                     L.ownFiveVertex->screenZ = L.thisFiveZ;
+                     L.ownFiveVertex->rhw = L.fiveRhw;
+                     L.ownFiveVertex->colour = L.clippedColours[L.curFiveCorner];
++                    *(int *)L.ownFiveVertex->_14 = surface_name(pieceNumber, 0);
+                     L.ownFiveVertex->pictureU = *(int *)((char *)&L.clippedUHere + L.curFiveCorner * 8);
+                     L.ownFiveVertex->pictureV = *(int *)((char *)L.theClippedV + L.curFiveCorner * 8);
+                 }
+@@ -204,6 +210,7 @@
+                     L.theLastVertex->screenZ = L.ownLastZ;
+                     L.theLastVertex->rhw = L.lastRhw;
+                     L.theLastVertex->colour = L.clippedColours[L.curLastCorner];
++                    *(int *)L.theLastVertex->_14 = surface_name(pieceNumber, 1);
+                     L.theLastVertex->pictureU = *(int *)((char *)&L.clippedUHere + L.curLastCorner * 8);
+                     L.theLastVertex->pictureV = *(int *)((char *)L.theClippedV + L.curLastCorner * 8);
+                 }

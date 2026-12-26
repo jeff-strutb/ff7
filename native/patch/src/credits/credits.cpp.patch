@@ -1,0 +1,47 @@
+--- a/src/credits/credits.cpp
++++ b/src/credits/credits.cpp
+@@ -212,7 +212,7 @@
+     } else {
+         creditsHoldFrames++;
+         if (!creditsHasPaused && creditsNameFades) {
+-            ((int (*)(int, int))WaitInCredits)(0, 0x408f4000);
++            WaitInCredits(1000.0, 0);
+             creditsHasPaused = 1;
+         }
+         L.shadowParts[0] = *shadowColour;
+@@ -643,7 +643,7 @@
+         break;
+     case 1:
+         RunSoundCommand(16, 95, 0, 0, 0, 0, 0, 0, 0);
+-        ((int (*)(int, int))WaitInCredits)(0, 0x40a77000);
++        WaitInCredits(3000.0, 0);
+         SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+         UncoverCredits(10);
+         creditsStep = 2;
+@@ -678,7 +678,7 @@
+             creditsMoviePlays = 0;
+             creditsStep = 4;
+             ReadClockCounter(REF(creditsWaitStart));
+-            ((int (*)(int, int))SetCreditsWait)(0, 0x40a77000);
++            SetCreditsWait(3000.0, 0);
+         }
+         break;
+     case 4:
+@@ -693,7 +693,7 @@
+                 UncoverCredits(4);
+                 creditsStep = 5;
+                 ReadClockCounter(REF(creditsWaitStart));
+-                ((int (*)(int, int))SetCreditsWait)(0, 0x40cf4000);
++                SetCreditsWait(16000.0, 0);
+             }
+         } else {
+             DrawSmallCreditsLogo(255);
+@@ -703,7 +703,7 @@
+                 UncoverCredits(4);
+                 creditsStep = 5;
+                 ReadClockCounter(REF(creditsWaitStart));
+-                ((int (*)(int, int))SetCreditsWait)(0, 0x40cf4000);
++                SetCreditsWait(16000.0, 0);
+             }
+         }
+         break;
