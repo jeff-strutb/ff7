@@ -117,6 +117,7 @@ void GrowFieldWindow(s16 window)
  *      letters. A full window waits, and so does the end of a page or of the text. Code FE leads another code: DC and E0
  *      wait in their own way, DD waits a time, DE, DF and E1 are three ways to write a number, E2 a piece of the saved
  *      variables, D2 to DB and E9 are kept for the drawing.
+ *      In the Japanese release E0 to E4 are letters like others.
  * Entry: the window. Exit: nothing.
  */
 void WriteFieldWindowText(s16 window)
@@ -179,6 +180,7 @@ void WriteFieldWindowText(s16 window)
             window_hold_frames[window] = 1;
             window_letter_credit[window] = 0;
             goto done;
+#ifndef JAPAN
         case 0xE1:
             window_text_from[window]++;
             for (i = 0; i < 4; i++) {
@@ -207,6 +209,7 @@ void WriteFieldWindowText(s16 window)
             window_text_from[window]++;
             PUT_PAIR(window, 169, 2);
             break;
+#endif
         case 0xEA:
         case 0xEB:
         case 0xEC:

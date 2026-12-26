@@ -25,7 +25,7 @@ ScriptTracePrint:
 
 # @routine field 800D4848 ScriptErrorShow
 # WHAT IT DOES: Shows an error in a red window of the makers and stops the scripts.
-# HOW: The window is number 0 in the middle of the screen.
+# HOW: The window is number 0 in the middle of the screen. In the Japanese release the routine is empty.
 # Entry: the text of the error. Exit: script_error_flag is 1, and script_run_mode keeps the scripts from running.
 .section .text.ScriptErrorShow, "ax", @progbits
 .globl ScriptErrorShow

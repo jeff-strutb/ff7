@@ -6,7 +6,8 @@
 # @routine field 800C1858 AddLineOpcode
 # WHAT IT DOES: Opcode D0, line: makes the entity a line on the ground, from one point to another.
 # HOW: Takes the next of the 32 lines, reads its two ends from the script, switches it on and notes whose it is
-#      (the byte at 0x0D). When all are taken it stops the scripts with a message.
+#      (the byte at 0x0D). When all are taken it stops the scripts with a message; in
+#      the Japanese release they go on without the line.
 # Entry: nothing. Exit: goes on.
 .section .text.AddLineOpcode, "ax", @progbits
 .globl AddLineOpcode

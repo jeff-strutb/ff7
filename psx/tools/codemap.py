@@ -30,7 +30,7 @@ BAD = {'.word', 'ld', 'sd', 'ldl', 'ldr', 'sdl', 'sdr', 'll', 'sc', 'lwu', 'cach
 
 # Reads as a routine of two instructions, but is an entry of the table by which Sony's movie decoder unpacks: DecDCTvlc
 # loads the table's address, and nothing calls the place.
-NO_CODE = {('main', 0x80062518)}
+NO_CODE = {('main', {'us': 0x80062518, 'jp': 0x80062368}[rom.RELEASE])}
 
 
 class Func:

@@ -4,6 +4,21 @@
 #define HAND_COLOURS 481                /* the row of the hand's palette */
 #define FRONT 35                        /* the place in the drawing list that comes last */
 
+/* How far the hand goes to the right in the lists. The Japanese release has two columns of items and of summons. */
+#ifdef JAPAN
+#define ITEM_HAND_X (battleMenuCursors[commandMember][CURSOR_ITEMS].column ? 155 : 0)
+#define MAGIC_HAND_X 0
+#define SUMMON_HAND_X (battleMenuCursors[commandMember][CURSOR_SUMMONS].column ? 120 : 0)
+#define WORRY_ANSWER_WIDTH 52
+#define WORRY_HAND_X 85
+#else
+#define ITEM_HAND_X 20
+#define MAGIC_HAND_X 3
+#define SUMMON_HAND_X 30
+#define WORRY_ANSWER_WIDTH (GetWorryAnswerWidthLow() + 32)
+#define WORRY_HAND_X 10
+#endif
+
 extern s16 limitHandHidden;
 extern u16 screenFadeBlue;
 extern u16 screenFadeGreen;
@@ -68,21 +83,21 @@ void DrawBattleMenuHandLow(u32 *places)
         if (battleWindowStates[WINDOW_ITEMS] != WINDOW_RUNNING) {
             return;
         }
-        menu_hand_x = 20;
+        menu_hand_x = ITEM_HAND_X;
         menu_hand_y = battleMenuCursors[commandMember][CURSOR_ITEMS].row * 16 + 16;
         break;
     case WINDOW_MAGIC:
         if (battleWindowStates[WINDOW_MAGIC] != WINDOW_RUNNING) {
             return;
         }
-        menu_hand_x = battleMenuCursors[commandMember][CURSOR_MAGIC].column * 78 - 3;
+        menu_hand_x = battleMenuCursors[commandMember][CURSOR_MAGIC].column * 78 - MAGIC_HAND_X;
         menu_hand_y = battleMenuCursors[commandMember][CURSOR_MAGIC].row * 16 + 16;
         break;
     case WINDOW_SUMMONS:
         if (battleWindowStates[WINDOW_SUMMONS] != WINDOW_RUNNING) {
             return;
         }
-        menu_hand_x = 30;
+        menu_hand_x = SUMMON_HAND_X;
         menu_hand_y = battleMenuCursors[commandMember][CURSOR_SUMMONS].row * 16 + 16;
         break;
     case WINDOW_ENEMY_SKILLS:
@@ -131,9 +146,14 @@ void DrawBattleMenuHandLow(u32 *places)
         if (battleWindowStates[WINDOW_WORRY] != WINDOW_RUNNING) {
             return;
         }
-        across = battleMenuCursors[0][CURSOR_WORRY].column * (GetWorryAnswerWidthLow() + 32) + 10;
+        across = battleMenuCursors[0][CURSOR_WORRY].column * WORRY_ANSWER_WIDTH + WORRY_HAND_X;
+#ifdef JAPAN
+        menu_hand_x = battleWindows[WINDOW_WORRY].x + across;
+        menu_hand_y = battleWindows[WINDOW_WORRY].y + 31;
+#else
         menu_hand_y = battleWindows[WINDOW_WORRY].y + 31;
         menu_hand_x = battleWindows[WINDOW_WORRY].x + across;
+#endif
         break;
     }
     case WINDOW_PARTY:

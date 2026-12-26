@@ -25,6 +25,17 @@
 #define TEXT_IS_SET 12
 #define TEXT_CHECK_HELP 13
 
+/* The rows of the texts, and how far the first two lines of the question stand from the window's edge. */
+#ifdef JAPAN
+#define TEXT_LENGTH 25
+#define QUESTION_X 18
+#define QUESTION_2_X 14
+#else
+#define TEXT_LENGTH 36
+#define QUESTION_X 8
+#define QUESTION_2_X 8
+#endif
+
 /* The data of an attack, copied by whole words. */
 typedef struct {
     u32 words[7];
@@ -45,13 +56,16 @@ typedef struct {
 extern u8 limit_level_text[];                 /* the words Limit level */
 extern MemberLimits member_limits[];      /* 0xAC bytes into memberBattleRecords */
 extern LimitAttack limit_attacks[];       /* the data of all limits */
-extern u8 limit_menu_texts[][36];
+extern u8 limit_menu_texts[][TEXT_LENGTH];
 extern s32 limit_menu_step;
 extern RECT limit_menu_windows[];
 extern u8 limit_menu_gauge_colours[][3];              /* colours of the gauge: the full one goes through all of them */
 extern MenuCursor limit_menu_cursors[];
 extern s32 limit_menu_member;                  /* the member whose limits are shown */
 
+#ifdef JAPAN
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
+#endif
 extern s32 GetCharacterLimitAttack(s32 character, s32 limit);
 extern void DrawShadedBarLow(s32 x, s32 y, s32 w, s32 h, s32 r, s32 g, s32 b);
 extern void PlayLimitMenuSound(s32 sound);
@@ -75,6 +89,7 @@ void OpenLimitMenu(void)
  * @routine limtmenu 801D013C DrawLimitMenuHeaderLow
  * WHAT IT DOES: Draws the upper part of the menu: the member, his gauge and level, and the two choices.
  * HOW: A full gauge changes its colour with the picture. Sadness and fury have colours of their own.
+ *      The Japanese release writes the words with the small signs.
  * Entry: the number of the picture. Exit: nothing.
  */
 void DrawLimitMenuHeaderLow(s32 frame)
@@ -87,7 +102,9 @@ void DrawLimitMenuHeaderLow(s32 frame)
 
     DrawMemberSummaryLow(62, 14, limit_menu_member);
     DrawPartyPortraitLow(10, 9, 48, 48, 0, limit_menu_member * 48 + 56, 48, 48, limit_menu_member + 13, 0);
+#ifndef JAPAN
     DrawMenuTextLow(186, 14, limit_level_text, COLOUR_WHITE);
+#endif
     who = RECORD_NUMBER(limit_menu_member);
     if (savedGame.characterRecords[who].limitGauge == FULL_GAUGE) {
         red = limit_menu_gauge_colours[frame >> 1 & 7][0];
@@ -106,13 +123,20 @@ void DrawLimitMenuHeaderLow(s32 frame)
         green = 32;
         blue = 80;
     }
+#ifdef JAPAN
+    DrawMenuSignsLow(202, 43, limit_menu_texts[TEXT_SET], COLOUR_WHITE);
+    DrawMenuSignsLow(250, 43, limit_menu_texts[TEXT_CHECK], COLOUR_WHITE);
+    DrawMenuSignsLow(186, 16, limit_level_text, COLOUR_WHITE);
+#endif
     DrawShadedBarLow(203, 26, savedGame.characterRecords[who].limitGauge * 61 / 256, 6, red, green, blue);
     DrawMenuSpriteLow(202, 25, 136, 8, 64, 8, COLOUR_WHITE, 0);
     DrawNumberLow(250, 16, savedGame.characterRecords[RECORD_NUMBER(limit_menu_member)].limitLevel, 1, COLOUR_WHITE);
     SET_RECT(window, 0, 0, 256, 256);
     DrawModeAdd(0, 1, 63, &window);
+#ifndef JAPAN
     DrawMenuTextLow(202, 43, limit_menu_texts[TEXT_SET], COLOUR_WHITE);
     DrawMenuTextLow(250, 43, limit_menu_texts[TEXT_CHECK], COLOUR_WHITE);
+#endif
 }
 
 /*
@@ -129,10 +153,10 @@ s32 RunLimitMenu(s32 frame)
     LimitAttack *data;
     RECT window;
     u8 known[LIMIT_LEVELS];
-    s32 colour;
     s32 i;
     s32 j;
     s32 k;
+    s32 colour;
     s32 count;
 
     data = limit_attacks;
@@ -183,8 +207,8 @@ s32 RunLimitMenu(s32 frame)
             break;
         case STEP_QUESTION:
             DrawWindowHand(limit_menu_windows[3].x + 50, limit_menu_cursors[STEP_QUESTION].row * 12 + limit_menu_windows[3].y + 56);
-            DrawMenuTextLow(limit_menu_windows[3].x + 8, limit_menu_windows[3].y + 6, limit_menu_texts[TEXT_QUESTION], COLOUR_WHITE);
-            DrawMenuTextLow(limit_menu_windows[3].x + 8, limit_menu_windows[3].y + 22, limit_menu_texts[TEXT_QUESTION + 1], COLOUR_WHITE);
+            DrawMenuTextLow(limit_menu_windows[3].x + QUESTION_X, limit_menu_windows[3].y + 6, limit_menu_texts[TEXT_QUESTION], COLOUR_WHITE);
+            DrawMenuTextLow(limit_menu_windows[3].x + QUESTION_2_X, limit_menu_windows[3].y + 22, limit_menu_texts[TEXT_QUESTION + 1], COLOUR_WHITE);
             DrawMenuTextLow(limit_menu_windows[3].x + 8, limit_menu_windows[3].y + 38, limit_menu_texts[TEXT_QUESTION + 2], COLOUR_WHITE);
             DrawMenuTextLow(limit_menu_windows[3].x + 76, limit_menu_windows[3].y + 54, limit_menu_texts[TEXT_YES], COLOUR_WHITE);
             DrawMenuTextLow(limit_menu_windows[3].x + 76, limit_menu_windows[3].y + 66, limit_menu_texts[TEXT_NO], COLOUR_WHITE);

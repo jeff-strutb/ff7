@@ -1,4 +1,4 @@
-/* The picture the game begins with. */
+/* The picture the game begins with. The Japanese release has none. */
 #include "ff7.h"
 #include "ending.h"
 
@@ -53,8 +53,9 @@ void FileUnpack(void *from, void *to);
     AddPrim(&first_picture_lists[picture], &first_picture_modes[picture]); \
     DrawOTag(&first_picture_lists[picture])
 
+#ifndef JAPAN
 /*
- * @routine ending 800A0030 FirstPictureShow
+ * @us-routine ending 800A0030 FirstPictureShow
  * WHAT IT DOES: Shows the publisher's picture when the console is switched on.
  * HOW: Reads the file by its name, again until it is read without a fault, and unpacks it. The picture comes up out of
  *      the dark in 127 steps, stays for 300 pictures and goes the same way. Its lines go into video memory every
@@ -109,3 +110,4 @@ void FirstPictureShow(void)
     }
     SetDispMask(0);
 }
+#endif

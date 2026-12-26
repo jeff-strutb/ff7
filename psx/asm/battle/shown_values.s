@@ -520,8 +520,9 @@ StepShownHpAndMp:
      nop
 
 # @routine battle 800E2054 DrawStatusName
-# WHAT IT DOES: Draws the name of a status in the place of the HP numbers. Nothing is known to call it.
-# HOW: The names are rows of ten signs.
+# WHAT IT DOES: Draws the name of a status in the place of the most HP. Nothing is known to call it but the window of
+#      the party in the Japanese release.
+# HOW: The names are rows of ten signs, in the Japanese release of twelve.
 # Entry: the height on the screen, the status. Exit: nothing.
 .section .text.DrawStatusName, "ax", @progbits
 .globl DrawStatusName

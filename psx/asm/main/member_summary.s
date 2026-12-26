@@ -6,7 +6,8 @@
 # @routine main 800206E4 DrawCharacterSummaryLow
 # WHAT IT DOES: Draws name, level, HP and MP of any character, also one who is not in the party.
 # HOW: Two gauges, then texts and numbers. All is red without HP; HP or MP of a quarter or less are yellow.
-# Sadness and fury are written under the name.
+# Sadness and fury are written under the name; in the Japanese release they stand beside the level, in small
+# signs, and are drawn last.
 # Entry: the place, the character's record. Exit: nothing.
 .section .text.DrawCharacterSummaryLow, "ax", @progbits
 .globl DrawCharacterSummaryLow

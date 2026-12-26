@@ -238,7 +238,7 @@ NumberToHexFieldText:
 # @routine field 800D7A58 SetMapName
 # WHAT IT DOES: Makes a text of the field the name of the place, which the menu shows.
 # HOW: Copies up to 23 letters and puts names in for their codes. Codes from FA to FE are copied with the
-#      letter after them.
+#      letter after them. E2 to E4 stand for two letters, but not in the Japanese release.
 # Entry: the text's number. Exit: 1, or 0 when the field has no texts.
 .section .text.SetMapName, "ax", @progbits
 .globl SetMapName

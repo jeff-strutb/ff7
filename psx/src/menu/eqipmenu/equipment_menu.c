@@ -20,7 +20,23 @@
 #define TEXT_GROWTH 18
 #define TEXT_GROWTHS 19                 /* nothing, normal, double, triple, and an empty one */
 
-extern u8 equipment_menu_texts[][12];
+/* Words of the battle's texts, which the Japanese release takes for the slots and the growth. */
+#define WORD_SLOT 40
+#define WORD_GROWTH 41
+
+#ifdef JAPAN
+#define MENU_TEXT_BYTES 14              /* the room of one text of the menu */
+#define ACCESSORY_LEFT 198              /* where the name of the accessory worn begins */
+#define SLOT_WORD GetKernelText(TEXTS_BATTLE, WORD_SLOT, TEXT_NAME)
+#define GROWTH_WORD GetKernelText(TEXTS_BATTLE, WORD_GROWTH, TEXT_NAME)
+#else
+#define MENU_TEXT_BYTES 12
+#define ACCESSORY_LEFT 182
+#define SLOT_WORD equipment_menu_texts[TEXT_SLOT]
+#define GROWTH_WORD equipment_menu_texts[TEXT_GROWTH]
+#endif
+
+extern u8 equipment_menu_texts[][MENU_TEXT_BYTES];
 extern RECT equipment_menu_windows[];
 extern u8 equipment_list[];
 extern MenuCursor equipment_cursors[];
@@ -30,6 +46,7 @@ extern s32 equipment_changed;
 extern ScrollBar equipment_scroll_bar;
 extern s32 equipment_list_length;
 
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *text, s32 colour);
 extern void PlayEquipMenuSound(s32 sound);
 
 /*
@@ -184,9 +201,13 @@ void DrawEquipmentStatsLow(s32 x, s32 y)
 
     character = savedGame.partyMembers[equipment_member];
     for (i = 0; i < FIGURES; i++) {
+#ifdef JAPAN
+        DrawMenuSignsLow(x, y + i * 12, equipment_menu_texts[i + TEXT_FIGURES], COLOUR_BLUE);
+#else
         DrawMenuTextLow(x, y + i * 12 - 3, equipment_menu_texts[i + TEXT_FIGURES], COLOUR_BLUE);
     }
     for (i = 0; i < FIGURES; i++) {
+#endif
         DrawMenuSignLow(x + 116, y + i * 12, 218, COLOUR_BLUE);
     }
     attack = weaponTable[savedGame.characterRecords[characterRecordNumbers[character]].weapon].attack;
@@ -353,8 +374,8 @@ s32 RunEquipMenu(s32 frame)
     case STEP_EQUIPMENT:
         DrawWindowHand(124, equipment_cursors[0].row * 16 + 13);
         if (equipment_cursors[0].row != ACCESSORY) {
-            DrawMenuTextLow(16, equipment_menu_windows[2].y + 10, equipment_menu_texts[TEXT_SLOT], COLOUR_BLUE);
-            DrawMenuTextLow(16, equipment_menu_windows[2].y + 30, equipment_menu_texts[TEXT_GROWTH], COLOUR_BLUE);
+            DrawMenuTextLow(16, equipment_menu_windows[2].y + 10, SLOT_WORD, COLOUR_BLUE);
+            DrawMenuTextLow(16, equipment_menu_windows[2].y + 30, GROWTH_WORD, COLOUR_BLUE);
             switch (equipment_cursors[0].row) {
             case WEAPON:
                 item = savedGame.characterRecords[characterRecordNumbers[savedGame.partyMembers[equipment_member]]].weapon;
@@ -387,8 +408,8 @@ s32 RunEquipMenu(s32 frame)
         }
         DrawWindowHand(221, equipment_cursors[1].row * 16 + 92);
         if (equipment_cursors[0].row != ACCESSORY) {
-            DrawMenuTextLow(16, equipment_menu_windows[2].y + 10, equipment_menu_texts[TEXT_SLOT], COLOUR_BLUE);
-            DrawMenuTextLow(16, equipment_menu_windows[2].y + 30, equipment_menu_texts[TEXT_GROWTH], COLOUR_BLUE);
+            DrawMenuTextLow(16, equipment_menu_windows[2].y + 10, SLOT_WORD, COLOUR_BLUE);
+            DrawMenuTextLow(16, equipment_menu_windows[2].y + 30, GROWTH_WORD, COLOUR_BLUE);
             switch (equipment_cursors[0].row) {
             case WEAPON:
                 item = equipment_list[equipment_cursors[1].row + equipment_cursors[1].firstRow];
@@ -418,7 +439,11 @@ s32 RunEquipMenu(s32 frame)
     }
     MarkMenuPart(8);
     for (i = 0; i < 3; i++) {
+#ifdef JAPAN
+        DrawMenuSignsLow(150, i * 16 + 14, equipment_menu_texts[i], COLOUR_BLUE);
+#else
         DrawMenuTextLow(150, i * 16 + 11, equipment_menu_texts[i], COLOUR_BLUE);
+#endif
     }
     DrawEquipmentStatsLow(32, equipment_menu_windows[3].y + 12);
     area.x = 0;
@@ -437,7 +462,7 @@ s32 RunEquipMenu(s32 frame)
     DrawMenuTextLow(182, 11, GetItemName(characters[record].weapon + FIRST_WEAPON), COLOUR_WHITE);
     DrawMenuTextLow(182, 27, GetItemName(characters[record].armor + FIRST_ARMOR), COLOUR_WHITE);
     if (characters[record].accessory != NOTHING) {
-        DrawMenuTextLow(182, 43, GetItemName(characters[record].accessory + FIRST_ACCESSORY), COLOUR_WHITE);
+        DrawMenuTextLow(ACCESSORY_LEFT, 43, GetItemName(characters[record].accessory + FIRST_ACCESSORY), COLOUR_WHITE);
     }
     if (equipment_step == STEP_LIST) {
         switch (equipment_cursors[0].row) {

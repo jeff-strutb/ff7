@@ -1,0 +1,4 @@
+segment,token,name,meaning
+chocobo,D_800B2F20,racer_names_three_three,"names of the other racers in halves of three and three letters, with the trait of each half"
+chocobo,D_800B2F78,racer_names_two_four,the same in halves of two and four letters
+chocobo,D_800B2FD0,racer_names_four_two,the same in halves of four and two letters

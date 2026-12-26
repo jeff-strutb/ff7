@@ -58,6 +58,44 @@
 #define REPLY_NOT_HIS 2
 #define REPLY_CAIT_SITH 24
 
+/* The list of items has one column in the American release, with the party beside it. In the Japanese one it
+ * has two; the party slides over the one without the cursor when somebody has to be chosen. The Japanese
+ * release writes the words of the menu with the small signs. */
+#ifdef JAPAN
+#define DrawLabelLow DrawMenuSignsLow
+#define WORD_LENGTH 8
+#define ITEM_REPLY_LENGTH 40
+#define ARRANGE_Y 8                     /* the first word in the window of the arranging */
+#define LIST_COLUMNS 2
+#define LIST_WRAP 2                     /* a step past the last column goes on in the next row */
+/* the place in the stock that a cursor points to; the exchange works it out in another order */
+#define PLACE_AT(step) \
+    ((item_menu_cursors[step].row + item_menu_cursors[step].firstRow) * 2 + item_menu_cursors[step].column)
+#define LIST_PLACE (item_menu_cursors[STEP_BY_HAND].column + item_menu_cursors[STEP_BY_HAND].row * 2 \
+    + item_menu_cursors[STEP_BY_HAND].firstRow * 2)
+#define LIST_HAND_X(step) (item_menu_cursors[step].column * 166 + 3)
+#define HELD_PLACE (item_exchange_place * 2 + item_exchange_column)
+#define HELD_HAND_X (item_exchange_column * 166 - 1)
+#define PARTY_X 182                     /* where the party stands on the right */
+#define PARTY_STEPS 10                  /* pictures it takes to slide in */
+#define MEMBERS_X row
+#else
+#define DrawLabelLow DrawMenuTextLow
+#define WORD_LENGTH 12
+#define ITEM_REPLY_LENGTH 34
+#define ARRANGE_Y 6
+#define LIST_COLUMNS 1
+#define LIST_WRAP 0
+#define PLACE_AT(step) (item_menu_cursors[step].row + item_menu_cursors[step].firstRow)
+#define LIST_PLACE PLACE_AT(STEP_BY_HAND)
+#define LIST_HAND_X(step) 169
+#define HELD_PLACE item_exchange_place
+#define HELD_HAND_X 165
+#define PARTY_STEPS 0
+#define MEMBERS_X 0
+#endif
+#define LIST_ROWS (ITEM_KINDS / LIST_COLUMNS)
+
 #define SAVED_KEY_ITEM_BITS (&savedGame.countdownAndVars[0x60])
 #define SAVED_SAVE_FLAGS savedGame.unk0E14[0xF0]    /* 1: a Save Crystal was used, 2: it can be used here */
 
@@ -65,8 +103,8 @@
     (r).x = (left), (r).y = (top), (r).w = (width), (r).h = (height)
 
 extern u16 locked_menu_items;                  /* lines of the main menu that are locked, one bit each */
-extern u8 item_replies[][34];
-extern u8 item_menu_words[][12];
+extern u8 item_replies[][ITEM_REPLY_LENGTH];
+extern u8 item_menu_words[][WORD_LENGTH];
 extern RECT item_menu_windows[];
 extern u8 manual_owners[];                 /* whose the manuals are */
 extern s32 item_exchange_holding;
@@ -79,6 +117,9 @@ extern ScrollBar item_scroll_bar;
 extern s32 item_menu_wait;
 extern u8 item_menu_message[];
 
+#ifdef JAPAN
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
+#endif
 extern s32 GetCharacterLimitAttack(s32 character, s32 limit);
 extern s32 GetItemRestrictions(s32 item);
 extern void CloseMainMenu(void);
@@ -123,7 +164,7 @@ void OpenItemMenu(void)
 {
     item_menu_step = STEP_LIST;
     MenuCursorInit(&item_menu_cursors[STEP_TOP], 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 1, 0, 0);
-    MenuCursorInit(&item_menu_cursors[STEP_LIST], 0, 0, 1, 10, 0, 0, 1, ITEM_KINDS, 0, 0, 0, 0, 0);
+    MenuCursorInit(&item_menu_cursors[STEP_LIST], 0, 0, LIST_COLUMNS, 10, 0, 0, LIST_COLUMNS, LIST_ROWS, 0, 0, LIST_WRAP, 0, 0);
     MenuCursorInit(&item_menu_cursors[STEP_MEMBER], 0, 0, 1, PARTY_SIZE, 0, 0, 1, PARTY_SIZE, 0, 0, 0, 1, 0);
     ListKeyItems();
 }
@@ -207,7 +248,9 @@ void SetItemMessage(u8 *text)
  * WHAT IT DOES: One picture of the item menu: draws all of it and does what the buttons ask.
  * HOW: item_menu_step says which part has the cursor; the cursors before it blink. Lists are drawn inside a
  *      smaller part of the picture, so that they can move by less than a line. Each item that can be used
- *      here has its own case. When the last one is gone, the cursor goes back to the list.
+ *      here has its own case. When the last one is gone, the cursor goes back to the list. In the Japanese
+ *      release the list has two columns, and the party is seen only while somebody is chosen: its window
+ *      slides in from the side the item is not on. The item 103 does nothing special there.
  * Entry: the number of the picture. Exit: nothing, though the code was compiled as if there were a result.
  */
 s32 RunItemMenu(s32 frame)
@@ -216,11 +259,12 @@ s32 RunItemMenu(s32 frame)
     RECT window;
     s32 i;
     s32 j;
+    s32 k;
     s32 y;
-    s32 row;
     s32 number;                         /* a place in a list, and the item that is there */
     s32 count;
     s32 rows;
+    s32 row;                            /* also where the window of the party stands */
     s32 which;
     s32 colour;
     s32 who;
@@ -229,19 +273,34 @@ s32 RunItemMenu(s32 frame)
 
     DrawMenuTitleLow(menu_picture);
     if (item_menu_step == STEP_MEMBER) {
+#ifdef JAPAN
+        row = item_menu_cursors[STEP_LIST].column == 0 ? item_menu_wait * 36 + PARTY_X : -(item_menu_wait * 36);
+#endif
         if (item_menu_wait == 0) {
-            switch (savedGame.itemStock[item_menu_cursors[STEP_LIST].row + item_menu_cursors[STEP_LIST].firstRow] & ITEM_NUMBER) {
+            switch (savedGame.itemStock[PLACE_AT(STEP_LIST)] & ITEM_NUMBER) {
             case ITEM_MEGALIXIR:
             case ITEM_TENT:
-                DrawWindowHand(0, frame % 3 * 56 + 75);
+                DrawWindowHand(MEMBERS_X, frame % 3 * 56 + 75);
                 break;
             default:
-                DrawWindowHand(0, item_menu_cursors[STEP_MEMBER].row * 56 + 75);
+                DrawWindowHand(MEMBERS_X, item_menu_cursors[STEP_MEMBER].row * 56 + 75);
                 break;
             }
         }
+#ifdef JAPAN
+        for (j = 0; j < PARTY_SIZE; j++) {
+            if (savedGame.partyMembers[j] != NOBODY) {
+                DrawMemberSummaryLow(row + 80, j * 56 + 59, j);
+                DrawPartyPortraitLow(row + 22, j * 56 + 54, 48, 48, 0, j * 48 + 56, 48, 48, j + 13, 0);
+                SET_RECT(window, 0, 0, 256, 256);
+                DrawModeAdd(0, 1, 127, &window);
+            }
+        }
+        SetMenuRect(&area, row, 50, 170, 171);
+        DrawMenuWindowLow(&area);
+#endif
         if (frame & 2) {
-            DrawWindowHand(169, item_menu_cursors[STEP_LIST].row * 16 + 60);
+            DrawWindowHand(LIST_HAND_X(STEP_LIST), item_menu_cursors[STEP_LIST].row * 16 + 60);
         }
         if (item_menu_wait) {
             item_menu_wait--;
@@ -256,8 +315,8 @@ s32 RunItemMenu(s32 frame)
         if (frame & 2) {
             DrawWindowHand(item_menu_cursors[STEP_TOP].column * 56 + 8, 12);
         }
-        DrawWindowHand(169, item_menu_cursors[STEP_LIST].row * 16 + 60);
-        number = item_menu_cursors[STEP_LIST].row + item_menu_cursors[STEP_LIST].firstRow;
+        DrawWindowHand(LIST_HAND_X(STEP_LIST), item_menu_cursors[STEP_LIST].row * 16 + 60);
+        number = PLACE_AT(STEP_LIST);
         if (savedGame.itemStock[number] != NO_ITEM) {
             DrawMenuTextLow(16, 35, GetKernelText(TEXTS_ITEMS, savedGame.itemStock[number] & ITEM_NUMBER, TEXT_HELP),
                           COLOUR_WHITE);
@@ -267,7 +326,7 @@ s32 RunItemMenu(s32 frame)
         if (frame & 2) {
             DrawWindowHand(item_menu_cursors[STEP_TOP].column * 56 + 8, 12);
         }
-        number = item_menu_cursors[STEP_LIST].row + item_menu_cursors[STEP_LIST].firstRow;
+        number = PLACE_AT(STEP_LIST);
         if (savedGame.itemStock[number] != NO_ITEM) {
             DrawMenuTextLow(16, 35, GetKernelText(TEXTS_ITEMS, savedGame.itemStock[number] & ITEM_NUMBER, TEXT_HELP),
                           COLOUR_WHITE);
@@ -290,7 +349,7 @@ s32 RunItemMenu(s32 frame)
         }
         DrawWindowHand(item_menu_windows[3].x - 18, item_menu_windows[3].y + 8 + item_menu_cursors[STEP_ARRANGE].row * 12);
         for (j = 0; j < 8; j++) {
-            DrawMenuTextLow(item_menu_windows[3].x + 8, item_menu_windows[3].y + 6 + j * 12, item_menu_words[j + 3], COLOUR_WHITE);
+            DrawLabelLow(item_menu_windows[3].x + 8, item_menu_windows[3].y + ARRANGE_Y + j * 12, item_menu_words[j + 3], COLOUR_WHITE);
         }
         SET_RECT(window, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 127, &window);
@@ -300,7 +359,7 @@ s32 RunItemMenu(s32 frame)
         if (frame & 2) {
             DrawWindowHand(item_menu_cursors[STEP_TOP].column * 56 + 8, 12);
         }
-        number = item_menu_cursors[STEP_BY_HAND].row + item_menu_cursors[STEP_BY_HAND].firstRow;
+        number = PLACE_AT(STEP_BY_HAND);
         if (savedGame.itemStock[number] != NO_ITEM) {
             DrawMenuTextLow(16, 35, GetKernelText(TEXTS_ITEMS, savedGame.itemStock[number] & ITEM_NUMBER, TEXT_HELP),
                           COLOUR_WHITE);
@@ -308,6 +367,7 @@ s32 RunItemMenu(s32 frame)
         break;
     }
     MarkMenuPart(8);
+#ifndef JAPAN
     SET_RECT(window, 0, 0, 256, 256);
     DrawModeAdd(0, 1, 127, &window);
     if (item_menu_cursors[STEP_TOP].column != TOP_KEY_ITEMS) {
@@ -322,9 +382,14 @@ s32 RunItemMenu(s32 frame)
         SetMenuRect(&area, 0, 50, 170, 171);
         DrawMenuWindowLow(&area);
     }
+#endif
     for (i = 0; i < 3; i++) {
-        DrawMenuTextLow(i * 56 + 34, 13, item_menu_words[i], COLOUR_WHITE);
+        DrawLabelLow(i * 56 + 34, 13, item_menu_words[i], COLOUR_WHITE);
     }
+#ifdef JAPAN
+    SET_RECT(window, 0, 0, 256, 256);
+    DrawModeAdd(0, 1, 127, &window);
+#endif
     SET_RECT(window, 0, 0, 364, 224);
     DrawAreaAdd(&menu_draw_envs[menu_picture], &window);
     if (item_menu_cursors[STEP_TOP].column != TOP_KEY_ITEMS) {
@@ -332,16 +397,16 @@ s32 RunItemMenu(s32 frame)
             if (item_exchange_holding && frame & 2) {
                 y = (item_exchange_place - item_menu_cursors[STEP_BY_HAND].firstRow) * 16 + item_menu_cursors[STEP_BY_HAND].rowStep * 4;
                 if (y > -12 && y < 260) {
-                    DrawWindowHand(165, y + 56);
+                    DrawWindowHand(HELD_HAND_X, y + 56);
                 }
             }
-            DrawWindowHand(169, item_menu_cursors[STEP_BY_HAND].row * 16 + 60);
+            DrawWindowHand(LIST_HAND_X(STEP_BY_HAND), item_menu_cursors[STEP_BY_HAND].row * 16 + 60);
             which = STEP_BY_HAND;
         } else {
             which = STEP_LIST;
         }
         item_scroll_bar.visibleRows = 10;
-        item_scroll_bar.totalRows = ITEM_KINDS;
+        item_scroll_bar.totalRows = LIST_ROWS;
         item_scroll_bar.firstRow = item_menu_cursors[which].firstRow;
         item_scroll_bar.x = 352;
         item_scroll_bar.y = 53;
@@ -353,6 +418,32 @@ s32 RunItemMenu(s32 frame)
             rows = 11;
         }
         MarkMenuPart(9);
+#ifdef JAPAN
+        for (i = 0; i < rows; i++) {
+            row = (item_menu_cursors[which].firstRow + i) * LIST_COLUMNS;
+            for (k = 0; k < LIST_COLUMNS; k++) {
+                if (savedGame.itemStock[row + k] != NO_ITEM) {
+                    number = savedGame.itemStock[row + k] & ITEM_NUMBER;
+                    colour = GetMenuItemRestrictions(number) & NOT_IN_MENU ? COLOUR_GREY : COLOUR_WHITE;
+                    DrawMenuTextLow(k * 166 + 48, i * 16 + 58 + item_menu_cursors[which].rowStep * 4,
+                                  GetKernelText(TEXTS_ITEMS, number, TEXT_NAME), colour);
+                }
+            }
+        }
+        for (i = 0; i < rows; i++) {
+            row = (item_menu_cursors[which].firstRow + i) * LIST_COLUMNS;
+            for (k = 0; k < LIST_COLUMNS; k++) {
+                if (savedGame.itemStock[row + k] != NO_ITEM) {
+                    number = savedGame.itemStock[row + k] & ITEM_NUMBER;
+                    count = savedGame.itemStock[row + k] >> 9;
+                    colour = GetMenuItemRestrictions(number) & NOT_IN_MENU ? COLOUR_GREY : COLOUR_WHITE;
+                    DrawItemIconLow(k * 166 + 30, i * 16 + 56 + item_menu_cursors[which].rowStep * 4, number, 0);
+                    DrawMenuSignLow(k * 166 + 141, i * 16 + 60 + item_menu_cursors[which].rowStep * 4, SIGN_COLON, colour);
+                    DrawNumberLow(k * 166 + 142, i * 16 + 59 + item_menu_cursors[which].rowStep * 4, count, 3, colour);
+                }
+            }
+        }
+#else
         for (i = 0; i < rows; i++) {
             row = item_menu_cursors[which].firstRow + i;
             if (savedGame.itemStock[row] != NO_ITEM) {
@@ -373,6 +464,7 @@ s32 RunItemMenu(s32 frame)
                 DrawNumberLow(320, i * 16 + 59 + item_menu_cursors[which].rowStep * 4, count, 3, colour);
             }
         }
+#endif
     } else {
         item_scroll_bar.visibleRows = 10;
         item_scroll_bar.totalRows = KEY_ITEM_ROWS;
@@ -385,10 +477,10 @@ s32 RunItemMenu(s32 frame)
         MarkMenuPart(9);
         for (i = 0; i < 12; i++) {
             row = (item_menu_cursors[STEP_KEY_ITEMS].firstRow + i) * 2;
-            for (j = 0; j < 2; j++) {
-                number = row + j;
+            for (k = 0; k < 2; k++) {
+                number = row + k;
                 if (key_item_list[number] != NO_KEY_ITEM) {
-                    DrawMenuTextLow(j * 166 + 32, i * 16 + 58 + item_menu_cursors[STEP_KEY_ITEMS].rowStep * 4,
+                    DrawMenuTextLow(k * 166 + 32, i * 16 + 58 + item_menu_cursors[STEP_KEY_ITEMS].rowStep * 4,
                                   GetKernelText(TEXTS_KEY_ITEMS, key_item_list[number], TEXT_NAME), COLOUR_WHITE);
                 }
             }
@@ -427,11 +519,12 @@ s32 RunItemMenu(s32 frame)
         case STEP_LIST:
             if (item_menu_cursors[STEP_LIST].scrollState == 0) {
                 if (menu_pad_pressed & BUTTON_CIRCLE) {
-                    number = item_menu_cursors[STEP_LIST].row + item_menu_cursors[STEP_LIST].firstRow;
+                    number = PLACE_AT(STEP_LIST);
                     if (savedGame.itemStock[number] != NO_ITEM) {
                         number = savedGame.itemStock[number] & ITEM_NUMBER;
                         if (!(GetMenuItemRestrictions(number) & NOT_IN_MENU)) {
                             switch (number) {
+#ifndef JAPAN
                             case 103:
                                 /* sets Cait Sith and Vincent back to the start of level 1 */
                                 PlayItemMenuSound(SOUND_USED);
@@ -446,6 +539,7 @@ s32 RunItemMenu(s32 frame)
                                 savedGame.characterRecords[VINCENT].limitGauge = 255;
                                 savedGame.characterRecords[VINCENT].exp = 0xFFFFFF;
                                 break;
+#endif
                             case ITEM_SAVE_CRYSTAL:
                                 PlayItemMenuSound(SOUND_USED);
                                 SAVED_SAVE_FLAGS |= 1;
@@ -455,7 +549,7 @@ s32 RunItemMenu(s32 frame)
                                 break;
                             default:
                                 PlayItemMenuSound(SOUND_CURSOR);
-                                item_menu_wait = 0;
+                                item_menu_wait = PARTY_STEPS;
                                 item_menu_step = STEP_MEMBER;
                                 break;
                             }
@@ -474,7 +568,7 @@ s32 RunItemMenu(s32 frame)
         case STEP_MEMBER:
             if (item_menu_wait == 0) {
                 if (menu_pad_pressed & BUTTON_CIRCLE) {
-                    number = savedGame.itemStock[item_menu_cursors[STEP_LIST].row + item_menu_cursors[STEP_LIST].firstRow] & ITEM_NUMBER;
+                    number = savedGame.itemStock[PLACE_AT(STEP_LIST)] & ITEM_NUMBER;
                     who = savedGame.partyMembers[item_menu_cursors[STEP_MEMBER].row];
                     if (who == NOBODY && number != ITEM_MEGALIXIR && number != ITEM_TENT) {
                         PlayItemMenuSound(SOUND_WRONG);
@@ -760,7 +854,7 @@ s32 RunItemMenu(s32 frame)
             if (menu_pad_pressed & BUTTON_CIRCLE) {
                 PlayItemMenuSound(SOUND_CURSOR);
                 if (item_menu_cursors[STEP_ARRANGE].row == 0) {
-                    MenuCursorInit(&item_menu_cursors[STEP_BY_HAND], 0, 0, 1, 10, 0, 0, 1, ITEM_KINDS, 0, 0, 0, 0, 0);
+                    MenuCursorInit(&item_menu_cursors[STEP_BY_HAND], 0, 0, LIST_COLUMNS, 10, 0, 0, LIST_COLUMNS, LIST_ROWS, 0, 0, LIST_WRAP, 0, 0);
                     item_exchange_holding = 0;
                     item_exchange_column = 0;
                     item_exchange_place = 0;
@@ -785,10 +879,9 @@ s32 RunItemMenu(s32 frame)
                     break;
                 case 1:
                     PlayItemMenuSound(SOUND_CURSOR);
-                    kept = savedGame.itemStock[item_exchange_place];
-                    savedGame.itemStock[item_exchange_place] =
-                        savedGame.itemStock[item_menu_cursors[STEP_BY_HAND].row + item_menu_cursors[STEP_BY_HAND].firstRow];
-                    savedGame.itemStock[item_menu_cursors[STEP_BY_HAND].row + item_menu_cursors[STEP_BY_HAND].firstRow] = kept;
+                    kept = savedGame.itemStock[HELD_PLACE];
+                    savedGame.itemStock[HELD_PLACE] = savedGame.itemStock[LIST_PLACE];
+                    savedGame.itemStock[LIST_PLACE] = kept;
                     item_exchange_holding = 0;
                     break;
                 }

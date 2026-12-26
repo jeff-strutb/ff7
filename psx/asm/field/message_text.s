@@ -363,6 +363,7 @@ GrowFieldWindow:
 #      letters. A full window waits, and so does the end of a page or of the text. Code FE leads another code: DC and E0
 #      wait in their own way, DD waits a time, DE, DF and E1 are three ways to write a number, E2 a piece of the saved
 #      variables, D2 to DB and E9 are kept for the drawing.
+#      In the Japanese release E0 to E4 are letters like others.
 # Entry: the window. Exit: nothing.
 .section .text.WriteFieldWindowText, "ax", @progbits
 .globl WriteFieldWindowText

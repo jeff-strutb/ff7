@@ -821,7 +821,8 @@ CloseMainMenu:
 # HOW: Some lines open their screen at once, others ask for a member first. In the order, choosing the same
 # member twice changes the row, and two different ones change places: their places in the party, their
 # records for battle, their palettes and their portraits in video memory. Picked places blink. The windows
-# slide in when the menu opens and out when it closes.
+# slide in when the menu opens and out when it closes. In the Japanese release the words beside the time, the
+# gil and the gauges are in small signs, and no colon stands between minutes and seconds.
 # Entry: the number of the picture. Exit: nothing.
 .section .text.RunMainMenuScreen, "ax", @progbits
 .globl RunMainMenuScreen

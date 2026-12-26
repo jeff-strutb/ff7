@@ -18,6 +18,10 @@ original's with every relocation resolved:
 
 A file's routines are tagged   @routine <segment> <address> <name>   and all lie in one segment. One that was
 assembly has @behaves in its place: behave.py runs it beside the original (docs/STANDARD.md).
+
+FF7_RELEASE=jp grades the same files against the Japanese release, with JAPAN defined and results in build/psx-jp. The
+address in a header is the American one, and psx/config/jp/addresses.csv says where the routine lies there. A routine that
+only one release has: @us-routine or @jp-routine, with that release's address.
 """
 import csv
 import difflib
@@ -43,12 +47,13 @@ MC = next((p for p in ('/opt/homebrew/opt/llvm/bin/llvm-mc', '/usr/local/opt/llv
 FLAGS = ['-O2', '-mips1', '-mcpu=3000', '-w']
 FORCE = {'mem': '-fforce-mem', 'addr': '-fforce-addr', 'unroll': '-funroll-loops', 'inline': '-finline-functions', 'omit': '-fomit-frame-pointer'}
 LATE = ['-mel', '-msoft-float']           # 2.7.2 needs both said; they are 2.6.3's own setting here
-CPP = ['-undef', '-nostdinc', '-lang-c', '-D__GNUC__=2', '-DPSX', '-I' + os.path.join(rom.PSX, 'include')]
-TAG = re.compile(r'@(?:routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
-ANY_TAG = re.compile(r'@(routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
+CPP = (['-DJAPAN'] if rom.RELEASE == 'jp' else []) + ['-undef', '-nostdinc', '-lang-c', '-D__GNUC__=2', '-DPSX', '-I' + os.path.join(rom.PSX, 'include')]
+TAG = re.compile(r'@(?:us-)?(?:routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')   # as the American release has it
+ANY_TAG = re.compile(r'@(?:us-)?(routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
+ALL_TAG = re.compile(r'@(us-|jp-)?(routine|behaves)\s+(\w+)\s+([0-9A-Fa-f]{8})\s+(\w+)')
 RESULT = os.path.join(rom.BUILD, 'grade.csv')
-GP = 0x80062D44
-SMALL = (0x80062D44, 0x80063700)          # the kernel's small data, what $gp reaches
+GP = {'us': 0x80062D44, 'jp': 0x80062B94}[rom.RELEASE]
+SMALL = (GP, GP + 0x9BC)                  # the kernel's small data, what $gp reaches
 
 
 class Obj:
@@ -88,9 +93,39 @@ class Obj:
         return {n: (v, e) for (v, n), e in zip(f, ends)}
 
 
+def places(text, kinds=('routine', 'behaves')):
+    """-> [(kind, segment, address in this release, name)] of the routines a text has a header for, as far as this release has them"""
+    out = []
+    for only, kind, s, a, n in ALL_TAG.findall(text):
+        va = int(a, 16) if only or rom.RELEASE == 'us' else sym.here(s, int(a, 16))
+        if va is not None and only in ('', rom.RELEASE + '-') and kind in kinds:
+            out.append((kind, s, va, n))
+    return out
+
+
+def told(text):
+    """a text as this release has it: what stands in #ifdef JAPAN, or in its #else, for the other one is left out"""
+    out, stack = [], []                       # of each open condition: is it about JAPAN, and does it hold
+    for line in text.split('\n'):
+        m = re.match(r'\s*#\s*(ifdef|ifndef|if|else|elif|endif)\b\s*(\w*)', line)
+        ours = False
+        if m and m.group(1) in ('ifdef', 'ifndef', 'if'):
+            ours = m.group(2) == 'JAPAN' and m.group(1) != 'if'
+            stack.append([ours, not ours or (m.group(1) == 'ifdef') == (rom.RELEASE == 'jp')])
+        elif m and stack:
+            ours = stack[-1][0]
+            if ours and m.group(1) == 'else':
+                stack[-1][1] = not stack[-1][1]
+            elif m.group(1) == 'endif':
+                stack.pop()
+        if not ours and all(x[1] for x in stack):
+            out.append(line)
+    return '\n'.join(out)
+
+
 def tags(path):
     """-> [(segment, address, name)] in the file's order"""
-    return [(s, int(a, 16), n) for s, a, n in TAG.findall(open(path, encoding='utf-8').read())]
+    return [x[1:] for x in places(open(path, encoding='utf-8').read())]
 
 
 class Small:
@@ -329,6 +364,8 @@ def run(path):
 
     def row(s, va, n, st, w=0, d=0, note='', r=None):
         return dict(segment=s, address='%08X' % va, name=n, file=rel, status=st, words=w, different=d, note=note, r=r)
+    if not tg and ALL_TAG.search(open(path, encoding='utf-8').read()):
+        return [], ''                                # its routines are all of the other release
     if not tg:
         return [row('', 0, '', 'ERROR', note='no @routine tag')], 'no @routine tag'
     if len({s for s, _, _ in tg}) > 1:
@@ -374,7 +411,7 @@ def main():
         k = a.index('--diff')
         dd = a[k + 1]
         del a[k:k + 2]
-    paths = [os.path.abspath(x) for x in a] or sources()
+    paths = [os.path.abspath(x) for x in a] or [p for p in sources() if tags(p) or not ALL_TAG.search(open(p, encoding='utf-8').read())]
     if not check and any(not os.path.abspath(p).startswith(rom.SRC + os.sep) for p in paths):
         local = True                                 # only what lies in the tree goes into grade.csv
     res = grade_all(paths)

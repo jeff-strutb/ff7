@@ -27,7 +27,7 @@ main,D_80062E28,experience_count_done,one bit for each member whose experience i
 main,D_80062E2C,experience_hidden_levels,one bit for each member whose level is not shown while the experience is counted
 main,D_80062E5C,preemptive_at_top_level,1 when a Pre-emptive materia of level 5 is worn; sets the highest bit of preemptive_bonus
 main,D_80062EB4,results_exp_left,"set when the screen of the experience is left, and put back by the screen of the spoils; nothing else reads it"
-main,D_80062F3C,used_save_files,one bit for each save file that is on the memory card
+main,D_80062F3C,used_save_files,one bit for each save file that is on the memory card (two in the Japanese release)
 main,D_80062F60,battle_error_text_time,counts the calls while the message of a battle error is shown; its three texts take turns by it
 main,D_80062FA4,materia_menu_allowed,"lets the equipment menu go over to the materia menu, as materia_menu_visible does; nothing is known to write it"
 main,D_80063028,swirl_matrix,the turn and the size of the swirl at the present step

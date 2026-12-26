@@ -640,7 +640,8 @@ DrawLine:
 #      250 to 254 take the next letter from another part of the font. Behind a 254 the codes from 210
 #      on are orders: a colour, or a switch for blinking, running colours or letters of equal width. A
 #      letter that does not fit starts a new line. The width table has the space before a letter in the
-#      upper three bits.
+#      upper three bits. In the Japanese release the characters behind 253 and 254 lie on a second page,
+#      so the page is named again after each letter.
 # Entry: the place, the right edge, the text; window_letters_left letters are shown. Exit: the height of the last
 #      line; window_letters_read counts the codes, window_text_lines the lines.
 .section .text.DrawFieldWindowTextLow, "ax", @progbits

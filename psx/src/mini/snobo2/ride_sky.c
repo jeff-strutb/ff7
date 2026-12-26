@@ -20,7 +20,8 @@ extern SkyBand saucer_sky_bands[3];
  * WHAT IT DOES: Draws the sky.
  * HOW: On a piece with flag 2 it is one box in a single colour. Elsewhere three bands go from one colour to another;
  *      they move up and down with the camera's tilt. When the last one begins below the top of the picture, a box in
- *      the sky's upper colour fills what is free above. Everything goes behind the slope.
+ *      the sky's upper colour fills what is free above. Everything goes behind the slope. In the Japanese release
+ *      there is no such box, and the bands stop when they have moved down to 24 pixels.
  * Entry: the camera's turns. Exit: the packets are linked in.
  */
 void DrawSaucerSky(void)
@@ -46,23 +47,38 @@ void DrawSaucerSky(void)
         saucer_packet = (u32 *)(box + 1);
         return;
     }
-    band = saucer_sky_bands;
     top = -(saucer_camera.angle.vx >> 2) + 32;
+#ifdef JAPAN
+    if (top > 24) {
+        top = 24;
+    }
+#endif
+    band = saucer_sky_bands;
     count = 3;
     while (--count != -1) {
         packet[0] = 0x08000000;
         packet[1] = packet[3] = band->upper;
         packet[5] = packet[7] = band->lower;
+#ifdef JAPAN
+        y = top + band->y << 16;
+        packet[2] = y | 0xFF60;
+        packet[4] = y | 0xA0;
+        y += band->height << 16;
+        packet[6] = y | 0xFF60;
+        packet[8] = y | 0xA0;
+#else
         y = top + band->y;
         packet[2] = y << 16 | 0xFF60;
         packet[4] = y << 16 | 0xA0;
         bottom = y + band->height;
         packet[6] = bottom << 16 | 0xFF60;
         packet[8] = bottom << 16 | 0xA0;
+#endif
         LINK_PACKET(last, 0, packet);
         packet += 9;
         band++;
     }
+#ifndef JAPAN
     if (y >= -119) {
         box = (FlatBox *)packet;
         box->tag = 0x03000000;
@@ -72,6 +88,7 @@ void DrawSaucerSky(void)
         LINK_PACKET(last, 0, box);
         packet = (u32 *)(box + 1);
     }
+#endif
     saucer_packet = packet;
 }
 

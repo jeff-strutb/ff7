@@ -329,10 +329,17 @@ void StartFortBattle(void)
     DrawSync(0);
     fort_buffers[0].drawEnv.isbg = 0;
     fort_buffers[1].drawEnv.isbg = 0;
+#ifdef JAPAN
+    SetDefDispEnv(&fort_buffers[0].dispEnv, 0, 240, 320, 240);
+    SetDefDispEnv(&fort_buffers[1].dispEnv, 0, 0, 320, 240);
+    SetDefDrawEnv(&fort_buffers[0].drawEnv, 0, 8, 320, 220);
+    SetDefDrawEnv(&fort_buffers[1].drawEnv, 0, 248, 320, 220);
+#else
     SetDefDrawEnv(&fort_buffers[0].drawEnv, 0, 8, 320, 220);
     SetDefDispEnv(&fort_buffers[0].dispEnv, 0, 240, 320, 240);
     SetDefDrawEnv(&fort_buffers[1].drawEnv, 0, 248, 320, 220);
     SetDefDispEnv(&fort_buffers[1].dispEnv, 0, 0, 320, 240);
+#endif
     fort_buffers[0].dispEnv.screen.x = 0;
     fort_buffers[0].dispEnv.screen.y = 8;
     fort_buffers[0].dispEnv.screen.w = 256;

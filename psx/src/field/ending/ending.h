@@ -7,7 +7,11 @@
 #define FIGURE_COUNT 32
 #define STAR_COUNT 256
 #define READ_BUFFER 0x800D0000          /* where the script's files are read to */
+#ifdef JAPAN
+#define UNPACK_BUFFER 0x80180000
+#else
 #define UNPACK_BUFFER 0x80120000
+#endif
 #define MOVIE_BUFFER 0x801A0000
 #define PACKET_BUFFER 0x801F0000
 #define ONE 4096                        /* 1 in sizes and in places with a fraction */

@@ -114,7 +114,7 @@ DrawStatusMemberLow:
 
 # @routine statmenu 801D01B4 TestMemberStatuses
 # WHAT IT DOES: Draws the statuses as single signs, white for those the member has. Nothing is known to
-#      reach it.
+#      reach it in the American release; the Japanese one draws its page with it.
 # HOW: One text holds a sign for each element and then for each status. They stand in two rows of
 #      thirteen; the last has its own place.
 # Entry: the place, 0 for those he attacks with or 1 for those he is safe from. Exit: nothing.
@@ -248,7 +248,7 @@ TestMemberStatuses:
 
 # @routine statmenu 801D037C DrawElementLetters
 # WHAT IT DOES: Draws the elements as single signs, white for those that count. Nothing is known to reach
-#      it.
+#      it in the American release; the Japanese one draws its page with it.
 # HOW: The same text as for the statuses, which begins with the elements.
 # Entry: the place, the kind: 0 attack, 1 halve, 2 invalid, 3 absorb. Exit: nothing.
 .section .text.DrawElementLetters, "ax", @progbits
@@ -378,7 +378,8 @@ DrawElementLetters:
 # @routine statmenu 801D053C DrawStatusPropertiesLow
 # WHAT IT DOES: Draws the page of the elements or that of the statuses.
 # HOW: Writes all names, white for those that count, and goes to the next line at the right edge. The
-#      second half of the statuses puts its packets into room of its own.
+#      second half of the statuses puts its packets into room of its own. In the Japanese release both
+#      are one page, with a single sign for each element and each status.
 # Entry: the place. Exit: nothing.
 .section .text.DrawStatusPropertiesLow, "ax", @progbits
 .globl DrawStatusPropertiesLow
@@ -1424,7 +1425,8 @@ DrawStatusCommandsLow:
 
 # @routine statmenu 801D167C UpdateStatusScreen
 # WHAT IT DOES: One picture of the status menu: draws the page and does what the buttons ask.
-# HOW: Circle goes from page to page, L1 and R1 to the other members, Cross back to the main menu.
+# HOW: Circle goes from page to page, L1 and R1 to the other members, Cross back to the main menu. There
+#      are three pages, two in the Japanese release.
 # Entry: the number of the picture. Exit: nothing.
 .section .text.UpdateStatusScreen, "ax", @progbits
 .globl UpdateStatusScreen

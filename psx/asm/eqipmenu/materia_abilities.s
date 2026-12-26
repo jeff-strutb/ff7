@@ -432,7 +432,7 @@ DrawMemberMagicListLow:
 
 # @routine eqipmenu 801D3490 DrawMemberSummonListLow
 # WHAT IT DOES: Draws the member's summons: three rows, a scroll bar and the box with the costs.
-# HOW: As for magic, with one name in a row.
+# HOW: As for magic, with one name in a row. The Japanese release has two.
 # Entry: the kernel's data of these attacks, not used. Exit: nothing.
 .section .text.DrawMemberSummonListLow, "ax", @progbits
 .globl DrawMemberSummonListLow

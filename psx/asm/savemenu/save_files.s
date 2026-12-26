@@ -241,8 +241,10 @@ AreFileNamesEqual:
 # @routine savemenu 801D1C2C FindSaveFiles
 # WHAT IT DOES: Finds which of the fifteen files lie on a card.
 # HOW: It asks for the first file up to a hundred times. Then it goes through all files of the card and
-#      compares each name with the fifteen.
-# Entry: the slot, 0 or 1. Exit: one bit for each file that is there.
+#      compares each name with the fifteen. The Japanese release also knows the fifteen names of the
+#      first one.
+# Entry: the slot, 0 or 1. Exit: one bit for each file that is there; in the Japanese release two, as
+#        used_save_files has them.
 .section .text.FindSaveFiles, "ax", @progbits
 .globl FindSaveFiles
 FindSaveFiles:
@@ -335,7 +337,8 @@ GetSavePreview:
 # @routine savemenu 801D1D40 ReadSavePreview
 # WHAT IT DOES: Reads the preview of one file.
 # HOW: It reads the beginning of the file, with up to thirty tries. A read that stops early makes the
-#      next one shorter; the next one still begins at the same place of the buffer.
+#      next one shorter; the next one still begins at the same place of the buffer. In the Japanese
+#      release used_save_files tells which of the two names the file has.
 # Entry: the file's number, with FILE_IN_SLOT_2 for the second card.
 # Exit: 0 done, 1 the file cannot be opened, 2 it cannot be read.
 .section .text.ReadSavePreview, "ax", @progbits
@@ -483,7 +486,8 @@ ReadSavePreview:
 # @routine savemenu 801D1F40 ReadSaveFile
 # WHAT IT DOES: Loads a saved game.
 # HOW: It reads the whole file and copies the game out of it. The windows take the colours of that game.
-#      The tries are counted up from thirty instead of down, so it goes on until the read succeeds.
+#      The tries are counted up from thirty instead of down, so it goes on until the read succeeds. The
+#      Japanese release also loads the files of the first one, as ReadSavePreview does.
 # Entry: the file's number, with FILE_IN_SLOT_2 for the second card.
 # Exit: 0 done, 1 the file cannot be opened, 2 it cannot be read.
 .section .text.ReadSaveFile, "ax", @progbits
@@ -679,7 +683,8 @@ IsShiftJisLeadByte:
 
 # @routine savemenu 801D21B8 CopySaveTitle
 # WHAT IT DOES: Copies the title of a file.
-# HOW: All 64 bytes, one by one.
+# HOW: All 64 bytes, one by one. The Japanese release copies letter by letter, one or two bytes each, and
+#      ends after the closing 0.
 # Entry: where it goes and the title. Exit: nothing.
 .section .text.CopySaveTitle, "ax", @progbits
 .globl CopySaveTitle
@@ -870,8 +875,9 @@ FillSavePreview:
 # HOW: It makes the file's head: the title with the hours and minutes played, and the file's picture.
 #      Behind it goes the game with its checksum. The old file is erased, a new one is made, and the
 #      whole block is written with up to thirty tries.
-# Entry: the file's path and its title. Exit: 0 done, 1 no file can be made, 2 it cannot be opened,
-#        3 it cannot be written.
+# Entry: the file's path and its title. The Japanese release is also given the path that the file has in the
+#        first release, and does not use it. Exit: 0 done, 1 no file can be made, 2 it cannot be opened, 3 it
+#        cannot be written.
 .section .text.WriteSaveFile, "ax", @progbits
 .globl WriteSaveFile
 WriteSaveFile:

@@ -71,6 +71,12 @@
 
 #define COLOUR_WHITE 7
 
+/* The kinds of pictures in a window's own list, and the row of their first palette. */
+#define PICTURE_8 0
+#define PICTURE_16 1
+#define PICTURE_ANY 2
+#define PICTURE_COLOURS 480
+
 #define BUTTON_SQUARE 0x80
 #define BUTTON_START 0x800
 
@@ -124,8 +130,16 @@ typedef union {
     void *any;
     TILE *tile;
     SPRT *sprite;
+    SPRT_8 *sprite8;
+    SPRT_16 *sprite16;
     DR_ENV *drawing;
 } PacketPointer;
+
+/* A list of pictures is read byte by byte and number by number. */
+typedef union {
+    u8 *bytes;
+    s16 *shorts;
+} PictureReader;
 
 /* Fields of packets are written part by part. */
 #define SET_XY(p, left, up) (p)->x0 = (left), (p)->y0 = (up)

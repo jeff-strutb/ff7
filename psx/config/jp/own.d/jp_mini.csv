@@ -1,0 +1,4 @@
+segment,us,jp,why
+chocobo,800B1250,800B1C08,"model_tint: ColourRaceModels writes the tint through it"
+snobo2,800B8570,800B8524,"saucer_course_target_seconds: CountRidePoints reads it with the course number less one"
+snobo2,800B8578,800B852C,"saucer_time_rank_limits: rows of nine there; ChooseResultPicture"

@@ -8,7 +8,8 @@
 # HOW: 1 and 3 move the place of its spurt, 2, 8 and 11 change its stamina, 4 makes it a sprinter, 5 takes the spurt away,
 #      6 makes it as clever as can be, 9 and 10 leave it one weak ground of two, 11 lets it bolt at the start, 12 keeps it
 #      at one speed, 13 gives it the worst row of hints. 7 sets a flag this part does not read.
-# Entry: the number of the racer and of the trait; the game only ever asks for 0, which does nothing. Exit: nothing.
+# Entry: the number of the racer and of the trait; the American release only ever asks for 0, which does nothing. In the
+#        Japanese release each half of a name brings a trait. Exit: nothing.
 .section .text.ApplyRacerTrait, "ax", @progbits
 .globl ApplyRacerTrait
 ApplyRacerTrait:
@@ -153,8 +154,9 @@ D_800A0034:
 # WHAT IT DOES: sets up the six racers at the start of a race.
 # HOW: spreads them over the course and mixes their lanes. The player's chocobo takes its values from the entry record, the
 #      others roll theirs by the class of the race. How clever a racer is chooses its row of hints. The famous rival, if he
-#      runs, is a copy of racer 0 and a little better. Names come from a list that is mixed first. Last, the riders of the
-#      other racers are tinted by their tactic.
+#      runs, is a copy of racer 0 and a little better. Names come from a list that is mixed first. In the
+#      Japanese release a name is put together from two halves, and each half brings the racer a trait. Last, the riders of
+#      the other racers are tinted by their tactic.
 # Entry: the course and the entry record. Exit: nothing.
 .section .text.SetUpRacers, "ax", @progbits
 .globl SetUpRacers

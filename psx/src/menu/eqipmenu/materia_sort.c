@@ -4,11 +4,17 @@
 #define PARTS_MOST 64
 #define EMPTY_KIND 128                  /* an empty place comes after all materia */
 
+#ifdef JAPAN
+typedef s16 SwapPlace;
+#else
+typedef u16 SwapPlace;
+#endif
+
 s32 QuickSortMateria(void *items, u32 count, s32 (*compare)(), void (*swap)());
 void MateriaExchange(s32 *left, s32 *right);
 s32 MateriaCompareKeys(u8 leftKind, u8 rightKind, u32 leftKey, u32 rightKey);
 s16 CompareMateria(u16 left, u16 right, s32 **list);
-void MateriaExchangePlaces(u16 left, u16 right, s32 **list);
+void MateriaExchangePlaces(SwapPlace left, SwapPlace right, s32 **list);
 
 /*
  * @routine eqipmenu 801D2A80 WordsExchange
@@ -167,7 +173,7 @@ s16 CompareMateria(u16 left, u16 right, s32 **list)
  * HOW: It hands their addresses on.
  * Entry: the two places, the address of the list. Exit: nothing.
  */
-void MateriaExchangePlaces(u16 left, u16 right, s32 **list)
+void MateriaExchangePlaces(SwapPlace left, SwapPlace right, s32 **list)
 {
     MateriaExchange(&(*list)[left], &(*list)[right]);
 }

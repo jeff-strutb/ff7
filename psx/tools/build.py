@@ -17,6 +17,8 @@ and must hold the same.
 The programs go to build/psx/image/ and the result to build/psx/image.json, which progress.py reads.
 Exit 0 only when every program is whole and no byte differs. The programs are compared as they are in
 memory, unpacked; the executable without its 2048 bytes of header.
+
+FF7_RELEASE=jp does the same with the Japanese release: psx/asm-jp and build/psx-jp.
 """
 import collections
 import csv
@@ -95,6 +97,9 @@ class Asm:
         if s['sec']:
             return self.place[n, s['sec']] + s['value']
         v = self.where.get(s['name'])
+        m = sym.TOKEN.match(s['name'])
+        if v is None and m:
+            v = int(m.group(1), 16)                  # asmgen.py's tokens say the address in this release
         if v is None:
             v = self.t.resolve(self.seg, s['name'])
         if v is None:

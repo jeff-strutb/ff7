@@ -187,7 +187,7 @@ IsWorldBlockLoadAllowed:
 # WHAT IT DOES: Does one frame of the world map's ground: loads what is ahead, then draws.
 # HOW: Takes a point 0x2000 ahead of the player, in the map's ring, and has the sections and blocks round it
 #      loaded. When more than two sections wait for 300 frames it calls SetWorldLoadWait with 1, and with 4 when
-#      that is over. Then it sets the light's mode and draws.
+#      that is over. Then it sets the light's mode and draws. The Japanese release only counts the frames.
 # Entry: the view's turn, and whether to draw. Exit: nothing.
 .section .text.UpdateWorldBlocks, "ax", @progbits
 .globl UpdateWorldBlocks

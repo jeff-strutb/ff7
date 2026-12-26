@@ -113,7 +113,7 @@ s32 DrawMateriaMenuCursorsLow(s32 frame)
         if (frame & 2) {
             DrawWindowHand(138, materia_cursors[STEP_ROWS].row * 24 + 34);
         }
-        DrawWindowHand(ability_windows[1].x + materia_cursors[STEP_MAGIC].column * 78 - 3,
+        DrawWindowHand(ability_windows[1].x + materia_cursors[STEP_MAGIC].column * 78 - SPELL_LEFT,
                       ability_windows[1].y + 8 + materia_cursors[STEP_MAGIC].row * 16);
         id = member->spells[materia_cursors[STEP_MAGIC].column + materia_cursors[STEP_MAGIC].row * 3
                             + materia_cursors[STEP_MAGIC].firstRow * 3].id;
@@ -125,8 +125,15 @@ s32 DrawMateriaMenuCursorsLow(s32 frame)
         if (frame & 2) {
             DrawWindowHand(138, materia_cursors[STEP_ROWS].row * 24 + 34);
         }
+#ifdef JAPAN
+        DrawWindowHand(ability_windows[1].x + materia_cursors[STEP_SUMMONS].column * 120,
+                      ability_windows[1].y + 8 + materia_cursors[STEP_SUMMONS].row * 16);
+        id = member->spells[materia_cursors[STEP_SUMMONS].column + FIRST_SUMMON
+                            + materia_cursors[STEP_SUMMONS].row * 2 + materia_cursors[STEP_SUMMONS].firstRow * 2].id;
+#else
         DrawWindowHand(ability_windows[1].x + 30, ability_windows[1].y + 8 + materia_cursors[STEP_SUMMONS].row * 16);
         id = member->spells[materia_cursors[STEP_SUMMONS].row + FIRST_SUMMON + materia_cursors[STEP_SUMMONS].firstRow].id;
+#endif
         if (id != NOTHING) {
             DrawMenuTextLow(16, materia_menu_windows[1].y + 6, GetKernelText(TEXTS_SUMMONS, id, TEXT_HELP), COLOUR_WHITE);
         }
@@ -154,7 +161,12 @@ s32 DrawMateriaMenuCursorsLow(s32 frame)
             DrawWindowHand(materia_menu_windows[5].x - 18, materia_menu_windows[5].y + 5 + materia_cursors[STEP_ARRANGE].row * 12);
         }
         for (i = 0; i < 4; i++) {
+#ifdef JAPAN
+            DrawMenuSignsLow(materia_menu_windows[5].x + 8, materia_menu_windows[5].y + i * 12 + 6,
+                          materia_menu_texts[i + TEXT_ARRANGE_ROWS], COLOUR_WHITE);
+#else
             DrawMenuTextLow(materia_menu_windows[5].x + 8, materia_menu_windows[5].y + i * 12 + 4, materia_menu_texts[i + TEXT_ARRANGE_ROWS], COLOUR_WHITE);
+#endif
         }
         area.x = 0;
         area.y = 0;

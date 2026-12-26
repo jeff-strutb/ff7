@@ -187,8 +187,9 @@ s32 GetAbsoluteValue(s32 value)
     return size;
 }
 
+#ifndef JAPAN
 /*
- * @routine battle 800D8A24 ViewMatrixNothingToo
+ * @us-routine battle 800D8A24 ViewMatrixNothingToo
  * WHAT IT DOES: Nothing. Nothing is known to call it.
  * HOW: Empty.
  * Entry: nothing. Exit: nothing.
@@ -196,3 +197,4 @@ s32 GetAbsoluteValue(s32 value)
 void ViewMatrixNothingToo(void)
 {
 }
+#endif

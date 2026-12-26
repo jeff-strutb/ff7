@@ -4,6 +4,20 @@
 #include "saucer_board.h"
 #include "place_in_piece.h"
 
+/* The pictures for the points of a ride. */
+#ifdef JAPAN
+#define PICTURE_FEW_POINTS 8
+#define PICTURE_100_POINTS 9
+#define PICTURE_70_POINTS 10
+#define PICTURE_30_POINTS 11
+#define PICTURE_ALL_ON_LAST_COURSE 12
+#else
+#define PICTURE_100_POINTS 8
+#define PICTURE_70_POINTS 9
+#define PICTURE_30_POINTS 10
+#define PICTURE_FEW_POINTS 11
+#endif
+
 /* What working out the finish keeps in the fast RAM. */
 typedef struct {
     GroundWork ground;
@@ -84,34 +98,37 @@ void MeasureFinishStride(void)
 /*
  * @routine snobo2 800A7758 ChooseResultPicture
  * WHAT IT DOES: Chooses the picture that tells how good the ride was.
- * HOW: By the points: 100, 70 and 30 are the borders. Against the clock the course has a list of times instead.
- * Entry: the points in saucer_points, or the time and the course. Exit: the picture's number, 8 to 11 with points, or the
- *        place in the list of times.
+ * HOW: By the points: 100, 70 and 30 are the borders. Against the clock the course has a list of times instead. In the
+ *      Japanese release 100 points on the third course have a picture of their own.
+ * Entry: the points in saucer_points, or the time and the course. Exit: the picture's number, 8 to 11 with points (to 12
+ *        in the Japanese release), or the place in the list of times.
  */
 s32 ChooseResultPicture(void)
 {
     u32 result;
-    u32 *limit;
     s32 rank;
 
     if (saucer_is_race_against_clock == 0) {
         result = saucer_points[POINTS_ALL];
         if (result >= 100) {
-            return 8;
+#ifdef JAPAN
+            if (saucer_course_number == 3) {
+                return PICTURE_ALL_ON_LAST_COURSE;
+            }
+#endif
+            return PICTURE_100_POINTS;
         }
         if (result >= 70) {
-            return 9;
+            return PICTURE_70_POINTS;
         }
         if (result >= 30) {
-            return 10;
+            return PICTURE_30_POINTS;
         }
-        return 11;
+        return PICTURE_FEW_POINTS;
     }
-    limit = saucer_time_rank_limits[saucer_course_number - 1];
     result = saucer_race_time.all;
     rank = 0;
-    while (result >= *limit) {
-        limit++;
+    while (result >= saucer_time_rank_limits[saucer_course_number - 1][rank]) {
         rank++;
     }
     return rank;

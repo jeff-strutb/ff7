@@ -220,7 +220,7 @@ DrawPhsEquipmentLow:
 # @routine formmenu 801D06F0 DrawPhsExperienceLow
 # WHAT IT DOES: Draws the experience of the character that is looked at, what is missing to the next
 #               level, and the gauge between the two.
-# HOW: The words are set so that they end at one place.
+# HOW: The words are set so that they end at one place. In the Japanese release they have fixed places.
 # Entry: the number of the picture, not used. Exit: nothing.
 .section .text.DrawPhsExperienceLow, "ax", @progbits
 .globl DrawPhsExperienceLow

@@ -1,4 +1,6 @@
-/* The windows with text the makers of the field had on the screen: opening, filling and drawing them. */
+/* The windows with text the makers of the field had on the screen: opening, filling and drawing them.
+ * Only the American release has them. */
+#ifndef JAPAN
 #include "ff7.h"
 #include "message_windows.h"
 #include "debug_windows.h"
@@ -25,7 +27,7 @@ extern u8 actor_title[];
 extern u8 word_title[];
 
 /*
- * @routine field 800D7D6C DebugWindowsInit
+ * @us-routine field 800D7D6C DebugWindowsInit
  * WHAT IT DOES: Makes the windows of the makers ready: none is shown, and everything they are drawn with is prepared.
  * HOW: Letters are sprites of 8 points without shading, the ground of a window is a half transparent tile, the frame
  *      is made of lines. The eight colours of the letters are palettes one above the other.
@@ -71,7 +73,7 @@ void DebugWindowsInit(void)
 }
 
 /*
- * @routine field 800D7F9C DebugWindowsLayout
+ * @us-routine field 800D7F9C DebugWindowsLayout
  * WHAT IT DOES: Lays out the windows of the monitor and switches it off.
  * HOW: Window 5 is a menu with the author and the name of the field's script, window 4 shows the entity that runs,
  *      window 3 its opcode. Window 1 is a tall one with the title for an entity.
@@ -113,7 +115,7 @@ void DebugWindowsLayout(void)
 }
 
 /*
- * @routine field 800D8194 DebugWindowOpenFree
+ * @us-routine field 800D8194 DebugWindowOpenFree
  * WHAT IT DOES: Opens the first window that is not shown, or number 0 when all are. Nothing is known to call it.
  * HOW: Sets its place and size and empties it.
  * Entry: its corner, its width and height. Exit: the window.
@@ -135,7 +137,7 @@ s16 DebugWindowOpenFree(s16 x, s16 y, s16 width, s16 height)
 }
 
 /*
- * @routine field 800D828C DebugWindowOpen
+ * @us-routine field 800D828C DebugWindowOpen
  * WHAT IT DOES: Opens a window at a place.
  * HOW: One that was hidden with its text is shown with it, any other is emptied.
  * Entry: the window, its corner, its width and height. Exit: nothing.
@@ -152,7 +154,7 @@ void DebugWindowOpen(s16 window, s16 x, s16 y, s16 width, s16 height)
 }
 
 /*
- * @routine field 800D8334 DebugWindowPlace
+ * @us-routine field 800D8334 DebugWindowPlace
  * WHAT IT DOES: Sets the place and size of a window.
  * HOW: Stores them and has the windows drawn again.
  * Entry: the window, its corner, its width and height. Exit: nothing.
@@ -167,7 +169,7 @@ void DebugWindowPlace(s16 window, s16 x, s16 y, s16 width, s16 height)
 }
 
 /*
- * @routine field 800D83A8 DebugWindowMove
+ * @us-routine field 800D83A8 DebugWindowMove
  * WHAT IT DOES: Moves a window by a distance. Nothing is known to call it.
  * HOW: Adds it to the corner and has the windows drawn again.
  * Entry: the window, the way across, the way down. Exit: nothing.
@@ -180,7 +182,7 @@ void DebugWindowMove(s16 window, s16 x, s16 y)
 }
 
 /*
- * @routine field 800D8420 DebugWindowResize
+ * @us-routine field 800D8420 DebugWindowResize
  * WHAT IT DOES: Makes a window larger or smaller. Nothing is known to call it.
  * HOW: Adds to its size and has the windows drawn again.
  * Entry: the window, what is added to the width, to the height. Exit: nothing.
@@ -193,7 +195,7 @@ void DebugWindowResize(s16 window, s16 width, s16 height)
 }
 
 /*
- * @routine field 800D8498 DebugWindowIsShown
+ * @us-routine field 800D8498 DebugWindowIsShown
  * WHAT IT DOES: Says whether a window is shown. Nothing is known to call it.
  * HOW: Its state is 0 then.
  * Entry: the window. Exit: 1 or 0.
@@ -204,7 +206,7 @@ s32 DebugWindowIsShown(s16 window)
 }
 
 /*
- * @routine field 800D84CC DebugWindowClear
+ * @us-routine field 800D84CC DebugWindowClear
  * WHAT IT DOES: Empties a window and shows it.
  * HOW: Every line becomes an empty text in the first colour. The ground is dark blue, no line is chosen, and the next
  *      text goes to the first line.
@@ -228,7 +230,7 @@ void DebugWindowClear(s16 window)
 }
 
 /*
- * @routine field 800D85C0 DebugWindowsSwap
+ * @us-routine field 800D85C0 DebugWindowsSwap
  * WHAT IT DOES: Changes to the other set of what the windows are drawn with.
  * HOW: Nothing of that set is used yet, so the four counts are cleared.
  * Entry: nothing. Exit: nothing.
@@ -243,7 +245,7 @@ void DebugWindowsSwap(void)
 }
 
 /*
- * @routine field 800D85FC DebugWindowsDraw
+ * @us-routine field 800D85FC DebugWindowsDraw
  * WHAT IT DOES: Draws the windows of the makers. Nothing is known to call it.
  * HOW: They are built again only when something has changed. Each window has a place in a small ordering table of its
  *      own, a later one over an earlier one, and the whole table goes into the caller's.
@@ -276,7 +278,7 @@ void DebugWindowsDraw(u32 *ot)
 #define WINDOW debug_windows[window]
 
 /*
- * @routine field 800D8710 DebugWindowBuild
+ * @us-routine field 800D8710 DebugWindowBuild
  * WHAT IT DOES: Builds everything one window is drawn with.
  * HOW: First the letters of all lines that fit, 10 points apart. Then the bar of the chosen line, a lit edge and a
  *      tile; without one, a dark line below the line that was written last. Then the frame, two lines dark and two
@@ -378,7 +380,7 @@ void DebugWindowBuild(s16 window)
 }
 
 /*
- * @routine field 800D9C04 DebugWindowLetters
+ * @us-routine field 800D9C04 DebugWindowLetters
  * WHAT IT DOES: Builds the letters of one line of a window.
  * HOW: Stops at the right edge or when all sprites are used. The picture has 16 letters of 8 points in a row; the
  *      signs lie at places of their own. Small letters are drawn as capitals.
@@ -452,7 +454,7 @@ void DebugWindowLetters(s16 window, s16 line, u8 *text, s32 x, s32 y)
 }
 
 /*
- * @routine field 800D9F00 DebugWindowPrint
+ * @us-routine field 800D9F00 DebugWindowPrint
  * WHAT IT DOES: Writes a text in the next line of a window.
  * HOW: After the last line that fits it begins at the first one again.
  * Entry: the window, the text. Exit: 1.
@@ -469,7 +471,7 @@ s32 DebugWindowPrint(s16 window, u8 *text)
 }
 
 /*
- * @routine field 800D9FFC DebugWindowPrintColored
+ * @us-routine field 800D9FFC DebugWindowPrintColored
  * WHAT IT DOES: Writes a coloured text in the next line of a window. Nothing is known to call it.
  * HOW: As DebugWindowPrint.
  * Entry: the window, the text, the colour from 0 to 7. Exit: 1.
@@ -487,7 +489,7 @@ s32 DebugWindowPrintColored(s16 window, u8 *text, u8 color)
 }
 
 /*
- * @routine field 800DA124 DebugWindowSetLine
+ * @us-routine field 800DA124 DebugWindowSetLine
  * WHAT IT DOES: Writes a text in a chosen line of a window.
  * HOW: Copies it and has the windows drawn again.
  * Entry: the window, the line, the text. Exit: 1.
@@ -500,7 +502,7 @@ s32 DebugWindowSetLine(s16 window, s16 line, u8 *text)
 }
 
 /*
- * @routine field 800DA194 DebugWindowLineColor
+ * @us-routine field 800DA194 DebugWindowLineColor
  * WHAT IT DOES: Sets the colour of a line of a window.
  * HOW: Stores it.
  * Entry: the window, the line, the colour from 0 to 7. Exit: 1.
@@ -512,7 +514,7 @@ s32 DebugWindowLineColor(s16 window, s16 line, u8 color)
 }
 
 /*
- * @routine field 800DA1D4 DebugWindowChooseLine
+ * @us-routine field 800DA1D4 DebugWindowChooseLine
  * WHAT IT DOES: Chooses the line of a window that has the bar.
  * HOW: Stores it and has the windows drawn again.
  * Entry: the window, the line, counted from 1; 0 for none. Exit: nothing.
@@ -524,7 +526,7 @@ void DebugWindowChooseLine(s16 window, s16 line)
 }
 
 /*
- * @routine field 800DA214 DebugWindowColor
+ * @us-routine field 800DA214 DebugWindowColor
  * WHAT IT DOES: Sets the colour of a window that is shown.
  * HOW: Stores it and has the windows drawn again.
  * Entry: the window, its red, green and blue. Exit: nothing.
@@ -540,7 +542,7 @@ void DebugWindowColor(s16 window, u8 red, u8 green, u8 blue)
 }
 
 /*
- * @routine field 800DA28C DebugWindowClose
+ * @us-routine field 800DA28C DebugWindowClose
  * WHAT IT DOES: Closes a window. Nothing is known to call it.
  * HOW: Its state becomes 1.
  * Entry: the window. Exit: nothing.
@@ -552,7 +554,7 @@ void DebugWindowClose(s16 window)
 }
 
 /*
- * @routine field 800DA2CC DebugWindowHide
+ * @us-routine field 800DA2CC DebugWindowHide
  * WHAT IT DOES: Hides a window and keeps its text for the next time it is opened.
  * HOW: Its state becomes 2.
  * Entry: the window. Exit: nothing.
@@ -564,7 +566,7 @@ void DebugWindowHide(s16 window)
 }
 
 /*
- * @routine field 800DA310 DebugWindowsGroundMode
+ * @us-routine field 800DA310 DebugWindowsGroundMode
  * WHAT IT DOES: Changes how the ground of the windows is drawn. Nothing is known to call it.
  * HOW: Goes through the four modes.
  * Entry: nothing. Exit: nothing.
@@ -573,3 +575,5 @@ void DebugWindowsGroundMode(void)
 {
     debug_ground_mode = (debug_ground_mode + 1) & 3;
 }
+
+#endif

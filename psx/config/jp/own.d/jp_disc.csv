@@ -1,0 +1,11 @@
+segment,us,jp,why
+main,800698E8,80062D24,"packed_sector: the code reaches it at 0x190 from $gp"
+main,800698EC,80062D28,"seek_errors: the code reaches it at 0x194 from $gp"
+main,8006E0FC,80062D2C,"movie_file: the code reaches it at 0x198 from $gp"
+main,8006E100,80062D30,"movie_colours_now: the code reaches it at 0x19C from $gp"
+main,8006E104,80062D34,"movie_colours_next: the code reaches it at 0x1A0 from $gp"
+main,8006E108,80062D38,"movie_colours_change: the code reaches it at 0x1A4 from $gp"
+main,8006E10C,80062D3C,"movie_sound_fades: the code reaches it at 0x1A8 from $gp"
+main,8006E110,80062D40,"movie_file_frame: the code reaches it at 0x1AC from $gp"
+main,8006E114,80062D44,"movie_last_frame: the code reaches it at 0x1B0 from $gp"
+main,8006E118,80062D48,"movie_strips_done: the code reaches it at 0x1B4 from $gp"

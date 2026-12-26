@@ -338,7 +338,7 @@ ScriptFadeFigure:
 # @routine ending 800A0E68 RollingNamesStep
 # WHAT IT DOES: The task for the names that roll up the screen.
 # HOW: Covers the top and the bottom with a black bar each. Every shown figure goes up by one point; 16 points above the
-#      screen it is taken away.
+#      screen it is taken away. In the Japanese release that is 200 points above it, and the figure is still drawn once.
 # Entry: the task, which is not used. Exit: the packets.
 .section .text.RollingNamesStep, "ax", @progbits
 .globl RollingNamesStep

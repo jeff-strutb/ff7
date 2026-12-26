@@ -25,6 +25,11 @@ void ScriptTraceValue(u8 *text, s32 a, s32 b);
 /* script_trace, where the trace of the scripts goes. */
 #define TRACE_ON_SCREEN 1
 #define TRACE_ANYWHERE 3            /* to the screen or to a file */
+#ifdef JAPAN                        /* that release was built without the trace */
+#define TRACE_VALUE(title, value, digits)
+#else
+#define TRACE_VALUE(title, value, digits) if (script_trace & TRACE_ANYWHERE) { ScriptTraceValue(title, value, digits); }
+#endif
 
 /* The scripts of an entity by the way they are asked for; 0 is its start and what it goes on with. */
 #define SCRIPT_TALK 1               /* the player speaks to the model, or presses the button at the line */
@@ -47,7 +52,7 @@ void ScriptTraceValue(u8 *text, s32 a, s32 b);
  *      starts nothing while the player is locked, and only one model is heard in a picture. Last every entity runs up
  *      to eight opcodes; one that returns something else than 0 ends its turn. An entity that is walking to or from
  *      the others of the party waits, but for the one that gathers them. The monitor can go by one entity or by
- *      one opcode at a time.
+ *      one opcode at a time; the Japanese release has no monitor.
  * Entry: nothing. Exit: nothing.
  */
 void RunEntityScripts(void)
@@ -133,27 +138,34 @@ void RunEntityScripts(void)
         if (currentEntity >= fieldScript->entityCount) {
             currentEntity = 0;
         }
+#ifndef JAPAN
         if (script_trace_choice & (MONITOR_WINDOWS | MONITOR_PRINTS)) {
             ScriptMonitorShow(4, currentEntity);
         }
+#endif
         if (partyGatherStep[currentEntity] != 0 && partyGatherEntity != currentEntity) {
             goto next;
         }
         steps = 8;
         do {
+#ifndef JAPAN
             if (STEPS_OPCODES) {
                 for (i = 1; i < 9; i++) {
                     DebugWindowSetLine(3, i, "");
                 }
             }
+#endif
             currentOpcode = ((u8 *)fieldScript)[scriptPlace[currentEntity]];
             if (opcode_handlers[currentOpcode]() != 0) {
+#ifndef JAPAN
                 if (STEPS_OPCODES) {
                     currentEntity++;
                     goto done;
                 }
+#endif
                 goto next;
             }
+#ifndef JAPAN
             if (STEPS_OPCODES) {
                 if (++script_steps_done >= 8) {
                     script_steps_done = 0;
@@ -161,18 +173,23 @@ void RunEntityScripts(void)
                 }
                 goto done;
             }
+#endif
         } while (--steps != 0);
 next:
         currentEntity++;
         count--;
+#ifndef JAPAN
         if (script_run_mode == EVENTS_BY_STEP && script_trace_choice & MONITOR_WINDOWS && ENTITY_IS_WATCHED) {
             break;
         }
+#endif
     } while (count != 0);
+#ifndef JAPAN
 done:
     if (script_run_mode == EVENTS_BY_STEP) {
         script_step_wanted = 0;
     }
+#endif
     UpdateScriptedAnims();
 }
 
@@ -268,6 +285,7 @@ s32 RequestEntityScript(s16 entity, s16 level, s16 script)
     u16 place;
     s16 skip;
 
+#ifndef JAPAN
     if (script_trace & TRACE_ANYWHERE) {
         switch (script) {
         case SCRIPT_TALK:
@@ -292,6 +310,7 @@ s32 RequestEntityScript(s16 entity, s16 level, s16 script)
         TextAppend(script_trace_text, fieldScript->entityNames[entity]);
         ScriptTraceValue(script_trace_text, 0, 0);
     }
+#endif
     if (entityPriority[entity] > level) {
         if (script_request_state[entity][level] == 0) {
             skip = fieldScript->musicCount * 4;
@@ -311,21 +330,15 @@ s32 RequestEntityScript(s16 entity, s16 level, s16 script)
                     scriptModels[entityModel[entity]].moveMode = 0;
                 }
                 entityWait[entity] = 0;
-                if (script_trace & TRACE_ANYWHERE) {
-                    ScriptTraceValue("=recieved", 0, 0);
-                }
+                TRACE_VALUE("=recieved", 0, 0)
                 return 1;
             } else {
-                if (script_trace & TRACE_ANYWHERE) {
-                    ScriptTraceValue("=ret", 0, 0);
-                }
+                TRACE_VALUE("=ret", 0, 0)
                 return 1;
             }
         }
     } else {
-        if (script_trace & TRACE_ANYWHERE) {
-            ScriptTraceValue("=ignored", 0, 0);
-        }
+        TRACE_VALUE("=ignored", 0, 0)
         return 0;
     }
 }

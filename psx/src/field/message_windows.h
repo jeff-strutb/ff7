@@ -67,8 +67,15 @@ typedef struct {
 #define NEW_LINE 0xE7
 #define FIRST_NAME 0xEA     /* nine characters by number, then the three of the party */
 #define FIRST_MEMBER 0xF3
+#ifdef JAPAN
+#define NAME_LENGTH 6
+#define SPACE 63
+#define UNKNOWN_LETTER 0xD2
+#else
 #define NAME_LENGTH 9
+#define SPACE 0
 #define UNKNOWN_LETTER 169
+#endif
 
 extern FieldWindow fieldWindows[];
 extern u8 windowOwner[];
@@ -97,7 +104,11 @@ extern u8 messageVarBank[][8];
 extern u16 messageVarPlace[][8];
 
 /* The makers' trace, on the screen or in a file. It is off in the game. */
+#ifdef JAPAN                    /* that release was built without the trace */
+#define TRACE_VALUE(title, value, digits)
+#else
 #define TRACE_VALUE(title, value, digits) if (script_trace & 3) { ScriptTraceValue(title, value, digits); }
+#endif
 
 void ScriptTraceValue(u8 *title, s32 value, s32 digits);
 u8 *GetCharacterName(s32 character);

@@ -42,7 +42,11 @@ s32 CountMateriaInStock(s32 number)
  */
 void ChooseShop(s32 shop)
 {
+#ifdef JAPAN
+    menu_draw_flag = 0;
+#else
     menu_draw_flag = 1;
+#endif
     shop_number = shop;
     shop_speech = shops[shop].speech;
     shop_title = shops[shop].title;
@@ -187,8 +191,12 @@ void DrawShopComparisonLow(s32 frame)
             } else {
                 light = COLOUR_WHITE;
             }
+#ifdef JAPAN
+            DrawMenuSignsLow(x + 29, y + 4, shop_figure_letters[0], COLOUR_BLUE);
+#else
             DrawMenuTextLow(x + 29, y + 14, shop_figure_letters[1], COLOUR_BLUE);
             DrawMenuTextLow(x + 29, y + 2, shop_figure_letters[0], COLOUR_BLUE);
+#endif
             DrawNumberLow(x + 48, y + 4, oldAttack, 3, COLOUR_WHITE);
             DrawMenuSignLow(x + 69, y + 4, SIGN_ARROW, COLOUR_BLUE);
             DrawNumberLow(x + 77, y + 4, attack, 3, light);
@@ -199,6 +207,9 @@ void DrawShopComparisonLow(s32 frame)
             } else {
                 light = COLOUR_WHITE;
             }
+#ifdef JAPAN
+            DrawMenuSignsLow(x + 29, y + 16, shop_figure_letters[1], COLOUR_BLUE);
+#endif
             DrawNumberLow(x + 48, y + 16, oldDefense, 3, COLOUR_WHITE);
             DrawMenuSignLow(x + 69, y + 16, SIGN_ARROW, COLOUR_BLUE);
             DrawNumberLow(x + 77, y + 16, defense, 3, light);
@@ -462,7 +473,7 @@ s32 UpdateShopScreen(s32 frame)
     switch (shop_step) {
     case STEP_SELL_CHOICE:
         MarkMenuPart(128);
-        DrawWindowHand(shop_windows[WINDOW_SELL_CHOICE].x + 6 + shop_cursors[STEP_SELL_CHOICE].column * 40 - 19,
+        DrawWindowHand(shop_windows[WINDOW_SELL_CHOICE].x + 6 + shop_cursors[STEP_SELL_CHOICE].column * SELL_CHOICE_WIDTH - 19,
                       shop_windows[WINDOW_SELL_CHOICE].y + 8);
         DrawMenuTextLow(shop_windows[WINDOW_SELL_CHOICE].x + 12, shop_windows[WINDOW_SELL_CHOICE].y + 6,
                       shop_labels[LABEL_SELL_CHOICES], COLOUR_WHITE);
@@ -537,6 +548,33 @@ s32 UpdateShopScreen(s32 frame)
         }
         SET_RECT(area, 0, 97, 364, 121);
         DrawAreaAdd(&shop_draw_environments[shop_picture], &area);
+#ifdef JAPAN
+        DrawMenuSignsLow(shop_windows[WINDOW_FIGURES].x - 38, shop_windows[WINDOW_FIGURES].y - 4, shop_labels[LABEL_GIL_REMAINING], COLOUR_BLUE);
+        DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y - 4,
+                      GetMateriaSellingPrice(savedGame.materiaStock[shop_cursors[STEP_SELL_MATERIA].row
+                                                            + shop_cursors[STEP_SELL_MATERIA].firstRow])
+                          + savedGame.partyGil,
+                      10, COLOUR_WHITE);
+        DrawMenuSignsLow(18, shop_windows[WINDOW_FIGURES].y - 1, shop_labels[LABEL_MASTER_PRICE], COLOUR_BLUE);
+        DrawNumberLow(124, shop_windows[WINDOW_FIGURES].y - 1,
+                      GetMasteredMateriaPrice(savedGame.materiaStock[shop_cursors[STEP_SELL_MATERIA].row
+                                                            + shop_cursors[STEP_SELL_MATERIA].firstRow]),
+                      10, COLOUR_WHITE);
+        DrawMenuSignsLow(18, shop_windows[WINDOW_FIGURES].y - 13, shop_labels[LABEL_AP_PRICE], COLOUR_BLUE);
+        DrawNumberLow(124, shop_windows[WINDOW_FIGURES].y - 13,
+                      GetMateriaSellingPrice(savedGame.materiaStock[shop_cursors[STEP_SELL_MATERIA].row
+                                                            + shop_cursors[STEP_SELL_MATERIA].firstRow]),
+                      10, COLOUR_WHITE);
+        DrawMenuSignsLow(shop_windows[WINDOW_FIGURES].x + 18, shop_windows[WINDOW_FIGURES].y + 11, shop_labels[LABEL_GIL], COLOUR_BLUE);
+        DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 11, savedGame.partyGil, 10,
+                      COLOUR_WHITE);
+        DrawMenuSignsLow(18, shop_windows[WINDOW_FIGURES].y + 11, shop_labels[LABEL_OWNED], COLOUR_BLUE);
+        DrawNumberLow(35, shop_windows[WINDOW_FIGURES].y + 11, owned, 8, COLOUR_WHITE);
+        DrawMenuSignsLow(113, shop_windows[WINDOW_FIGURES].y + 11, shop_labels[LABEL_EQUIPPED], COLOUR_BLUE);
+        DrawNumberLow(138, shop_windows[WINDOW_FIGURES].y + 11, worn, 8, COLOUR_WHITE);
+        SET_RECT(area, 0, 0, 255, 255);
+        DrawModeAdd(0, 1, 63, &area);
+#else
         DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y - 4,
                       GetMateriaSellingPrice(savedGame.materiaStock[shop_cursors[STEP_SELL_MATERIA].row
                                                             + shop_cursors[STEP_SELL_MATERIA].firstRow])
@@ -564,6 +602,7 @@ s32 UpdateShopScreen(s32 frame)
                       shop_labels[LABEL_GIL_REMAINING], COLOUR_BLUE);
         DrawMenuTextLow(18, shop_windows[WINDOW_FIGURES].y - 3, shop_labels[LABEL_MASTER_PRICE], COLOUR_BLUE);
         DrawMenuTextLow(18, shop_windows[WINDOW_FIGURES].y - 15, shop_labels[LABEL_AP_PRICE], COLOUR_BLUE);
+#endif
         DrawMenuWindowLow(&shop_windows[WINDOW_MATERIA_FIGURES]);
         DrawMenuWindowLow(&shop_windows[WINDOW_MATERIA_HELP]);
         DrawMenuWindowLow(&shop_windows[WINDOW_MATERIA_INFO]);
@@ -579,11 +618,17 @@ s32 UpdateShopScreen(s32 frame)
                       COLOUR_WHITE);
         DrawNumberLow(shop_windows[WINDOW_AMOUNT].x + 40, shop_windows[WINDOW_AMOUNT].y + 23,
                       shop_prices->items[number & ITEM_NUMBER] * shop_amount, 10, COLOUR_WHITE);
+#ifdef JAPAN
+        DrawMenuSignsLow(shop_windows[WINDOW_AMOUNT].x + 6, shop_windows[WINDOW_AMOUNT].y + 10, shop_labels[LABEL_AMOUNT], COLOUR_BLUE);
+        DrawMenuSignsLow(shop_windows[WINDOW_AMOUNT].x + 6, shop_windows[WINDOW_AMOUNT].y + 23, shop_labels[LABEL_TOTAL], COLOUR_BLUE);
+        DrawModeAdd(0, 1, 63, &area);
+#else
         DrawModeAdd(0, 1, 63, &area);
         DrawMenuTextLow(shop_windows[WINDOW_AMOUNT].x + 6, shop_windows[WINDOW_AMOUNT].y + 8, shop_labels[LABEL_AMOUNT],
                       COLOUR_BLUE);
         DrawMenuTextLow(shop_windows[WINDOW_AMOUNT].x + 6, shop_windows[WINDOW_AMOUNT].y + 21, shop_labels[LABEL_TOTAL],
                       COLOUR_BLUE);
+#endif
         DrawMenuWindowLow(&shop_windows[WINDOW_AMOUNT]);
         if (number >= FIRST_WEAPON && number < FIRST_ARMOR) {
             equipment = 1;
@@ -634,6 +679,17 @@ s32 UpdateShopScreen(s32 frame)
             DrawMenuTextLow(12, 11, shop_speeches[shop_speech][SAYS_BUY_AMOUNT], COLOUR_WHITE);
             break;
         }
+#ifdef JAPAN
+        DrawMenuSignsLow(shop_windows[WINDOW_FIGURES].x + 18, shop_windows[WINDOW_FIGURES].y + 10, shop_labels[LABEL_GIL], COLOUR_BLUE);
+        DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 22, savedGame.partyGil, 10,
+                      COLOUR_WHITE);
+        DrawMenuSignsLow(shop_windows[WINDOW_FIGURES].x + 18, shop_windows[WINDOW_FIGURES].y + 44, shop_labels[LABEL_OWNED], COLOUR_BLUE);
+        DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 56, owned, 10, COLOUR_WHITE);
+        DrawMenuSignsLow(shop_windows[WINDOW_FIGURES].x + 18, shop_windows[WINDOW_FIGURES].y + 68, shop_labels[LABEL_EQUIPPED], COLOUR_BLUE);
+        DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 80, worn, 10, COLOUR_WHITE);
+        SET_RECT(area, 0, 0, 256, 256);
+        DrawModeAdd(0, 1, 63, &area);
+#else
         DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 22, savedGame.partyGil, 10,
                       COLOUR_WHITE);
         DrawNumberLow(shop_windows[WINDOW_FIGURES].x + 35, shop_windows[WINDOW_FIGURES].y + 56, owned, 10, COLOUR_WHITE);
@@ -646,6 +702,7 @@ s32 UpdateShopScreen(s32 frame)
                       COLOUR_BLUE);
         DrawMenuTextLow(shop_windows[WINDOW_FIGURES].x + 18, shop_windows[WINDOW_FIGURES].y + 68,
                       shop_labels[LABEL_EQUIPPED], COLOUR_BLUE);
+#endif
         number = shops[shop_number].goods[shop_cursors[STEP_BUY].row + shop_cursors[STEP_BUY].firstRow].number;
         switch (shops[shop_number].goods[shop_cursors[STEP_BUY].row + shop_cursors[STEP_BUY].firstRow].kind) {
         case GOODS_ITEM:
@@ -726,6 +783,22 @@ s32 UpdateShopScreen(s32 frame)
                                      + shop_cursors[STEP_SELL_ITEMS].firstRow * 2]
                  & ITEM_NUMBER;
         DrawMenuTextLow(12, 11, shop_speeches[shop_speech][SAYS_SELL_AMOUNT], COLOUR_WHITE);
+#ifdef JAPAN
+        DrawNumberLow(start + 83, 60, shop_amount, 10, COLOUR_WHITE);
+        DrawNumberLow(start + 83, 72, (shop_prices->items[number & ITEM_NUMBER] >> 1) * shop_amount, 10, COLOUR_WHITE);
+        DrawMenuSignsLow(start + 18, 60, shop_labels[LABEL_AMOUNT], COLOUR_BLUE);
+        DrawMenuSignsLow(start + 18, 72, shop_labels[LABEL_TOTAL], COLOUR_BLUE);
+        DrawMenuSignsLow(start + 18, 84, shop_labels[LABEL_GIL_REMAINING], COLOUR_BLUE);
+        DrawNumberLow(start + 83, 96,
+                      savedGame.partyGil + (shop_prices->items[number & ITEM_NUMBER] >> 1) * shop_amount, 10,
+                      COLOUR_WHITE);
+        DrawMenuSignsLow(start + 66, 135, shop_labels[LABEL_GIL], COLOUR_BLUE);
+        DrawNumberLow(start + 83, 147, savedGame.partyGil, 10, COLOUR_WHITE);
+        DrawMenuSignsLow(start + 66, 169, shop_labels[LABEL_OWNED], COLOUR_BLUE);
+        DrawNumberLow(start + 83, 181, owned, 10, COLOUR_WHITE);
+        DrawMenuSignsLow(start + 66, 193, shop_labels[LABEL_EQUIPPED], COLOUR_BLUE);
+        DrawNumberLow(start + 83, 205, worn, 10, COLOUR_WHITE);
+#else
         DrawMenuTextLow(start + 18, 58, shop_labels[LABEL_AMOUNT], COLOUR_BLUE);
         DrawMenuTextLow(start + 18, 70, shop_labels[LABEL_TOTAL], COLOUR_BLUE);
         DrawMenuTextLow(start + 18, 82, shop_labels[LABEL_GIL_REMAINING], COLOUR_BLUE);
@@ -740,6 +813,7 @@ s32 UpdateShopScreen(s32 frame)
         DrawNumberLow(start + 83, 147, savedGame.partyGil, 10, COLOUR_WHITE);
         DrawNumberLow(start + 83, 181, owned, 10, COLOUR_WHITE);
         DrawNumberLow(start + 83, 205, worn, 10, COLOUR_WHITE);
+#endif
         SET_RECT(area, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 63, &area);
         SetMenuRect(&window, start, 50, 170, 171);
@@ -781,7 +855,7 @@ s32 UpdateShopScreen(s32 frame)
                 if (savedGame.itemStock[start + j] != NO_ITEM) {
                     number = savedGame.itemStock[start + j] & ITEM_NUMBER;
                     colour = GetItemRestrictions(number) & NOT_FOR_SALE ? COLOUR_GREY : COLOUR_WHITE;
-                    DrawMenuTextLow(j * 166 + 44, line * 16 + 58 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4,
+                    DrawMenuTextLow(j * 166 + ITEM_NAME_LEFT, line * 16 + 58 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4,
                                   GetKernelText(TEXTS_ITEMS, number, TEXT_NAME), colour);
                 }
             }
@@ -793,10 +867,10 @@ s32 UpdateShopScreen(s32 frame)
                     number = savedGame.itemStock[start + j] & ITEM_NUMBER;
                     count = savedGame.itemStock[start + j] >> 9;
                     colour = GetItemRestrictions(number) & NOT_FOR_SALE ? COLOUR_GREY : COLOUR_WHITE;
-                    DrawShopItemIconLow(j * 166 + 26, line * 16 + 56 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, number, 0);
-                    DrawMenuSignLow(j * 166 + 145, line * 16 + 60 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, SIGN_TIMES,
+                    DrawShopItemIconLow(j * 166 + ITEM_ICON_LEFT, line * 16 + 56 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, number, 0);
+                    DrawMenuSignLow(j * 166 + ITEM_TIMES_LEFT, line * 16 + 60 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, SIGN_TIMES,
                                   colour);
-                    DrawNumberLow(j * 166 + 146, line * 16 + 59 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, count, 3,
+                    DrawNumberLow(j * 166 + ITEM_COUNT_LEFT, line * 16 + 59 + shop_cursors[STEP_SELL_ITEMS].rowStep * 4, count, 3,
                                   colour);
                 }
             }

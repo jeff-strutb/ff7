@@ -29,6 +29,26 @@
 #define TEXT_NO_ABILITY 12
 #define TEXT_NOT_ENOUGH_MP 13
 
+/* The Japanese release writes the abilities with the small signs, the American one with the letters of the
+ * other texts. The places inside their window differ with them. */
+#ifdef JAPAN
+#define DrawLabelLow DrawMenuSignsLow
+#define ABILITIES_Y 12
+#define ABILITY_X 154
+#define ABILITY_Y 26
+#define ABILITY_NUMBER_X 180            /* how often All or 4x-M can be used */
+#define ABILITY_TIMES_X 202             /* the sign behind that number */
+#define TURBO_NUMBER_X 180              /* the level of Turbo MP */
+#else
+#define DrawLabelLow DrawMenuTextLow
+#define ABILITIES_Y 10
+#define ABILITY_X 149
+#define ABILITY_Y 24
+#define ABILITY_NUMBER_X 184
+#define ABILITY_TIMES_X 206
+#define TURBO_NUMBER_X 189
+#endif
+
 #define SAVED_MAGIC_KINDS savedGame.countdownAndVars[0x6B]   /* 1: the party had summons, 2: enemy skills */
 
 #define SET_RECT(r, left, top, width, height) \
@@ -42,6 +62,9 @@ extern s32 magic_menu_member;                  /* the member whose spells are sh
 extern s32 magic_menu_to_all;                  /* the spell goes to the whole party */
 extern ScrollBar magic_menu_scroll_bar;
 
+#ifdef JAPAN
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
+#endif
 extern void HealMemberHp(s32 member, s32 points);
 extern void TakeMemberMp(s32 member, s32 points);
 extern void PlayMagicMenuSound(s32 sound);
@@ -100,7 +123,8 @@ void MagicMenuDrawMember(void)
  * HOW: magic_menu_step says which part has the cursor. The lists are drawn inside a smaller part of the
  *      picture, so that they can move by less than a line. Only healing and life magic can be used
  *      here; those spells are white, the others grey. With All a spell goes to everybody for less
- *      points each. L1 and R1 go to the other members.
+ *      points each. L1 and R1 go to the other members. Both releases do the same; only the places and
+ *      the letters of the abilities differ.
  * Entry: the number of the picture. Exit: nothing, though a value is declared.
  */
 s32 RunMagicMenu(s32 frame)
@@ -175,7 +199,7 @@ s32 RunMagicMenu(s32 frame)
         if (spells[number].id != NOTHING) {
             DrawMenuTextLow(16, magic_menu_windows[1].y + 6, GetKernelText(TEXTS_MAGIC, spells[number].id, TEXT_HELP), COLOUR_WHITE);
         }
-        DrawMenuTextLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + 10, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
+        DrawLabelLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + ABILITIES_Y, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
         shown = 0;
         if (spells[number].id != NOTHING) {
             for (i = 0; i < 8; i++) {
@@ -195,29 +219,31 @@ s32 RunMagicMenu(s32 frame)
                     break;
                 }
                 if (colour) {
-                    DrawMenuTextLow(magic_menu_windows[0].x + 149 + shown / 4 * 72, magic_menu_windows[0].y + 24 + (shown & 3) * 12,
+                    DrawLabelLow(magic_menu_windows[0].x + ABILITY_X + shown / 4 * 72, magic_menu_windows[0].y + ABILITY_Y + (shown & 3) * 12,
                                   magic_menu_texts[i + TEXT_FIRST_ABILITY], COLOUR_WHITE);
                     if (i == 0) {
-                        DrawNumberLow(magic_menu_windows[0].x + 184 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + ABILITY_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].uses, 3, COLOUR_WHITE);
-                        DrawMenuSpriteLow(magic_menu_windows[0].x + 206 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawMenuSpriteLow(magic_menu_windows[0].x + ABILITY_TIMES_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       120, 8, 8, 8, COLOUR_WHITE, 0);
                     } else if (i == 1) {
-                        DrawNumberLow(magic_menu_windows[0].x + 184 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + ABILITY_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].quadraUses, 3, COLOUR_WHITE);
-                        DrawMenuSpriteLow(magic_menu_windows[0].x + 206 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawMenuSpriteLow(magic_menu_windows[0].x + ABILITY_TIMES_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       120, 8, 8, 8, COLOUR_WHITE, 0);
                     } else if (i == 7) {
-                        DrawNumberLow(magic_menu_windows[0].x + 189 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + TURBO_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].link >> 5 & 7, 3, COLOUR_WHITE);
                     }
                     shown++;
                 }
+#ifndef JAPAN
                 SET_RECT(window, 0, 0, 255, 255);
                 DrawModeAdd(0, 1, 127, &window);
+#endif
             }
             if (!shown) {
-                DrawMenuTextLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
+                DrawLabelLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
             }
         }
         DrawMenuSpriteLow(magic_menu_windows[4].x + 16, magic_menu_windows[4].y + 6, 0, 16, 40, 16, 1, 0);
@@ -275,7 +301,7 @@ s32 RunMagicMenu(s32 frame)
         if (spells[number].id != NOTHING) {
             DrawMenuTextLow(16, magic_menu_windows[1].y + 6, GetKernelText(TEXTS_SUMMONS, number, TEXT_HELP), COLOUR_WHITE);
         }
-        DrawMenuTextLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + 10, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
+        DrawLabelLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + ABILITIES_Y, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
         shown = 0;
         if (spells[number].id != NOTHING) {
             for (i = 0; i < 8; i++) {
@@ -295,29 +321,31 @@ s32 RunMagicMenu(s32 frame)
                     break;
                 }
                 if (colour && i) {
-                    DrawMenuTextLow(magic_menu_windows[0].x + 149 + shown / 4 * 72, magic_menu_windows[0].y + 24 + (shown & 3) * 12,
+                    DrawLabelLow(magic_menu_windows[0].x + ABILITY_X + shown / 4 * 72, magic_menu_windows[0].y + ABILITY_Y + (shown & 3) * 12,
                                   magic_menu_texts[i + TEXT_FIRST_ABILITY], COLOUR_WHITE);
                     if (i == 0) {
-                        DrawNumberLow(magic_menu_windows[0].x + 184 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + ABILITY_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].uses, 3, COLOUR_WHITE);
-                        DrawMenuSpriteLow(magic_menu_windows[0].x + 206 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawMenuSpriteLow(magic_menu_windows[0].x + ABILITY_TIMES_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       120, 8, 8, 8, COLOUR_WHITE, 0);
                     } else if (i == 1) {
-                        DrawNumberLow(magic_menu_windows[0].x + 184 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + ABILITY_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].quadraUses, 3, COLOUR_WHITE);
-                        DrawMenuSpriteLow(magic_menu_windows[0].x + 206 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawMenuSpriteLow(magic_menu_windows[0].x + ABILITY_TIMES_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       120, 8, 8, 8, COLOUR_WHITE, 0);
                     } else if (i == 7) {
-                        DrawNumberLow(magic_menu_windows[0].x + 189 + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
+                        DrawNumberLow(magic_menu_windows[0].x + TURBO_NUMBER_X + shown / 4 * 72, magic_menu_windows[0].y + 26 + (shown & 3) * 12,
                                       spells[number].link >> 5 & 7, 3, COLOUR_WHITE);
                     }
                     shown++;
                 }
+#ifndef JAPAN
                 SET_RECT(window, 0, 0, 255, 255);
                 DrawModeAdd(0, 1, 127, &window);
+#endif
             }
             if (!shown) {
-                DrawMenuTextLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
+                DrawLabelLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
             }
         }
         DrawMenuSpriteLow(magic_menu_windows[4].x + 16, magic_menu_windows[4].y + 6, 0, 16, 40, 16, 1, 0);
@@ -362,9 +390,9 @@ s32 RunMagicMenu(s32 frame)
         if (spells[number].id != NOTHING) {
             DrawMenuTextLow(16, magic_menu_windows[1].y + 6, GetKernelText(TEXTS_ENEMY_SKILLS, number, TEXT_HELP), COLOUR_WHITE);
         }
-        DrawMenuTextLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + 12, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
+        DrawLabelLow(magic_menu_windows[0].x + 142, magic_menu_windows[0].y + 12, magic_menu_texts[TEXT_ABILITIES], COLOUR_BLUE);
         if (spells[number].id != NOTHING) {
-            DrawMenuTextLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
+            DrawLabelLow(magic_menu_windows[0].x + 154, magic_menu_windows[0].y + 26, magic_menu_texts[TEXT_NO_ABILITY], COLOUR_WHITE);
         }
         DrawMenuSpriteLow(magic_menu_windows[4].x + 16, magic_menu_windows[4].y + 6, 0, 16, 40, 16, 1, 0);
         if (spells[number].id != NOTHING) {

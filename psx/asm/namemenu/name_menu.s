@@ -115,7 +115,7 @@ ResetSharedRecord:
 
 # @routine namemenu 801D0328 SetDefaultName
 # WHAT IT DOES: Puts in the name a character has at first.
-# HOW: Copies up to the end sign and counts. The count stays at 8 at most.
+# HOW: Copies up to the end sign and counts. The count stays below NAME_LETTERS.
 # Entry: name_menu_character the character. Exit: nothing.
 .section .text.SetDefaultName, "ax", @progbits
 .globl SetDefaultName
@@ -181,7 +181,7 @@ SetDefaultName:
 # @routine namemenu 801D0400 OpenNameScreen
 # WHAT IT DOES: Makes the screen ready.
 # HOW: Sets the two cursors, loads the portrait and puts in the first name. Young Cloud and Sephiroth get
-#      their first records here.
+#      their first records here. The Japanese release begins with Japanese signs.
 # Entry: name_menu_character the character. Exit: nothing.
 .section .text.OpenNameScreen, "ax", @progbits
 .globl OpenNameScreen
@@ -328,8 +328,8 @@ GetPageLetter:
     addu $v0, $v0, $a2
     sll $v0, $v0, 1
     addu $v0, $v0, $a1
-    lui $at, %hi(katakana_letters)
-    addiu $at, $at, %lo(katakana_letters)
+    lui $at, %hi(hiragana_letters)
+    addiu $at, $at, %lo(hiragana_letters)
     addu $at, $at, $v0
     lbu $v1, 0x0($at)
     j .L801D0664
@@ -339,8 +339,8 @@ GetPageLetter:
     addu $v0, $v0, $a2
     sll $v0, $v0, 1
     addu $v0, $v0, $a1
-    lui $at, %hi(hiragana_letters)
-    addiu $at, $at, %lo(hiragana_letters)
+    lui $at, %hi(katakana_letters)
+    addiu $at, $at, %lo(katakana_letters)
     addu $at, $at, $v0
     lbu $v1, 0x0($at)
     j .L801D0664
@@ -361,7 +361,7 @@ GetPageLetter:
 # @routine namemenu 801D066C AddNameLetter
 # WHAT IT DOES: Adds a letter to the name.
 # HOW: When the name is as long as it can be, the last letter is written over. The chocobo's name is
-#      shorter.
+#      shorter, but not in the Japanese release: there all names have six letters.
 # Entry: the letter. Exit: nothing.
 .section .text.AddNameLetter, "ax", @progbits
 .globl AddNameLetter
@@ -477,7 +477,7 @@ DeleteNameLetter:
 
 # @routine namemenu 801D07D8 CheatByName
 # WHAT IT DOES: Gives things to a player who typed one of five names. Nothing is known to reach it.
-# HOW: The names are written with the signs of the Japanese game. When all nine places are the same, the
+# HOW: The names are written with the signs of the Japanese game. When all places are the same, the
 #      first name gives everything, the others a kind of materia, each piece with all its AP.
 # Entry: the number of the name. Exit: nothing, though a value is declared.
 .section .text.CheatByName, "ax", @progbits
@@ -610,7 +610,8 @@ CheatByName:
 # WHAT IT DOES: One picture of the screen: draws it and does what the buttons ask.
 # HOW: Fades in and out. The cursor moves over the letters or over the four words beside them. The word
 #      that ends it copies the name to the character's record, or to the place of the chocobo's name.
-#      Cloud's name goes to the young Cloud as well.
+#      Cloud's name goes to the young Cloud as well. In the Japanese release L1, R1 and three more words
+#      change the kind of signs, and the word for the kind that is shown is green.
 # Entry: the number of the picture. Exit: nothing; name_menu_state becomes -1 when the picture is dark.
 .section .text.StepNameScreen, "ax", @progbits
 .globl StepNameScreen
@@ -947,8 +948,8 @@ StepNameScreen:
 .L801D0E6C:
     addu $s3, $zero, $zero
 .L801D0E70:
-    lui $s7, %hi(katakana_letters)
-    addiu $s7, $s7, %lo(katakana_letters)
+    lui $s7, %hi(hiragana_letters)
+    addiu $s7, $s7, %lo(hiragana_letters)
     addu $s6, $zero, $zero
     addu $s5, $zero, $zero
 .L801D0E80:
@@ -982,8 +983,8 @@ StepNameScreen:
 .L801D0EE0:
     addu $a0, $s1, $zero
     addiu $a1, $s4, 0x62
-    lui $at, %hi(hiragana_letters)
-    addiu $at, $at, %lo(hiragana_letters)
+    lui $at, %hi(katakana_letters)
+    addiu $at, $at, %lo(katakana_letters)
     addu $at, $at, $s2
     lbu $a2, 0x0($at)
 .L801D0EF8:

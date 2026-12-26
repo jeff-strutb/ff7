@@ -5,7 +5,11 @@
 #define FULL_GAUGE 0xFFFF
 #define SHOWN_STATUSES ~0x633803        /* those that have a name here */
 #define STATUS_NAMES 27
+#ifdef JAPAN
+#define NAME_LENGTH 6
+#else
 #define NAME_LENGTH 13
+#endif
 
 #define NAME_OF(member) character_records[characterRecordNumbers[party_members[member]]].name
 
@@ -18,6 +22,7 @@
  * HOW: The titles always, the members only while none of the lists is open that lie over them, or while square
  *      is held. The name blinks for the member that has the turn, and its letters run through the colours at 7777 HP.
  *      What is left of the two barriers, HP and the most HP are left out when the command window lies over them.
+ *      In the Japanese release a member's statuses are named in the place of the most HP, one after the other.
  * Entry: nothing. Exit: nothing.
  */
 void DrawBattleStatusWindowLow(void)
@@ -124,7 +129,15 @@ void DrawBattleStatusWindowLow(void)
                 DrawMenuSpriteLow(172, i * 16 + 8, 216, 0, 4, 8, 1, 0);
             }
             if (members[commandMember].commandColumns < 3 || COMMANDS_HIDE_NOTHING()) {
+#ifdef JAPAN
+                if (!memberStatusShown[i]) {
+                    DrawNumberLow(176, i * 16 + 8, members[i].maxHp, 4, alive ? COLOUR_WHITE : COLOUR_RED);
+                } else {
+                    DrawStatusName(i * 16 + 8, shownStatusNumbers[i]);
+                }
+#else
                 DrawNumberLow(176, i * 16 + 8, members[i].maxHp, 4, alive ? COLOUR_WHITE : COLOUR_RED);
+#endif
             }
             if (alive) {
                 DrawNumberLow(208, i * 16 + 8, displayedMp[i] >> 8, 4,

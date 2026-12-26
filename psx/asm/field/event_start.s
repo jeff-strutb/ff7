@@ -98,7 +98,7 @@ InitFieldEvents:
 # WHAT IT DOES: Runs the scripts of all entities for one picture and draws the windows and the pointing hand.
 # HOW: In the first picture of a field it closes all windows, gets the pointing hand ready and checks the script's
 #      version once more. The scripts stand still while the monitor has stopped them, or while it waits for the next
-#      step.
+#      step. In the Japanese release there is no monitor: the version is not checked again and the scripts always run.
 # Entry: the ordering table. Exit: nothing.
 .section .text.RunFieldEvents, "ax", @progbits
 .globl RunFieldEvents
@@ -714,7 +714,8 @@ ResetFieldEvents:
 # @routine field 800BAF54 RunEntityStartScripts
 # WHAT IT DOES: Runs the start script of every entity of the field, before the field is shown.
 # HOW: Reads the place of the entity's first script from the table behind the names and the music, runs its opcodes
-#      until one is 0, and leaves the entity at the opcode after that. The monitor gets the entity's name.
+#      until one is 0, and leaves the entity at the opcode after that. The monitor, which the
+#      Japanese release does not have, gets the entity's name.
 # Entry: nothing. Exit: nothing; scriptPlace holds where each entity goes on.
 .section .text.RunEntityStartScripts, "ax", @progbits
 .globl RunEntityStartScripts

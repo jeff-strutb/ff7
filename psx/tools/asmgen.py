@@ -20,6 +20,8 @@ program under orig/psx. So no file here holds data of the game: the tree can be 
 Every instruction is put through llvm-mc and compared with the original's word. One it cannot
 encode for the R3000 (the GTE's commands and control registers) is written as .word, with the
 instruction beside it.
+
+FF7_RELEASE=jp writes psx/asm-jp from the Japanese release's programs, with its addresses.
 """
 import bisect
 import collections
@@ -94,21 +96,22 @@ def refused(texts):
 
 class Writer:
     def __init__(self):
-        self.t = names.Table()
+        self.t = names.Table() if rom.RELEASE == 'us' else names.Here()
         self.fs = codemap.load()
         self.filed, self.files, self.head = {}, collections.OrderedDict(), {}
         for p in grade.sources():
             text = open(p, encoding='utf-8').read()
             for c in COMMENT.findall(text):
-                for s, a, n in grade.TAG.findall(c):
-                    k = s, int(a, 16)
+                for kind, s, a, n in grade.places(c):
+                    k = s, a
                     if codemap.get(*k) is None:
-                        print('no routine starts at %s %s (%s)' % (s, a, os.path.relpath(p, rom.ROOT)))
+                        print('no routine starts at %s %08X (%s)' % (s, a, os.path.relpath(p, rom.ROOT)))
                     elif k in self.filed:
-                        print('%s %s is in two C files: %s is left out' % (s, a, os.path.relpath(p, rom.ROOT)))
+                        print('%s %08X is in two C files: %s is left out' % (s, a, os.path.relpath(p, rom.ROOT)))
                     else:
                         self.filed[k] = n
-                        self.head[k] = [re.sub(r'^\s*\*? ?', '', x).rstrip() for x in c[2:-2].strip().split('\n')]
+                        lines = [re.sub(r'^\s*\*? ?', '', x).rstrip() for x in c[2:-2].strip().split('\n')]
+                        self.head[k] = ['@%s %s %08X %s' % (kind, s, a, n)] + [x for x in lines if not grade.ALL_TAG.search(x)]
                         self.files.setdefault((s, os.path.splitext(os.path.basename(p))[0]), []).append(k)
         self.labels, self.cross = collections.defaultdict(set), collections.defaultdict(set)
         texts = {}
@@ -189,9 +192,9 @@ class Writer:
 
     def data(self, s):
         """-> the lines of what no routine and no table of a segment claims"""
-        file, skip = ('orig/psx/' + s.file, 2048 if s.name == 'main' else 0)
+        file, skip = (os.path.relpath(rom.ORIG, rom.ROOT) + '/' + s.file, 2048 if s.name == 'main' else 0)
         if skip == 0 and os.path.getsize(os.path.join(rom.ORIG, s.file)) != len(s.data):
-            file = 'orig/psx/img/' + os.path.basename(s.file)
+            file = os.path.relpath(rom.ORIG, rom.ROOT) + '/img/' + os.path.basename(s.file)
         held = sorted([(f.va, f.end) for f in codemap.of(s.name)] + [(a, a + 4 * len(ts)) for a, (_, ts) in self.tables.get(s.name, {}).items()])
         gaps, at = [], s.va
         for a, b in held + [(s.end, s.end)]:
@@ -262,7 +265,7 @@ def main():
     gone = [p for p in have if p not in want]
     if '--check' in sys.argv:
         for p in (stale + gone)[:20]:
-            print('stale: psx/asm/' + p)
+            print('stale: %s/%s' % (os.path.relpath(rom.ASM, rom.ROOT), p))
         print('%d files, %d stale' % (len(want), len(stale) + len(gone)))
         return bool(stale or gone)
     for p in stale:

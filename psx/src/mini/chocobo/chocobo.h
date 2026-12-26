@@ -134,7 +134,7 @@ typedef struct {
 /* A model that belongs to the course. */
 typedef struct {
     s16 x, y, z;
-    u16 flags;                                  /* 06: 1 is see-through, 2 starts again at its end */
+    s16 flags;                                  /* 06: 1 is see-through, 2 starts again at its end */
     s16 frameStep;
     s16 frame;
     u8 angleX, angleY, angleZ;                  /* 0C */
@@ -303,7 +303,15 @@ extern POLY_FT4 race_panel_packet;
 extern POLY_FT4 race_sign_packet;
 extern RaceClass race_classes[];
 extern u8 rival_name[];                         /* the rival's name */
+#ifdef JAPAN
+/* Names of the other racers in two halves of so many letters, eight bytes a row. Behind the six letters stand the trait that
+ * comes with the row's first half and the one that comes with its second. */
+extern u8 racer_names_three_three[];
+extern u8 racer_names_two_four[];
+extern u8 racer_names_four_two[];
+#else
 extern u8 racer_names[][8];                      /* names of the other racers */
+#endif
 extern u8 picture_number[];                         /* which of the two pictures is drawn */
 extern FrameBuffer *model_frame;                 /* the picture the models are drawn into */
 extern s32 last_racer;                          /* the last of the racers */

@@ -12,6 +12,15 @@
 #define TEXT_ALL_ALLIES 5
 #define TEXT_ALL_ENEMIES 6
 
+/* The line of the list under a cursor. The Japanese release has two columns of items and of summons. */
+#ifdef JAPAN
+#define ITEM_AT(cursor) ((cursor).firstRow * 2 + ((cursor).row * 2 + (cursor).column))
+#define SUMMON_AT(cursor) ((cursor).firstRow * 2 + ((cursor).row * 2 + (cursor).column))
+#else
+#define ITEM_AT(cursor) ((cursor).row + (cursor).firstRow)
+#define SUMMON_AT(cursor) ((cursor).column + (cursor).row + (cursor).firstRow)
+#endif
+
 typedef struct {
     u8 id;                              /* 0x0 */
     u8 unk1[5];                         /* 0x1 */
@@ -131,8 +140,7 @@ void DrawBattleTopWindow(u32 *places)
             break;
         case WINDOW_ITEMS:
             if (battleWindowStates[WINDOW_ITEMS] == WINDOW_RUNNING) {
-                number = battleItems[battleMenuCursors[commandMember][CURSOR_ITEMS].row
-                                    + battleMenuCursors[commandMember][CURSOR_ITEMS].firstRow].item;
+                number = battleItems[ITEM_AT(battleMenuCursors[commandMember][CURSOR_ITEMS])].item;
                 if (number != NO_ITEM) {
                     window_text = GetKernelText(TEXT_ITEM, number, TEXT_HELP);
                 }
@@ -152,9 +160,7 @@ void DrawBattleTopWindow(u32 *places)
         case WINDOW_SUMMONS:
             if (battleWindowStates[WINDOW_SUMMONS] == WINDOW_RUNNING) {
                 lines = memberBattleRecords[commandMember].summons;
-                number = lines[battleMenuCursors[commandMember][CURSOR_SUMMONS].column
-                               + battleMenuCursors[commandMember][CURSOR_SUMMONS].row
-                               + battleMenuCursors[commandMember][CURSOR_SUMMONS].firstRow].id;
+                number = lines[SUMMON_AT(battleMenuCursors[commandMember][CURSOR_SUMMONS])].id;
                 if (number != NOTHING) {
                     window_text = GetKernelText(TEXT_SUMMON, number, TEXT_HELP);
                 }

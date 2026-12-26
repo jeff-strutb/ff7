@@ -38,7 +38,9 @@ void CloseSaveScreen(void)
  * WHAT IT DOES: Draws the save screen and does what the buttons ask, for one picture.
  * HOW: save_step is the step. The first half draws what belongs to it: the choice of the slot, the list
  *      of files, the bar while the files are read, the questions. The second half looks at the buttons,
- *      unless a message is open or the screen comes or goes.
+ *      unless a message is open or the screen comes or goes. In the Japanese release a file of the first
+ *      release counts as empty here, the window of the last question is as wide as its text, and the slots
+ *      are not shown behind the question about formatting.
  * Entry: the frame's number. Exit: nothing.
  */
 s32 StepSaveScreen(s32 frame)
@@ -80,15 +82,19 @@ s32 StepSaveScreen(s32 frame)
     case STEP_SLOT:
         DrawWindowHand(save_slot_window.x - 18, save_slot_window.y + 6 + save_cursors[STEP_SLOT].row * 12);
         DrawMenuTextLow(10, 11, save_texts[TEXT_SELECT_SLOT], COLOUR_WHITE);
-        DrawMenuTextLow(save_slot_window.x + 12, save_slot_window.y + 5, save_texts[TEXT_SLOT_1],
+        DrawChoiceText(save_slot_window.x + SLOT_TEXT_X, save_slot_window.y + SLOT_TEXT_Y, save_texts[TEXT_SLOT_1],
                       card_states[0].present ? COLOUR_WHITE : COLOUR_GREY);
-        DrawMenuTextLow(save_slot_window.x + 12, save_slot_window.y + 17, save_texts[TEXT_SLOT_2],
+        DrawChoiceText(save_slot_window.x + SLOT_TEXT_X, save_slot_window.y + SLOT_TEXT_Y + 12, save_texts[TEXT_SLOT_2],
                       card_states[1].present ? COLOUR_WHITE : COLOUR_GREY);
         SET_RECT(clip, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 127, &clip);
         DrawMenuWindowLow(&save_slot_window);
         break;
     case STEP_QUESTION:
+#ifdef JAPAN
+        width = GetTextWidthLow(save_texts[TEXT_ARE_YOU_SURE]) + 16;
+        SET_RECT(save_question_window, 182 - width / 2, 86, width, 47);
+#endif
         DrawWindowHand(save_question_window.x + 22, save_question_window.y + 21 + save_cursors[STEP_QUESTION].row * 12);
         SET_RECT(clip, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 127, &clip);
@@ -113,7 +119,7 @@ s32 StepSaveScreen(s32 frame)
         }
         rows = save_cursors[STEP_FILE].scrollState == 0 ? 3 : 4;
         for (i = 0; i < rows; i++) {
-            if (used_save_files >> (i + save_cursors[STEP_FILE].firstRow) & 1) {
+            if (HAS_OWN_FILE(i + save_cursors[STEP_FILE].firstRow)) {
                 SaveWindowColours();
                 DrawSavePreviewLow(0, i * 64 + 29 + save_cursors[STEP_FILE].rowStep * 8,
                               i + save_cursors[STEP_FILE].firstRow);
@@ -134,8 +140,8 @@ s32 StepSaveScreen(s32 frame)
             DrawAreaAdd(&save_draw_envs[save_picture], &clip);
         }
         DrawMenuTextLow(10, 11, save_texts[TEXT_SELECT_FILE], COLOUR_WHITE);
-        DrawMenuTextLow(206, 11, save_texts[TEXT_FILE], COLOUR_GREEN);
-        DrawMenuTextLow(GetTextWidthLow(save_texts[TEXT_FILE]) + 208, 11,
+        DrawMenuTextLow(FILE_LABEL_X, 11, save_texts[TEXT_FILE], COLOUR_GREEN);
+        DrawMenuTextLow(FILE_NUMBER_X, 11,
                       save_texts[save_cursors[STEP_FILE].row + TEXT_FIRST_NUMBER + save_cursors[STEP_FILE].firstRow],
                       COLOUR_WHITE);
         SetMenuRect(&area, 200, 5, 78, 24);
@@ -169,6 +175,15 @@ s32 StepSaveScreen(s32 frame)
         DrawMenuWindowLow(&area);
         break;
     case STEP_FORMAT:
+#ifdef JAPAN
+        DrawMenuTextLow(10, 11, card_texts[TEXT_NOT_FORMATTED], COLOUR_WHITE);
+        width = GetTextWidthLow(card_texts[TEXT_FORMAT_QUESTION]);
+        DrawMenuTextLow(190 - (width + 16) / 2, 91, card_texts[TEXT_FORMAT_QUESTION], COLOUR_WHITE);
+        DrawMenuTextLow(228 - (width + 16) / 2, 104, save_texts[TEXT_YES], COLOUR_WHITE);
+        DrawMenuTextLow(228 - (width + 16) / 2, 116, save_texts[TEXT_NO], COLOUR_WHITE);
+        DrawWindowHand(200 - (width + 16) / 2, save_cursors[STEP_FORMAT].row * 12 + 107);
+        SetMenuRect(&area, 182 - (width + 16) / 2, 85, width + 16, 48);
+#else
         if (frame & 2) {
             DrawWindowHand(save_slot_window.x - 18, save_slot_window.y + 6 + save_cursors[STEP_SLOT].row * 12);
         }
@@ -187,6 +202,7 @@ s32 StepSaveScreen(s32 frame)
         DrawMenuTextLow(228 - (width + 16) / 2, save_slot_window.h + 124, save_texts[TEXT_NO], COLOUR_WHITE);
         DrawWindowHand(200 - (width + 16) / 2, save_cursors[STEP_FORMAT].row * 12 + 115 + save_slot_window.h);
         SetMenuRect(&area, 182 - (width + 16) / 2, save_slot_window.h + 93, width + 16, 48);
+#endif
         DrawMenuWindowLow(&area);
         break;
     }
@@ -260,7 +276,7 @@ s32 StepSaveScreen(s32 frame)
                 save_files_unknown = save_wait = 0;
                 used_save_files = FindSaveFiles(save_cursors[STEP_SLOT].row);
             } else {
-                if (used_save_files >> save_file_read & 1) {
+                if (HAS_FILE(save_file_read)) {
                     result = TryReadSavePreview(save_cursors[STEP_SLOT].row, save_file_read);
                 } else {
                     result = 0;
@@ -296,7 +312,7 @@ s32 StepSaveScreen(s32 frame)
                 if (SaveGameToFile(file) == 0) {
                     PlaySaveMenuSound(SOUND_DONE);
                     OpenMenuMessage(save_texts[TEXT_SAVED], COLOUR_WHITE);
-                    used_save_files |= 1 << (save_cursors[STEP_FILE].row + save_cursors[STEP_FILE].firstRow);
+                    used_save_files |= OWN_FILE_BIT(save_cursors[STEP_FILE].row + save_cursors[STEP_FILE].firstRow);
                 } else {
                     PlaySaveMenuSound(SOUND_WRONG);
                     OpenMenuMessage(card_texts[TEXT_NO_ROOM], COLOUR_WHITE);

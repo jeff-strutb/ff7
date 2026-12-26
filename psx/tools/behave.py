@@ -13,7 +13,9 @@ What a case compares: every byte of the memory but the stack the routine has giv
 saved registers, the stack, and the matrices and settings of the geometry processor. A case in which the original itself
 does not come to an end is left out and counted.
 
-Results go to build/psx/behave.csv, with the digest of each source, so that progress.py knows when one is old."""
+FF7_RELEASE=jp does the same with the Japanese release.
+
+Results go to build/psx/behave.csv (build/psx-jp), with the digest of each source, so that progress.py knows when one is old."""
 import collections
 import csv
 import ctypes
@@ -70,9 +72,8 @@ def tagged():
     """-> {segment: {path: {name: address}}} of what is tagged @behaves"""
     out = {}
     for p in grade.sources():
-        for kind, s, a, n in grade.ANY_TAG.findall(open(p, encoding='utf-8').read()):
-            if kind == 'behaves':
-                out.setdefault(s, {}).setdefault(p, {})[n] = int(a, 16)
+        for _, s, a, n in grade.places(open(p, encoding='utf-8').read(), ('behaves',)):
+            out.setdefault(s, {}).setdefault(p, {})[n] = a
     return out
 
 

@@ -3,7 +3,13 @@
 #include "command_windows.h"
 
 #define MOST_OF_AN_ITEM 99
+
+/* The line of the item list under a cursor. */
+#ifdef JAPAN
+#define ENTRY_AT(cursor) ((cursor)->firstRow * 2 + ((cursor)->row * 2 + (cursor)->column))
+#else
 #define ENTRY_AT(cursor) ((cursor)->row + (cursor)->firstRow)
+#endif
 
 /*
  * @routine battle 800E08C4 GrowBattleWindow

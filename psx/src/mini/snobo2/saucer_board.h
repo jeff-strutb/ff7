@@ -446,7 +446,12 @@ extern u8 ground_search_kinds[64];
 extern s32 (*ground_searches[9])(GroundWork *work);
 extern u8 saucer_step_camera_kinds[32];
 extern s16 saucer_course_target_seconds[4];               /* the seconds that are worth all points of the time, for each course */
-extern u32 saucer_time_rank_limits[3][8];            /* the times that end each rank of a race against the clock */
+#ifdef JAPAN
+#define TIME_RANK_LIMITS 9
+#else
+#define TIME_RANK_LIMITS 8
+#endif
+extern u32 saucer_time_rank_limits[3][TIME_RANK_LIMITS]; /* the times that end each rank of a race against the clock */
 extern CoursePiece saucer_course_pieces[];
 extern CoursePart saucer_course_parts[5];
 

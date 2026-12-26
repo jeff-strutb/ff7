@@ -7,7 +7,8 @@
 # WHAT IT DOES: Draws the sky.
 # HOW: On a piece with flag 2 it is one box in a single colour. Elsewhere three bands go from one colour to another;
 #      they move up and down with the camera's tilt. When the last one begins below the top of the picture, a box in
-#      the sky's upper colour fills what is free above. Everything goes behind the slope.
+#      the sky's upper colour fills what is free above. Everything goes behind the slope. In the Japanese release
+#      there is no such box, and the bands stop when they have moved down to 24 pixels.
 # Entry: the camera's turns. Exit: the packets are linked in.
 .section .text.DrawSaucerSky, "ax", @progbits
 .globl DrawSaucerSky

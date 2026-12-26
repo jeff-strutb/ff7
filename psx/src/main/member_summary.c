@@ -8,6 +8,13 @@ extern u8 hp_signs[];
 extern u8 mp_signs[];
 extern u8 level_signs[];
 
+/* The places kept for the level. In the Japanese release the words for sadness and fury stand to the right of it. */
+#ifdef JAPAN
+#define LEVEL_DIGITS 4
+#else
+#define LEVEL_DIGITS 2
+#endif
+
 #define SET_GAUGE(gauge, left, top, now, all, red, green, blue) \
     (gauge).x = (left); \
     (gauge).y = (top); \
@@ -25,7 +32,8 @@ extern u8 level_signs[];
  * @routine main 800206E4 DrawCharacterSummaryLow
  * WHAT IT DOES: Draws name, level, HP and MP of any character, also one who is not in the party.
  * HOW: Two gauges, then texts and numbers. All is red without HP; HP or MP of a quarter or less are yellow.
- * Sadness and fury are written under the name.
+ * Sadness and fury are written under the name; in the Japanese release they stand beside the level, in small
+ * signs, and are drawn last.
  * Entry: the place, the character's record. Exit: nothing.
  */
 void DrawCharacterSummaryLow(s32 x, s32 y, s32 character)
@@ -43,15 +51,17 @@ void DrawCharacterSummaryLow(s32 x, s32 y, s32 character)
     isDead = !character_records[character].hp;
     hpColour = character_records[character].maxHp / 4 < character_records[character].hp ? COLOUR_WHITE : COLOUR_YELLOW;
     mpColour = character_records[character].maxMp / 4 < character_records[character].mp ? COLOUR_WHITE : COLOUR_YELLOW;
+#ifndef JAPAN
     if (character_records[character].statusFlags & SADNESS) {
         DrawMenuTextLow(x + 36, y + 11, sadness_text, COLOUR_PINK);
     }
     if (character_records[character].statusFlags & FURY) {
         DrawMenuTextLow(x + 36, y + 11, fury_text, COLOUR_PINK);
     }
+#endif
     DrawMenuTextLow(x, y, character_records[character].name, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSignsLow(x, y + 13, level_signs, 5);
-    DrawNumberLow(x + 18, y + 13, character_records[character].level, 2, isDead ? COLOUR_RED : COLOUR_WHITE);
+    DrawNumberLow(x + 18, y + 13, character_records[character].level, LEVEL_DIGITS, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSignsLow(x, y + 24, hp_signs, 5);
     DrawNumberLow(x + 18, y + 23, character_records[character].hp, 4, isDead ? COLOUR_RED : hpColour);
     DrawNumberLow(x + 50, y + 23, character_records[character].maxHp, 4, isDead ? COLOUR_RED : COLOUR_WHITE);
@@ -60,6 +70,14 @@ void DrawCharacterSummaryLow(s32 x, s32 y, s32 character)
     DrawNumberLow(x + 50, y + 33, character_records[character].maxMp, 4, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSpriteLow(x + 46, y + 33, 216, 0, 4, 8, 1, 0);
     DrawMenuSpriteLow(x + 46, y + 23, 216, 0, 4, 8, 1, 0);
+#ifdef JAPAN
+    if (character_records[character].statusFlags & SADNESS) {
+        DrawMenuSignsLow(x + 50, y + 13, sadness_text, COLOUR_PINK);
+    }
+    if (character_records[character].statusFlags & FURY) {
+        DrawMenuSignsLow(x + 50, y + 13, fury_text, COLOUR_PINK);
+    }
+#endif
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
 }
 
@@ -86,15 +104,17 @@ void DrawMemberSummaryLow(s32 x, s32 y, s32 member)
     isDead = !memberBattleRecords[member].hp;
     hpColour = memberBattleRecords[member].maxHp / 4 < memberBattleRecords[member].hp ? COLOUR_WHITE : COLOUR_YELLOW;
     mpColour = memberBattleRecords[member].maxMp / 4 < memberBattleRecords[member].mp ? COLOUR_WHITE : COLOUR_YELLOW;
+#ifndef JAPAN
     if (character_records[character].statusFlags & SADNESS) {
         DrawMenuTextLow(x + 36, y + 11, sadness_text, COLOUR_PINK);
     }
     if (character_records[character].statusFlags & FURY) {
         DrawMenuTextLow(x + 36, y + 11, fury_text, COLOUR_PINK);
     }
+#endif
     DrawMenuTextLow(x, y, character_records[character].name, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSignsLow(x, y + 13, level_signs, 5);
-    DrawNumberLow(x + 18, y + 13, character_records[character].level, 2, isDead ? COLOUR_RED : COLOUR_WHITE);
+    DrawNumberLow(x + 18, y + 13, character_records[character].level, LEVEL_DIGITS, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSignsLow(x, y + 24, hp_signs, 5);
     DrawNumberLow(x + 18, y + 23, memberBattleRecords[member].hp, 4, isDead ? COLOUR_RED : hpColour);
     DrawNumberLow(x + 50, y + 23, memberBattleRecords[member].maxHp, 4, isDead ? COLOUR_RED : COLOUR_WHITE);
@@ -103,5 +123,13 @@ void DrawMemberSummaryLow(s32 x, s32 y, s32 member)
     DrawNumberLow(x + 50, y + 33, memberBattleRecords[member].maxMp, 4, isDead ? COLOUR_RED : COLOUR_WHITE);
     DrawMenuSpriteLow(x + 46, y + 33, 216, 0, 4, 8, 1, 0);
     DrawMenuSpriteLow(x + 46, y + 23, 216, 0, 4, 8, 1, 0);
+#ifdef JAPAN
+    if (character_records[character].statusFlags & SADNESS) {
+        DrawMenuSignsLow(x + 50, y + 13, sadness_text, COLOUR_PINK);
+    }
+    if (character_records[character].statusFlags & FURY) {
+        DrawMenuSignsLow(x + 50, y + 13, fury_text, COLOUR_PINK);
+    }
+#endif
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
 }

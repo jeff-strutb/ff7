@@ -7,6 +7,13 @@
 #define COMMAND_CHANGE 18
 #define COMMAND_DEFEND 19
 
+/* The Japanese release writes the commands in the small signs, two lines lower. */
+#ifdef JAPAN
+#define DrawCommandNameLow(x, y, text, colour) DrawMenuSignsLow(x, (y) + 2, text, colour)
+#else
+#define DrawCommandNameLow(x, y, text, colour) DrawMenuTextLow(x, y, text, colour)
+#endif
+
 typedef struct {
     u8 unk000[0x12];                    /* 0x000 */
     u8 battleFormation;                 /* 0x012 */
@@ -24,6 +31,7 @@ extern void DrawListSet(u32 *list);
 extern void DrawModeAdd(s32 toScreen, s32 dither, s32 page, RECT *part);
 extern s32 GetTextWidthLow(u8 *text);
 extern void DrawMenuTextLow(s32 x, s32 y, u8 *text, s32 colour);
+extern void DrawMenuSignsLow();            /* x, y, signs, colour */
 extern void DrawBattleStatusWindowLow(void);
 extern void DrawBattleCommandsLow(MenuCursor *cursors);
 extern void DrawBattleItemsLow(void);
@@ -77,10 +85,10 @@ void DrawBattleWindowContentsLow(u32 *places, s16 window)
         if (formation < FORMATION_SINGLE) {
             colour = formation < 3 ? COLOUR_WHITE : COLOUR_GREY;
         }
-        DrawMenuTextLow(8, 7, GetKernelText(TEXT_COMMAND, COMMAND_CHANGE, TEXT_NAME), colour);
+        DrawCommandNameLow(8, 7, GetKernelText(TEXT_COMMAND, COMMAND_CHANGE, TEXT_NAME), colour);
         break;
     case WINDOW_DEFEND:
-        DrawMenuTextLow(9, 7, GetKernelText(TEXT_COMMAND, COMMAND_DEFEND, TEXT_NAME), COLOUR_WHITE);
+        DrawCommandNameLow(9, 7, GetKernelText(TEXT_COMMAND, COMMAND_DEFEND, TEXT_NAME), COLOUR_WHITE);
         break;
     case WINDOW_LIMITS:
         DrawBattleLimitsLow();
@@ -108,6 +116,59 @@ void DrawBattleWindowContentsLow(u32 *places, s16 window)
         break;
     }
 }
+
+#ifdef JAPAN
+extern PictureReader windowPictureReader;
+
+/* What the three kinds of pictures have in common: the colours, the place in the page and the place in the window. */
+#define FILL_PICTURE(p) \
+    SetShadeTex(p, 1); \
+    (p)->clut = GetClut(256, *windowPictureReader.bytes++ + PICTURE_COLOURS); \
+    (p)->u0 = *windowPictureReader.bytes++; \
+    (p)->v0 = *windowPictureReader.bytes++; \
+    (p)->x0 = *windowPictureReader.shorts++; \
+    (p)->y0 = *windowPictureReader.shorts++
+
+/*
+ * @jp-routine battle 800DDC60 DrawWindowPicturesLow
+ * WHAT IT DOES: Draws the pictures in a window's own list. Nothing is known to call it, and only the Japanese release has it.
+ * HOW: The list gives their number, then for each its kind, its colours, its place in the page and its place in the window.
+ *      The kinds are pictures of 8 and of 16 points and those whose size follows. DrawBattleTextWindow does the same itself.
+ * Entry: the drawing list, the window. Exit: the packets.
+ */
+void DrawWindowPicturesLow(u32 *places, s16 window)
+{
+    s16 count;
+    s16 i;
+
+    windowPictureReader.shorts = battleWindows[window].contents;
+    count = *windowPictureReader.shorts++;
+    for (i = 0; i < count; i++) {
+        switch (*windowPictureReader.bytes++) {
+        case PICTURE_8:
+            setSprt8(next_packet.sprite8);
+            FILL_PICTURE(next_packet.sprite8);
+            AddPrim(places, next_packet.sprite8);
+            next_packet.sprite8++;
+            break;
+        case PICTURE_16:
+            setSprt16(next_packet.sprite16);
+            FILL_PICTURE(next_packet.sprite16);
+            AddPrim(places, next_packet.sprite16);
+            next_packet.sprite16++;
+            break;
+        case PICTURE_ANY:
+            setSprt(next_packet.sprite);
+            FILL_PICTURE(next_packet.sprite);
+            next_packet.sprite->w = *windowPictureReader.shorts++;
+            next_packet.sprite->h = *windowPictureReader.shorts++;
+            AddPrim(places, next_packet.sprite);
+            next_packet.sprite++;
+            break;
+        }
+    }
+}
+#endif
 
 /*
  * @routine battle 800DD85C SetBattleWindowViewLow

@@ -5,7 +5,15 @@
 #include "chocobo.h"
 #undef course_record
 
+/* The names of the other racers: a list of whole ones, or in the Japanese release three lists of halves. */
+#ifdef JAPAN
+#define RACER_NAMES 11
+#define RACER_NAME_ROW 8
+#define RIVAL_NAME_LETTERS 8
+#else
 #define RACER_NAMES 43
+#define RIVAL_NAME_LETTERS 7
+#endif
 
 /* How wide the lanes the racers may use are, of the 256 parts of the course. */
 #define LANE_LEAST 48
@@ -43,7 +51,8 @@ extern CourseRecord course_record;
  * HOW: 1 and 3 move the place of its spurt, 2, 8 and 11 change its stamina, 4 makes it a sprinter, 5 takes the spurt away,
  *      6 makes it as clever as can be, 9 and 10 leave it one weak ground of two, 11 lets it bolt at the start, 12 keeps it
  *      at one speed, 13 gives it the worst row of hints. 7 sets a flag this part does not read.
- * Entry: the number of the racer and of the trait; the game only ever asks for 0, which does nothing. Exit: nothing.
+ * Entry: the number of the racer and of the trait; the American release only ever asks for 0, which does nothing. In the
+ *        Japanese release each half of a name brings a trait. Exit: nothing.
  */
 void ApplyRacerTrait(s32 number, s32 trait)
 {
@@ -104,14 +113,17 @@ void ApplyRacerTrait(s32 number, s32 trait)
  * WHAT IT DOES: sets up the six racers at the start of a race.
  * HOW: spreads them over the course and mixes their lanes. The player's chocobo takes its values from the entry record, the
  *      others roll theirs by the class of the race. How clever a racer is chooses its row of hints. The famous rival, if he
- *      runs, is a copy of racer 0 and a little better. Names come from a list that is mixed first. Last, the riders of the
- *      other racers are tinted by their tactic.
+ *      runs, is a copy of racer 0 and a little better. Names come from a list that is mixed first. In the
+ *      Japanese release a name is put together from two halves, and each half brings the racer a trait. Last, the riders of
+ *      the other racers are tinted by their tactic.
  * Entry: the course and the entry record. Exit: nothing.
  */
 void SetUpRacers(void)
 {
     VECTOR way;
+#ifndef JAPAN
     s32 names[RACER_NAMES];
+#endif
     SVECTOR place;
     SVECTOR aim;
     Racer *racer;
@@ -249,6 +261,7 @@ void SetUpRacers(void)
         racers[1].rider = 9;
         racers[1].chocobo = 1;
     }
+#ifndef JAPAN
     for (j = RACER_NAMES - 1; j >= 0; j--) {
         names[j] = j;
     }
@@ -261,16 +274,60 @@ void SetUpRacers(void)
         names[a] = names[b];
         names[b] = old;
     }
+#endif
     for (i = 0; i < RACERS; i++) {
-        if (race_entry.hasRival && i == 1) {
-            s32 n;
+        s32 n;
 
-            for (n = 0; n < 7; n++) {
+        if (race_entry.hasRival && i == 1) {
+            for (n = 0; n < RIVAL_NAME_LETTERS; n++) {
                 racers[i].name[n] = rival_name[n];
             }
         } else {
+#ifdef JAPAN
+            u8 *halves;
+            u8 *letter;
+            s32 firstLength;
+            s32 secondLength;
+            s32 first;
+            s32 second;
+
+            switch (rand() % 3) {
+            case 0:
+                firstLength = 3;
+                secondLength = 3;
+                halves = racer_names_three_three;
+                break;
+            case 1:
+                firstLength = 2;
+                secondLength = 4;
+                halves = racer_names_two_four;
+                break;
+            case 2:
+                firstLength = 4;
+                secondLength = 2;
+                halves = racer_names_four_two;
+                break;
+            }
+            first = rand() % RACER_NAMES * RACER_NAME_ROW;
+            letter = &halves[first];
+            for (n = 0; n < firstLength; n++) {
+                racers[i].name[n] = *letter++;
+            }
+            second = rand() % RACER_NAMES * RACER_NAME_ROW;
+            letter = &halves[second] + firstLength;
+            for (n = 0; n < secondLength; n++) {
+                racers[i].name[n + firstLength] = *letter++;
+            }
+            racers[i].name[n + firstLength] = 255;
+            if (player_takes_part && i) {
+                s32 firstTrait = halves[first + 6];
+                s32 secondTrait = halves[second + 7];
+
+                ApplyRacerTrait(i, firstTrait);
+                ApplyRacerTrait(i, secondTrait);
+            }
+#else
             u8 *letter = racer_names[names[i]];
-            s32 n;
 
             for (n = 0; n < 6; n++) {
                 racers[i].name[n] = *letter++;
@@ -280,6 +337,7 @@ void SetUpRacers(void)
                 ApplyRacerTrait(i, 0);
                 ApplyRacerTrait(i, 0);
             }
+#endif
         }
     }
     if (player_takes_part) {

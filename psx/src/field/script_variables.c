@@ -11,10 +11,12 @@ extern u8 tempVars[];
  * @routine field 800C0B54 OpcodeBad
  * WHAT IT DOES: Stands for every opcode that does not exist: stops the scripts with a message.
  * HOW: With the trace on it shows the opcode's number, the eight bytes behind it, and makes window 3 red instead.
+ *      In the Japanese release there is no message; the entity only stands still.
  * Entry: nothing. Exit: the turn is over; the script does not move on.
  */
 s32 OpcodeBad(void)
 {
+#ifndef JAPAN
     if (TRACE_ON) {
         TextHexByte(currentOpcode, script_trace_text);
         TextAppend(script_trace_text, "???");
@@ -23,6 +25,7 @@ s32 OpcodeBad(void)
     } else {
         ScriptErrorShow("Bad Event code!");
     }
+#endif
     return TURN_OVER;
 }
 

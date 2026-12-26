@@ -9,7 +9,7 @@
 /*
  * @routine battle 800DF24C StartItemWindow
  * WHAT IT DOES: Prepares the item list of the battle.
- * HOW: Sets the cursor for one column with three rows in sight. Keeps the place
+ * HOW: Sets the cursor for one column with three rows in sight, in the Japanese release for two. Keeps the place
  *      unless the cursor is not remembered.
  * Entry: nothing. Exit: nothing.
  */
@@ -24,10 +24,10 @@ void StartItemWindow(void)
         cursor->firstColumn = 0;
         cursor->firstRow = 0;
     }
-    cursor->visibleColumns = 1;
+    cursor->visibleColumns = ITEM_COLUMNS;
     cursor->visibleRows = 3;
-    cursor->totalColumns = 1;
-    cursor->totalRows = battleItemRows[0] * 2;
+    cursor->totalColumns = ITEM_COLUMNS;
+    cursor->totalRows = ITEM_ROWS;
     cursor->columnWrap = 2;
     cursor->rowWrap = 0;
     cursor->columnStep = 0;
@@ -62,7 +62,7 @@ void RunItemWindow(void)
             if (!cursor->scrollState) {
                 if (menu_pad_repeated & BUTTON_CIRCLE) {
                     battleButtonUsed = 1;
-                    entry = cursor->column + cursor->row + cursor->firstRow;
+                    entry = cursor->column + cursor->row * ITEM_COLUMNS + cursor->firstRow * ITEM_COLUMNS;
                     if (commandMenuKind == OPENS_ITEMS || commandMenuKind == OPENS_ITEMS_TWICE) {
                         refused = items[entry].restrictions & NOT_FOR_USE;
                     } else {
@@ -305,8 +305,8 @@ void EndDefendWindow(void)
 /*
  * @routine battle 800DF9F8 StartSummonWindow
  * WHAT IT DOES: Prepares the summon list of a party member.
- * HOW: Sets the cursor for one column of sixteen rows, three of them in sight. Keeps the place unless the cursor
- *      is not remembered. Looks again which summons can be used.
+ * HOW: Sets the cursor for one column of sixteen rows, in the Japanese release for two of eight, three of them in
+ *      sight. Keeps the place unless the cursor is not remembered. Looks again which summons can be used.
  * Entry: nothing. Exit: nothing.
  */
 void StartSummonWindow(void)
@@ -320,10 +320,10 @@ void StartSummonWindow(void)
         cursor->firstColumn = 0;
         cursor->firstRow = 0;
     }
-    cursor->visibleColumns = 1;
+    cursor->visibleColumns = SUMMON_COLUMNS;
     cursor->visibleRows = 3;
-    cursor->totalColumns = 1;
-    cursor->totalRows = 16;
+    cursor->totalColumns = SUMMON_COLUMNS;
+    cursor->totalRows = 16 / SUMMON_COLUMNS;
     cursor->columnWrap = 2;
     cursor->rowWrap = 0;
     cursor->columnStep = 0;
@@ -353,7 +353,7 @@ void RunSummonWindow(void)
         if (!cursor->scrollState) {
             if (menu_pad_repeated & BUTTON_CIRCLE) {
                 battleButtonUsed = 1;
-                entry = cursor->column + cursor->row + cursor->firstRow;
+                entry = cursor->column + cursor->row * SUMMON_COLUMNS + cursor->firstRow * SUMMON_COLUMNS;
                 if (!(summons[entry].lock & LINE_REFUSED) && summons[entry].id != NOBODY) {
                     SoundPlayBothSides(SOUND_CHOOSE);
                     chosenAction = summons[entry].id;

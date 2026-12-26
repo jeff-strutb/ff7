@@ -1,16 +1,31 @@
-/* What a chocobo race needs before it can start: its settings, the screen, the course, the models and the music. */
+/* What a chocobo race needs before it can start: its settings, the screen, the course, the models and the music.
+ * The Japanese release has this file as the compiler makes it without optimization. */
 #include "ff7.h"
 #include "chocobo.h"
+
+/* The race's files begin seven sectors later on the Japanese disc. */
+#ifdef JAPAN
+#define RACE_SECTOR(sector) ((sector) + 7)
+#else
+#define RACE_SECTOR(sector) (sector)
+#endif
 
 /* A colour goes into the tint as three 16-bit numbers in bytes: the byte itself and its sign. */
 #define SET_TINT(red, green, blue) { \
     model_tint[0][0] = (red); \
-    model_tint[0][1] = (s8)(red) >> 7; \
+    model_tint[0][1] = (s8)(red) >> 8; \
     model_tint[0][2] = (green); \
-    model_tint[0][3] = (s8)(green) >> 7; \
+    model_tint[0][3] = (s8)(green) >> 8; \
     model_tint[0][4] = (blue); \
-    model_tint[0][5] = (s8)(blue) >> 7; \
+    model_tint[0][5] = (s8)(blue) >> 8; \
     model_tint[0][6] = 1; \
+}
+
+/* The colour of a polygon. */
+#define SET_COLOUR(packet, red, green, blue) { \
+    (packet)->r0 = (red); \
+    (packet)->g0 = (green); \
+    (packet)->b0 = (blue); \
 }
 
 /* The polygons of one model for one of the two pictures. */
@@ -21,7 +36,7 @@
 
 /* The disc sends a file while the program waits. */
 #define LOAD_FILE(sector, size, to) { \
-    DiscReadPacked(sector, size, to, 0); \
+    DiscReadPacked(RACE_SECTOR(sector), size, to, 0); \
     while (DiscStep()) { \
     } \
 }
@@ -38,13 +53,13 @@ void ReadRaceSettings(void)
     s32 buttons;
 
     race_course = (Course *)0x80110000;
+    course_length = race_course->segmentCount;
+    course_segments = race_course->segments;
     second_place_taken = 0;
     screen_darkness = 255;
     screen_darkness_step = -16;
+    has_enough_gp = savedVars + savedVarsHigh * 256 >= 1000 ? -1 : 0;
     camera_view_begins_anew = -1;
-    course_length = ((Course *)0x80110000)->segmentCount;
-    course_segments = ((Course *)0x80110000)->segments;
-    has_enough_gp = savedVars + (savedVarsHigh << 8) >= 1000 ? -1 : 0;
     buttons = (u32)PadReadBoth() >> 16;
     if ((buttons & 0xF0) == 0xF0) {
         if (buttons & 8) {
@@ -58,12 +73,12 @@ void ReadRaceSettings(void)
         race_entry.takesPart = 255;
     }
     animation_divisor = (race_class + 3) * 2;
+    race_class = race_entry.raceClass;
     race_frames = 0;
     course_record = 0;
     followed_racer = 0;
     race_unread_flag = -1;
     course_camera_racer = -1;
-    race_class = race_entry.raceClass;
     if (race_entry.takesPart) {
         player_takes_part = -1;
     } else {
@@ -118,14 +133,12 @@ void StopRaceSounds(void)
  */
 void LoadRace(void)
 {
+    s32 i;
     RECT screens = { 0, 0, 320, 480 };
     s32 *word;
-    s32 i;
-    POLY_F4 *mark;
-    POLY_F4 *otherMark;
 
-    for (word = race_cleared_start; word != race_cleared_end; word++) {
-        *word = 0;
+    for (word = race_cleared_start; word != race_cleared_end;) {
+        *word++ = 0;
     }
     SetGeomOffset(160, 120);
     SetGeomScreen(270);
@@ -159,43 +172,10 @@ void LoadRace(void)
     }
     race_camera.kind = -1;
     for (i = 0; i < RACERS; i++) {
-        POLY_F4 *marks = race_frame_buffers[0].marks;
-        POLY_F4 *otherMarks = race_frame_buffers[1].marks;
-
-        mark = &marks[i];
-        otherMark = &otherMarks[i];
-        SetPolyF4(mark);
-        SetPolyF4(otherMark);
-        if (i & 2) {
-            mark->r0 = 255;
-        } else {
-            mark->r0 = 0;
-        }
-        if (i & 4) {
-            mark->g0 = 255;
-        } else {
-            mark->g0 = 0;
-        }
-        if (i & 1) {
-            mark->b0 = 255;
-        } else {
-            mark->b0 = 0;
-        }
-        if (i & 2) {
-            otherMark->r0 = 255;
-        } else {
-            otherMark->r0 = 0;
-        }
-        if (i & 4) {
-            otherMark->g0 = 255;
-        } else {
-            otherMark->g0 = 0;
-        }
-        if (i & 1) {
-            otherMark->b0 = 255;
-        } else {
-            otherMark->b0 = 0;
-        }
+        SetPolyF4(&race_frame_buffers[0].marks[i]);
+        SetPolyF4(&race_frame_buffers[1].marks[i]);
+        SET_COLOUR(&race_frame_buffers[0].marks[i], i & 2 ? 255 : 0, i & 4 ? 255 : 0, i & 1 ? 255 : 0);
+        SET_COLOUR(&race_frame_buffers[1].marks[i], i & 2 ? 255 : 0, i & 4 ? 255 : 0, i & 1 ? 255 : 0);
     }
     race_frame_buffers[0].sky.x0 = race_frame_buffers[0].sky.x2 = race_frame_buffers[0].sky.y0 = race_frame_buffers[0].sky.y1 = 0;
     race_frame_buffers[0].sky.x1 = race_frame_buffers[0].sky.x3 = 320;
@@ -235,11 +215,9 @@ void LoadRace(void)
  */
 void ColourRaceModels(ModelList *list, s32 course)
 {
-    u32 i;
-    s32 number;
-    s32 colour;
-    Model *model;
-    StandingModel *standing;
+    register u32 i;
+    register Model *model;
+    register s32 number;
 
     if (course) {
         model_packets = (u8 *)0x801AE000;
@@ -265,7 +243,8 @@ void ColourRaceModels(ModelList *list, s32 course)
             TINT_MODEL(model, 1);
             race_colours[i].part[0] = race_colours[i].part[1] = race_colours[i].part[2] = 64;
         } else if (player_takes_part && i == 0) {
-            colour = race_entry.colour;
+            s32 colour = race_entry.colour;
+
             race_colours[i] = player_colours[colour];
             SET_TINT(player_colours[colour].part[0], player_colours[colour].part[1], player_colours[colour].part[2]);
             TINT_MODEL(model, 0);
@@ -316,13 +295,15 @@ void ColourRaceModels(ModelList *list, s32 course)
         model->angleZ = 128;
     }
     for (i = 0; i < race_course->standingCount; i++) {
-        standing = race_course->standing;
-        if (standing[i].flags & 1) {
-            s32 which = standing[i].model;
+        u8 *parts;                                  /* not used */
 
-            MODEL_FADE[0] = 255;
-            ModelSeeThroughSet(&list->models[which], MODEL_FADE);
+        if (!(race_course->standing[i].flags & 1)) {
+            continue;
         }
+        model = &list->models[race_course->standing[i].model];
+        parts = model->data + model->partsAt;
+        MODEL_FADE[0] = 255;
+        ModelSeeThroughSet(model, MODEL_FADE);
     }
 }
 
@@ -335,37 +316,38 @@ void ColourRaceModels(ModelList *list, s32 course)
  */
 void LoadRaceCourse(s32 course, s32 raceClass)
 {
+    s32 i;                                          /* not used */
     RECT courseArea = { 0x180, 0, 0x100, 0x100 };
     RECT classArea = { 0x140, 0x100, 0x180, 0x100 };
 
     if (course) {
-        DiscReadPacked(961, 0x20000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(961), 0x20000, (void *)0x80110000, 0);
     } else {
-        DiscReadPacked(812, 0x20000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(812), 0x20000, (void *)0x80110000, 0);
     }
     while (DiscStep()) {
     }
     LoadImage(&courseArea, (void *)0x80110000);
     DrawSync(0);
     if (course) {
-        DiscReadPacked(1009, 0x1E000, (void *)0x80190000, 0);
+        DiscReadPacked(RACE_SECTOR(1009), 0x1E000, (void *)0x80190000, 0);
     } else {
-        DiscReadPacked(974, 0x1E800, (void *)0x80190000, 0);
+        DiscReadPacked(RACE_SECTOR(974), 0x1E800, (void *)0x80190000, 0);
     }
     while (DiscStep()) {
     }
     switch (raceClass) {
     case 0:
-        DiscReadPacked(1113, 0x30000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(1113), 0x30000, (void *)0x80110000, 0);
         break;
     case 1:
-        DiscReadPacked(1075, 0x30000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(1075), 0x30000, (void *)0x80110000, 0);
         break;
     case 2:
-        DiscReadPacked(1047, 0x30000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(1047), 0x30000, (void *)0x80110000, 0);
         break;
     case 3:
-        DiscReadPacked(1180, 0x30000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(1180), 0x30000, (void *)0x80110000, 0);
         break;
     }
     while (DiscStep()) {
@@ -373,9 +355,9 @@ void LoadRaceCourse(s32 course, s32 raceClass)
     LoadImage(&classArea, (void *)0x80110000);
     DrawSync(0);
     if (course) {
-        DiscReadPacked(830, 0x6A000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(830), 0x6A000, (void *)0x80110000, 0);
     } else {
-        DiscReadPacked(659, 0x7D000, (void *)0x80110000, 0);
+        DiscReadPacked(RACE_SECTOR(659), 0x7D000, (void *)0x80110000, 0);
     }
     while (DiscStep()) {
     }

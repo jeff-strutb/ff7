@@ -175,12 +175,14 @@ s32 HandleScriptRequest(s16 way, u8 entity, u8 level, u8 script)
         PLACE += 3;
         return GO_ON;
     }
+#ifndef JAPAN
     if (TRACE_ON) {
         TextCopyLine(script_trace_text, "rq=");
         TextAppend(script_trace_text, &fieldScript->names[entity * 8]);
         TextAppend(script_trace_text, "/");
         ScriptTraceValue(script_trace_text, script, 2);
     }
+#endif
     switch (way) {
     case REQUEST_ONLY:
     case REQUEST_WAIT_START:

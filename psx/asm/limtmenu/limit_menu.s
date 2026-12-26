@@ -67,6 +67,7 @@ OpenLimitMenu:
 # @routine limtmenu 801D013C DrawLimitMenuHeaderLow
 # WHAT IT DOES: Draws the upper part of the menu: the member, his gauge and level, and the two choices.
 # HOW: A full gauge changes its colour with the picture. Sadness and fury have colours of their own.
+#      The Japanese release writes the words with the small signs.
 # Entry: the number of the picture. Exit: nothing.
 .section .text.DrawLimitMenuHeaderLow, "ax", @progbits
 .globl DrawLimitMenuHeaderLow

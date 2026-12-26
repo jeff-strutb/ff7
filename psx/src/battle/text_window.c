@@ -10,9 +10,13 @@
 #define LETTER_SIZE 12
 #define LOWER_HALF 132
 #define LETTER_COLOURS 496              /* the row of the first palette */
-#define PICTURE_COLOURS 480
+#ifdef JAPAN
+#define SIGN_NOUGHT 51                  /* the sign for 0; the others follow */
+#define SIGN_GI 12                      /* the word for gil */
+#define SIGN_RU 138
+#else
 #define SIGN_NOUGHT 16                  /* the sign for 0; the others follow */
-#define SIGN_SPACE 16
+#endif
 #define MOST_LETTERS 256
 
 /* What is written in the window of an action's name, by the command. */
@@ -25,16 +29,6 @@
 #define COMMAND_ENEMY_SKILL 13
 #define COMMAND_LIMIT 20
 #define COMMAND_ENEMY_ATTACK 32
-
-/* The kinds of pictures in a window. */
-#define PICTURE_8 0
-#define PICTURE_16 1
-#define PICTURE_ANY 2
-
-typedef union {
-    u8 *bytes;
-    s16 *shorts;
-} PictureReader;
 
 /* Hangs in the packet that was filled last and goes on to the free place behind it. */
 #define HANG_IN(type) \
@@ -102,8 +96,8 @@ extern u8 *GetKernelText(s32 kind, s32 number, s32 which);
 /*
  * @routine battle 800DBF8C WriteThrownGilText
  * WHAT IT DOES: Writes a sum of gil as a text, for the action of throwing coins.
- * HOW: Five digits without noughts in front. A space and the kernel's word for gil follow. The first number that divides
- *      is the greatest.
+ * HOW: The sum comes in tens of gil: five digits without noughts in front, then a nought. The kernel's word for gil
+ *      follows, in the Japanese release two signs written here. The first number that divides is the greatest.
  * Entry: the sum. Exit: the text at thrown_gil_text.
  */
 void WriteThrownGilText(s32 sum)
@@ -127,10 +121,16 @@ void WriteThrownGilText(s32 sum)
         }
         sum %= gil_divisors[i];
     }
-    thrown_gil_text[length++] = SIGN_SPACE;
+    thrown_gil_text[length++] = SIGN_NOUGHT;
+#ifdef JAPAN
+    thrown_gil_text[length++] = SIGN_GI;
+    thrown_gil_text[length++] = SIGN_RU;
+    thrown_gil_text[length] = LAST_LETTER;
+#else
     for (i = 0; i < 5; i++) {
         thrown_gil_text[length++] = gil_word[i];
     }
+#endif
 }
 
 /*
@@ -139,7 +139,8 @@ void WriteThrownGilText(s32 sum)
  * HOW: The text is found first, for an action by its command and number. Its width is added up from the widths of the
  *      letters, and it is written into the middle, letter by letter, 12 points each, from four parts of the font. The
  *      pictures of the window's own list follow, then a cover when the text asks for it, and the ground in the colours
- *      the player has chosen. What is hung in last is drawn first.
+ *      the player has chosen. What is hung in last is drawn first. In the Japanese release the name of an action has a
+ *      window of its own, elsewhere it uses that of the messages.
  * Entry: the drawing list, the window, the command and the number for the name of an action, a value nobody reads.
  * Exit: the packets.
  */
@@ -171,9 +172,11 @@ void DrawBattleTextWindow(u32 *places, s16 window, u8 command, u16 number, s32 u
     y = battleWindows[window].y;
     switch (window) {
     case WINDOW_ACTION_NAME:
+#ifndef JAPAN
         window = WINDOW_MESSAGE;
         x = battleWindows[WINDOW_MESSAGE].x;
         y = battleWindows[WINDOW_MESSAGE].y;
+#endif
         switch (command) {
         case COMMAND_ATTACK:
         case COMMAND_MAGIC:

@@ -20,6 +20,9 @@ in each of them. A routine's bytes count
 What is written counts in neither. The inputs are build/psx/grade.csv, build/psx/behave.csv and
 build/psx/image.json, which are not tracked. Where they or the game are missing, as on a machine that only has the repository,
 --check compares the README, the pictures and functions.csv with each other.
+
+FF7_RELEASE=jp does the same for the Japanese release: psx/config/jp/functions.csv, build/psx-jp, the README's
+progress-jp markers, psx/docs/status-jp.svg and psx/docs/status-map-jp.svg.
 """
 import collections
 import csv
@@ -32,9 +35,13 @@ import sys
 PSX = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(PSX)
 README = os.path.join(PSX, 'README.md')
-PICTURES = 'docs/status.svg', 'docs/status-map.svg'
-GRADE, BEHAVE, IMAGE = (os.path.join(ROOT, 'build', 'psx', n) for n in ('grade.csv', 'behave.csv', 'image.json'))
-TITLE = 'Final Fantasy VII, PlayStation'
+RELEASE = os.environ.get('FF7_RELEASE') or 'us'
+SUFFIX = '' if RELEASE == 'us' else '-' + RELEASE            # of the pictures, the markers and the directories
+PICTURES = 'docs/status%s.svg' % SUFFIX, 'docs/status-map%s.svg' % SUFFIX
+MARKS = 'progress' + SUFFIX, 'progress-detail' + SUFFIX
+FUNCTIONS = os.path.join(PSX, 'config', *([] if RELEASE == 'us' else [RELEASE]), 'functions.csv')
+GRADE, BEHAVE, IMAGE = (os.path.join(ROOT, 'build', 'psx' + SUFFIX, n) for n in ('grade.csv', 'behave.csv', 'image.json'))
+TITLE = 'Final Fantasy VII, PlayStation' + {'us': '', 'jp': ', Japanese release'}[RELEASE]
 BAR_W, CELL_W = 40, 12
 
 M2, EXACT, BEHAVES, WRITTEN, TODO = 'M2', 'byte exact', 'behaviour exact', 'written', 'to do'
@@ -57,7 +64,7 @@ class Routine:
 
 
 def functions():
-    with open(os.path.join(PSX, 'config', 'functions.csv'), encoding='utf-8') as f:
+    with open(FUNCTIONS, encoding='utf-8') as f:
         return list(csv.DictReader(f))
 
 
@@ -95,7 +102,7 @@ class Measured:
             rel = os.path.relpath(p, ROOT)
             if self.graded and os.path.getmtime(p) > os.path.getmtime(GRADE):
                 self.old.append(rel)
-            for k, (name, note, body) in clone.Source(p).fn.items():
+            for k, (name, note, body) in clone.Source(p, True).fn.items():
                 r = self.all.get(k)
                 if r is None:
                     self.odd.append('%s %08X' % k)
@@ -316,7 +323,8 @@ def put_block(s, name, body):
 
 def agree():
     """without the game: do the README, the pictures and functions.csv say the same?"""
-    said = re.search(r'\*\*(M1 [\d.]+%, M2 [\d.]+%)\*\* of ([\d,]+) B', read(README))
+    page = read(README)
+    said = re.search(r'\*\*(M1 [\d.]+%, M2 [\d.]+%)\*\* of ([\d,]+) B', page[max(page.find('<!-- %s:start -->' % MARKS[0]), 0):])
     code = num(sum(int(r['bytes']) for r in functions() if r['class'] == 'game'))
     ok = bool(said) and said.group(2) == code and all(said.group(1) in read(os.path.join(PSX, p)) for p in PICTURES)
     print('progress: no game or no grade here; the README, the pictures and functions.csv %s' % ('agree' if ok else 'DO NOT AGREE'))
@@ -324,7 +332,7 @@ def agree():
 
 
 def main(argv):
-    if '--check' in argv and not (os.path.exists(GRADE) and os.path.isdir(os.path.join(ROOT, 'orig', 'psx', 'MAGIC'))):
+    if '--check' in argv and not (os.path.exists(GRADE) and os.path.isdir(os.path.join(ROOT, 'orig', 'psx' + SUFFIX, 'MAGIC'))):
         return agree()
     m = Measured()
     blocks = status_block(m), detail_block(m)
@@ -336,7 +344,7 @@ def main(argv):
         return 0
     want = {os.path.join(PSX, PICTURES[0]): bars(m), os.path.join(PSX, PICTURES[1]): treemap(m)}
     page, lack = read(README), 0
-    for name, body in zip(('progress', 'progress-detail'), blocks):
+    for name, body in zip(MARKS, blocks):
         new = put_block(page, name, body)
         if new is None:
             lack += 1

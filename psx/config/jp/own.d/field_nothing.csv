@@ -1,0 +1,4 @@
+segment,us,jp,why
+field,800D4838,800D0240,"three routines that do nothing stand here in both releases"
+field,800D4840,800D0248,"the same: ScriptTracePrint"
+field,800D4848,800D0250,"the same place; here it does nothing"

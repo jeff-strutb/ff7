@@ -14,6 +14,13 @@
 
 #define RESULT_PANELS 9
 
+/* How long a prize's name is told to be. */
+#ifdef JAPAN
+#define PRIZE_NAME_LETTERS 9
+#else
+#define PRIZE_NAME_LETTERS 16
+#endif
+
 /* Any of the buttons that leave the screen: START, the four on the right without 1, 2, 4 and 8. */
 #define PAD_LEAVE 0x8F0
 
@@ -200,9 +207,9 @@ void DrawPrizeList(void)
 {
     s32 i;
 
-    DrawRaceText(race_prize_names[race_prizes[0]], 16, 37, 172);
-    DrawRaceText(race_prize_names[race_prizes[1]], 16, 37, 192);
-    DrawRaceText(race_prize_names[race_prizes[2]], 16, 37, 212);
+    DrawRaceText(race_prize_names[race_prizes[0]], PRIZE_NAME_LETTERS, 37, 172);
+    DrawRaceText(race_prize_names[race_prizes[1]], PRIZE_NAME_LETTERS, 37, 192);
+    DrawRaceText(race_prize_names[race_prizes[2]], PRIZE_NAME_LETTERS, 37, 212);
     for (i = 0; i < PRIZES; i++) {
         NEXT_PACKET.ft4.x0 = NEXT_PACKET.ft4.x2 = 15;
         NEXT_PACKET.ft4.y0 = NEXT_PACKET.ft4.y1 = i * 21 + 169;

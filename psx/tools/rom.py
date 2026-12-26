@@ -7,6 +7,10 @@ it. Here a program is a segment, and a routine is known by its segment and the
 address it really runs at.
 
 The files come from disc 1 (extract.py) and lie in orig/psx, which is not tracked.
+
+FF7_RELEASE says which release the tools work on: us, the American one, when it is not set, or jp, the
+Japanese International one. Both are made from the same C. The second has its own originals, results and
+tables of addresses: orig/psx-jp, build/psx-jp, psx/asm-jp and psx/config/jp.
 """
 import functools
 import os
@@ -15,9 +19,16 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PSX = os.path.join(ROOT, 'psx')
-ORIG = os.path.join(ROOT, 'orig', 'psx')
-BUILD = os.path.join(ROOT, 'build', 'psx')
-CONFIG, SRC, ASM = (os.path.join(PSX, d) for d in ('config', 'src', 'asm'))
+RELEASE = os.environ.get('FF7_RELEASE') or 'us'
+if RELEASE not in ('us', 'jp'):
+    raise SystemExit('FF7_RELEASE is us or jp, not ' + RELEASE)
+SUFFIX = '' if RELEASE == 'us' else '-' + RELEASE
+ORIG = os.path.join(ROOT, 'orig', 'psx' + SUFFIX)
+BUILD = os.path.join(ROOT, 'build', 'psx' + SUFFIX)
+SRC, ASM = os.path.join(PSX, 'src'), os.path.join(PSX, 'asm' + SUFFIX)
+CONFIG_US = os.path.join(PSX, 'config')                  # what both releases share lies here
+CONFIG = CONFIG_US if RELEASE == 'us' else os.path.join(CONFIG_US, RELEASE)
+EXE = {'us': 'SCUS_941.63', 'jp': 'SLPS_010.57'}[RELEASE]
 
 LOW, BATTLE, TOP, MENU = 0x80010000, 0x800A0000, 0x801B0000, 0x801D0000
 
@@ -55,7 +66,7 @@ class Seg:
 
 def _segs():
     m = ('main',)
-    out = [Seg('main', 'SCUS_941.63', LOW, (), 'main'),
+    out = [Seg('main', EXE, LOW, (), 'main'),
            Seg('battle', 'BATTLE/BATTLE.X', BATTLE, m, 'battle'),
            Seg('batini', 'BATTLE/BATINI.X', TOP, ('battle', 'main'), 'battle'),
            Seg('batres', 'BATTLE/BATRES.X', TOP, ('battle', 'main'), 'battle'),

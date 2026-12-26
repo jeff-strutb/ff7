@@ -28,6 +28,13 @@
 #define DISC_STOP_WAIT 20
 #define DISC_STATES 21
 
+/* The file with the disc's number. */
+#ifdef JAPAN
+#define DISC_NUMBER_FILE "\\MINT\\DISKNUM.CNF;1"
+#else
+#define DISC_NUMBER_FILE "\\MINT\\DISKINFO.CNF;1"
+#endif
+
 #define SECTOR_SIZE 2048
 #define UNPACK_SECTORS 9                /* a packed file is read in parts of nine sectors */
 #define DISC_TRIES 16                   /* a seek may fail so often before the disc is looked at anew */
@@ -63,8 +70,8 @@ typedef struct {
 } DiscReader;                                       /* 0x28 bytes */
 
 extern DiscReader disc_reader[];
-extern s32 packed_sector[];                /* the sector where the next part of a packed file begins */
-extern s32 seek_errors[];                /* how often the seek has failed */
+extern s32 packed_sector[1];               /* the sector where the next part of a packed file begins */
+extern s32 seek_errors[1];               /* how often the seek has failed */
 extern DiscVolume disc_volume_sides;
 extern u8 packed_part[];                 /* the parts of a packed file, and the file with the disc's number */
 extern s32 disc_last_look[];                /* the picture in which the reader last looked */

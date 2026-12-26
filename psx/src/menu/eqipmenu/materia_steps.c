@@ -20,7 +20,9 @@ extern void MateriaMenuEveryRound(void);
 s32 RunMateriaMenu(s32 frame)
 {
     RECT area;
+#ifndef JAPAN                           /* only the American frame has room for it */
     RECT unusedArea;
+#endif
     u8 *slots;
     s32 locked;
     s32 oldColumn;
@@ -57,10 +59,17 @@ s32 RunMateriaMenu(s32 frame)
         MarkMenuPart(10);
         DrawMenuTextLow(186, 20, GetItemName(materia_menu_records[materia_record_number].weapon + FIRST_WEAPON), COLOUR_WHITE);
         DrawMenuTextLow(186, 44, GetItemName(materia_menu_records[materia_record_number].armor + FIRST_ARMOR), COLOUR_WHITE);
+#ifdef JAPAN
+        DrawMenuSignsLow(154, 23, materia_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
+        DrawMenuSignsLow(154, 47, materia_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
+        DrawMenuSignsLow(162, 35, materia_menu_texts[TEXT_CHECK], COLOUR_WHITE);
+        DrawMenuSignsLow(162, 59, materia_menu_texts[TEXT_ARRANGE], locked ? COLOUR_GREY : COLOUR_WHITE);
+#else
         DrawMenuTextLow(154, 20, materia_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
         DrawMenuTextLow(154, 44, materia_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
         DrawMenuTextLow(162, 33, materia_menu_texts[TEXT_CHECK], COLOUR_WHITE);
         DrawMenuTextLow(162, 57, materia_menu_texts[TEXT_ARRANGE], locked ? COLOUR_GREY : COLOUR_WHITE);
+#endif
         DrawMateriaSlotsLow(214, 32, weaponTable[materia_menu_records[materia_record_number].weapon].materiaSlots, materia_menu_records[materia_record_number].weaponMateria);
         DrawMateriaSlotsLow(214, 56, armorRecords[materia_menu_records[materia_record_number].armor].materiaSlots, materia_menu_records[materia_record_number].armorMateria);
         area.x = 0;
@@ -291,7 +300,8 @@ s32 RunMateriaMenu(s32 frame)
                 case 2:
                 case 9:
                     materia_menu_step = STEP_SUMMONS;
-                    MenuCursorInit(&materia_cursors[STEP_SUMMONS], 0, 0, 1, 3, 0, 0, 1, SUMMON_LINES, 0, 0, 0, 0, 0);
+                    MenuCursorInit(&materia_cursors[STEP_SUMMONS], 0, 0, SUMMON_COLUMNS, 3, 0, 0,
+                                  SUMMON_COLUMNS, SUMMON_LINES / SUMMON_COLUMNS, 0, 0, SUMMON_WRAP, 0, 0);
                     break;
                 case 4:
                     materia_menu_step = STEP_ENEMY_SKILLS;

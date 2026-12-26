@@ -13,6 +13,13 @@
 #define BUTTONS_CHOOSE 0x820
 #define BUTTONS_CHOOSE_AT_END 0x860
 
+/* the best time on the first course that opens all looks of the ghost */
+#ifdef JAPAN
+#define GHOST_LOOKS_TIME 0x530000
+#else
+#define GHOST_LOOKS_TIME 0x540000
+#endif
+
 /* the menus of the pause, as saucer_pause_menu holds them */
 enum { PAUSE_IN_RACE, PAUSE_WITH_CLOCK, PAUSE_GHOST, PAUSE_SLOPE, PAUSE_SETTINGS };
 
@@ -252,7 +259,7 @@ void RunSnowboardPause(void)
         last = 3;
         break;
     case PAUSE_GHOST:
-        if (saucer_best_times[0].all >= 0x540000) {
+        if (saucer_best_times[0].all >= GHOST_LOOKS_TIME) {
             title = 3;
             last = 2;
         } else {

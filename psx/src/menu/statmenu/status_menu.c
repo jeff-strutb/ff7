@@ -1,4 +1,5 @@
-/* The status menu: the values of a member, then the elements, then the statuses. */
+/* The status menu: the values of a member, then the elements, then the statuses. The Japanese release
+ * has the elements and the statuses on one page. */
 #include "../menu.h"
 
 #define FULL_GAUGE 255
@@ -17,8 +18,30 @@
 
 /* status_page: what is shown. Circle goes to the next. */
 #define PAGE_VALUES 0
-#define PAGE_ELEMENTS 1
+#define PAGE_ELEMENTS 1                 /* in the Japanese release the statuses stand below them */
 #define PAGE_STATUSES 2
+
+/* The Japanese release writes its short words with the small signs, the American one with the letters of
+ * the other texts. The rows of the texts and the places differ with them. */
+#ifdef JAPAN
+#define DrawLabelLow DrawMenuSignsLow
+#define TEXT_LENGTH 10
+#define PAGE_AFTER_ELEMENTS PAGE_VALUES
+#define PROPERTIES_Y 73
+#define EQUIPMENT_Y 139
+#define ACCESSORY_LABEL_X 0             /* the word is longer than the two above it */
+#define EQUIPMENT_LABEL_DOWN 3          /* how far a word stands below the name beside it */
+#define LABEL_UP 0                      /* how far a word stands above its row */
+#else
+#define DrawLabelLow DrawMenuTextLow
+#define TEXT_LENGTH 15
+#define PAGE_AFTER_ELEMENTS PAGE_STATUSES
+#define PROPERTIES_Y 77
+#define EQUIPMENT_Y 141
+#define ACCESSORY_LABEL_X 16
+#define EQUIPMENT_LABEL_DOWN 0
+#define LABEL_UP 2
+#endif
 
 /* Texts status_menu_texts. */
 #define TEXT_ELEMENT 0
@@ -58,17 +81,24 @@ typedef struct {
 extern MemberProperties member_properties[];   /* 0x3C bytes into memberBattleRecords */
 
 extern s32 status_page;
+#ifndef JAPAN
 extern u8 status_element_names[][10];             /* names of the elements */
 extern u8 status_names[][20];             /* names of the statuses */
-extern u8 status_menu_texts[][15];
+#endif
+extern u8 status_menu_texts[][TEXT_LENGTH];
 extern RECT status_menu_window[];
 extern s16 status_command_widths[];                /* widths of the command window for one to four columns */
 extern RECT status_command_window;                 /* only its height is used */
 extern u8 status_menu_gauge_colours[][3];              /* colours of the limit gauge */
 extern MenuCursor status_menu_cursors[];
 extern s32 status_menu_member;                  /* the member who is shown */
+#ifndef JAPAN
 extern u8 status_menu_packets[][PACKETS_EACH];   /* more room for packets, one for each picture */
+#endif
 
+#ifdef JAPAN
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
+#endif
 extern s32 DrawMenuLetterLow(s32 x, s32 y, s32 colour, s32 letter);
 extern void DrawShadedBarLow(s32 x, s32 y, s32 w, s32 h, s32 r, s32 g, s32 b);
 extern void PlayStatusMenuSound(s32 sound);
@@ -109,7 +139,7 @@ void DrawStatusMemberLow(void)
 /*
  * @routine statmenu 801D01B4 TestMemberStatuses
  * WHAT IT DOES: Draws the statuses as single signs, white for those the member has. Nothing is known to
- *      reach it.
+ *      reach it in the American release; the Japanese one draws its page with it.
  * HOW: One text holds a sign for each element and then for each status. They stand in two rows of
  *      thirteen; the last has its own place.
  * Entry: the place, 0 for those he attacks with or 1 for those he is safe from. Exit: nothing.
@@ -157,7 +187,7 @@ void TestMemberStatuses(s32 x, s32 y, s32 kind)
 /*
  * @routine statmenu 801D037C DrawElementLetters
  * WHAT IT DOES: Draws the elements as single signs, white for those that count. Nothing is known to reach
- *      it.
+ *      it in the American release; the Japanese one draws its page with it.
  * HOW: The same text as for the statuses, which begins with the elements.
  * Entry: the place, the kind: 0 attack, 1 halve, 2 invalid, 3 absorb. Exit: nothing.
  */
@@ -193,9 +223,35 @@ void DrawElementLetters(s32 x, s32 y, s32 kind)
  * @routine statmenu 801D053C DrawStatusPropertiesLow
  * WHAT IT DOES: Draws the page of the elements or that of the statuses.
  * HOW: Writes all names, white for those that count, and goes to the next line at the right edge. The
- *      second half of the statuses puts its packets into room of its own.
+ *      second half of the statuses puts its packets into room of its own. In the Japanese release both
+ *      are one page, with a single sign for each element and each status.
  * Entry: the place. Exit: nothing.
  */
+#ifdef JAPAN
+void DrawStatusPropertiesLow(s32 x, s32 y)
+{
+    RECT unused;                        /* as above */
+    RECT window;
+
+    DrawElementLetters(x, y, 0);
+    DrawElementLetters(x, y, 1);
+    DrawElementLetters(x, y, 2);
+    DrawElementLetters(x, y, 3);
+    TestMemberStatuses(x, y + 68, 0);
+    TestMemberStatuses(x, y + 68, 1);
+    SET_RECT(window, 0, 0, 255, 255);
+    DrawModeAdd(0, 1, 62, &window);
+    DrawLabelLow(x, y + 4, status_menu_texts[TEXT_ELEMENT], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 4, status_menu_texts[TEXT_ATTACK], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 20, status_menu_texts[TEXT_HALVE], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 36, status_menu_texts[TEXT_INVALID], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 52, status_menu_texts[TEXT_ABSORB], COLOUR_BLUE);
+    DrawLabelLow(x, y + 72, status_menu_texts[TEXT_EFFECT], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 72, status_menu_texts[TEXT_ATTACK], COLOUR_BLUE);
+    DrawLabelLow(x + 48, y + 104, status_menu_texts[TEXT_DEFEND], COLOUR_BLUE);
+    DrawModeAdd(0, 1, 63, &window);
+}
+#else
 void DrawStatusPropertiesLow(s32 x, s32 y)
 {
     s32 bit;
@@ -281,6 +337,7 @@ void DrawStatusPropertiesLow(s32 x, s32 y)
         break;
     }
 }
+#endif
 
 /*
  * @routine statmenu 801D0B74 DrawStatusEquipmentLow
@@ -300,9 +357,9 @@ void DrawStatusEquipmentLow(s32 x, s32 y)
     if (records[character].accessory != NOTHING) {
         DrawMenuTextLow(x + 56, y + 64, GetItemName(records[character].accessory + FIRST_ACCESSORY), COLOUR_WHITE);
     }
-    DrawMenuTextLow(x + 16, y, status_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
-    DrawMenuTextLow(x + 16, y + 32, status_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
-    DrawMenuTextLow(x + 16, y + 64, status_menu_texts[TEXT_ACCESSORY], COLOUR_BLUE);
+    DrawLabelLow(x + 16, y + EQUIPMENT_LABEL_DOWN, status_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
+    DrawLabelLow(x + 16, y + 32 + EQUIPMENT_LABEL_DOWN, status_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
+    DrawLabelLow(x + ACCESSORY_LABEL_X, y + 64 + EQUIPMENT_LABEL_DOWN, status_menu_texts[TEXT_ACCESSORY], COLOUR_BLUE);
     DrawStatusMateriaSlotsLow(x + 48, y + 16, weaponTable[records[character].weapon].materiaSlots, records[character].weaponMateria);
     DrawStatusMateriaSlotsLow(x + 48, y + 48, armorRecords[records[character].armor].materiaSlots, records[character].armorMateria);
 }
@@ -328,7 +385,7 @@ void DrawStatusValuesLow(s32 x, s32 y)
 
     character = savedGame.partyMembers[status_menu_member];
     for (i = 0; i < 6; i++) {
-        DrawMenuTextLow(x, y + i * 12 - 2, status_menu_texts[i + TEXT_FIRST_STAT], COLOUR_BLUE);
+        DrawLabelLow(x, y + i * 12 - LABEL_UP, status_menu_texts[i + TEXT_FIRST_STAT], COLOUR_BLUE);
     }
     DrawNumberLow(x + 74, y, memberBattleRecords[status_menu_member].strength, 5, COLOUR_WHITE);
     DrawNumberLow(x + 74, y + 12, memberBattleRecords[status_menu_member].dexterity, 5, COLOUR_WHITE);
@@ -336,11 +393,13 @@ void DrawStatusValuesLow(s32 x, s32 y)
     DrawNumberLow(x + 74, y + 36, memberBattleRecords[status_menu_member].magic, 5, COLOUR_WHITE);
     DrawNumberLow(x + 74, y + 48, memberBattleRecords[status_menu_member].spirit, 5, COLOUR_WHITE);
     DrawNumberLow(x + 74, y + 60, memberBattleRecords[status_menu_member].luck, 5, COLOUR_WHITE);
+#ifndef JAPAN
     SET_RECT(window, 0, 0, 255, 255);
     DrawModeAdd(0, 1, 63, &window);
+#endif
     y += 77;
     for (i = 0; i < 7; i++) {
-        DrawMenuTextLow(x, y + i * 12 - 2, status_menu_texts[i + TEXT_FIRST_FIGURE], COLOUR_BLUE);
+        DrawLabelLow(x, y + i * 12 - LABEL_UP, status_menu_texts[i + TEXT_FIRST_FIGURE], COLOUR_BLUE);
     }
     attack = memberBattleRecords[status_menu_member].attack;
     accuracy = weaponTable[savedGame.characterRecords[characterRecordNumbers[character]].weapon].accuracy;
@@ -397,14 +456,20 @@ void DrawStatusGaugesLow(s32 frame)
     }
     DrawShadedBarLow(253, 51, savedGame.characterRecords[same].limitGauge * BAR / 256, 6, red, green, blue);
     DrawMenuTextLow(148, 11, GetKernelText(TEXTS_BATTLE, 9, TEXT_NAME), COLOUR_WHITE);
-    DrawMenuTextLow(148, 36, GetKernelText(TEXTS_BATTLE, 44, TEXT_NAME), COLOUR_WHITE);
-    DrawMenuTextLow(148, 48, status_menu_texts[TEXT_LIMIT_LEVEL], COLOUR_WHITE);
+#ifndef JAPAN
+    DrawLabelLow(148, 36, GetKernelText(TEXTS_BATTLE, 44, TEXT_NAME), COLOUR_WHITE);
+    DrawLabelLow(148, 48, status_menu_texts[TEXT_LIMIT_LEVEL], COLOUR_WHITE);
+#endif
     DrawShadedBarLow(206, 27, savedGame.characterRecords[character].levelProgress, 6, 128, 32, 32);
     DrawMenuSpriteLow(205, 26, 136, 8, 64, 8, COLOUR_WHITE, 0);
     DrawMenuSpriteLow(266, 13, 248, 8, 8, 8, COLOUR_WHITE, 0);
     DrawMenuSpriteLow(306, 38, 248, 8, 8, 8, COLOUR_WHITE, 0);
     DrawNumberLow(196, 13, savedGame.characterRecords[character].exp, 10, COLOUR_WHITE);
     DrawNumberLow(236, 38, savedGame.characterRecords[character].expToNext, 10, COLOUR_WHITE);
+#ifdef JAPAN
+    DrawLabelLow(148, 38, GetKernelText(TEXTS_BATTLE, 44, TEXT_NAME), COLOUR_WHITE);
+    DrawLabelLow(148, 50, status_menu_texts[TEXT_LIMIT_LEVEL], COLOUR_WHITE);
+#endif
     DrawNumberLow(212, 50, savedGame.characterRecords[character].limitLevel, 1, COLOUR_WHITE);
     DrawMenuSpriteLow(252, 50, 136, 8, 64, 8, COLOUR_WHITE, 0);
     SET_RECT(window, 0, 0, 255, 255);
@@ -434,7 +499,7 @@ void DrawStatusCommandsLow(s32 x, s32 y)
         for (row = 0; row < 4; row++) {
             if (member->commands[row + column * 4].id != NOTHING) {
                 gap = columns > 1 && column > 0 ? 8 : 0;
-                DrawMenuTextLow(x + 6 + column * 44 + gap, y + row * 12 + 5,
+                DrawLabelLow(x + 6 + column * 44 + gap, y + row * 12 + 7 - LABEL_UP,
                               GetKernelText(TEXTS_COMMANDS, member->commands[row + column * 4].id, TEXT_NAME),
                               COLOUR_WHITE);
             }
@@ -449,7 +514,8 @@ void DrawStatusCommandsLow(s32 x, s32 y)
 /*
  * @routine statmenu 801D167C UpdateStatusScreen
  * WHAT IT DOES: One picture of the status menu: draws the page and does what the buttons ask.
- * HOW: Circle goes from page to page, L1 and R1 to the other members, Cross back to the main menu.
+ * HOW: Circle goes from page to page, L1 and R1 to the other members, Cross back to the main menu. There
+ *      are three pages, two in the Japanese release.
  * Entry: the number of the picture. Exit: nothing.
  */
 void UpdateStatusScreen(s32 frame)
@@ -465,13 +531,15 @@ void UpdateStatusScreen(s32 frame)
     switch (status_page) {
     case PAGE_VALUES:
         DrawStatusCommandsLow(178, 69);
-        DrawStatusEquipmentLow(170, 141);
+        DrawStatusEquipmentLow(170, EQUIPMENT_Y);
         DrawStatusValuesLow(36, 61);
         DrawStatusGaugesLow(frame);
         break;
     case PAGE_ELEMENTS:
+#ifndef JAPAN
     case PAGE_STATUSES:
-        DrawStatusPropertiesLow(38, 77);
+#endif
+        DrawStatusPropertiesLow(38, PROPERTIES_Y);
         DrawStatusGaugesLow(frame);
         break;
     }
@@ -493,13 +561,14 @@ void UpdateStatusScreen(s32 frame)
         case PAGE_ELEMENTS:
             if (menu_pad_pressed & BUTTON_CIRCLE) {
                 PlayStatusMenuSound(SOUND_CURSOR);
-                status_page = PAGE_STATUSES;
+                status_page = PAGE_AFTER_ELEMENTS;
             } else if (menu_pad_repeated & BUTTON_CROSS) {
                 PlayStatusMenuSound(SOUND_BACK);
                 StartMenuTransition(5, 0);
                 SetMenuScreen(0);
             }
             break;
+#ifndef JAPAN
         case PAGE_STATUSES:
             if (menu_pad_pressed & BUTTON_CIRCLE) {
                 PlayStatusMenuSound(SOUND_CURSOR);
@@ -510,6 +579,7 @@ void UpdateStatusScreen(s32 frame)
                 SetMenuScreen(0);
             }
             break;
+#endif
         }
         if (menu_pad_repeated & BUTTON_L1) {
             PlayStatusMenuSound(SOUND_CURSOR);

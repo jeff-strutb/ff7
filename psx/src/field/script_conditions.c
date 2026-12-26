@@ -366,10 +366,12 @@ s32 JumpOnKeys(u16 keys)
 
     wanted = ARGUMENT(1);
     wanted |= ARGUMENT(2) << 8;
+#ifndef JAPAN
     if (TRACE_ON) {
         ScriptTraceValue("key now=", keys, 4);
         ScriptTraceValue("key chk=", wanted, 4);
     }
+#endif
     if (keys & wanted) {
         TRACE_VALUE("key=true", 0, 0)
         PLACE += 4;

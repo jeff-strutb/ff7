@@ -1,0 +1,3 @@
+segment,us,jp,why
+field,800E0228,800D5EA8,"opcode_handlers: RunEntityScripts reads the routine of an opcode from it"
+main,8009FE8C,8009F4DC,"script_monitor_forced: InitFieldEvents clears it third"

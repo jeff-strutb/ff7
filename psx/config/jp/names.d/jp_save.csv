@@ -1,0 +1,4 @@
+segment,token,name,meaning
+savemenu,D_801E2DD8,first_release_file_names,"the names of the fifteen files as the first Japanese release, SLPS-00700, writes them"
+savemenu,D_801E3650,save_preview_labels,"HP, MP, level, time and gil, 32 letters each"
+namemenu,D_801D8FE0,name_menu_word_lines,"the line of the screen each of the seven words stands on"

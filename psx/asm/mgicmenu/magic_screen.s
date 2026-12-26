@@ -201,7 +201,8 @@ MagicMenuDrawMember:
 # HOW: magic_menu_step says which part has the cursor. The lists are drawn inside a smaller part of the
 #      picture, so that they can move by less than a line. Only healing and life magic can be used
 #      here; those spells are white, the others grey. With All a spell goes to everybody for less
-#      points each. L1 and R1 go to the other members.
+#      points each. L1 and R1 go to the other members. Both releases do the same; only the places and
+#      the letters of the abilities differ.
 # Entry: the number of the picture. Exit: nothing, though a value is declared.
 .section .text.RunMagicMenu, "ax", @progbits
 .globl RunMagicMenu

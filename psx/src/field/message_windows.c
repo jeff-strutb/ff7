@@ -43,16 +43,18 @@ void ScriptTracePrint(u8 *line)
 /*
  * @routine field 800D4848 ScriptErrorShow
  * WHAT IT DOES: Shows an error in a red window of the makers and stops the scripts.
- * HOW: The window is number 0 in the middle of the screen.
+ * HOW: The window is number 0 in the middle of the screen. In the Japanese release the routine is empty.
  * Entry: the text of the error. Exit: script_error_flag is 1, and script_run_mode keeps the scripts from running.
  */
 void ScriptErrorShow(u8 *message)
 {
+#ifndef JAPAN
     DebugWindowOpen(0, 100, 100, 150, 12);
     DebugWindowColor(0, 127, 0, 0);
     DebugWindowPrint(0, message);
     script_error_flag = 1;
     script_run_mode = EVENTS_STOPPED;
+#endif
 }
 
 /*

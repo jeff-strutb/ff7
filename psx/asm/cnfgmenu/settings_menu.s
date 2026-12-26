@@ -119,7 +119,9 @@ ButtonDrawPicture:
 
 # @routine cnfgmenu 801D01C8 DrawConfigOptionsLow
 # WHAT IT DOES: Draws the ten settings with their choices.
-# HOW: The choice that holds is white, the others grey. The three speeds are boxes on a bar.
+# HOW: The choice that holds is white, the others grey. The three speeds are boxes on a bar. The choices
+#      for the turn gauge have places of their own in the Japanese release; in the American one each
+#      stands behind the one before it.
 # Entry: nothing. Exit: nothing.
 .section .text.DrawConfigOptionsLow, "ax", @progbits
 .globl DrawConfigOptionsLow

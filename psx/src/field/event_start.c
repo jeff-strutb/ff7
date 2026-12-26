@@ -71,7 +71,7 @@ void InitFieldEvents(FieldState *state, FieldModelState *models, FieldScript *sc
  * WHAT IT DOES: Runs the scripts of all entities for one picture and draws the windows and the pointing hand.
  * HOW: In the first picture of a field it closes all windows, gets the pointing hand ready and checks the script's
  *      version once more. The scripts stand still while the monitor has stopped them, or while it waits for the next
- *      step.
+ *      step. In the Japanese release there is no monitor: the version is not checked again and the scripts always run.
  * Entry: the ordering table. Exit: nothing.
  */
 void RunFieldEvents(u32 *ot)
@@ -79,6 +79,11 @@ void RunFieldEvents(u32 *ot)
     if (closeWindowsPending != 0) {
         CloseAllFieldWindows();
         CreateFieldPointer();
+#ifdef JAPAN
+        closeWindowsPending = 0;
+    }
+    RunEntityScripts();
+#else
         DebugWindowsInit();
         DebugWindowsLayout();
         script_error_flag = 0;
@@ -97,6 +102,7 @@ void RunFieldEvents(u32 *ot)
     if (script_run_mode != EVENTS_STOPPED && (script_run_mode != EVENTS_BY_STEP || script_step_wanted != 0)) {
         RunEntityScripts();
     }
+#endif
     if (openWindowCount != 0) {
         DrawFieldWindows(fieldWindows, 4, ot, fieldState->buffer ^ 1);
     }
@@ -172,7 +178,9 @@ void ResetFieldEvents(void)
         entityWait[i] = 0;
         partyGatherStep[i] = 0;
         entityLine[i] = NOTHING;
+#ifndef JAPAN
         script_traced_entities[i] = 0;
+#endif
     }
     for (i = 0; i < fieldScript->modelCount; i++) {
         scriptModels[i].modelNumber = 0;
@@ -270,7 +278,8 @@ void ResetFieldEvents(void)
  * @routine field 800BAF54 RunEntityStartScripts
  * WHAT IT DOES: Runs the start script of every entity of the field, before the field is shown.
  * HOW: Reads the place of the entity's first script from the table behind the names and the music, runs its opcodes
- *      until one is 0, and leaves the entity at the opcode after that. The monitor gets the entity's name.
+ *      until one is 0, and leaves the entity at the opcode after that. The monitor, which the
+ *      Japanese release does not have, gets the entity's name.
  * Entry: nothing. Exit: nothing; scriptPlace holds where each entity goes on.
  */
 void RunEntityStartScripts(void)
@@ -279,6 +288,7 @@ void RunEntityStartScripts(void)
 
     scriptModelCount = 0;
     for (currentEntity = 0; currentEntity < fieldScript->entityCount; currentEntity++) {
+#ifndef JAPAN
         if (script_trace_choice & (MONITOR_WINDOWS | MONITOR_PRINTS)) {
             TextCopyLine(script_trace_line, actor_title);
             TextAppend(script_trace_line, fieldScript->entityNames[currentEntity]);
@@ -289,6 +299,7 @@ void RunEntityStartScripts(void)
                 ScriptTracePrint(script_trace_line);
             }
         }
+#endif
         skip = fieldScript->musicCount * 4;
         scriptPlace[currentEntity] = ((u8 *)fieldScript)[fieldScript->entityCount * 8 + currentEntity * 64 + skip + 32];
         scriptPlace[currentEntity] |= ((u8 *)fieldScript + (fieldScript->entityCount * 8 + currentEntity * 64 + 32))[skip + 1] << 8;

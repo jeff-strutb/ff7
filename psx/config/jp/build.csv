@@ -1,0 +1,3 @@
+segment,from,to,options,why
+main,80033B70,80036297,old early G8,"the disc reader and the movies; small globals through $gp, which the American release does not do here"
+chocobo,800A1630,800A2983,new late li O0,"the race: loading; compiled without optimization there"

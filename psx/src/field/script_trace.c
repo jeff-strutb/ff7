@@ -1,4 +1,6 @@
-/* The makers' trace of the field scripts: opcodes and values in a window. */
+/* The makers' trace of the field scripts: opcodes and values in a window.
+ * Only the American release has it. */
+#ifndef JAPAN
 #include "ff7.h"
 #include "field_script.h"
 
@@ -17,7 +19,7 @@ void TextHexDigit(s32 digit, u8 *to);
 void TextHexWord(s32 value, u8 *to);
 
 /*
- * @routine field 800BEAD4 ScriptTraceOpcode
+ * @us-routine field 800BEAD4 ScriptTraceOpcode
  * WHAT IT DOES: Traces an opcode: its name in the first line of window 3, its bytes in the lines below.
  * HOW: When the trace keeps to chosen entities, the others are passed over. The way to a file ends in an empty routine.
  * Entry: the name, the number of argument bytes. Exit: nothing.
@@ -57,7 +59,7 @@ void ScriptTraceOpcode(u8 *name, s32 arguments)
 }
 
 /*
- * @routine field 800BECA4 ScriptTraceValue
+ * @us-routine field 800BECA4 ScriptTraceValue
  * WHAT IT DOES: Traces a value: a new line in window 2 with a title and the value in hexadecimal digits.
  * HOW: When the trace keeps to chosen entities, the others are passed over.
  * Entry: the title, the value, the number of digits: 1, 2, 4 or 0 for the title alone. Exit: nothing.
@@ -89,3 +91,5 @@ void ScriptTraceValue(u8 *title, s32 value, s32 digits)
         }
     }
 }
+
+#endif

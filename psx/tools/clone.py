@@ -32,8 +32,20 @@ IDENT = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|\b[A-Z
 HEXA = re.compile(r'\b0x80[0-9A-Fa-f]{6}\b')
 
 
+def group(text, i):
+    """the end of the condition that begins at i"""
+    depth = 0
+    for m in re.compile(r'^[ \t]*#[ \t]*(if|endif)[^\n]*', re.M).finditer(text, i):
+        depth += 1 if m.group(1) == 'if' else -1
+        if depth == 0:
+            return m.end()
+    raise ValueError('a condition without its end')
+
+
 def split(text):
-    """C text -> its top level pieces [(kind, text)]: cpp, comment, decl, func"""
+    """C text -> its top level pieces [(kind, text)]: cpp, comment, decl, func, cond. cond is a whole #ifdef JAPAN with
+    declarations in it. One with a routine in both ways under one header is a func; one round headers and routines is
+    taken apart, and only what the American release has of it is given"""
     out, a, i, n = [], 0, 0, len(text)
     older = re.compile(r'(?!typedef|extern|struct|union|enum)[\w\s*]+\([\w\s,]+\)\s*(?:\w[\w\s*,]*;\s*)+$')   # parameters declared behind the list
 
@@ -47,6 +59,16 @@ def split(text):
             i += 1
             continue
         a = i
+        if re.match(r'#\s*ifn?def\s+JAPAN\b', text[i:i + 40]):
+            b = group(text, i)
+            whole_, i = text[i:b], b
+            inner = split(grade.told(whole_))
+            other = '\n'.join(x for x in whole_.split('\n') if not re.match(r'\s*#', x))
+            if grade.ALL_TAG.search(whole_):
+                out += inner
+            else:
+                out.append(('func' if any(k == 'func' for k, _ in split(other)) else 'cond', whole_))
+            continue
         if text[i] == '#':
             while i < n and text[i] != '\n':
                 i = text.index('*/', i) + 2 if text.startswith('/*', i) else i + (2 if text[i] == '\\' else 1)
@@ -113,18 +135,19 @@ def whole(path, seen=None):
 class Source:
     """a written file: the routines in it and what each needs"""
 
-    def __init__(self, path):
+    def __init__(self, path, told=False):
+        """told: only what this release has, and its addresses (progress.py)"""
         self.path, self.fn, self.top = path, {}, []
         note = []
-        for kind, t in split(whole(path)):
+        for kind, t in split(grade.told(whole(path)) if told else whole(path)):
             if kind == 'comment':
                 note.append(t)
                 continue
             if kind == 'func':
-                tag = [x for c in note for x in grade.TAG.findall(c)]
+                tag = [x[1:] for c in note for x in grade.places(c)]
                 if tag:
                     s, a, name = tag[-1]
-                    self.fn[s, int(a, 16)] = (name, '\n'.join(note[-1:]), t)
+                    self.fn[s, a] = (name, '\n'.join(note[-1:]), t)
                     note = []
                     continue
             self.top.append((kind, t, words(t)))
@@ -138,7 +161,10 @@ class Source:
             for k, (kind, t, w) in enumerate(self.top):
                 if k in take:
                     continue
-                if kind == 'cpp':
+                if kind == 'cond':
+                    if not made(t) & have:
+                        continue
+                elif kind == 'cpp':
                     m = re.match(r'#\s*define\s+(\w+)', t)
                     if m and m.group(1) not in have:
                         continue
@@ -149,6 +175,14 @@ class Source:
             if len(take) == n:
                 break
         return [self.top[k][1] for k in sorted(take)]
+
+
+def made(t):
+    """the names the declarations and definitions in a condition make"""
+    out = set(re.findall(r'^\s*#\s*define\s+(\w+)', t, re.M))
+    for kind, x in split('\n'.join(l for l in t.split('\n') if not re.match(r'\s*#\s*(if|else|endif)', l))):
+        out |= declared(x) if kind == 'decl' else set()
+    return out
 
 
 def declared(t):
@@ -208,6 +242,8 @@ class Cloner:
         if os.path.exists(p):
             self.res = {(r['segment'], int(r['address'], 16)): r['status'] for r in csv.DictReader(open(p))}
         self.exact, self.src, self.files = exact, {}, {}
+        p = os.path.join(rom.CONFIG_US, 'jp', 'addresses.csv')
+        self.both = {(r['segment'], int(r['us'], 16)) for r in csv.DictReader(open(p, encoding='utf-8'))}
         self.fixes = collections.defaultdict(list)
         p = os.path.join(rom.CONFIG, 'copies.csv')
         for r in csv.DictReader(open(p, encoding='utf-8')) if os.path.exists(p) else ():
@@ -379,8 +415,11 @@ class Cloner:
         for (p, src, seg), e in out.items():
             t = MARK % (os.path.relpath(src, rom.SRC), seg) + (e['opt'] + '\n' if e['opt'] else '')
             t += '\n'.join(e['decl']) + '\n'
-            for _, note, body in sorted(e['fn']):
-                t += '\n' + note + '\n' + body + '\n'
+            for va, note, body in sorted(e['fn']):
+                piece = note + '\n' + body + '\n'
+                if (seg, va) not in self.both:           # the Japanese release does not have it
+                    piece = '#ifndef JAPAN\n' + piece.replace('@routine', '@us-routine', 1) + '#endif\n'
+                t += '\n' + piece
             t = wrap.wrapped(t)
             os.makedirs(os.path.dirname(p), exist_ok=True)
             if not os.path.exists(p) or open(p, encoding='utf-8').read() != t:

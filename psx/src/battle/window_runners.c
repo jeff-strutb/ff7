@@ -10,6 +10,13 @@
 #define MARKS_HIDDEN 0x40
 #define HELP_SHOWN 0x4000
 
+/* How far the window of Defend lies over that of the commands. */
+#ifdef JAPAN
+#define DEFEND_OVERLAP 0
+#else
+#define DEFEND_OVERLAP 8
+#endif
+
 #define COMMAND_THROW 8
 #define COMMAND_CHANGE 18
 #define COMMAND_DEFEND 19
@@ -200,12 +207,21 @@ void RunStatusWindow(void)
         }
     }
     limitReadyBefore = battleSetup.readyMembers;
+#ifdef JAPAN
+    if (menu_pad_repeated & BUTTON_SELECT) {
+        savedGame.optionFlags ^= HELP_SHOWN;
+    }
+    if (menu_pad_repeated & BUTTON_R2) {
+        FIELD_FLAGS ^= MARKS_HIDDEN;
+    }
+#else
     if (menu_pad_repeated & BUTTON_R2) {
         FIELD_FLAGS ^= MARKS_HIDDEN;
     }
     if (menu_pad_repeated & BUTTON_SELECT) {
         savedGame.optionFlags ^= HELP_SHOWN;
     }
+#endif
     StepShownHpAndMp();
     if (!arenaWindowState) {
         ready = GetFirstReadyActor();
@@ -408,7 +424,7 @@ void RunCommandWindow(void)
             SoundPlayBothSides(SOUND_CHOOSE);
             chosenCommand = COMMAND_DEFEND;
             battleInputWindow = WINDOW_DEFEND;
-            OpenBattleWindow(battleWindows[WINDOW_COMMANDS].x + battleWindows[WINDOW_COMMANDS].w - 8, cursor->row * 12 + 3,
+            OpenBattleWindow(battleWindows[WINDOW_COMMANDS].x + battleWindows[WINDOW_COMMANDS].w - DEFEND_OVERLAP, cursor->row * 12 + 3,
                           WINDOW_DEFEND);
             battleButtonUsed = 1;
         } else if (menu_pad_repeated & BUTTON_CIRCLE) {

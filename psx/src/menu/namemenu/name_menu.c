@@ -1,11 +1,18 @@
 /* The screen where the player names a character or the chocobo. */
 #include "../menu.h"
 
+#ifdef JAPAN
+#define NAME_LETTERS 6
+#define LATIN_ROWS 5                    /* the letters of the west need fewer rows */
+#define LETTER_LINE 14                  /* from one row of letters to the next, for the hand */
+#else
 #define NAME_LETTERS 9
+#define LATIN_ROWS 7
+#define LETTER_LINE 16
+#endif
 #define CHOCOBO_LETTERS 6
 #define ROWS 9
 #define COLUMNS 10
-#define CAPITAL_ROWS 7                  /* the letters of the west need fewer rows */
 #define CHOCOBO 9                       /* name_menu_character: the name is the chocobo's */
 #define CHOCOBO_ASKED 100               /* from this number on as well */
 #define YOUNG_CLOUD 6                   /* his record is the sixth while the past is told */
@@ -27,15 +34,26 @@
 #define PART_WORDS 1
 
 /* name_menu_signs: which signs can be chosen. */
-#define SIGNS_KATAKANA 0
-#define SIGNS_HIRAGANA 1
+#define SIGNS_HIRAGANA 0
+#define SIGNS_KATAKANA 1
 #define SIGNS_LATIN 2
 
-/* The words beside the letters. */
+/* The words beside the letters. In the Japanese release the first three are the kinds of signs. */
+#ifdef JAPAN
+#define WORD_SPACE 3
+#define WORD_DELETE 4
+#define WORD_SELECT 5
+#define WORD_DEFAULT 6
+#define WORDS 7
+#define SPACE_COLUMN 8                  /* an empty place in the table of the first signs */
+#define SPACE_ROW 4
+#else
 #define WORD_SPACE 0
 #define WORD_DELETE 1
 #define WORD_SELECT 2
 #define WORD_DEFAULT 3
+#define WORDS 4
+#endif
 
 #define SET_RECT(r, left, top, width, height) \
     (r).x = (left), (r).y = (top), (r).w = (width), (r).h = (height)
@@ -49,13 +67,16 @@
     (c).columnStep = 0, (c).rowStep = 0, (c).scrollState = 0
 
 extern u16 heldButtons;                  /* buttons held */
-extern u8 window_packet_buffers[2][0x3400];        /* room for the packets of the two pictures */
+extern u8 window_packet_buffers[2][WINDOW_PACKET_BYTES];        /* room for the packets of the two pictures */
 extern u8 *name_portraits[];                /* the portraits */
 extern u8 cheat_names[][16];             /* names that give things */
 extern u8 default_names[][12];             /* the names the characters have at first */
 extern u8 name_menu_words[][8];              /* the words */
-extern u8 katakana_letters[];
+#ifdef JAPAN
+extern s32 name_menu_word_lines[];           /* the line each word stands on: there are gaps */
+#endif
 extern u8 hiragana_letters[];
+extern u8 katakana_letters[];
 extern u8 latin_letters[];
 extern s32 name_menu_part;
 extern s32 name_menu_signs;
@@ -83,6 +104,7 @@ extern void DrawOTag(u32 *list);
 extern void PutDrawEnv(DRAWENV *env);
 extern void PutDispEnv(DISPENV *env);
 extern void PadUpdateMenus(void);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
 extern void DrawCharacterPortraitLow(s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, s32 uw, s32 vh, s32 character, s32 seeThrough);
 extern void DrawLevelLine(s32 left, s32 right, s32 y, s32 colour);
 extern void MenuPicturesSetUp(DRAWENV *draw, DISPENV *show);
@@ -138,7 +160,7 @@ void ResetSharedRecord(s32 character)
 /*
  * @routine namemenu 801D0328 SetDefaultName
  * WHAT IT DOES: Puts in the name a character has at first.
- * HOW: Copies up to the end sign and counts. The count stays at 8 at most.
+ * HOW: Copies up to the end sign and counts. The count stays below NAME_LETTERS.
  * Entry: name_menu_character the character. Exit: nothing.
  */
 void SetDefaultName(void)
@@ -149,8 +171,8 @@ void SetDefaultName(void)
         typed_name[i] = default_names[name_menu_character][i];
         if (default_names[name_menu_character][i] == TEXT_END) {
             typed_name[i + 1] = TEXT_END;
-            if (i > 8) {
-                typed_name_length = 8;
+            if (i > NAME_LETTERS - 1) {
+                typed_name_length = NAME_LETTERS - 1;
             }
             break;
         }
@@ -161,15 +183,19 @@ void SetDefaultName(void)
  * @routine namemenu 801D0400 OpenNameScreen
  * WHAT IT DOES: Makes the screen ready.
  * HOW: Sets the two cursors, loads the portrait and puts in the first name. Young Cloud and Sephiroth get
- *      their first records here.
+ *      their first records here. The Japanese release begins with Japanese signs.
  * Entry: name_menu_character the character. Exit: nothing.
  */
 void OpenNameScreen(void)
 {
     name_menu_part = PART_LETTERS;
+#ifdef JAPAN
+    name_menu_signs = SIGNS_HIRAGANA;
+#else
     name_menu_signs = SIGNS_LATIN;
+#endif
     SET_CURSOR(name_menu_cursors[PART_LETTERS], COLUMNS, ROWS, 0, 0);
-    SET_CURSOR(name_menu_cursors[PART_WORDS], 1, 4, 0, 1);
+    SET_CURSOR(name_menu_cursors[PART_WORDS], 1, WORDS, 0, 1);
     if (name_menu_character == YOUNG_CLOUD) {
         ResetSharedRecord(YOUNG_CLOUD);
     }
@@ -195,11 +221,11 @@ s32 GetPageLetter(s32 signs, s32 column, s32 row)
     s32 letter;
 
     switch (signs) {
-    case SIGNS_KATAKANA:
-        letter = katakana_letters[row * COLUMNS + column];
-        break;
     case SIGNS_HIRAGANA:
         letter = hiragana_letters[row * COLUMNS + column];
+        break;
+    case SIGNS_KATAKANA:
+        letter = katakana_letters[row * COLUMNS + column];
         break;
     case SIGNS_LATIN:
         letter = latin_letters[row * COLUMNS + column];
@@ -212,11 +238,20 @@ s32 GetPageLetter(s32 signs, s32 column, s32 row)
  * @routine namemenu 801D066C AddNameLetter
  * WHAT IT DOES: Adds a letter to the name.
  * HOW: When the name is as long as it can be, the last letter is written over. The chocobo's name is
- *      shorter.
+ *      shorter, but not in the Japanese release: there all names have six letters.
  * Entry: the letter. Exit: nothing.
  */
 void AddNameLetter(s32 letter)
 {
+#ifdef JAPAN
+    if (typed_name_length != NAME_LETTERS - 1) {
+        typed_name[typed_name_length++] = letter;
+        typed_name[typed_name_length] = TEXT_END;
+    } else {
+        typed_name[typed_name_length] = letter;
+        typed_name[typed_name_length + 1] = TEXT_END;
+    }
+#else
     if (name_menu_character != CHOCOBO) {
         if (typed_name_length != NAME_LETTERS - 1) {
             typed_name[typed_name_length++] = letter;
@@ -234,6 +269,7 @@ void AddNameLetter(s32 letter)
             typed_name[typed_name_length + 1] = TEXT_END;
         }
     }
+#endif
 }
 
 /*
@@ -245,6 +281,17 @@ void AddNameLetter(s32 letter)
 void DeleteNameLetter(void)
 {
     if (typed_name_length) {
+#ifdef JAPAN
+        if (typed_name_length != NAME_LETTERS - 1) {
+            typed_name_length--;
+            typed_name[typed_name_length] = TEXT_END;
+        } else if (typed_name[typed_name_length] == TEXT_END) {
+            typed_name_length--;
+            typed_name[typed_name_length] = TEXT_END;
+        } else {
+            typed_name[typed_name_length] = TEXT_END;
+        }
+#else
         if (name_menu_character != CHOCOBO) {
             if (typed_name_length != NAME_LETTERS - 1) {
                 typed_name_length--;
@@ -266,13 +313,14 @@ void DeleteNameLetter(void)
                 typed_name[typed_name_length] = TEXT_END;
             }
         }
+#endif
     }
 }
 
 /*
  * @routine namemenu 801D07D8 CheatByName
  * WHAT IT DOES: Gives things to a player who typed one of five names. Nothing is known to reach it.
- * HOW: The names are written with the signs of the Japanese game. When all nine places are the same, the
+ * HOW: The names are written with the signs of the Japanese game. When all places are the same, the
  *      first name gives everything, the others a kind of materia, each piece with all its AP.
  * Entry: the number of the name. Exit: nothing, though a value is declared.
  */
@@ -320,7 +368,8 @@ s32 CheatByName(s32 which)
  * WHAT IT DOES: One picture of the screen: draws it and does what the buttons ask.
  * HOW: Fades in and out. The cursor moves over the letters or over the four words beside them. The word
  *      that ends it copies the name to the character's record, or to the place of the chocobo's name.
- *      Cloud's name goes to the young Cloud as well.
+ *      Cloud's name goes to the young Cloud as well. In the Japanese release L1, R1 and three more words
+ *      change the kind of signs, and the word for the kind that is shown is green.
  * Entry: the number of the picture. Exit: nothing; name_menu_state becomes -1 when the picture is dark.
  */
 void StepNameScreen(s32 frame)
@@ -329,6 +378,10 @@ void StepNameScreen(s32 frame)
     RECT window;
     s32 row;
     s32 i;
+#ifdef JAPAN
+    s32 word;
+    s32 colour;
+#endif
 
     if (name_menu_state == STEP_FADE_IN) {
         if (!FadeTileStep(-10)) {
@@ -344,15 +397,23 @@ void StepNameScreen(s32 frame)
         MenuCursorMove(&name_menu_cursors[name_menu_part]);
         if (menu_pad_repeated & BUTTON_L1) {
             PlayNameMenuSound(SOUND_CURSOR);
+#ifdef JAPAN
+            if (--name_menu_signs < 0) {
+                name_menu_signs = SIGNS_LATIN;
+            }
+#endif
         } else if (menu_pad_repeated & BUTTON_R1) {
             PlayNameMenuSound(SOUND_CURSOR);
+#ifdef JAPAN
+            name_menu_signs = (name_menu_signs + 1) % 3;
+#endif
         }
-        if (name_menu_signs == SIGNS_LATIN && name_menu_cursors[PART_LETTERS].row >= CAPITAL_ROWS) {
-            name_menu_cursors[PART_LETTERS].row = CAPITAL_ROWS - 1;
+        if (name_menu_signs == SIGNS_LATIN && name_menu_cursors[PART_LETTERS].row >= LATIN_ROWS) {
+            name_menu_cursors[PART_LETTERS].row = LATIN_ROWS - 1;
         }
         switch (name_menu_part) {
         case PART_LETTERS:
-            DrawWindowHand(name_menu_cursors[PART_LETTERS].column * 20 + 20, name_menu_cursors[PART_LETTERS].row * 16 + 100);
+            DrawWindowHand(name_menu_cursors[PART_LETTERS].column * 20 + 20, name_menu_cursors[PART_LETTERS].row * LETTER_LINE + 100);
             if (menu_pad_repeated & BUTTON_RIGHT && i == name_menu_cursors[name_menu_part].column
                 && !(heldButtons & (BUTTON_UP | BUTTON_DOWN))) {
                 PlayNameMenuSound(SOUND_CURSOR);
@@ -367,7 +428,11 @@ void StepNameScreen(s32 frame)
             }
             break;
         case PART_WORDS:
+#ifdef JAPAN
+            DrawWindowHand(276, name_menu_word_lines[name_menu_cursors[PART_WORDS].row] * 14 + 99);
+#else
             DrawWindowHand(276, name_menu_cursors[PART_WORDS].row * 16 + 155);
+#endif
             if (menu_pad_repeated & BUTTON_LEFT && i == name_menu_cursors[name_menu_part].column) {
                 PlayNameMenuSound(SOUND_CURSOR);
                 name_menu_part = PART_LETTERS;
@@ -375,8 +440,22 @@ void StepNameScreen(s32 frame)
             if (menu_pad_repeated & BUTTON_CIRCLE) {
                 PlayNameMenuSound(SOUND_CURSOR);
                 switch (name_menu_cursors[name_menu_part].row) {
+#ifdef JAPAN
+                case SIGNS_HIRAGANA:
+                    name_menu_signs = SIGNS_HIRAGANA;
+                    break;
+                case SIGNS_KATAKANA:
+                    name_menu_signs = SIGNS_KATAKANA;
+                    break;
+                case SIGNS_LATIN:
+                    name_menu_signs = SIGNS_LATIN;
+                    break;
+                case WORD_SPACE:
+                    AddNameLetter(GetPageLetter(SIGNS_HIRAGANA, SPACE_COLUMN, SPACE_ROW));
+#else
                 case WORD_SPACE:
                     AddNameLetter(0);
+#endif
                     break;
                 case WORD_DELETE:
                     DeleteNameLetter();
@@ -416,25 +495,52 @@ void StepNameScreen(s32 frame)
     for (row = 0; row < ROWS; row++) {
         for (i = 0; i < COLUMNS; i++) {
             switch (name_menu_signs) {
-            case SIGNS_KATAKANA:
-                DrawMenuSignLow(i * 20 + 48, row * 14 + 98, katakana_letters[row * COLUMNS + i], COLOUR_WHITE);
-                break;
             case SIGNS_HIRAGANA:
                 DrawMenuSignLow(i * 20 + 48, row * 14 + 98, hiragana_letters[row * COLUMNS + i], COLOUR_WHITE);
                 break;
+            case SIGNS_KATAKANA:
+                DrawMenuSignLow(i * 20 + 48, row * 14 + 98, katakana_letters[row * COLUMNS + i], COLOUR_WHITE);
+                break;
             case SIGNS_LATIN:
-                if (row < CAPITAL_ROWS) {
+                if (row < LATIN_ROWS) {
+#ifdef JAPAN
+                    DrawMenuSignLow(i * 20 + 48, row * 14 + 98, latin_letters[row * COLUMNS + i], COLOUR_WHITE);
+#else
                     DrawMenuLetterLow(i * 20 + 48, row * 16 + 98, COLOUR_WHITE, latin_letters[row * COLUMNS + i]);
                     SET_RECT(window, 0, 0, 256, 256);
                     DrawModeAdd(0, 1, 126, &window);
+#endif
                 }
                 break;
             }
         }
     }
+#ifdef JAPAN
+    /* the words stand in three groups, with an empty line between them */
+    for (row = 0, word = 0; row < ROWS; row++) {
+        if (row != 3 && row != 6) {
+            if (row < SIGNS_HIRAGANA || row > SIGNS_LATIN || name_menu_signs != row) {
+                colour = COLOUR_WHITE;
+            } else {
+                colour = COLOUR_GREEN;
+            }
+            DrawMenuSignsLow(304, row * 14 + 98, name_menu_words[word], colour);
+            word++;
+        }
+    }
     SET_RECT(window, 0, 0, 256, 256);
     DrawModeAdd(0, 1, 127, &window);
-    for (row = 0; row < 4; row++) {
+    for (i = 0; i < NAME_LETTERS; i++) {
+        if (i == typed_name_length) {
+            DrawLevelLine(i * 13 + 100, i * 13 + 111, 66, frame & 4 ? 0xFFFF00 : 0x808000);
+        } else {
+            DrawLevelLine(i * 13 + 100, i * 13 + 111, 66, 0xFFFFFF);
+        }
+    }
+#else
+    SET_RECT(window, 0, 0, 256, 256);
+    DrawModeAdd(0, 1, 127, &window);
+    for (row = 0; row < WORDS; row++) {
         DrawMenuTextLow(304, row * 16 + 154, name_menu_words[row], COLOUR_WHITE);
     }
     if (name_menu_character != CHOCOBO) {
@@ -454,6 +560,7 @@ void StepNameScreen(s32 frame)
             }
         }
     }
+#endif
     for (i = 0; i < NAME_LETTERS; i++) {
         if (typed_name[i] == TEXT_END) {
             break;

@@ -5,7 +5,7 @@
 
 # @routine battle 800DF24C StartItemWindow
 # WHAT IT DOES: Prepares the item list of the battle.
-# HOW: Sets the cursor for one column with three rows in sight. Keeps the place
+# HOW: Sets the cursor for one column with three rows in sight, in the Japanese release for two. Keeps the place
 #      unless the cursor is not remembered.
 # Entry: nothing. Exit: nothing.
 .section .text.StartItemWindow, "ax", @progbits
@@ -619,8 +619,8 @@ EndDefendWindow:
 
 # @routine battle 800DF9F8 StartSummonWindow
 # WHAT IT DOES: Prepares the summon list of a party member.
-# HOW: Sets the cursor for one column of sixteen rows, three of them in sight. Keeps the place unless the cursor
-#      is not remembered. Looks again which summons can be used.
+# HOW: Sets the cursor for one column of sixteen rows, in the Japanese release for two of eight, three of them in
+#      sight. Keeps the place unless the cursor is not remembered. Looks again which summons can be used.
 # Entry: nothing. Exit: nothing.
 .section .text.StartSummonWindow, "ax", @progbits
 .globl StartSummonWindow

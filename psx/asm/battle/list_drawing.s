@@ -7,7 +7,8 @@
 # WHAT IT DOES: Draws the commands of the member that has the turn.
 # HOW: Not while one of the larger lists is open. Four rows to a column. The limit break runs through all
 #      colours, letter by letter, and one command blinks between two names. An arrow behind the name says that
-#      the command is aimed at all.
+#      the command is aimed at all. In the Japanese release the commands are in the small signs, the limit break has
+#      always four, and the arrow has a fixed place.
 # Entry: nothing. Exit: nothing.
 .section .text.DrawBattleCommandsLow, "ax", @progbits
 .globl DrawBattleCommandsLow
@@ -296,7 +297,8 @@ DrawBattleCommandsLow:
 # WHAT IT DOES: Draws the item list.
 # HOW: Three rows, four while the list moves on. An item that is not for use, or not for throwing when that is
 #      asked, stands in grey. First the pictures and numbers, then the names, so that each kind needs its page
-#      only once. A bar stands beside a list that is longer than the window.
+#      only once. A bar stands beside a list that is longer than the window. In the Japanese release the items stand in
+#      two columns.
 # Entry: commandMenuKind says what the items are for. Exit: nothing.
 .section .text.DrawBattleItemsLow, "ax", @progbits
 .globl DrawBattleItemsLow
@@ -715,7 +717,9 @@ DrawBattleLimitsLow:
 # @routine battle 800E368C DrawBattleMpCostLow
 # WHAT IT DOES: Draws what the line under the cursor costs, beside a list of spells.
 # HOW: The MP it takes and the MP the member has. Below, how often it can still be aimed at all and how often it
-#      can be cast four times; a sign stands for a number without end. Enemy skills have neither.
+#      can be cast four times; a sign stands for a number without end. Enemy skills have neither. The words before the
+#      numbers are the names of two commands. The Japanese release has small pictures there, and for how often a summon can
+#      be aimed at all the name of command 0.
 # Entry: the place, the list: 0 magic, 1 summons, 2 enemy skills. Exit: nothing.
 .section .text.DrawBattleMpCostLow, "ax", @progbits
 .globl DrawBattleMpCostLow
@@ -1237,7 +1241,7 @@ DrawBattleMagicLow:
 
 # @routine battle 800E3E10 DrawBattleSummonsLow
 # WHAT IT DOES: Draws the summon list of the member that has the turn.
-# HOW: As the magic, in one column.
+# HOW: As the magic, in one column, in the Japanese release in two.
 # Entry: nothing. Exit: nothing.
 .section .text.DrawBattleSummonsLow, "ax", @progbits
 .globl DrawBattleSummonsLow

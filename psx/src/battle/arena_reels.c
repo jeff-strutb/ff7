@@ -10,6 +10,23 @@
 #define REEL_PICTURE 32                 /* its width and height */
 #define REEL_ROWS 3
 
+/* The lengths of the lines and their places. The Japanese release writes the title of the points in small signs. */
+#ifdef JAPAN
+#define HANDICAP_LENGTH 17
+#define WORRY_LENGTH 20
+#define POINTS_X 208
+#define DrawPointsTitleLow DrawMenuSignsLow
+#define FIRST_ANSWER_X 111
+#define SECOND_ANSWER_X 163
+#else
+#define HANDICAP_LENGTH 32
+#define WORRY_LENGTH 34
+#define POINTS_X 176
+#define DrawPointsTitleLow DrawMenuTextLow
+#define FIRST_ANSWER_X 44
+#define SECOND_ANSWER_X (GetWorryAnswerWidthLow() + 76)
+#endif
+
 /* What the reels brought. The lower four are the statuses the next battle starts with. */
 #define HEALS_HALF 0x10
 #define NO_ITEMS 0x20
@@ -52,8 +69,8 @@ extern u8 arenaAnswersText[];
 extern u8 arenaCurrentPointsText[];
 extern u8 arenaSlotStartText[];
 extern u8 arenaPraiseText[];
-extern u8 arenaHandicapTexts[][32];
-extern u8 worryTexts[][34];
+extern u8 arenaHandicapTexts[][HANDICAP_LENGTH];
+extern u8 worryTexts[][WORRY_LENGTH];
 extern s32 battleMenuFrame;
 extern MenuPlace memberListPlaces[];
 extern s32 displayedHp[];
@@ -74,6 +91,7 @@ extern s32 GetMateriaColour(s32 materia);
 extern void DrawModeAdd();            /* to the screen, dither, page, the window's address */
 extern s32 GetTextWidthLow(u8 *text);
 extern void DrawMenuTextLow(s32 x, s32 y, u8 *text, s32 color);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 color);
 extern void DrawReelShadingLow(s32 x, s32 y, s32 width, s32 height);
 extern void DrawNumberLow(s32 x, s32 y, s32 number, s32 digits, s32 color);
 extern void PlayBattleSoundVoice4(s32 sound);
@@ -111,7 +129,7 @@ void DrawArenaWindowLow(void)
         DrawMenuTextLow(46, 28, arenaAnswersText, 7);
         points = savedGame.arenaPoints[0] + (savedGame.arenaPoints[1] << 8) + (savedGame.arenaPoints[2] << 16) +
                  (savedGame.arenaPoints[3] << 24);
-        DrawMenuTextLow(176, 12, arenaCurrentPointsText, 5);
+        DrawPointsTitleLow(POINTS_X, 12, arenaCurrentPointsText, 5);
         DrawNumberLow(240, 28, points, 10, 7);
         break;
     case 1:
@@ -397,6 +415,6 @@ void ApplyArenaHandicap(void)
 void DrawWorryWindowLow(void)
 {
     DrawMenuTextLow(16, 8, worryTexts[0], 7);
-    DrawMenuTextLow(44, 28, worryTexts[1], 7);
-    DrawMenuTextLow(GetWorryAnswerWidthLow() + 76, 28, worryTexts[2], 7);
+    DrawMenuTextLow(FIRST_ANSWER_X, 28, worryTexts[1], 7);
+    DrawMenuTextLow(SECOND_ANSWER_X, 28, worryTexts[2], 7);
 }

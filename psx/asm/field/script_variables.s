@@ -6,6 +6,7 @@
 # @routine field 800C0B54 OpcodeBad
 # WHAT IT DOES: Stands for every opcode that does not exist: stops the scripts with a message.
 # HOW: With the trace on it shows the opcode's number, the eight bytes behind it, and makes window 3 red instead.
+#      In the Japanese release there is no message; the entity only stands still.
 # Entry: nothing. Exit: the turn is over; the script does not move on.
 .section .text.OpcodeBad, "ax", @progbits
 .globl OpcodeBad

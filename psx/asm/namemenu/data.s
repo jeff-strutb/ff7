@@ -26,11 +26,11 @@ default_names:
 .globl name_menu_words
 name_menu_words:
     .incbin "orig/psx/MENU/NAMEMENU.MNU", 0x8EFC, 0x28
-.globl katakana_letters
-katakana_letters:
-    .incbin "orig/psx/MENU/NAMEMENU.MNU", 0x8F24, 0x5C
 .globl hiragana_letters
 hiragana_letters:
+    .incbin "orig/psx/MENU/NAMEMENU.MNU", 0x8F24, 0x5C
+.globl katakana_letters
+katakana_letters:
     .incbin "orig/psx/MENU/NAMEMENU.MNU", 0x8F80, 0x5C
 .globl latin_letters
 latin_letters:

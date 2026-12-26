@@ -30,8 +30,9 @@ void BattleMenuPrepareDraw(void)
     PacketPlaceSet(window_packet_buffers);
 }
 
+#ifndef JAPAN
 /*
- * @routine battle 800E6820 GetWorryAnswerWidthLow
+ * @us-routine battle 800E6820 GetWorryAnswerWidthLow
  * WHAT IT DOES: Calls GetTextWidthLow, which measures how wide a text is.
  * HOW: The same few steps as StartSummonIntro of battle.
  * Entry and exit: those of what it calls.
@@ -40,3 +41,4 @@ void GetWorryAnswerWidthLow(void)
 {
     GetTextWidthLow(worry_answer_text);
 }
+#endif

@@ -38,12 +38,25 @@
 #define SLIDE_END 20                    /* the windows have arrived */
 #define SLIDE_OUT 100
 
+/* Whether windows are drawn from the start, and where the words of a member's experience stand. */
+#ifdef JAPAN
+#define DRAW_FLAG_AT_START 0
+#define NEXT_LEVEL_TOP 11
+#else
+#define DRAW_FLAG_AT_START 1
+#define NEXT_LEVEL_TOP 9
+#endif
+
 /* These belong to this file, so they are not reached through $gp. */
 u16 menu_pad_pressed;
 u16 menu_pad_repeated;
 u8 menu_draw_flag;
 
 extern u8 level_up_text[];
+#ifdef JAPAN
+extern u8 limit_learned_text[];
+extern u8 materia_born_text[];
+#endif
 extern u8 results_hand_take_all_y;
 extern u8 results_hand_items_y;
 extern u8 results_hand_leave_y;
@@ -52,7 +65,7 @@ extern u32 results_draw_lists[][20];
 extern MenuCursor results_cursor;
 extern u8 new_materia[];
 extern NewsShown results_news_shown[];
-extern u8 window_packet_buffers[][0x3400];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern s16 blank_picture;
 extern s32 battle_exp;
 extern s32 battle_ap;
@@ -203,7 +216,7 @@ void RunSpoilsScreenLow(void)
 /*
  * @routine main 80021BAC DrawLevelUpBoxLow
  * WHAT IT DOES: Draws the small box that says a member has reached a new level.
- * HOW: A text and a window.
+ * HOW: A text and a window. In the Japanese release the text is in small signs.
  * Entry: the place. Exit: nothing.
  */
 void DrawLevelUpBoxLow(s32 x, s32 y)
@@ -211,15 +224,21 @@ void DrawLevelUpBoxLow(s32 x, s32 y)
     RECT part;
     RECT window;
 
+#ifdef JAPAN
+    DrawMenuSignsLow(x + 8, y + 6, level_up_text, COLOUR_YELLOW);
+    USE_PAGE(part, 256, 256, FONT_PAGE(3));
+#else
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
     DrawMenuTextLow(x + 8, y + 6, level_up_text, COLOUR_YELLOW);
+#endif
     SHOW_WINDOW(window, x, y, 80, 20);
 }
 
 /*
  * @routine main 80021C4C DrawMateriaLevelBoxLow
  * WHAT IT DOES: Draws the box that says a materia has reached a new level.
- * HOW: The materia in its colour, its name, the text, a window.
+ * HOW: The materia in its colour, its name, the text, a window. In the Japanese release the text is in small
+ * signs.
  * Entry: the place, the materia's number. Exit: nothing.
  */
 void DrawMateriaLevelBoxLow(s32 x, s32 y, s32 materia)
@@ -228,16 +247,22 @@ void DrawMateriaLevelBoxLow(s32 x, s32 y, s32 materia)
     RECT window;
 
     DrawMenuSpriteLow(x + 8, y + 5, 128, 32, 16, 16, GetMateriaColour(materia), 0);
+#ifdef JAPAN
+    DrawMenuSignsLow(x + 56, y + 18, level_up_text, COLOUR_YELLOW);
+#endif
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
     DrawMenuTextLow(x + 24, y + 5, GetMateriaName(materia), COLOUR_WHITE);
+#ifndef JAPAN
     DrawMenuTextLow(x + 56, y + 18, level_up_text, COLOUR_YELLOW);
+#endif
     SHOW_WINDOW(window, x, y, 130, 32);
 }
 
 /*
  * @routine main 80021D5C DrawMateriaBornBoxLow
  * WHAT IT DOES: Draws the box that says a mastered materia has made a new one.
- * HOW: The new materia in its colour, its name, the text, a window.
+ * HOW: The new materia in its colour, its name, the text, a window. In the Japanese release the text lies in
+ * the program, not among the texts of the menus.
  * Entry: the place. Exit: nothing.
  */
 void DrawMateriaBornBoxLow(s32 x, s32 y)
@@ -247,7 +272,11 @@ void DrawMateriaBornBoxLow(s32 x, s32 y)
 
     DrawMenuSpriteLow(x + 8, y + 5, 128, 32, 16, 16, GetMateriaColour(new_materia_shown), 0);
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
+#ifdef JAPAN
+    DrawMenuTextLow(x + 32, y + 18, materia_born_text, COLOUR_WHITE);
+#else
     SHOW_MENU_TEXT(TEXT_MATERIA_BORN, x + 32, y + 18);
+#endif
     DrawMenuTextLow(x + 24, y + 5, GetMateriaName(new_materia_shown), COLOUR_WHITE);
     SHOW_WINDOW(window, x, y, 130, 35);
 }
@@ -255,7 +284,8 @@ void DrawMateriaBornBoxLow(s32 x, s32 y)
 /*
  * @routine main 80021E70 DrawLimitLearnedBoxLow
  * WHAT IT DOES: Draws the box that says a member has learned a limit break.
- * HOW: The text, the name of the limit break, a window.
+ * HOW: The text, the name of the limit break, a window. In the Japanese release the text lies in the program,
+ * not among the texts of the menus.
  * Entry: the place, the member, which of the character's limit breaks. Exit: nothing.
  */
 void DrawLimitLearnedBoxLow(s32 x, s32 y, s32 member, s32 limit)
@@ -263,7 +293,11 @@ void DrawLimitLearnedBoxLow(s32 x, s32 y, s32 member, s32 limit)
     RECT part;
     RECT window;
 
+#ifdef JAPAN
+    DrawMenuTextLow(x + 47, y + 18, limit_learned_text, COLOUR_WHITE);
+#else
     SHOW_MENU_TEXT(TEXT_LIMIT_LEARNED, x + 47, y + 18);
+#endif
     DrawMenuTextLow(x + 8, y + 5,
                   GetKernelText(TEXT_LIMIT, GetCharacterLimitAttack(characterRecordNumbers[party_members[member]], limit), TEXT_NAME),
                   COLOUR_YELLOW);
@@ -276,7 +310,8 @@ void DrawLimitLearnedBoxLow(s32 x, s32 y, s32 member, s32 limit)
  * members, and tells of new levels, grown and new materia and learned limit breaks.
  * HOW: The windows slide in. The first button starts the counting, and the next one after its end leaves.
  * Boxes with news stay for a while: a grown materia comes before a limit break, and each member shows one
- * at a time. What was told is remembered by the next slot or limit break to look at.
+ * at a time. What was told is remembered by the next slot or limit break to look at. In the Japanese release
+ * the words for the level and for what is missing to the next one are in small signs.
  * Entry: nothing. Exit: nothing.
  */
 void RunExpScreenLow(void)
@@ -381,11 +416,23 @@ void RunExpScreenLow(void)
                 DrawLimitLearnedBoxLow(117, y + 4, i, results_news_shown[i].nextLimit - 1);
                 results_news_shown[i].limitTime--;
             }
+#ifdef JAPAN
+            if (memberBattleRecords[i].hp) {
+                if (memberBattleRecords[i].hp < memberBattleRecords[i].maxHp / 4) {
+                    colour = COLOUR_YELLOW;
+                } else {
+                    colour = COLOUR_WHITE;
+                }
+            } else {
+                colour = COLOUR_RED;
+            }
+#else
             colour = !memberBattleRecords[i].hp ? COLOUR_RED
                 : memberBattleRecords[i].hp < memberBattleRecords[i].maxHp / 4 ? COLOUR_YELLOW : COLOUR_WHITE;
             DrawMenuTextLow(107, y + 34, GetKernelText(TEXT_MENU, TEXT_LEVEL, TEXT_NAME), colour);
             DrawMenuTextLow(184, y + 34, GetKernelText(TEXT_MENU, TEXT_LEVEL_AND_NEXT, TEXT_NAME), colour);
-            DrawMenuTextLow(226, y + 9, GetKernelText(TEXT_MENU, TEXT_NEXT_LEVEL, TEXT_NAME), colour);
+#endif
+            DrawMenuTextLow(226, y + NEXT_LEVEL_TOP, GetKernelText(TEXT_MENU, TEXT_NEXT_LEVEL, TEXT_NAME), colour);
             DrawMenuTextLow(88, y + 11, character_records[character].name, colour);
             DrawShadedBarLow(281, y + 25, experience_shown[i].gaugeWidth, 6, 128, 32, 32);
             DrawMenuSpriteLow(280, y + 24, 136, 8, 64, 8, 7, 0);
@@ -394,6 +441,10 @@ void RunExpScreenLow(void)
             DrawNumberLow(267, y + 12, experience_shown[i].exp, 10, colour);
             DrawNumberLow(267, y + 36, experience_shown[i].expToNext, 10, colour);
             DrawNumberLow(145, y + 36, experience_shown[i].level, 2, colour);
+#ifdef JAPAN
+            DrawMenuSignsLow(117, y + 36, GetKernelText(TEXT_MENU, TEXT_LEVEL, TEXT_NAME), colour);
+            DrawMenuSignsLow(184, y + 36, GetKernelText(TEXT_MENU, TEXT_LEVEL_AND_NEXT, TEXT_NAME), colour);
+#endif
             USE_PAGE(part, 256, 256, PORTRAIT_PAGE);
             DrawPartyPortraitLow(22, y + 4, 48, 48, 0, i * 48 + 56, 48, 48, i + 13, 0);
             USE_PAGE(part, 256, 256, FONT_PAGE(3));
@@ -491,7 +542,7 @@ void InitBattleResults(void)
     s32 i;
 
     results_first_picture_done = 0;
-    menu_draw_flag = 1;
+    menu_draw_flag = DRAW_FLAG_AT_START;
     StepExpGauges(0);
     new_materia_next = 0;
     new_materia_time = 0;

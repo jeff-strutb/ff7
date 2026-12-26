@@ -53,6 +53,24 @@
 #define TEXT_HP_PLUS 28
 #define TEXT_MP_PLUS 29
 
+#ifdef JAPAN
+#define MENU_TEXT_BYTES 16              /* the room of one text of the menu */
+#define TRASH_TEXT_BYTES 16
+#define STAT_FIGURE_TOP 152             /* the figures a materia changes: their first row */
+#define SPELL_LEFT 0                    /* how far the names of magic and their hand stand further left */
+#define ARROW_RIGHT 0                   /* how far the arrow behind them stands further right */
+#define SUMMON_COLUMNS 2                /* names of summons in a row */
+#define SUMMON_WRAP 2                   /* the cursor goes on in the next row */
+#else
+#define MENU_TEXT_BYTES 20
+#define TRASH_TEXT_BYTES 36
+#define STAT_FIGURE_TOP 154
+#define SPELL_LEFT 3
+#define ARROW_RIGHT 5
+#define SUMMON_COLUMNS 1
+#define SUMMON_WRAP 0
+#endif
+
 extern s32 exchange_is_open;
 extern s32 materia_menu_step;
 extern RECT ability_windows[];
@@ -65,8 +83,8 @@ extern s32 exchange_slide_step;
 extern s32 exchange_slide_way;
 extern s32 exchange_holds;
 extern u8 element_names[][10];
-extern u8 materia_trash_texts[][36];
-extern u8 materia_menu_texts[][20];
+extern u8 materia_trash_texts[][TRASH_TEXT_BYTES];
+extern u8 materia_menu_texts[][MENU_TEXT_BYTES];
 extern MateriaInfo *materia_shown_info;
 extern s32 materia_record_number;
 extern u8 materia_list_packets[][PACKET_POOL];
@@ -85,6 +103,8 @@ extern s32 exchange_held_character;
 extern u8 exchange_character_count;
 extern u8 exchange_characters[];
 
+extern s32 DrawMenuLetterLow(s32 x, s32 y, s32 colour, s32 letter);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *text, s32 colour);
 extern void PlayMateriaMenuSound(s32 sound);
 extern s32 GetAbsoluteValue(s32 number);
 

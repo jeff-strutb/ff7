@@ -84,7 +84,9 @@ CloseSaveScreen:
 # WHAT IT DOES: Draws the save screen and does what the buttons ask, for one picture.
 # HOW: save_step is the step. The first half draws what belongs to it: the choice of the slot, the list
 #      of files, the bar while the files are read, the questions. The second half looks at the buttons,
-#      unless a message is open or the screen comes or goes.
+#      unless a message is open or the screen comes or goes. In the Japanese release a file of the first
+#      release counts as empty here, the window of the last question is as wide as its text, and the slots
+#      are not shown behind the question about formatting.
 # Entry: the frame's number. Exit: nothing.
 .section .text.StepSaveScreen, "ax", @progbits
 .globl StepSaveScreen

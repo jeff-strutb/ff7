@@ -50,6 +50,13 @@
 #define PALETTE_X 256
 #define PALETTE_Y 493
 
+/* Where the limit level stands below the upper edge of its member. */
+#ifdef JAPAN
+#define LIMIT_LEVEL_TOP 40
+#else
+#define LIMIT_LEVEL_TOP 39
+#endif
+
 /* These belong to this file, so they are not reached through $gp. */
 u16 menu_pad_pressed;
 u8 menu_draw_flag;
@@ -70,7 +77,7 @@ extern s32 seconds_in_ten;
 extern s32 seconds_in_one;
 extern u8 limit_gauge_colours[][3];
 extern u32 main_menu_draw_lists[][20];
-extern u8 window_packet_buffers[][0x3400];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern u32 game_time_fraction;
 extern u8 mapName[];
 
@@ -316,7 +323,8 @@ void CloseMainMenu(void)
  * HOW: Some lines open their screen at once, others ask for a member first. In the order, choosing the same
  * member twice changes the row, and two different ones change places: their places in the party, their
  * records for battle, their palettes and their portraits in video memory. Picked places blink. The windows
- * slide in when the menu opens and out when it closes.
+ * slide in when the menu opens and out when it closes. In the Japanese release the words beside the time, the
+ * gil and the gauges are in small signs, and no colon stands between minutes and seconds.
  * Entry: the number of the picture. Exit: nothing.
  */
 void RunMainMenuScreen(s32 frame)
@@ -462,14 +470,24 @@ void RunMainMenuScreen(s32 frame)
     DrawMenuTextLow(192, y + 6, mapName, COLOUR_WHITE);
     SHOW_WINDOW(window, 184, y, 180, 24);
     x = 462 - menu_slide * 184 / 20;
+#ifndef JAPAN
     DrawMenuTextLow(x + 4, 170, time_and_gil_labels[0], COLOUR_WHITE);
     DrawMenuTextLow(x + 5, 184, time_and_gil_labels[1], COLOUR_WHITE);
+#endif
     DrawNumberLow(x + 31, 172, GetHours(play_seconds), 2, COLOUR_WHITE);
     DrawMenuSignLow(x + 44, 173, 213, game_time_fraction > 0x7FFF ? COLOUR_GREY : COLOUR_WHITE);
     DrawNumberZerosLow(x + 50, 172, GetMinutes(play_seconds), 2, COLOUR_WHITE);
+#ifndef JAPAN
     DrawMenuSignLow(x + 62, 173, 213, COLOUR_WHITE);
+#endif
     DrawNumberZerosLow(x + 67, 172, GetClockSeconds(play_seconds), 2, COLOUR_WHITE);
+#ifdef JAPAN
+    DrawMenuSignsLow(x + 4, 172, time_and_gil_labels[0], COLOUR_WHITE);
+#endif
     DrawNumberLow(x + 11, 186, party_gil[0], 10, COLOUR_WHITE);
+#ifdef JAPAN
+    DrawMenuSignsLow(x + 5, 186, time_and_gil_labels[1], COLOUR_WHITE);
+#endif
     USE_PAGE(part, 256, 256, FONT_PAGE(3));
     SHOW_WINDOW(window, x, 164, 86, 36);
     x = menu_slide * 184 / 20 - 184;
@@ -509,10 +527,16 @@ void RunMainMenuScreen(s32 frame)
             DrawShadedBarLow(x + 203, top + 49, character_records[character].limitGauge * 61 / 256, 6, r, g, b);
             DrawMenuSpriteLow(x + 202, top + 27, 136, 8, 64, 8, 7, 0);
             DrawMenuSpriteLow(x + 202, top + 48, 136, 8, 64, 8, 7, 0);
-            DrawNumberLow(x + 250, top + 39, character_records[characterRecordNumbers[party_members[i]]].limitLevel, 1, COLOUR_WHITE);
+#ifdef JAPAN
+            DrawMenuSignsLow(x + 186, top + 19, next_and_limit_labels[0], COLOUR_WHITE);
+            DrawMenuSignsLow(x + 186, top + 40, next_and_limit_labels[1], COLOUR_WHITE);
+#endif
+            DrawNumberLow(x + 250, top + LIMIT_LEVEL_TOP, character_records[characterRecordNumbers[party_members[i]]].limitLevel, 1, COLOUR_WHITE);
             USE_PAGE(part, 256, 256, PORTRAIT_PAGE);
+#ifndef JAPAN
             DrawMenuTextLow(x + 186, top + 16, next_and_limit_labels[0], COLOUR_WHITE);
             DrawMenuTextLow(x + 186, top + 37, next_and_limit_labels[1], COLOUR_WHITE);
+#endif
         }
     }
     SHOW_WINDOW(window, x, y, 300, 190);

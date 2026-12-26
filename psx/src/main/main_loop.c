@@ -550,7 +550,8 @@ void SetNewGamePosition(void)
  *      program leaves a request, and the request and the mode before say what comes after it. During a
  *      battle the program that follows is read from the disc. Request 5 shows the ending, 26 the
  *      picture of the lost game, and 10 goes back to the title. The code that would leave the routine is
- *      still there in the original, at 80012810, and nothing reaches it.
+ *      still there in the original, at 80012810, and nothing reaches it. In the Japanese release no
+ *      publisher's picture is shown when the console is switched on.
  * Entry: nothing. Exit: never.
  */
 void RunMainMode(void)
@@ -564,8 +565,10 @@ void RunMainMode(void)
         SetMem(8);
         LibrariesStart();
         DiscStart();
+#ifndef JAPAN
         LOAD_AND_WAIT(FILE_ENDING, PROGRAM);
         FirstPictureShow();
+#endif
         KernelInit();
         for (;;) {
             field_state.battleFlags = 0;

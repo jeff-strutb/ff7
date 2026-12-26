@@ -1,4 +1,6 @@
-/* The monitor of the scripts: what an entity does, line by line in a window, for the makers of the game. */
+/* The monitor of the scripts: what an entity does, line by line in a window, for the makers of the game.
+ * Only the American release has it. */
+#ifndef JAPAN
 #include "ff7.h"
 #include "event_records.h"
 
@@ -52,7 +54,7 @@ extern u8 played_frames;
     }
 
 /*
- * @routine field 800BC9FC ScriptMonitorShow
+ * @us-routine field 800BC9FC ScriptMonitorShow
  * WHAT IT DOES: Writes what is known about an entity to a window of the monitor.
  * HOW: Lines 0 to 7 are the entity's: its name; the level it runs at and the script; its model with the way it looks,
  *      or its line; the place; triangle; animation; what is on or off, with the radii; the speeds. Window 4 stops
@@ -285,3 +287,5 @@ void ScriptMonitorShow(s16 window, s16 entity)
     ADD_EITHER(savedGame.availableCharacters & 0x400, "F", ".");
     SHOW_COLORED(19, 0);
 }
+
+#endif

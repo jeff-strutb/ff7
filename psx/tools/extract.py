@@ -5,6 +5,8 @@
     python3 psx/tools/extract.py --to DIR    the same to another place
     python3 psx/tools/extract.py --check     write nothing; compare the disc with orig/psx, exit 1 if they differ
 
+With FF7_RELEASE=jp: from reference/Final Fantasy VII International (Japan) (Disc 1)/*.bin to orig/psx-jp.
+
 The disc is ISO 9660 in raw sectors of 2352 bytes (MODE2). A file is copied as it
 lies on the disc. The big programs also go to img/ as they are in memory,
 unpacked where they are packed. The
@@ -19,10 +21,13 @@ import sys
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DISC = next((p for p in (os.path.join(ROOT, 'reference', x, 'Final Fantasy VII (USA) (Disc 1)', '*.bin') for x in ('psx', '')) if glob.glob(p)),
-            os.path.join(ROOT, 'reference', 'psx', 'Final Fantasy VII (USA) (Disc 1)', '*.bin'))
+RELEASE = os.environ.get('FF7_RELEASE') or 'us'
+TITLE, EXE = {'us': ('Final Fantasy VII (USA) (Disc 1)', 'SCUS_941.63'), 'jp': ('Final Fantasy VII International (Japan) (Disc 1)', 'SLPS_010.57')}[RELEASE]
+TO = os.path.join(ROOT, 'orig', 'psx' if RELEASE == 'us' else 'psx-' + RELEASE)
+PLACES = [os.path.join(ROOT, 'reference', x, TITLE, '*.bin') for x in ('psx', '')]
+DISC = next((p for p in PLACES if glob.glob(p)), PLACES[0])
 RAW, SECTOR = 2352, 2048
-FILES = ('SYSTEM.CNF', 'SCUS_941.63', 'BATTLE/*', 'ENEMY6/*', 'FIELD/DSCHANGE.X', 'FIELD/ENDING.X', 'FIELD/FIELD.BIN', 'INIT/*', 'MAGIC/*',
+FILES = ('SYSTEM.CNF', EXE, 'BATTLE/*', 'ENEMY6/*', 'FIELD/DSCHANGE.X', 'FIELD/ENDING.X', 'FIELD/FIELD.BIN', 'INIT/*', 'MAGIC/*',
          'MENU/*', 'MINI/*', 'MINT/*', 'SOUND/*', 'STARTUP/*', 'WORLD/*')
 LEFT = 'MINT/MOVIE_ID.BIN', 'WORLD/WM0.BOT'
 
@@ -67,7 +72,7 @@ def unpacked(d):
 
 
 def files():
-    """-> (path below orig/psx, bytes) of everything that is taken"""
+    """-> (path below orig/psx or orig/psx-jp, bytes) of everything that is taken"""
     found = glob.glob(DISC)
     if not found:
         raise SystemExit('extract: no disc image at ' + os.path.relpath(DISC, ROOT))
@@ -87,7 +92,7 @@ def main():
     check = a == ['--check']
     if a and not check and not (len(a) == 2 and a[0] == '--to'):
         raise SystemExit(__doc__)
-    to = os.path.abspath(a[1]) if len(a) == 2 else os.path.join(ROOT, 'orig', 'psx')
+    to = os.path.abspath(a[1]) if len(a) == 2 else TO
     n = size = differ = 0
     for path, d in files():
         p = os.path.join(to, path)

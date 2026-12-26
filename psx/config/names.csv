@@ -832,7 +832,7 @@ main,D_80062F28,music_pitch_step,how much the change of the music's pitch moves 
 main,D_80062F2C,music_volume_step,how much the music's volume moves with every tick
 main,D_80062F30,music_tempo_step,how much the change of the music's tempo moves with every tick
 main,D_80062F34,raised_materia,one bit for each materia slot whose piece reached a new level
-main,D_80062F3C,used_save_files,one bit for each save file that is on the memory card
+main,D_80062F3C,used_save_files,one bit for each save file that is on the memory card (two in the Japanese release)
 main,D_80062F40,music_pitch_time,ticks until the slide of the music's pitch ends
 main,D_80062F44,music_volume_time,ticks until the music's fade ends
 main,D_80062F48,music_tempo_time,ticks until the slide of the music's tempo ends
@@ -7417,8 +7417,8 @@ namemenu,D_801D8DE4,name_portraits,the portraits
 namemenu,D_801D8E0C,cheat_names,names that give things
 namemenu,D_801D8E6C,default_names,the names the characters have at first
 namemenu,D_801D8EFC,name_menu_words,"the words beside the letters: Space, Delete, Select, Default"
-namemenu,D_801D8F24,katakana_letters,the table of katakana
-namemenu,D_801D8F80,hiragana_letters,the table of hiragana
+namemenu,D_801D8F24,hiragana_letters,the table of hiragana
+namemenu,D_801D8F80,katakana_letters,the table of katakana
 namemenu,D_801D8FDC,latin_letters,the table of latin letters
 namemenu,D_801D9024,name_menu_part,the cursor is on the letters or on the words
 namemenu,D_801D9028,name_menu_signs,which of the three tables is shown
@@ -7497,8 +7497,8 @@ savemenu,D_801E2CB4,save_text_length,how many letters a name may have
 savemenu,D_801E2CB8,save_file_titles,the titles of the fifteen files in Shift-JIS
 savemenu,D_801E2CF4,load_fade_grey,how dark the fading tile makes the load screen
 savemenu,D_801E2CF8,load_step,what the load screen is doing
-savemenu,D_801E2CFC,save_texts,"the short texts of both screens, 36 letters each"
-savemenu,D_801E3230,card_texts,"the texts about memory cards, 48 letters each"
+savemenu,D_801E2CFC,save_texts,"the short texts of both screens, 36 letters each (34 in the Japanese release)"
+savemenu,D_801E3230,card_texts,"the texts about memory cards, 48 letters each (30 in the Japanese release)"
 savemenu,D_801E3650,load_frames,three frames of a file in the list and the window of the choice
 savemenu,D_801E3684,save_level_label,the word Level
 savemenu,D_801E368C,load_window_colours,the colours of the windows in the load screen

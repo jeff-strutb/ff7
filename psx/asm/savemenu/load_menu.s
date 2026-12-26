@@ -5,7 +5,8 @@
 
 # @routine savemenu 801D370C DrawSavePreviewLow
 # WHAT IT DOES: Draws one saved game of the list: the party, name, level, time, gil and place.
-# HOW: It comes from the file's preview. The three windows get the colours of that game.
+# HOW: It comes from the file's preview. The three windows get the colours of that game. The Japanese release
+#      also shows the HP and MP.
 # Entry: a number that is not used, how far down it stands, and the file's number. Exit: nothing.
 .section .text.DrawSavePreviewLow, "ax", @progbits
 .globl DrawSavePreviewLow
@@ -263,7 +264,8 @@ StartLoadScreen:
 # WHAT IT DOES: Draws the load screen and does what the buttons ask, for one picture.
 # HOW: load_step is the step, as in the save screen. It begins with the choice between a new game and
 #      a saved one, over a picture. A loaded game must have the right checksum. If a file cannot be
-#      loaded the message is the wrong one of the texts, "/15".
+#      loaded the message is the wrong one of the texts, "/15". The Japanese release does not show the
+#      slots behind the question about formatting.
 # Entry: the frame's number. Exit: 1 if a new game is to begin.
 .section .text.UpdateLoadScreen, "ax", @progbits
 .globl UpdateLoadScreen

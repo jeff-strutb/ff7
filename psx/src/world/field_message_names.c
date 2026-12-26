@@ -7,7 +7,15 @@
 extern u8 digit_letters[];
 void WriteWorldNumber(u16 value, u8 *to);
 void WriteWorldNumberBaseSixteen(u16 value, u8 *to);
+#ifdef JAPAN
+#define NAME_LENGTH 6
+#define SPACE 63
+#define UNKNOWN_LETTER 0xD2
+#else
 #define NAME_LENGTH 9
+#define SPACE 0
+#define UNKNOWN_LETTER 169
+#endif
 extern u8 *message_texts;
 u8 *GetCharacterName(s32 character);
 void ReportWorldWindowError(u8 *message);

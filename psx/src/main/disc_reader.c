@@ -43,12 +43,14 @@ void DiscReset(void)
  * @routine main 80033C20 DiscSetVolume
  * WHAT IT DOES: Sets how loud the disc's own sound is on each side.
  * HOW: In stereo the four values go to the drive as they are. In mono each side gives half to both
- *      speakers.
+ *      speakers. In the Japanese release mono gives the whole left side to both speakers and drops the right one.
  * Entry: left and right, and how much of each goes to the other side. Exit: the drive.
  */
 void DiscSetVolume(s32 left, s32 leftToRight, s32 right, s32 rightToLeft)
 {
+#ifndef JAPAN
     s32 half;
+#endif
 
     if (music_player->outputMode & OUTPUT_STEREO) {
         disc_volume_sides.left = left;
@@ -56,12 +58,19 @@ void DiscSetVolume(s32 left, s32 leftToRight, s32 right, s32 rightToLeft)
         disc_volume_sides.right = right;
         disc_volume_sides.rightToLeft = rightToLeft;
     } else {
+#ifdef JAPAN
+        disc_volume_sides.left = left;
+        disc_volume_sides.leftToRight = left;
+        disc_volume_sides.right = 0;
+        disc_volume_sides.rightToLeft = 0;
+#else
         half = left / 2;
         disc_volume_sides.left = half;
         disc_volume_sides.leftToRight = half;
         half = right / 2;
         disc_volume_sides.right = half;
         disc_volume_sides.rightToLeft = half;
+#endif
     }
     CdMix(&disc_volume_sides);
 }
@@ -365,7 +374,7 @@ s32 DiscReadNumber(void)
     while (DiscStep() != 0)
         ;
     do {
-        result = CdSearchFile(&file, "\\MINT\\DISKINFO.CNF;1");
+        result = CdSearchFile(&file, DISC_NUMBER_FILE);
         if (result <= 0) {
             if (result >= -1) {
                 return -1;

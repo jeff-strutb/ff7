@@ -69,4 +69,11 @@ typedef struct { RECT disp, screen; u8 isinter, isrgb24, pad0, pad1; } DISPENV; 
 #define setLineF2(p) setlen(p, 3), setcode(p, 0x40)
 #define setLineG2(p) setlen(p, 4), setcode(p, 0x50)
 
+/* Room for the drawing packets of the text windows in one picture. */
+#ifdef JAPAN
+#define WINDOW_PACKET_BYTES 0x3000
+#else
+#define WINDOW_PACKET_BYTES 0x3400
+#endif
+
 #endif

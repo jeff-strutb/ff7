@@ -1,0 +1,7 @@
+segment,us,jp,why
+main,800492F0,80049128,"time_and_gil_labels: the words of the main menu lie one behind the other, twelve bytes each"
+main,80049308,80049140,"next_and_limit_labels: the third and fourth of them"
+main,80049338,80049170,"level_up_text: the seventh"
+main,80049344,8004917C,"fury_text: the eighth"
+main,80049350,80049188,"sadness_text: the ninth"
+main,800F5BB8,800F5FB4,"actorTimers, as the battle program has it"

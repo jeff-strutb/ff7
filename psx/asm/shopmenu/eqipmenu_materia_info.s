@@ -111,7 +111,8 @@ DrawShopMateriaBonusesLow:
 # WHAT IT DOES: Draws the window about one materia.
 # HOW: The kernel has worked the materia out before, in shop_materia_info, and materia_effect_kind says what kind of thing
 #      it gives. Master materia show only name and element. Enemy Skill shows the skills learned in a
-#      list that slides by itself, and a star for each of the 24.
+#      list that slides by itself, and a star for each of the 24. In the Japanese release the element is
+#      one letter of a text of the kernel and the labels are small letters.
 # Entry: the materia, how far the list of skills has slid, and the drawing area. Exit: nothing.
 .section .text.DrawShopMateriaDetailsLow, "ax", @progbits
 .globl DrawShopMateriaDetailsLow

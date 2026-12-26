@@ -103,6 +103,13 @@ typedef struct {
     saucer_packet = packet + 2; \
 }
 
+/* Where in the ordering table the picture for the result goes. */
+#ifdef JAPAN
+#define RESULT_PICTURE_DEPTH 1
+#else
+#define RESULT_PICTURE_DEPTH 2
+#endif
+
 extern u8 saucer_speed_text[8];
 extern PanelMenu saucer_menus[];
 extern ResultPicture saucer_result_pictures[];
@@ -269,11 +276,11 @@ s32 DrawResultPicture(s32 pictureNumber)
     packet = saucer_packet;
     picture = &saucer_result_pictures[pictureNumber];
     FILL_PICTURE(packet, 0x65000000, picture->xy, picture->picture, picture->size);
-    LINK_PACKET(saucer_order_table, 2, packet);
+    LINK_PACKET(saucer_order_table, RESULT_PICTURE_DEPTH, packet);
     packet += 5;
     packet[0] = 0x01000000;
     packet[1] = picture->page;
-    LINK_PACKET(saucer_order_table, 2, packet);
+    LINK_PACKET(saucer_order_table, RESULT_PICTURE_DEPTH, packet);
     saucer_packet = packet + 2;
 }
 

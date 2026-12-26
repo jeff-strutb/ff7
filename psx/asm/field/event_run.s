@@ -11,7 +11,7 @@
 #      starts nothing while the player is locked, and only one model is heard in a picture. Last every entity runs up
 #      to eight opcodes; one that returns something else than 0 ends its turn. An entity that is walking to or from
 #      the others of the party waits, but for the one that gathers them. The monitor can go by one entity or by
-#      one opcode at a time.
+#      one opcode at a time; the Japanese release has no monitor.
 # Entry: nothing. Exit: nothing.
 .section .text.RunEntityScripts, "ax", @progbits
 .globl RunEntityScripts

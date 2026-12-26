@@ -2,6 +2,8 @@
 # Stage what the PlayStation build needs inside this repository. Nothing is installed.
 #
 #   orig/psx/                     the game's programs, taken off reference/Final Fantasy VII (USA) (Disc 1)/*.bin
+#   orig/psx-jp/                  the Japanese International release's, when
+#                                 reference/Final Fantasy VII International (Japan) (Disc 1)/*.bin is there
 #   psx/tools/toolchain/gcc272/   GCC 2.7.2's cpp and cc1, copied from where GCC272 points
 #                                 (default: ../snowboardkids/tools/toolchains/kmcgcc272)
 #   psx/tools/toolchain/gcc263/   GCC 2.6.3's cpp and cc1, made by psx/tools/build_gcc263.sh;
@@ -22,6 +24,16 @@ else echo "   WRONG: $DISC is not the image this tree was made from"; exit 1; fi
 echo "== programs"
 python3 psx/tools/extract.py
 [ "$(sum orig/psx/SCUS_941.63)" = 5ea17f96e634a408151cdaa4c5c9c338a329971ca9ad479e22f14218cb79baa5 ] || { echo "   WRONG: orig/psx/SCUS_941.63"; exit 1; }
+
+echo "== the Japanese release"
+DISC="reference/psx/Final Fantasy VII International (Japan) (Disc 1)/Final Fantasy VII International (Japan) (Disc 1).bin"
+[ -f "$DISC" ] || DISC="reference/Final Fantasy VII International (Japan) (Disc 1)/Final Fantasy VII International (Japan) (Disc 1).bin"
+if [ ! -f "$DISC" ]; then echo "   not there; FF7_RELEASE=jp needs it, nothing else does"
+elif [ "$(sum "$DISC")" = 7315f7e2a34011f0b81666c438c00dd7321c9b828123121d20a627bc288c5f3d ]; then
+  echo "   SLPS-01057, disc 1, OK"
+  FF7_RELEASE=jp python3 psx/tools/extract.py
+  [ "$(sum orig/psx-jp/SLPS_010.57)" = 4f478678c6307254bc2a97570d877e36386aee70c4891a2fda54dafdd1caea23 ] || { echo "   WRONG: orig/psx-jp/SLPS_010.57"; exit 1; }
+else echo "   WRONG: $DISC is not the image this tree was made from"; exit 1; fi
 
 echo "== compiler"
 FROM=${GCC272:-../snowboardkids/tools/toolchains/kmcgcc272}
@@ -47,7 +59,7 @@ for p in /opt/homebrew/opt/llvm/bin/llvm-mc /usr/local/opt/llvm/bin/llvm-mc /usr
 done
 [ -n "$MC" ] || { echo "   missing: llvm-mc (part of LLVM)"; exit 1; }
 
-for p in orig/psx build/psx "$TO/cc1" "$OLD/cc1"; do
+for p in orig/psx orig/psx-jp build/psx build/psx-jp "$TO/cc1" "$OLD/cc1"; do
   git check-ignore -q "$p" || { echo "   WRONG: git does not ignore $p"; exit 1; }
 done
-echo "done. Next: python3 psx/tools/asmgen.py, psx/tools/grade.py, psx/tools/build.py, psx/tools/progress.py"
+echo "done. Next: python3 psx/tools/asmgen.py, psx/tools/grade.py, psx/tools/build.py, psx/tools/progress.py; FF7_RELEASE=jp in front of the same for the Japanese release"

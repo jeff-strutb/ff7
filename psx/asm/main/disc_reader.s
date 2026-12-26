@@ -69,7 +69,7 @@ DiscReset:
 # @routine main 80033C20 DiscSetVolume
 # WHAT IT DOES: Sets how loud the disc's own sound is on each side.
 # HOW: In stereo the four values go to the drive as they are. In mono each side gives half to both
-#      speakers.
+#      speakers. In the Japanese release mono gives the whole left side to both speakers and drops the right one.
 # Entry: left and right, and how much of each goes to the other side. Exit: the drive.
 .section .text.DiscSetVolume, "ax", @progbits
 .globl DiscSetVolume

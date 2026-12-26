@@ -104,7 +104,7 @@ s32 CountItemOpcode(void)
  * HOW: The first byte says which: hide the pointing hand, write a character's name into the variables, read or set the
  *      speed of the messages, give all materia or all items, lock battles or movies, name a character, clear the
  *      variables, or take all items away. The place for a name is the start of a bank of variables. Any other number is
- *      skipped.
+ *      skipped. In the Japanese release the four that give or take everything or clear the variables do nothing.
  * Entry: nothing. Exit: goes on.
  */
 s32 SpecialOpcode(void)
@@ -119,16 +119,20 @@ s32 SpecialOpcode(void)
     switch (ARGUMENT(1)) {
     case ACTION_NO_ITEMS:
         TRACE_OPCODE("clitm", 8)
+#ifndef JAPAN
         for (i = 0; i < ITEM_NUMBERS; i++) {
             item = i;
             item |= ALL_99;
             TakeItem(item);
         }
+#endif
         PLACE += 2;
         return GO_ON;
     case ACTION_CLEAR_VARIABLES:
         TRACE_OPCODE("rsglb", 8)
+#ifndef JAPAN
         ResetSavedVars();
+#endif
         PLACE += 2;
         return GO_ON;
     case ACTION_NAME_SET:
@@ -148,18 +152,22 @@ s32 SpecialOpcode(void)
         return GO_ON;
     case ACTION_ALL_ITEMS:
         TRACE_OPCODE("flitm", 8)
+#ifndef JAPAN
         for (i = 0; i < ITEM_NUMBERS; i++) {
             item = i;
             item |= ALL_99;
             AddItem(item);
         }
+#endif
         PLACE += 2;
         return GO_ON;
     case ACTION_ALL_MATERIA:
         TRACE_OPCODE("flmat", 8)
+#ifndef JAPAN
         for (i = 0; i < MATERIA_KINDS; i++) {
             AddMateria(i);
         }
+#endif
         PLACE += 2;
         return GO_ON;
     case ACTION_SPEED_SET:

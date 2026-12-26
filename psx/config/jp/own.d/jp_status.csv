@@ -1,0 +1,4 @@
+segment,us,jp,why
+main,80049314,8004914C,"limit_level_text: the limit menu's header loads it, one text later than in the American release"
+cnfgmenu,801D248C,801D1FF4,"config_magic_orders: six rows of three behind the last text; the settings load it"
+cnfgmenu,801D24A0,801D2008,"config_windows: behind the magic orders; the menu loads its members"

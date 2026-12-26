@@ -353,9 +353,10 @@ MeasureFinishStride:
 
 # @routine snobo2 800A7758 ChooseResultPicture
 # WHAT IT DOES: Chooses the picture that tells how good the ride was.
-# HOW: By the points: 100, 70 and 30 are the borders. Against the clock the course has a list of times instead.
-# Entry: the points in saucer_points, or the time and the course. Exit: the picture's number, 8 to 11 with points, or the
-#        place in the list of times.
+# HOW: By the points: 100, 70 and 30 are the borders. Against the clock the course has a list of times instead. In the
+#      Japanese release 100 points on the third course have a picture of their own.
+# Entry: the points in saucer_points, or the time and the course. Exit: the picture's number, 8 to 11 with points (to 12
+#        in the Japanese release), or the place in the list of times.
 .section .text.ChooseResultPicture, "ax", @progbits
 .globl ChooseResultPicture
 ChooseResultPicture:

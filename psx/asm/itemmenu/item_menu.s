@@ -274,7 +274,9 @@ SetItemMessage:
 # WHAT IT DOES: One picture of the item menu: draws all of it and does what the buttons ask.
 # HOW: item_menu_step says which part has the cursor; the cursors before it blink. Lists are drawn inside a
 #      smaller part of the picture, so that they can move by less than a line. Each item that can be used
-#      here has its own case. When the last one is gone, the cursor goes back to the list.
+#      here has its own case. When the last one is gone, the cursor goes back to the list. In the Japanese
+#      release the list has two columns, and the party is seen only while somebody is chosen: its window
+#      slides in from the side the item is not on. The item 103 does nothing special there.
 # Entry: the number of the picture. Exit: nothing, though the code was compiled as if there were a result.
 .section .text.RunItemMenu, "ax", @progbits
 .globl RunItemMenu

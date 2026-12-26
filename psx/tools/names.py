@@ -45,6 +45,7 @@ import codemap  # noqa: E402
 import grade  # noqa: E402
 import lots  # noqa: E402
 import rom  # noqa: E402
+import sym  # noqa: E402
 
 NAMES = os.path.join(rom.CONFIG, 'names.csv')
 PROPOSED = os.path.join(rom.CONFIG, 'names.d')
@@ -140,6 +141,16 @@ class Table:
         """what code of seg calls an address: its name or its token"""
         t = token(seg, va)
         return self.names.get((owner(seg, va), t), t)
+
+
+class Here:
+    """the same for the release the tools work on (rom.RELEASE), with its own addresses"""
+
+    def __init__(self):
+        self.t = sym.table()
+
+    def of(self, seg, va):
+        return self.t.name.get((owner(seg, va), va)) or token(seg, va)
 
 
 # ---------------------------------------------------------------- merge

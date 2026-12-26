@@ -6,6 +6,15 @@
 extern TILE top_bars[];
 extern TILE bottom_bars[];
 
+/* Where a rolling name stands, and the height at which it is taken away. */
+#ifdef JAPAN
+#define NAME_X 32
+#define NAME_GONE_Y -200
+#else
+#define NAME_X 24
+#define NAME_GONE_Y -16
+#endif
+
 /* Every figure away. */
 #define CLEAR_FIGURES() \
     for (i = 0; i < FIGURE_COUNT; i++) { \
@@ -110,7 +119,7 @@ s32 ScriptFadeFigure(void)
  * @routine ending 800A0E68 RollingNamesStep
  * WHAT IT DOES: The task for the names that roll up the screen.
  * HOW: Covers the top and the bottom with a black bar each. Every shown figure goes up by one point; 16 points above the
- *      screen it is taken away.
+ *      screen it is taken away. In the Japanese release that is 200 points above it, and the figure is still drawn once.
  * Entry: the task, which is not used. Exit: the packets.
  */
 void RollingNamesStep(Task *task)
@@ -122,12 +131,19 @@ void RollingNamesStep(Task *task)
     for (i = 0; i < FIGURE_COUNT; i++) {
         if (figures[i].flags & FIGURE_SHOWN) {
             figures[i].node.position.vy--;
-            if (figures[i].node.position.vy == -16) {
+#ifndef JAPAN
+            if (figures[i].node.position.vy == NAME_GONE_Y) {
                 figures[i].flags = 0;
             }
+#endif
             FigurePlay(&figures[i]);
             FigureFade(&figures[i]);
             next_figure_packet = FigureDraw(drawing_list, 0, next_figure_packet, &figures[i]);
+#ifdef JAPAN
+            if (figures[i].node.position.vy == NAME_GONE_Y) {
+                figures[i].flags = 0;
+            }
+#endif
         }
     }
 }
@@ -186,7 +202,7 @@ s32 ScriptAddRollingName(void)
             figures[i].celTime = 0;
             figures[i].cel = cel;
             figures[i].file = FileFindEntry((void *)READ_BUFFER, entry);
-            setVector(figures[i].node.position, 24, 200, 0);
+            setVector(figures[i].node.position, NAME_X, 200, 0);
             figures[i].red = 128;
             figures[i].green = 128;
             figures[i].blue = 128;

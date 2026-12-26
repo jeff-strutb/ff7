@@ -19,7 +19,6 @@
 #define CHECKED_BYTES 0x10F0            /* the checksum counts the saved game without itself */
 
 #define PICTURES 2                      /* one is drawn while the other is shown */
-#define MESSAGE_PACKET_BYTES 0x3400     /* room for the drawing packets of the message windows */
 #define LIST_PACKET_BYTES 0x5000        /* room for those of the list of files */
 
 /* save_step and load_step: what the save and the load screen are doing. Some steps have the cursor of
@@ -80,6 +79,40 @@
 #define SOUND_CHECKED 2
 #define SOUND_DONE 208
 #define SIGN_COLON 213
+
+/* What differs between the releases in both screens. A Japanese text is shorter, and the words beside the
+ * hand are drawn with the smaller signs, so they stand at another place. */
+#ifdef JAPAN
+#define TEXT_LETTERS 34                 /* a row of save_texts */
+#define CARD_TEXT_LETTERS 30            /* a row of card_texts */
+#define DrawChoiceText DrawMenuSignsLow
+#define SLOT_TEXT_X 8                   /* the slot's name in its window */
+#define SLOT_TEXT_Y 6
+#define FILE_LABEL_X 210                /* the word File and the number behind it */
+#define FILE_NUMBER_X 252
+#else
+#define TEXT_LETTERS 36
+#define CARD_TEXT_LETTERS 48
+#define DrawChoiceText DrawMenuTextLow
+#define SLOT_TEXT_X 12
+#define SLOT_TEXT_Y 5
+#define FILE_LABEL_X 206
+#define FILE_NUMBER_X (GetTextWidthLow(save_texts[TEXT_FILE]) + 208)
+#endif
+
+/* What used_save_files tells of a file. The Japanese release has two bits for each: the file can come from
+ * the first Japanese release, which it reads but does not write, or be one of its own. */
+#ifdef JAPAN
+#define FIRST_RELEASE_FILE 1
+#define OWN_FILE 2
+#define HAS_FILE(number) (used_save_files & (FIRST_RELEASE_FILE | OWN_FILE) << (number) * 2)
+#define HAS_OWN_FILE(number) (used_save_files >> (number) * 2 & OWN_FILE)
+#define OWN_FILE_BIT(number) (OWN_FILE << (number) * 2)
+#else
+#define HAS_FILE(number) (used_save_files >> (number) & 1)
+#define HAS_OWN_FILE(number) HAS_FILE(number)
+#define OWN_FILE_BIT(number) (1 << (number))
+#endif
 
 /* Modes of open(). The size of a new file stands above them, in blocks. */
 #define OPEN_READ 1
@@ -169,10 +202,13 @@ extern u8 save_list_packets[][LIST_PACKET_BYTES];          /* holds the picture 
 extern u8 shift_jis_letters[];                 /* letters in Shift-JIS, two bytes each, from the blank on */
 extern SaveIcon save_icons[];
 extern u8 *save_file_names[];
+#ifdef JAPAN
+extern u8 *first_release_file_names[];
+#endif
 extern s32 save_text_length;
 extern u8 *save_file_titles[];
-extern u8 save_texts[][36];
-extern u8 card_texts[][48];
+extern u8 save_texts[][TEXT_LETTERS];
+extern u8 card_texts[][CARD_TEXT_LETTERS];
 extern SavePreview save_previews[];
 extern s32 save_file_number;
 extern u8 save_text_backup[];
@@ -205,7 +241,11 @@ extern s32 save_card_wait;
 /* The load screen. */
 extern s32 load_step;
 extern RECT load_frames[];
+#ifdef JAPAN
+extern u8 save_preview_labels[][32];
+#else
 extern u8 save_level_label[];
+#endif
 extern u8 load_window_colours[];
 extern s32 new_game_chosen;
 extern s32 load_screen_state;
@@ -227,13 +267,18 @@ extern u8 time_and_gil_labels[][12];
 extern volatile u8 isBattlePaused;           /* set while the saved game is copied */
 extern s32 card_events_open;
 extern PacketPointer next_packet;
+#ifdef JAPAN
+extern u32 used_save_files;
+#else
 extern u16 used_save_files;
+#endif
 extern u32 *menu_draw_list;
 extern u8 party_palettes[];
-extern u8 window_packet_buffers[][MESSAGE_PACKET_BYTES];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern s32 card_events[];
 extern u16 menu_settings;
 extern void PadUpdateMenus(void);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
 extern void DrawCharacterPortraitLow(s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, s32 uw, s32 vh, s32 character, s32 seeThrough);
 extern void MoveMenuRect(RECT *rect, s32 x, s32 y);
 extern void CopyMenuRect(RECT *to, RECT *from);
@@ -306,7 +351,11 @@ extern void CloseSaveScreen(void);
 extern u16 ComputeSaveChecksum(u16 bytes, u8 *from);
 extern void PrepareMemoryCards(void);
 extern void CloseMemoryCards(void);
+#ifdef JAPAN
+extern u32 FindSaveFiles(s32 slot);
+#else
 extern u16 FindSaveFiles(s32 slot);
+#endif
 extern SavePreview *GetSavePreview(s32 number);
 extern s32 ReadSavePreview(s32 file);
 extern s16 ReadSaveFile(s32 file);

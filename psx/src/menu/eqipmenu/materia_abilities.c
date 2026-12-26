@@ -45,7 +45,7 @@ u8 *GetMateriaHelpText(s32 which, s32 number)
  */
 void DrawMemberCommandsLow(void)
 {
-    RECT unusedArea;
+    RECT area;                          /* the American release does not use it */
     RECT window;
     Member *member;
     s32 columns;
@@ -59,11 +59,22 @@ void DrawMemberCommandsLow(void)
         for (row = 0; row < 4; row++) {
             if (member->commands[row + column * 4].id != NOTHING) {
                 gap = columns > 1 && column > 0 ? 8 : 0;
+#ifdef JAPAN
+                DrawMenuSignsLow(ability_windows[0].x + 6 + column * 44 + gap, ability_windows[0].y + row * 12 + 7,
+#else
                 DrawMenuTextLow(ability_windows[0].x + 6 + column * 44 + gap, ability_windows[0].y + row * 12 + 5,
+#endif
                               GetKernelText(TEXTS_COMMANDS, member->commands[row + column * 4].id, TEXT_NAME), COLOUR_WHITE);
             }
         }
     }
+#ifdef JAPAN
+    area.x = 0;
+    area.y = 0;
+    area.w = 255;
+    area.h = 255;
+    DrawModeAdd(0, 1, 127, &area);
+#endif
     SetMenuRect(&window, ability_windows[0].x, ability_windows[0].y, command_window_widths[columns - 1], ability_windows[0].h);
     DrawMenuWindowLow(&window);
 }
@@ -109,7 +120,7 @@ void DrawMemberMagicListLow(Attack *attacks)
     for (row = 0; row < rows; row++) {
         for (column = 0; column < MAGIC_COLUMNS; column++) {
             if (lines[row * MAGIC_COLUMNS + column + first].id != NOTHING) {
-                DrawMenuTextLow(ability_windows[1].x + 24 + column * 78 - 3,
+                DrawMenuTextLow(ability_windows[1].x + 24 + column * 78 - SPELL_LEFT,
                               ability_windows[1].y + 6 + row * 16 + materia_cursors[STEP_MAGIC].rowStep * 4,
                               GetKernelText(TEXTS_MAGIC, lines[row * MAGIC_COLUMNS + column + first].id, TEXT_NAME), COLOUR_WHITE);
             }
@@ -127,7 +138,7 @@ void DrawMemberMagicListLow(Attack *attacks)
                     linked = 0;
                 }
                 if (linked) {
-                    DrawMenuSpriteLow(ability_windows[1].x + 68 + column * 78 + 5,
+                    DrawMenuSpriteLow(ability_windows[1].x + 68 + column * 78 + ARROW_RIGHT,
                                   ability_windows[1].y + 8 + row * 16 + materia_cursors[STEP_MAGIC].rowStep * 4,
                                   128, 8, 8, 8, 2, 0);
                 }
@@ -158,7 +169,7 @@ void DrawMemberMagicListLow(Attack *attacks)
 /*
  * @routine eqipmenu 801D3490 DrawMemberSummonListLow
  * WHAT IT DOES: Draws the member's summons: three rows, a scroll bar and the box with the costs.
- * HOW: As for magic, with one name in a row.
+ * HOW: As for magic, with one name in a row. The Japanese release has two.
  * Entry: the kernel's data of these attacks, not used. Exit: nothing.
  */
 void DrawMemberSummonListLow(Attack *attacks)
@@ -169,8 +180,8 @@ void DrawMemberSummonListLow(Attack *attacks)
     SpellLine *lines;
     s32 rows;
     s32 row;
+    s32 column;                         /* of the list, later the left end of the box with the costs */
     s32 first;
-    s32 x;
 
     area.x = 0;
     area.y = 5;
@@ -178,7 +189,7 @@ void DrawMemberSummonListLow(Attack *attacks)
     area.h = 219;
     DrawAreaAdd(&menu_draw_envs[menu_picture], &area);
     bar.visibleRows = ROWS_SEEN;
-    bar.totalRows = SUMMON_LINES;
+    bar.totalRows = SUMMON_LINES / SUMMON_COLUMNS;
     bar.firstRow = materia_cursors[STEP_SUMMONS].firstRow;
     bar.x = ability_windows[1].x + 238;
     bar.y = ability_windows[1].y + 3;
@@ -190,23 +201,34 @@ void DrawMemberSummonListLow(Attack *attacks)
     if (materia_cursors[STEP_SUMMONS].scrollState == 0) {
         rows = ROWS_SEEN;
     }
-    first = materia_cursors[STEP_SUMMONS].firstRow;
+    first = materia_cursors[STEP_SUMMONS].firstRow * SUMMON_COLUMNS;
     for (row = 0; row < rows; row++) {
+#ifdef JAPAN
+        for (column = 0; column < SUMMON_COLUMNS; column++) {
+            if (lines[row * SUMMON_COLUMNS + column + first].id != NOTHING) {
+                DrawMenuTextLow(ability_windows[1].x + 24 + column * 120,
+                              ability_windows[1].y + 6 + row * 16 + materia_cursors[STEP_SUMMONS].rowStep * 4,
+                              GetKernelText(TEXTS_SUMMONS, lines[row * SUMMON_COLUMNS + column + first].id, TEXT_NAME), COLOUR_WHITE);
+            }
+        }
+#else
         if (lines[row + first].id != NOTHING) {
             DrawMenuTextLow(ability_windows[1].x + 56,
                           ability_windows[1].y + 6 + row * 16 + materia_cursors[STEP_SUMMONS].rowStep * 4,
                           GetKernelText(TEXTS_SUMMONS, lines[row + first].id, TEXT_NAME), COLOUR_WHITE);
         }
+#endif
     }
     area.x = 0;
     area.y = ability_windows[1].y + 3;
     area.w = 364;
     area.h = ability_windows[1].h - 6;
     DrawAreaAdd(&menu_draw_envs[menu_picture], &area);
-    x = ability_windows[1].x + ability_windows[1].w;
+    column = ability_windows[1].x + ability_windows[1].w;
     row = ability_windows[1].y;
-    DrawAbilityCostLow(x, row,
-                  materia_cursors[STEP_SUMMONS].column + materia_cursors[STEP_SUMMONS].row + materia_cursors[STEP_SUMMONS].firstRow,
+    DrawAbilityCostLow(column, row,
+                  materia_cursors[STEP_SUMMONS].column + materia_cursors[STEP_SUMMONS].row * SUMMON_COLUMNS
+                      + materia_cursors[STEP_SUMMONS].firstRow * SUMMON_COLUMNS,
                   materia_member, 1);
     area.x = 0;
     area.y = 0;
@@ -214,7 +236,7 @@ void DrawMemberSummonListLow(Attack *attacks)
     area.h = 255;
     DrawModeAdd(0, 1, 127, &area);
     DrawMenuWindowLow(&ability_windows[1]);
-    SetMenuRect(&window, x, row, ability_windows[2].w, ability_windows[2].h);
+    SetMenuRect(&window, column, row, ability_windows[2].w, ability_windows[2].h);
     DrawMenuWindowLow(&window);
 }
 

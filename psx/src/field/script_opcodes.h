@@ -66,8 +66,13 @@ extern ModelSet *model_set;
 #define ANIMATIONS_OF(entity) ((Animation *)(MODEL_FILE_OF(entity).animationsAt + MODEL_FILE_OF(entity).data))
 
 /* The makers' trace of the scripts, on the screen or in a file. It is off in the game. */
+#ifdef JAPAN                    /* that release was built without it */
+#define TRACE_ON 0
+#define TRACE_OPCODE(name, arguments)
+#else
 #define TRACE_ON (script_trace & 3)
 #define TRACE_OPCODE(name, arguments) if (TRACE_ON) { ScriptTraceOpcode(name, arguments); }
+#endif
 
 void ScriptTraceOpcode(u8 *name, s32 arguments);
 u8 ReadFieldArgumentByte(s16 kind, s16 at);

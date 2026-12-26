@@ -121,7 +121,8 @@ DrawMateriaStatChangesLow:
 # WHAT IT DOES: Draws the window about one materia.
 # HOW: The kernel has worked the materia out before, in materia_shown_info, and materia_effect_kind says what kind of thing
 #      it gives. Master materia show only name and element. Enemy Skill shows the skills learned in a
-#      list that slides by itself, and a star for each of the 24.
+#      list that slides by itself, and a star for each of the 24. In the Japanese release the element is
+#      one letter of a text of the kernel and the labels are small letters.
 # Entry: the materia, how far the list of skills has slid, and the drawing area. Exit: nothing.
 .section .text.DrawMateriaInfoLow, "ax", @progbits
 .globl DrawMateriaInfoLow
@@ -785,7 +786,8 @@ D_801D0000:
 # @routine eqipmenu 801D26A4 DrawAbilityCostLow
 # WHAT IT DOES: Draws the box beside a list of spells: MP cost, MP left, and how often All and Quadra
 #               Magic can be used with the spell under the cursor.
-# HOW: 255 uses are drawn as the sign for without end. Enemy skills know neither.
+# HOW: 255 uses are drawn as the sign for without end. Enemy skills know neither. In the Japanese release
+#      signs of the menus' picture stand for the two materia, for summons a letter from the kernel's texts.
 # Entry: the place, the line in the list, the member, and 0 magic, 1 summons, 2 enemy skills.
 # Exit: nothing.
 .section .text.DrawAbilityCostLow, "ax", @progbits

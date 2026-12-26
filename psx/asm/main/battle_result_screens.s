@@ -619,7 +619,7 @@ RunSpoilsScreenLow:
 
 # @routine main 80021BAC DrawLevelUpBoxLow
 # WHAT IT DOES: Draws the small box that says a member has reached a new level.
-# HOW: A text and a window.
+# HOW: A text and a window. In the Japanese release the text is in small signs.
 # Entry: the place. Exit: nothing.
 .section .text.DrawLevelUpBoxLow, "ax", @progbits
 .globl DrawLevelUpBoxLow
@@ -667,7 +667,8 @@ DrawLevelUpBoxLow:
 
 # @routine main 80021C4C DrawMateriaLevelBoxLow
 # WHAT IT DOES: Draws the box that says a materia has reached a new level.
-# HOW: The materia in its colour, its name, the text, a window.
+# HOW: The materia in its colour, its name, the text, a window. In the Japanese release the text is in small
+# signs.
 # Entry: the place, the materia's number. Exit: nothing.
 .section .text.DrawMateriaLevelBoxLow, "ax", @progbits
 .globl DrawMateriaLevelBoxLow
@@ -743,7 +744,8 @@ DrawMateriaLevelBoxLow:
 
 # @routine main 80021D5C DrawMateriaBornBoxLow
 # WHAT IT DOES: Draws the box that says a mastered materia has made a new one.
-# HOW: The new materia in its colour, its name, the text, a window.
+# HOW: The new materia in its colour, its name, the text, a window. In the Japanese release the text lies in
+# the program, not among the texts of the menus.
 # Entry: the place. Exit: nothing.
 .section .text.DrawMateriaBornBoxLow, "ax", @progbits
 .globl DrawMateriaBornBoxLow
@@ -820,7 +822,8 @@ DrawMateriaBornBoxLow:
 
 # @routine main 80021E70 DrawLimitLearnedBoxLow
 # WHAT IT DOES: Draws the box that says a member has learned a limit break.
-# HOW: The text, the name of the limit break, a window.
+# HOW: The text, the name of the limit break, a window. In the Japanese release the text lies in the program,
+# not among the texts of the menus.
 # Entry: the place, the member, which of the character's limit breaks. Exit: nothing.
 .section .text.DrawLimitLearnedBoxLow, "ax", @progbits
 .globl DrawLimitLearnedBoxLow
@@ -889,7 +892,8 @@ DrawLimitLearnedBoxLow:
 # members, and tells of new levels, grown and new materia and learned limit breaks.
 # HOW: The windows slide in. The first button starts the counting, and the next one after its end leaves.
 # Boxes with news stay for a while: a grown materia comes before a limit break, and each member shows one
-# at a time. What was told is remembered by the next slot or limit break to look at.
+# at a time. What was told is remembered by the next slot or limit break to look at. In the Japanese release
+# the words for the level and for what is missing to the next one are in small signs.
 # Entry: nothing. Exit: nothing.
 .section .text.RunExpScreenLow, "ax", @progbits
 .globl RunExpScreenLow

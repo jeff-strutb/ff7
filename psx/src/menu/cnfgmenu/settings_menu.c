@@ -34,6 +34,26 @@
 #define TEXT_TO_CUSTOMIZE 48
 #define TEXT_TO_END 49
 
+/* The Japanese release writes its texts with the small signs, the American one with the letters of the
+ * other texts. The rows of the texts and the places of the magic order differ with them. */
+#ifdef JAPAN
+#define DrawLabelLow DrawMenuSignsLow
+#define TEXT_LENGTH 28
+#define COLOUR_TEXT_LENGTH TEXT_LENGTH  /* the signs of the colours are three more rows of the texts */
+#define MAGIC_ORDER_X 213
+#define MAGIC_ORDER_WIDTH 40
+#define MAGIC_NUMBER_X 165
+#define BUTTON_LABEL_UP 0               /* how far the name of a use stands above its row */
+#else
+#define DrawLabelLow DrawMenuTextLow
+#define TEXT_LENGTH 48
+#define COLOUR_TEXT_LENGTH 6
+#define MAGIC_ORDER_X 189
+#define MAGIC_ORDER_WIDTH 52
+#define MAGIC_NUMBER_X 149
+#define BUTTON_LABEL_UP 2
+#endif
+
 #define BUTTON_USES 10                  /* rows of the screen for the buttons */
 #define BUTTONS 16
 #define PRESSABLE_BUTTONS 12            /* the lowest bits of the pad, without the directions */
@@ -67,8 +87,8 @@ extern s32 sound_second_value;
 extern s32 config_step;
 extern ButtonPicture button_pictures[];
 extern u8 config_button_order[];
-extern u8 config_texts[][48];
-extern u8 config_colour_letters[][6];
+extern u8 config_texts[][TEXT_LENGTH];
+extern u8 config_colour_letters[][COLOUR_TEXT_LENGTH];
 extern u8 config_magic_orders[][3];
 extern RECT config_windows[];
 extern u16 config_pad_held;
@@ -79,6 +99,9 @@ extern MenuCursor config_cursors[];
 extern s32 config_button_row;
 extern u8 config_colours[];
 
+#ifdef JAPAN
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *signs, s32 colour);
+#endif
 extern void RunSoundCommand(void);
 extern s32 PadReadBoth(void);
 extern void SaveWindowColours(void);
@@ -154,7 +177,9 @@ void ButtonDrawPicture(s32 x, s32 y, s32 button)
 /*
  * @routine cnfgmenu 801D01C8 DrawConfigOptionsLow
  * WHAT IT DOES: Draws the ten settings with their choices.
- * HOW: The choice that holds is white, the others grey. The three speeds are boxes on a bar.
+ * HOW: The choice that holds is white, the others grey. The three speeds are boxes on a bar. The choices
+ *      for the turn gauge have places of their own in the Japanese release; in the American one each
+ *      stands behind the one before it.
  * Entry: nothing. Exit: nothing.
  */
 void DrawConfigOptionsLow(void)
@@ -165,35 +190,45 @@ void DrawConfigOptionsLow(void)
     s32 i;
 
     top = config_windows[1].y + 33;
-    DrawMenuTextLow(40, config_windows[1].y + 14, config_texts[0], COLOUR_BLUE);
+    DrawLabelLow(40, config_windows[1].y + 14, config_texts[0], COLOUR_BLUE);
     for (i = 1; i < SETTINGS - 1; i++) {
-        DrawMenuTextLow(40, top + (i - 1) * 18, config_texts[i], COLOUR_BLUE);
+        DrawLabelLow(40, top + (i - 1) * 18, config_texts[i], COLOUR_BLUE);
     }
-    DrawMenuTextLow(40, top + (i - 1) * 18, config_texts[TEXT_MAGIC_ORDER], COLOUR_BLUE);
+    DrawLabelLow(40, top + (i - 1) * 18, config_texts[TEXT_MAGIC_ORDER], COLOUR_BLUE);
     for (i = 0; i < 2; i++) {
-        DrawMenuTextLow(165 + i * 65, top, config_texts[i + TEXT_SOUNDS], (SAVED_SETTINGS & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
-    }
-    for (i = 0; i < 2; i++) {
-        DrawMenuTextLow(165 + i * 65, top + 18, config_texts[i + TEXT_CONTROLLERS],
-                      (SAVED_SETTINGS >> 2 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
+        DrawLabelLow(165 + i * 65, top, config_texts[i + TEXT_SOUNDS], (SAVED_SETTINGS & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
     }
     for (i = 0; i < 2; i++) {
-        DrawMenuTextLow(165 + i * 65, top + 36, config_texts[i + TEXT_CURSORS],
-                      (SAVED_SETTINGS >> 4 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
+        DrawLabelLow(165 + i * 65, top + 18, config_texts[i + TEXT_CONTROLLERS],
+                     (SAVED_SETTINGS >> 2 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
     }
-    DrawMenuTextLow(165, top + 54, config_texts[TEXT_ATB], (SAVED_SETTINGS >> 6 & 3) == 0 ? COLOUR_WHITE : COLOUR_GREY);
+    for (i = 0; i < 2; i++) {
+        DrawLabelLow(165 + i * 65, top + 36, config_texts[i + TEXT_CURSORS],
+                     (SAVED_SETTINGS >> 4 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
+    }
+#ifdef JAPAN
+    for (i = 0; i < 3; i++) {
+        DrawLabelLow(165 + i * 65, top + 54, config_texts[i + TEXT_ATB],
+                     (SAVED_SETTINGS >> 6 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
+    }
+#else
+    DrawLabelLow(165, top + 54, config_texts[TEXT_ATB], (SAVED_SETTINGS >> 6 & 3) == 0 ? COLOUR_WHITE : COLOUR_GREY);
     width = GetTextWidthLow(config_texts[TEXT_ATB]);
-    DrawMenuTextLow(width + 175, top + 54, config_texts[TEXT_ATB + 1], (SAVED_SETTINGS >> 6 & 3) == 1 ? COLOUR_WHITE : COLOUR_GREY);
+    DrawLabelLow(width + 175, top + 54, config_texts[TEXT_ATB + 1], (SAVED_SETTINGS >> 6 & 3) == 1 ? COLOUR_WHITE : COLOUR_GREY);
     width += GetTextWidthLow(config_texts[TEXT_ATB + 1]);
-    DrawMenuTextLow(width + 185, top + 54, config_texts[TEXT_ATB + 2], (SAVED_SETTINGS >> 6 & 3) == 2 ? COLOUR_WHITE : COLOUR_GREY);
+    DrawLabelLow(width + 185, top + 54, config_texts[TEXT_ATB + 2], (SAVED_SETTINGS >> 6 & 3) == 2 ? COLOUR_WHITE : COLOUR_GREY);
+#endif
     for (i = 0; i < 2; i++) {
-        DrawMenuTextLow(165 + i * 65, top + 126, config_texts[i + TEXT_CAMERAS],
-                      (SAVED_SETTINGS >> 8 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
+        DrawLabelLow(165 + i * 65, top + 126, config_texts[i + TEXT_CAMERAS],
+                     (SAVED_SETTINGS >> 8 & 3) == i ? COLOUR_WHITE : COLOUR_GREY);
     }
     for (i = 0; i < 3; i++) {
-        DrawMenuTextLow(189 + i * 52, top + 144, config_texts[config_magic_orders[SAVED_SETTINGS >> 10 & 7][i] + TEXT_SPELL_KINDS], COLOUR_WHITE);
+        DrawLabelLow(MAGIC_ORDER_X + i * MAGIC_ORDER_WIDTH, top + 144, config_texts[config_magic_orders[SAVED_SETTINGS >> 10 & 7][i] + TEXT_SPELL_KINDS], COLOUR_WHITE);
     }
-    DrawMenuTextLow(149, top + 144, config_texts[TEXT_NUMBER], COLOUR_WHITE);
+    DrawLabelLow(MAGIC_NUMBER_X, top + 144, config_texts[TEXT_NUMBER], COLOUR_WHITE);
+#ifdef JAPAN
+    DrawNumberZerosLow(MAGIC_NUMBER_X + 24, top + 144, (SAVED_SETTINGS >> 10 & 7) + 1, 1, COLOUR_WHITE);
+#endif
     box.x = (SAVED_BATTLE_SPEED >> 1) + 184;
     box.y = top + 72;
     box.w = 8;
@@ -210,17 +245,21 @@ void DrawConfigOptionsLow(void)
     box.h = 11;
     DrawRaisedBoxLow(&box);
     for (i = 0; i < 3; i++) {
-        DrawMenuTextLow(157, top + (i + 4) * 18 + 2, config_texts[TEXT_FAST], COLOUR_WHITE);
-        DrawMenuTextLow(324, top + (i + 4) * 18 + 2, config_texts[TEXT_SLOW], COLOUR_WHITE);
+        DrawLabelLow(157, top + (i + 4) * 18 + 2, config_texts[TEXT_FAST], COLOUR_WHITE);
+        DrawLabelLow(324, top + (i + 4) * 18 + 2, config_texts[TEXT_SLOW], COLOUR_WHITE);
+#ifndef JAPAN
     }
     for (i = 0; i < 3; i++) {
+#endif
         box.x = 184;
         box.y = top + (i + 4) * 18;
         box.w = 136;
         box.h = 11;
         DrawRectFrameLow(&box);
     }
-    DrawNumberZerosLow(173, top + 146, (SAVED_SETTINGS >> 10 & 7) + 1, 1, COLOUR_WHITE);
+#ifndef JAPAN
+    DrawNumberZerosLow(MAGIC_NUMBER_X + 24, top + 146, (SAVED_SETTINGS >> 10 & 7) + 1, 1, COLOUR_WHITE);
+#endif
     box.x = 0;
     box.y = 0;
     box.w = 256;
@@ -357,13 +396,22 @@ void RunConfigMenu(s32 frame)
         for (i = 0; i < BUTTON_USES; i++) {
             ButtonDrawPicture(x, y + i * 18, config_button_order[i]);
             ButtonDrawPicture(x + 44, y + i * 18, SAVED_BUTTON_USES[config_button_order[i]]);
+#ifndef JAPAN
             box.x = 0;
             box.y = 0;
             box.w = 256;
             box.h = 256;
             DrawModeAdd(0, 1, 31, &box);
-            DrawMenuTextLow(x + 62, y + 4 + i * 18 - 2, config_texts[SAVED_BUTTON_USES[config_button_order[i]] + TEXT_BUTTON_USES], COLOUR_GREEN);
+#endif
+            DrawLabelLow(x + 62, y + 4 + i * 18 - BUTTON_LABEL_UP, config_texts[SAVED_BUTTON_USES[config_button_order[i]] + TEXT_BUTTON_USES], COLOUR_GREEN);
         }
+#ifdef JAPAN
+        box.x = 0;
+        box.y = 0;
+        box.w = 256;
+        box.h = 256;
+        DrawModeAdd(0, 1, 31, &box);
+#endif
         DrawMenuWindowLow(&area);
         break;
     }

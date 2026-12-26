@@ -6,6 +6,12 @@
 #define EFFECT_FILE 0x80178000
 #define SOUND_FILE 0x801F8000
 
+#ifdef JAPAN
+#define SAUCER_PICTURES 17
+#else
+#define SAUCER_PICTURES 18
+#endif
+
 /*
  * @routine snobo2 800A1CC4 ResetSnowboardSound
  * WHAT IT DOES: Sets the sound driver back, before a race and at the end of the game.
@@ -93,7 +99,7 @@ void LoadSaucerSounds(void)
 
 /*
  * @routine snobo2 800A1FA0 LoadSaucerPictures
- * WHAT IT DOES: Loads the file with the pictures and puts all 18 with their palettes into the video memory.
+ * WHAT IT DOES: Loads the file with the pictures and puts all of them (18, or 17 in the Japanese release) with their palettes into the video memory.
  * HOW: A table gives where each picture begins.
  * Entry: nothing. Exit: nothing.
  */
@@ -105,7 +111,7 @@ void LoadSaucerPictures(void)
     DiscReadPacked(saucer_picture_file.sector, saucer_picture_file.size, PICTURE_FILE, 0);
     while (DiscStep() != 0) {
     }
-    for (i = 0; i < 18; i++) {
+    for (i = 0; i < SAUCER_PICTURES; i++) {
         OpenTIM((u32 *)(saucer_picture_offsets[i] + PICTURE_FILE));
         ReadTIM(&picture);
         LoadImage(picture.pictureRect, picture.picture);

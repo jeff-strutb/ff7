@@ -8,6 +8,7 @@
 # HOW: The titles always, the members only while none of the lists is open that lie over them, or while square
 #      is held. The name blinks for the member that has the turn, and its letters run through the colours at 7777 HP.
 #      What is left of the two barriers, HP and the most HP are left out when the command window lies over them.
+#      In the Japanese release a member's statuses are named in the place of the most HP, one after the other.
 # Entry: nothing. Exit: nothing.
 .section .text.DrawBattleStatusWindowLow, "ax", @progbits
 .globl DrawBattleStatusWindowLow

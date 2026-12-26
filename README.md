@@ -148,8 +148,9 @@ original bytes, and one source carries both proofs:
 
 The PlayStation game is a sister, not a source of bytes: its public
 decompilation helps with names and structure, never with code. This repository
-holds its own decompilation of it in [psx/](psx/README.md), with its own count,
-by the same meaning of M1 and M2.
+holds its own decompilation of it in [psx/](psx/README.md), the American and the
+Japanese International release from one source, with its own count, by the same
+meaning of M1 and M2.
 
 ## Timing: behaviour exact
 

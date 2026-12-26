@@ -5,8 +5,8 @@
 
 # @routine battle 800DBF8C WriteThrownGilText
 # WHAT IT DOES: Writes a sum of gil as a text, for the action of throwing coins.
-# HOW: Five digits without noughts in front. A space and the kernel's word for gil follow. The first number that divides
-#      is the greatest.
+# HOW: The sum comes in tens of gil: five digits without noughts in front, then a nought. The kernel's word for gil
+#      follows, in the Japanese release two signs written here. The first number that divides is the greatest.
 # Entry: the sum. Exit: the text at thrown_gil_text.
 .section .text.WriteThrownGilText, "ax", @progbits
 .globl WriteThrownGilText
@@ -105,7 +105,8 @@ WriteThrownGilText:
 # HOW: The text is found first, for an action by its command and number. Its width is added up from the widths of the
 #      letters, and it is written into the middle, letter by letter, 12 points each, from four parts of the font. The
 #      pictures of the window's own list follow, then a cover when the text asks for it, and the ground in the colours
-#      the player has chosen. What is hung in last is drawn first.
+#      the player has chosen. What is hung in last is drawn first. In the Japanese release the name of an action has a
+#      window of its own, elsewhere it uses that of the messages.
 # Entry: the drawing list, the window, the command and the number for the name of an action, a value nobody reads.
 # Exit: the packets.
 .section .text.DrawBattleTextWindow, "ax", @progbits

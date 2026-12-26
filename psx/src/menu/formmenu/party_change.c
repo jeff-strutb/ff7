@@ -33,6 +33,15 @@
 /* The characters that must stay where they are, one bit each. */
 #define SAVED_LOCKED_CHARACTERS (*(u16 *)&savedGame.unk0E14[0x290])
 
+/* The room of one text of the screen, and of one word for equipment. */
+#ifdef JAPAN
+#define PHS_TEXT_BYTES 20
+#define EQUIPMENT_WORD_BYTES 15
+#else
+#define PHS_TEXT_BYTES 38
+#define EQUIPMENT_WORD_BYTES 22
+#endif
+
 typedef union {
     u8 *bytes;
     TILE *tile;
@@ -49,10 +58,10 @@ extern PacketPointer next_packet;        /* where the next drawing packet is mad
 extern s32 party_limits_stale;                  /* the limit breaks in memory are not those of the party */
 extern u32 *menu_draw_list;                 /* the list the menus' packets are hung into */
 extern u8 party_palettes[];                 /* the palettes of the party's portraits */
-extern u8 window_packet_buffers[][0x3400];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern s32 fade_grey;
-extern u8 phs_texts[][38];
-extern u8 phs_equipment_words[][22];
+extern u8 phs_texts[][PHS_TEXT_BYTES];
+extern u8 phs_equipment_words[][EQUIPMENT_WORD_BYTES];
 extern s32 phs_step_before;
 extern s32 phs_step;
 extern RECT phs_title_window;
@@ -103,6 +112,7 @@ extern void PortraitsLoadAll(void);
 extern void ComputePartyStats(void);
 extern void DrawListSet(u32 *list);
 extern void DrawShadedBarLow(s32 x, s32 y, s32 w, s32 h, s32 r, s32 g, s32 b);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *text, s32 colour);
 extern void PlayPhsMenuSound(s32 sound);
 extern void DrawPhsMateriaSlotsLow(s32 x, s32 y, u8 *slots, s32 *materia);
 
@@ -157,9 +167,15 @@ void DrawPhsEquipmentLow(s32 x, s32 y)
     if (characters[who].accessory != NOTHING) {
         DrawMenuTextLow(x + 56, y + 64, GetItemName(characters[who].accessory + FIRST_ACCESSORY), COLOUR_WHITE);
     }
+#ifdef JAPAN
+    DrawMenuSignsLow(x + 16, y + 3, phs_equipment_words[0], COLOUR_BLUE);
+    DrawMenuSignsLow(x + 16, y + 35, phs_equipment_words[1], COLOUR_BLUE);
+    DrawMenuSignsLow(x, y + 67, phs_equipment_words[2], COLOUR_BLUE);
+#else
     DrawMenuTextLow(x + 16, y, phs_equipment_words[0], COLOUR_BLUE);
     DrawMenuTextLow(x + 16, y + 32, phs_equipment_words[1], COLOUR_BLUE);
     DrawMenuTextLow(x + 16, y + 64, phs_equipment_words[2], COLOUR_BLUE);
+#endif
     DrawPhsMateriaSlotsLow(x + 48, y + 16, weaponTable[characters[who].weapon].materiaSlots, characters[who].weaponMateria);
     DrawPhsMateriaSlotsLow(x + 48, y + 48, armorRecords[characters[who].armor].materiaSlots, characters[who].armorMateria);
 }
@@ -168,35 +184,45 @@ void DrawPhsEquipmentLow(s32 x, s32 y)
  * @routine formmenu 801D06F0 DrawPhsExperienceLow
  * WHAT IT DOES: Draws the experience of the character that is looked at, what is missing to the next
  *               level, and the gauge between the two.
- * HOW: The words are set so that they end at one place.
+ * HOW: The words are set so that they end at one place. In the Japanese release they have fixed places.
  * Entry: the number of the picture, not used. Exit: nothing.
  */
 void DrawPhsExperienceLow(s32 frame)
 {
     RECT window;
     s32 left;
+#ifndef JAPAN
     s32 expWidth;
     s32 expLeft;
     s32 nextWidth;
     s32 nextLeft;
+#endif
     s32 who;
 
     left = 32;
     who = phs_looked_at;
+#ifdef JAPAN
+    DrawMenuTextLow(221, 92, GetKernelText(TEXTS_BATTLE, WORD_EXP, TEXT_NAME), COLOUR_WHITE);
+#endif
     DrawShadedBarLow(273, 108, savedGame.characterRecords[who].levelProgress, 6, 128, 32, 32);
     DrawMenuSpriteLow(272, 107, 136, 8, 64, 8, COLOUR_WHITE, 0);
     DrawMenuSpriteLow(346, 94, SIGN_COLON, 8, 8, 8, COLOUR_WHITE, 0);
     DrawMenuSpriteLow(346, 119, SIGN_COLON, 8, 8, 8, COLOUR_WHITE, 0);
     DrawNumberLow(left + 244, 94, savedGame.characterRecords[who].exp, 10, COLOUR_WHITE);
     DrawNumberLow(left + 244, 119, savedGame.characterRecords[who].expToNext, 10, COLOUR_WHITE);
+#ifdef JAPAN
+    DrawMenuSignsLow(180, 119, GetKernelText(TEXTS_BATTLE, WORD_NEXT_LEVEL, TEXT_NAME), COLOUR_WHITE);
+#endif
     SET_RECT(window, 0, 0, 255, 255);
     DrawModeAdd(0, 1, 63, &window);
+#ifndef JAPAN
     expWidth = GetTextWidthLow(GetKernelText(TEXTS_BATTLE, WORD_EXP, TEXT_NAME)) - 214;
     expLeft = left - expWidth;
     DrawMenuTextLow(expLeft, 92, GetKernelText(TEXTS_BATTLE, WORD_EXP, TEXT_NAME), COLOUR_WHITE);
     nextWidth = GetTextWidthLow(GetKernelText(TEXTS_BATTLE, WORD_NEXT_LEVEL, TEXT_NAME)) - 214;
     nextLeft = left - nextWidth;
     DrawMenuTextLow(nextLeft, 117, GetKernelText(TEXTS_BATTLE, WORD_NEXT_LEVEL, TEXT_NAME), COLOUR_WHITE);
+#endif
 }
 
 /*

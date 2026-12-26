@@ -1,0 +1,4 @@
+segment,us,jp,why
+battle,800F3314,800F38D0,"coinThrownText: the words of the coin window are shorter there"
+battle,800F3318,800F38D4,"coinLeftText: the same"
+battle,800F3320,800F38DC,"coinOwnedText: the same"

@@ -183,7 +183,7 @@ LoadSaucerSounds:
      nop
 
 # @routine snobo2 800A1FA0 LoadSaucerPictures
-# WHAT IT DOES: Loads the file with the pictures and puts all 18 with their palettes into the video memory.
+# WHAT IT DOES: Loads the file with the pictures and puts all of them (18, or 17 in the Japanese release) with their palettes into the video memory.
 # HOW: A table gives where each picture begins.
 # Entry: nothing. Exit: nothing.
 .section .text.LoadSaucerPictures, "ax", @progbits

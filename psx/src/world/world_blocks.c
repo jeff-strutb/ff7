@@ -200,7 +200,7 @@ s32 IsWorldBlockLoadAllowed(void)
  * WHAT IT DOES: Does one frame of the world map's ground: loads what is ahead, then draws.
  * HOW: Takes a point 0x2000 ahead of the player, in the map's ring, and has the sections and blocks round it
  *      loaded. When more than two sections wait for 300 frames it calls SetWorldLoadWait with 1, and with 4 when
- *      that is over. Then it sets the light's mode and draws.
+ *      that is over. Then it sets the light's mode and draws. The Japanese release only counts the frames.
  * Entry: the view's turn, and whether to draw. Exit: nothing.
  */
 void UpdateWorldBlocks(s16 turn, s32 draw)
@@ -211,7 +211,9 @@ void UpdateWorldBlocks(s16 turn, s32 draw)
     SVECTOR ahead;
     VECTOR place;
     s16 x, z;
+#ifndef JAPAN
     s32 waited;
+#endif
 
     SelectPlayerEntity();
     GetPlayerEntityPosition(&pos);
@@ -239,13 +241,17 @@ void UpdateWorldBlocks(s16 turn, s32 draw)
         ReadNearestWorldBlock(x, z);
         FinishReadWorldBlock();
         UnpackWorldMeshes();
+#ifndef JAPAN
         waited = section_wait_frames;
+#endif
         section_wait_frames = CountPendingWorldBlocks() > 2 ? section_wait_frames + 1 : 0;
+#ifndef JAPAN
         if (waited < 300 && section_wait_frames >= 300) {
             SetWorldLoadWait(1);
         } else if (waited >= 300 && !section_wait_frames) {
             SetWorldLoadWait(4);
         }
+#endif
     }
     if (GetWorldDismountStep() == 2) {
         StepOffVehicle(0);

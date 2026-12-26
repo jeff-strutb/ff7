@@ -9,7 +9,6 @@
 #define ROWS_OWNED 10                   /* rows seen of the items and of the materia */
 #define AMOUNT_MOST 99
 #define PICTURES 2                      /* one is drawn while the other is shown */
-#define PACKET_BYTES 0x3400             /* room for the drawing packets of one picture */
 
 /* shop_step: what the shop is doing. Each step has the cursor of its number. */
 #define STEP_CHOICE 0                   /* buy, sell or leave */
@@ -91,12 +90,34 @@ typedef struct {
     /* 0x600 */ s32 materia[128];       /* one with a price of 1 sells for 1 */
 } ShopPrices;
 
+#ifdef JAPAN
+#define SPEECH_BYTES 20                 /* the room of one text */
+#define GROWTH_BYTES 14
+#define FIGURE_LETTER_BYTES 8
+#define LABEL_BYTES 16
+#define SELL_CHOICE_WIDTH 48            /* from "items" to "materia" */
+#define ITEM_NAME_LEFT 48               /* the list of the items owned: name, picture, sign and count */
+#define ITEM_ICON_LEFT 30
+#define ITEM_TIMES_LEFT 141
+#define ITEM_COUNT_LEFT 142
+#else
+#define SPEECH_BYTES 46
+#define GROWTH_BYTES 22
+#define FIGURE_LETTER_BYTES 2
+#define LABEL_BYTES 20
+#define SELL_CHOICE_WIDTH 40
+#define ITEM_NAME_LEFT 44
+#define ITEM_ICON_LEFT 26
+#define ITEM_TIMES_LEFT 145
+#define ITEM_COUNT_LEFT 146
+#endif
+
 extern u8 shop_titles[][20];
-extern u8 shop_speeches[][10][46];
+extern u8 shop_speeches[][10][SPEECH_BYTES];
 extern Shop shops[];
-extern u8 shop_growth_texts[][22];             /* nothing, normal, double, triple, and an empty one */
-extern u8 shop_figure_letters[][2];
-extern u8 shop_labels[][20];
+extern u8 shop_growth_texts[][GROWTH_BYTES];             /* nothing, normal, double, triple, and an empty one */
+extern u8 shop_figure_letters[][FIGURE_LETTER_BYTES];
+extern u8 shop_labels[][LABEL_BYTES];
 extern ShopPrices shop_price_table;
 extern s32 shop_step;
 extern RECT shop_windows[];
@@ -124,7 +145,7 @@ extern s32 shop_amount_slide;
 
 /* The kernel. */
 extern u8 menu_draw_flag;                   /* a text sets its texture page once, not with each letter */
-extern u8 window_packet_buffers[][PACKET_BYTES];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern void PadUpdateMenus(void);
 extern void DrawCharacterPortraitLow(s32 x, s32 y, s32 w, s32 h, s32 u, s32 v, s32 uw, s32 vh, s32 character, s32 seeThrough);
 extern s32 GetItemRestrictions(s32 item);
@@ -141,6 +162,7 @@ extern void PartyPalettesStore(u8 *to);
 extern void PortraitsLoadAll(void);
 extern void DrawListSet(u32 *list);
 extern void SetMenuTextLimit(s32 letters);
+extern void DrawMenuSignsLow(s32 x, s32 y, u8 *text, s32 colour);
 extern void DrawGreyOutlineLow(s32 x, s32 y, s32 w, s32 h, s32 light);
 
 /* Sony's library. */

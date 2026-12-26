@@ -39,8 +39,8 @@ namemenu,D_801D8DE4,name_portraits,the portraits
 namemenu,D_801D8E0C,cheat_names,names that give things
 namemenu,D_801D8E6C,default_names,the names the characters have at first
 namemenu,D_801D8EFC,name_menu_words,"the words beside the letters: Space, Delete, Select, Default"
-namemenu,D_801D8F24,katakana_letters,the table of katakana
-namemenu,D_801D8F80,hiragana_letters,the table of hiragana
+namemenu,D_801D8F24,hiragana_letters,the table of hiragana
+namemenu,D_801D8F80,katakana_letters,the table of katakana
 namemenu,D_801D8FDC,latin_letters,the table of latin letters
 namemenu,D_801D9024,name_menu_part,the cursor is on the letters or on the words
 namemenu,D_801D9028,name_menu_signs,which of the three tables is shown

@@ -52,7 +52,7 @@ void NumberToPaddedFieldText(u16 value, u8 *to)
             to[at] = number_letters[digit];
             at++;
         } else {
-            to[at] = 0;
+            to[at] = SPACE;
             at++;
         }
         value -= digit * divisor;
@@ -93,7 +93,7 @@ void NumberToHexFieldText(u16 value, u8 *to)
  * @routine field 800D7A58 SetMapName
  * WHAT IT DOES: Makes a text of the field the name of the place, which the menu shows.
  * HOW: Copies up to 23 letters and puts names in for their codes. Codes from FA to FE are copied with the
- *      letter after them.
+ *      letter after them. E2 to E4 stand for two letters, but not in the Japanese release.
  * Entry: the text's number. Exit: 1, or 0 when the field has no texts.
  */
 s32 SetMapName(s16 number)
@@ -117,6 +117,7 @@ s32 SetMapName(s16 number)
         switch (*text) {
         case 0xFF:
             goto done;
+#ifndef JAPAN
         case 0xE2:
             text++;
             mapName[count] = 12;
@@ -138,6 +139,7 @@ s32 SetMapName(s16 number)
             mapName[count] = 2;
             count++;
             break;
+#endif
         case 0xEA:
         case 0xEB:
         case 0xEC:

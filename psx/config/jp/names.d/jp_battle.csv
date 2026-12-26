@@ -1,0 +1,3 @@
+segment,token,name,meaning
+battle,func_800DDC60,DrawWindowPicturesLow,hangs in the pictures of a window; nothing calls it
+battle,D_801640B8,windowPictureReader,the place in the list of pictures of a window

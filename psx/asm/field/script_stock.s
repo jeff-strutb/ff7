@@ -184,7 +184,7 @@ CountItemOpcode:
 # HOW: The first byte says which: hide the pointing hand, write a character's name into the variables, read or set the
 #      speed of the messages, give all materia or all items, lock battles or movies, name a character, clear the
 #      variables, or take all items away. The place for a name is the start of a bank of variables. Any other number is
-#      skipped.
+#      skipped. In the Japanese release the four that give or take everything or clear the variables do nothing.
 # Entry: nothing. Exit: goes on.
 .section .text.SpecialOpcode, "ax", @progbits
 .globl SpecialOpcode

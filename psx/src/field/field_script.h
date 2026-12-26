@@ -110,9 +110,15 @@ extern u8 script_trace;
 #define ARGUMENT(n) (*((u8 *)fieldScript + PLACE + n))
 
 /* The makers' trace of the scripts, on the screen or in a file. It is off in the game. */
+#ifdef JAPAN                    /* that release was built without it */
+#define TRACE_ON 0
+#define TRACE_OPCODE(name, arguments)
+#define TRACE_VALUE(title, value, digits)
+#else
 #define TRACE_ON (script_trace & 3)
 #define TRACE_OPCODE(name, arguments) if (TRACE_ON) { ScriptTraceOpcode(name, arguments); }
 #define TRACE_VALUE(title, value, digits) if (TRACE_ON) { ScriptTraceValue(title, value, digits); }
+#endif
 
 void ScriptTraceOpcode(u8 *name, s32 arguments);
 void ScriptTraceValue(u8 *title, s32 value, s32 digits);

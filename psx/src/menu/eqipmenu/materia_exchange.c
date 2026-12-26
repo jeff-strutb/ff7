@@ -186,14 +186,20 @@ void DrawMateriaExchangeLow(s32 frame)
                           materia_menu_records[exchange_characters[place]].weaponMateria);
             DrawMateriaSlotsLow(67, y + 27, armorRecords[materia_menu_records[exchange_characters[place]].armor].materiaSlots,
                           materia_menu_records[exchange_characters[place]].armorMateria);
+#ifdef JAPAN
+            DrawMenuSignsLow(33, y + 18, materia_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
+            DrawMenuSignsLow(33, y + 30, materia_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
+#endif
             area.x = 0;
             area.y = 0;
             area.w = 255;
             area.h = 255;
             DrawModeAdd(0, 1, 127, &area);
             DrawMenuTextLow(33, y + 4, savedGame.characterRecords[exchange_characters[place]].name, COLOUR_WHITE);
+#ifndef JAPAN
             DrawMenuTextLow(33, y + 16, materia_menu_texts[TEXT_WEAPON], COLOUR_BLUE);
             DrawMenuTextLow(33, y + 28, materia_menu_texts[TEXT_ARMOR], COLOUR_BLUE);
+#endif
         }
         SetMenuRect(&window, 0, y, 205, 42);
         DrawMenuWindowLow(&window);

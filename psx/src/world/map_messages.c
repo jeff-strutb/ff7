@@ -37,7 +37,11 @@ typedef struct {
 #define NEW_LINE 0xE7
 #define FIRST_NAME 0xEA         /* nine characters by number, then the three of the party */
 #define FIRST_MEMBER 0xF3
+#ifdef JAPAN
+#define NAME_LENGTH 6
+#else
 #define NAME_LENGTH 9
+#endif
 #define UNKNOWN_LETTER 0xD2
 
 extern MessageWindow fieldWindows[];

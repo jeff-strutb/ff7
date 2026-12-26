@@ -44,8 +44,8 @@ savemenu,D_801E2C78,save_file_names,the names of the fifteen files
 savemenu,D_801E2CB4,save_text_length,how many letters a name may have
 savemenu,D_801E2CB8,save_file_titles,the titles of the fifteen files in Shift-JIS
 savemenu,D_801E2CF8,load_step,what the load screen is doing
-savemenu,D_801E2CFC,save_texts,"the short texts of both screens, 36 letters each"
-savemenu,D_801E3230,card_texts,"the texts about memory cards, 48 letters each"
+savemenu,D_801E2CFC,save_texts,"the short texts of both screens, 36 letters each (34 in the Japanese release)"
+savemenu,D_801E3230,card_texts,"the texts about memory cards, 48 letters each (30 in the Japanese release)"
 savemenu,D_801E3650,load_frames,three frames of a file in the list and the window of the choice
 savemenu,D_801E3684,save_level_label,the word Level
 savemenu,D_801E368C,load_window_colours,the colours of the windows in the load screen

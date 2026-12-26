@@ -4,7 +4,11 @@
 
 extern u8 script_trace;
 
+#ifdef JAPAN                    /* that release was built without the trace */
+#define TRACE_OPCODE(name, arguments)
+#else
 #define TRACE_OPCODE(name, arguments) if (script_trace & 3) { ScriptTraceOpcode(name, arguments); }
+#endif
 #define MODEL scriptModels[entityModel[currentEntity]]
 
 void ScriptTraceOpcode(u8 *name, s32 arguments);

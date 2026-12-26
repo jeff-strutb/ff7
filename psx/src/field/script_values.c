@@ -15,6 +15,20 @@
 extern u8 savedVars[];
 extern u8 tempVars[];
 
+/* The trace of a variable's place and value, and what is done about a bank that does not exist. The Japanese release was
+ * built without both: there such a bank gives 0, or nothing is stored. */
+#ifdef JAPAN
+#define TRACE_VARIABLE(place_title, value_title, digits)
+#define BAD_ARGUMENT(message)
+#else
+#define TRACE_VARIABLE(place_title, value_title, digits) \
+    if (TRACE_ON) { \
+        ScriptTraceValue(place_title, variable, 4); \
+        ScriptTraceValue(value_title, value, digits); \
+    }
+#define BAD_ARGUMENT(message) ScriptErrorShow(message);
+#endif
+
 /*
  * @routine field 800BEE10 ReadFieldArgumentByte
  * WHAT IT DOES: Gives an argument of one byte: a number from the script or a variable.
@@ -56,59 +70,41 @@ u8 ReadFieldArgumentByte(s16 kind, s16 at)
     case 2:
         variable = ARGUMENT(at);
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 2)
         return value;
     case 3:
     case 4:
         variable = ARGUMENT(at) + 0x100;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 2)
         return value;
     case 11:
     case 12:
         variable = ARGUMENT(at) + 0x200;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 2)
         return value;
     case 13:
     case 14:
         variable = ARGUMENT(at) + 0x300;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 2)
         return value;
     case 7:
     case 15:
         variable = ARGUMENT(at) + 0x400;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 2)
         return value;
     case 5:
     case 6:
         variable = ARGUMENT(at);
         value = tempVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G mapv=", value, 2);
-        }
+        TRACE_VARIABLE("G indx=", "G mapv=", 2)
         return value;
     default:
         TRACE_VALUE("G data err=", bank, 2)
-        ScriptErrorShow("Bad Event arg!");
+        BAD_ARGUMENT("Bad Event arg!")
         return 0;
     }
 }
@@ -149,59 +145,41 @@ void WriteFieldVariableByte(s16 kind, s16 at, u8 value)
     case 2:
         variable = ARGUMENT(at);
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 3:
     case 4:
         variable = ARGUMENT(at) + 0x100;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 11:
     case 12:
         variable = ARGUMENT(at) + 0x200;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 13:
     case 14:
         variable = ARGUMENT(at) + 0x300;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 7:
     case 15:
         variable = ARGUMENT(at) + 0x400;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 5:
     case 6:
         variable = ARGUMENT(at);
         tempVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S mapv=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S mapv=", 2)
         break;
     default:
         TRACE_VALUE("S data err=", bank, 2)
-        ScriptErrorShow("Bad Event arg!");
+        BAD_ARGUMENT("Bad Event arg!")
         break;
     }
 }
@@ -248,108 +226,72 @@ s16 ReadFieldArgumentWord(s16 kind, s16 at)
     case 1:
         variable = ARGUMENT(at);
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 2:
         variable = ARGUMENT(at);
         value = savedVars[variable];
         value |= savedVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 3:
         variable = ARGUMENT(at) + 0x100;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 4:
         variable = ARGUMENT(at) + 0x100;
         value = savedVars[variable];
         value |= savedVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 11:
         variable = ARGUMENT(at) + 0x200;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 12:
         variable = ARGUMENT(at) + 0x200;
         value = savedVars[variable];
         value |= savedVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 13:
         variable = ARGUMENT(at) + 0x300;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 14:
         variable = ARGUMENT(at) + 0x300;
         value = savedVars[variable];
         value |= savedVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 15:
         variable = ARGUMENT(at) + 0x400;
         value = savedVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 7:
         variable = ARGUMENT(at) + 0x400;
         value = savedVars[variable];
         value |= savedVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G glov=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G glov=", 4)
         return value;
     case 5:
         variable = ARGUMENT(at);
         value = tempVars[variable];
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G mapv=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G mapv=", 4)
         return value;
     case 6:
         variable = ARGUMENT(at);
         value = tempVars[variable];
         value |= tempVars[variable + 1] << 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("G indx=", variable, 4);
-            ScriptTraceValue("G mapv=", value, 4);
-        }
+        TRACE_VARIABLE("G indx=", "G mapv=", 4)
         return value;
     default:
         TRACE_VALUE("G data err=", bank, 2)
-        ScriptErrorShow("Bad Event arg!");
+        BAD_ARGUMENT("Bad Event arg!")
         return 0;
     }
 }
@@ -389,108 +331,72 @@ void WriteFieldVariableWord(s16 kind, s16 at, s16 value)
     case 1:
         variable = ARGUMENT(at);
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 2:
         variable = ARGUMENT(at);
         savedVars[variable] = value;
         savedVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 4)
         break;
     case 3:
         variable = ARGUMENT(at) + 0x100;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 4:
         variable = ARGUMENT(at) + 0x100;
         savedVars[variable] = value;
         savedVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 4)
         break;
     case 11:
         variable = ARGUMENT(at) + 0x200;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 12:
         variable = ARGUMENT(at) + 0x200;
         savedVars[variable] = value;
         savedVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 4)
         break;
     case 13:
         variable = ARGUMENT(at) + 0x300;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 14:
         variable = ARGUMENT(at) + 0x300;
         savedVars[variable] = value;
         savedVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 4)
         break;
     case 15:
         variable = ARGUMENT(at) + 0x400;
         savedVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 2)
         break;
     case 7:
         variable = ARGUMENT(at) + 0x400;
         savedVars[variable] = value;
         savedVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S glov=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S glov=", 4)
         break;
     case 5:
         variable = ARGUMENT(at);
         tempVars[variable] = value;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S mapv=", value, 2);
-        }
+        TRACE_VARIABLE("S indx=", "S mapv=", 2)
         break;
     case 6:
         variable = ARGUMENT(at);
         tempVars[variable] = value;
         tempVars[variable + 1] = value >> 8;
-        if (TRACE_ON) {
-            ScriptTraceValue("S indx=", variable, 4);
-            ScriptTraceValue("S mapv=", value, 4);
-        }
+        TRACE_VARIABLE("S indx=", "S mapv=", 4)
         break;
     default:
         TRACE_VALUE("S data err=", bank, 2)
-        ScriptErrorShow("Bad Event arg!");
+        BAD_ARGUMENT("Bad Event arg!")
         break;
     }
 }

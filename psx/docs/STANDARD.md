@@ -29,6 +29,20 @@ Both are bytes of code over all the code bytes of the game: class `game` in
 reaches is in it. A routine that several programs hold counts in each of them.
 Written is not certified: it is counted apart.
 
+## Two releases, one source
+
+The Japanese International release (SLPS-01057, disc 1) is made from the same C. `FF7_RELEASE=jp` in front of a tool
+makes it work on that one: its originals are in `orig/psx-jp`, its results in `build/psx-jp`, its assembly in `psx/asm-jp`
+and its tables in `psx/config/jp`. A change counts as done only when the routine is exact in both.
+
+- `JAPAN` is defined for the Japanese release. What differs stands in `#ifdef JAPAN` or `#ifndef JAPAN`; a number that
+  differs is a `#define` with a name.
+- The address in a header is the American one. `psx/config/jp/addresses.csv` says where each thing lies in the Japanese
+  release. `psx/tools/carry.py` works it out by lining up the code of both; `psx/config/jp/own.d` holds what it cannot see.
+- A routine that only one release has carries `@us-routine` or `@jp-routine`, with that release's address. Names that only
+  the Japanese release has are in `psx/config/jp/names.d`.
+- Where the two were compiled with other options, `psx/config/jp/build.csv` says so.
+
 ## Programs and addresses
 
 The executable stays in memory at `80010000`. The others are loaded when a part

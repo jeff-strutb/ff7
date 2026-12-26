@@ -12,7 +12,11 @@
 
 #define READ_TRIES 30
 #define LIST_READ_BYTES 640             /* the header and the preview lie in these */
-#define DIGIT_0 0x20                    /* place of the letter 0 in shift_jis_letters */
+#ifdef JAPAN
+#define DIGIT_0 0x66                    /* place of the letter 0 in shift_jis_letters */
+#else
+#define DIGIT_0 0x20
+#endif
 #define TITLE_HOURS 22                  /* places in a file's title */
 #define TITLE_MINUTES 28
 
@@ -122,10 +126,16 @@ s32 AreFileNamesEqual(u8 *name, u8 *other)
  * @routine savemenu 801D1C2C FindSaveFiles
  * WHAT IT DOES: Finds which of the fifteen files lie on a card.
  * HOW: It asks for the first file up to a hundred times. Then it goes through all files of the card and
- *      compares each name with the fifteen.
- * Entry: the slot, 0 or 1. Exit: one bit for each file that is there.
+ *      compares each name with the fifteen. The Japanese release also knows the fifteen names of the
+ *      first one.
+ * Entry: the slot, 0 or 1. Exit: one bit for each file that is there; in the Japanese release two, as
+ *        used_save_files has them.
  */
+#ifdef JAPAN
+u32 FindSaveFiles(s32 slot)
+#else
 u16 FindSaveFiles(s32 slot)
+#endif
 {
     CardFile file;
     CardFile *found;
@@ -134,7 +144,11 @@ u16 FindSaveFiles(s32 slot)
 
     files = 0;
     for (i = 0; i < 100; i++) {
-        found = firstfile(slot != 0 ? "bu10:*" : "bu00:*", &file);
+        if (slot != 0) {
+            found = firstfile("bu10:*", &file);
+        } else {
+            found = firstfile("bu00:*", &file);
+        }
         if (found != NULL) {
             break;
         }
@@ -142,9 +156,17 @@ u16 FindSaveFiles(s32 slot)
     if (found != NULL) {
         do {
             for (i = 0; i < SAVE_FILES; i++) {
+#ifdef JAPAN
+                if (AreFileNamesEqual(found->name, first_release_file_names[i])) {
+                    files |= FIRST_RELEASE_FILE << i * 2;
+                } else if (AreFileNamesEqual(found->name, save_file_names[i])) {
+                    files |= OWN_FILE << i * 2;
+                }
+#else
                 if (AreFileNamesEqual(found->name, save_file_names[i])) {
                     files |= 1 << i;
                 }
+#endif
             }
             found = nextfile(found);
         } while (found != NULL);
@@ -169,7 +191,8 @@ SavePreview *GetSavePreview(s32 number)
  * @routine savemenu 801D1D40 ReadSavePreview
  * WHAT IT DOES: Reads the preview of one file.
  * HOW: It reads the beginning of the file, with up to thirty tries. A read that stops early makes the
- *      next one shorter; the next one still begins at the same place of the buffer.
+ *      next one shorter; the next one still begins at the same place of the buffer. In the Japanese
+ *      release used_save_files tells which of the two names the file has.
  * Entry: the file's number, with FILE_IN_SLOT_2 for the second card.
  * Exit: 0 done, 1 the file cannot be opened, 2 it cannot be read.
  */
@@ -180,13 +203,35 @@ s32 ReadSavePreview(s32 file)
     s32 handle;
     s32 tries;
     s32 count;
+#ifdef JAPAN
+    s32 number;
+    u8 release;
+#endif
 
     save_bytes_left = LIST_READ_BYTES;
+#ifdef JAPAN
+    number = file & FILE_NUMBER;
+    release = used_save_files >> number * 2 & (FIRST_RELEASE_FILE | OWN_FILE);
+    if (file & FILE_IN_SLOT_2) {
+        if (release == FIRST_RELEASE_FILE) {
+            sprintf(path, "bu10:%s", first_release_file_names[number]);
+        } else {
+            sprintf(path, "bu10:%s", save_file_names[number]);
+        }
+    } else {
+        if (release == FIRST_RELEASE_FILE) {
+            sprintf(path, "bu00:%s", first_release_file_names[number]);
+        } else {
+            sprintf(path, "bu00:%s", save_file_names[number]);
+        }
+    }
+#else
     if (file & FILE_IN_SLOT_2) {
         sprintf(path, "bu10:%s", save_file_names[file & FILE_NUMBER]);
     } else {
         sprintf(path, "bu00:%s", save_file_names[file & FILE_NUMBER]);
     }
+#endif
     handle = open(path, OPEN_READ);
     if (handle == NO_FILE) {
         return 1;
@@ -215,7 +260,8 @@ s32 ReadSavePreview(s32 file)
  * @routine savemenu 801D1F40 ReadSaveFile
  * WHAT IT DOES: Loads a saved game.
  * HOW: It reads the whole file and copies the game out of it. The windows take the colours of that game.
- *      The tries are counted up from thirty instead of down, so it goes on until the read succeeds.
+ *      The tries are counted up from thirty instead of down, so it goes on until the read succeeds. The
+ *      Japanese release also loads the files of the first one, as ReadSavePreview does.
  * Entry: the file's number, with FILE_IN_SLOT_2 for the second card.
  * Exit: 0 done, 1 the file cannot be opened, 2 it cannot be read.
  */
@@ -226,13 +272,35 @@ s16 ReadSaveFile(s32 file)
     s32 handle;
     s32 tries;
     s32 count;
+#ifdef JAPAN
+    s32 number;
+    u8 release;
+#endif
 
     save_bytes_left = FILE_BYTES;
+#ifdef JAPAN
+    number = file & FILE_NUMBER;
+    release = used_save_files >> number * 2 & (FIRST_RELEASE_FILE | OWN_FILE);
+    if (file & FILE_IN_SLOT_2) {
+        if (release == FIRST_RELEASE_FILE) {
+            sprintf(path, "bu10:%s", first_release_file_names[number]);
+        } else {
+            sprintf(path, "bu10:%s", save_file_names[number]);
+        }
+    } else {
+        if (release == FIRST_RELEASE_FILE) {
+            sprintf(path, "bu00:%s", first_release_file_names[number]);
+        } else {
+            sprintf(path, "bu00:%s", save_file_names[number]);
+        }
+    }
+#else
     if (file & FILE_IN_SLOT_2) {
         sprintf(path, "bu10:%s", save_file_names[file & FILE_NUMBER]);
     } else {
         sprintf(path, "bu00:%s", save_file_names[file & FILE_NUMBER]);
     }
+#endif
     handle = open(path, OPEN_READ);
     if (handle == NO_FILE) {
         return 1;
@@ -292,16 +360,33 @@ s32 IsShiftJisLeadByte(u8 letter)
 /*
  * @routine savemenu 801D21B8 CopySaveTitle
  * WHAT IT DOES: Copies the title of a file.
- * HOW: All 64 bytes, one by one.
+ * HOW: All 64 bytes, one by one. The Japanese release copies letter by letter, one or two bytes each, and
+ *      ends after the closing 0.
  * Entry: where it goes and the title. Exit: nothing.
  */
 void CopySaveTitle(u8 *to, u8 *from)
 {
+#ifdef JAPAN
+    while (1) {
+        if (IsShiftJisLeadByte(*from)) {
+            *to++ = *from++;
+            *to = *from;
+        } else {
+            *to = *from;
+        }
+        to++;
+        if (*from == 0) {
+            break;
+        }
+        from++;
+    }
+#else
     s32 i;
 
     for (i = 0; i < FILE_TITLE_BYTES; i++) {
         *to++ = *from++;
     }
+#endif
 }
 
 /*
@@ -378,10 +463,15 @@ void FillSavePreview(void)
  * HOW: It makes the file's head: the title with the hours and minutes played, and the file's picture.
  *      Behind it goes the game with its checksum. The old file is erased, a new one is made, and the
  *      whole block is written with up to thirty tries.
- * Entry: the file's path and its title. Exit: 0 done, 1 no file can be made, 2 it cannot be opened,
- *        3 it cannot be written.
+ * Entry: the file's path and its title. The Japanese release is also given the path that the file has in the
+ *        first release, and does not use it. Exit: 0 done, 1 no file can be made, 2 it cannot be opened, 3 it
+ *        cannot be written.
  */
+#ifdef JAPAN
+s16 WriteSaveFile(u8 *firstReleasePath, u8 *path, u8 *title)
+#else
 s16 WriteSaveFile(u8 *path, u8 *title)
+#endif
 {
     SaveHeader unused;
     s32 handle;
@@ -398,9 +488,11 @@ s16 WriteSaveFile(u8 *path, u8 *title)
     save_header.iconKind = 0x11;
     save_header.blocks = 1;
     CopySaveTitle(save_header.title, title);
+#ifndef JAPAN
     for (i = 0; i < 28; i++) {
         save_header.reserved[i] = 0;
     }
+#endif
 
     number = GetHours(PREVIEW_SECONDS);
     letter = number / 10 * 2 + DIGIT_0;
@@ -474,6 +566,29 @@ s16 WriteSaveFile(u8 *path, u8 *title)
  * Entry: the file's number, with FILE_IN_SLOT_2 for the second card. Exit: what WriteSaveFile gives.
  */
 s16 SaveGameToFile(s32 file)
+#ifdef JAPAN
+{
+    u8 firstReleasePath[64];
+    u8 path[64];
+    s32 number;
+    s16 result;
+
+    if (file & FILE_IN_SLOT_2) {
+        sprintf(firstReleasePath, "bu10:%s", first_release_file_names[file & FILE_NUMBER]);
+        sprintf(path, "bu10:%s", save_file_names[file & FILE_NUMBER]);
+    } else {
+        sprintf(firstReleasePath, "bu00:%s", first_release_file_names[file & FILE_NUMBER]);
+        sprintf(path, "bu00:%s", save_file_names[file & FILE_NUMBER]);
+    }
+    number = file & FILE_NUMBER;
+    save_file_number = number;
+    result = WriteSaveFile(firstReleasePath, path, save_file_titles[number]);
+    if (result == 0) {
+        save_previews[number] = PREVIEW;
+    }
+    return result;
+}
+#else
 {
     u8 path[64];
     s16 result;
@@ -491,3 +606,4 @@ s16 SaveGameToFile(s32 file)
     }
     return result;
 }
+#endif

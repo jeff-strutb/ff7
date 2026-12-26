@@ -4,8 +4,8 @@
  * frame, menu_draw_list. */
 #include "ff7.h"
 
-#define FONT_X 960                      /* where the pages with letters and frames lie in video memory */
-#define ICON_X 896
+#define FONT_X 960                      /* where the page with frames, digits and buttons lies in video memory */
+#define LETTER_X 896                    /* where the page with the letters of a text lies */
 #define PAGE_Y 256
 #define PALETTE_X 256
 #define FRAME_PALETTE_Y 480
@@ -19,7 +19,16 @@
 #define WIDEST_LETTER 13
 #define FRAME 4                         /* the frame's thickness */
 #define MOST_SECONDS 5999
-#define BUFFER_SIZE 0x3400
+
+/* The most codes that a text is read for, and whether the field's windows count as drawn. */
+#ifdef JAPAN
+#define MOST_CODES 256
+#define WINDOWS_DRAWN 0
+#define SECOND_LETTER_PAGE (-64)        /* the rarer characters lie on a page of their own, before the other */
+#else
+#define MOST_CODES 1024
+#define WINDOWS_DRAWN 1
+#endif
 
 /* The codes in a text that are no letters. */
 #define TEXT_ICONS 246
@@ -91,7 +100,7 @@ extern s32 window_text_lines;
 extern s32 window_letters_read;
 extern u8 kept_window_colours[];
 extern u8 *letter_widths;
-extern u8 window_packet_buffers[][BUFFER_SIZE];
+extern u8 window_packet_buffers[][WINDOW_PACKET_BYTES];
 extern u8 savedGame[];
 #define COUNTDOWN (*(volatile s32 *)&savedGame[0xB84])
 
@@ -275,7 +284,8 @@ void DrawLine(s16 x0, s16 y0, s16 x1, s16 y1, s16 bright)
  *      250 to 254 take the next letter from another part of the font. Behind a 254 the codes from 210
  *      on are orders: a colour, or a switch for blinking, running colours or letters of equal width. A
  *      letter that does not fit starts a new line. The width table has the space before a letter in the
- *      upper three bits.
+ *      upper three bits. In the Japanese release the characters behind 253 and 254 lie on a second page,
+ *      so the page is named again after each letter.
  * Entry: the place, the right edge, the text; window_letters_left letters are shown. Exit: the height of the last
  *      line; window_letters_read counts the codes, window_text_lines the lines.
  */
@@ -294,10 +304,13 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
     s16 paletteY;
     s16 u;
     s16 v;
+#ifdef JAPAN
+    s16 page;
+#endif
     u8 code;
 
     count = 0;
-    for (i = 0; i < 1024; i++, count++) {
+    for (i = 0; i < MOST_CODES; i++, count++) {
         code = *text;
         if (!window_letters_left || code == TEXT_END || code == TEXT_NEXT_PAGE || code == TEXT_NEXT_PAGE_TOO) {
             break;
@@ -311,6 +324,9 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
             continue;
         }
         paletteX = 0;
+#ifdef JAPAN
+        page = 0;
+#endif
         switch (code) {
         case 250:
             window_letters_read++;
@@ -337,6 +353,9 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
             text++;
             v = 132;
             first = 882;
+#ifdef JAPAN
+            page = SECOND_LETTER_PAGE;
+#endif
             break;
         case 254:
             text++;
@@ -345,6 +364,9 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
                 v = 132;
                 paletteX = 16;
                 first = 1092;
+#ifdef JAPAN
+                page = SECOND_LETTER_PAGE;
+#endif
             } else {
                 window_letters_read++;
                 if (*text < ORDER_BLINK) {
@@ -371,7 +393,9 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
             break;
         default:
             if (*text >= TEXT_ICONS && *text <= TEXT_ICONS + 3) {
-                USE_PAGE(part, 0, 0, 256, 256, 0, 1, ICON_X);
+#ifndef JAPAN
+                USE_PAGE(part, 0, 0, 256, 256, 0, 1, LETTER_X);
+#endif
                 setSprt(next_packet.sprt);
                 SetShadeTex(next_packet.sprt, 1);
                 if (window_text_see_through) {
@@ -445,11 +469,19 @@ s16 DrawFieldWindowTextLow(x, y, right, text)
         } else {
             x += WIDEST_LETTER;
         }
+#ifdef JAPAN
+        window_letters_left--;
+        USE_PAGE(part, 0, 0, 256, 256, 0, 1, LETTER_X + page);
+        text++;
+#else
         text++;
         window_letters_left--;
+#endif
         window_letters_read++;
     }
-    USE_PAGE(part, 0, 0, 256, 256, 0, 1, ICON_X);
+#ifndef JAPAN
+    USE_PAGE(part, 0, 0, 256, 256, 0, 1, LETTER_X);
+#endif
     return y;
 }
 
@@ -781,7 +813,7 @@ s32 DrawFieldWindows(MessageWindow *windows, s16 count, u32 *list, s16 picture)
     s32 half;
     s32 top;
 
-    menu_draw_flag = 1;
+    menu_draw_flag = WINDOWS_DRAWN;
     window_frame_count++;
     DrawListSet(list);
     PacketPlaceSet(window_packet_buffers[picture]);

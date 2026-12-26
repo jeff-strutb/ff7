@@ -70,6 +70,22 @@
 #define OPENS_ITEMS_TWICE 10
 #define OPENS_THROWING_OR_COINS 11
 
+/* Items and summons stand in one column. The names of the Japanese release are short enough for two, and it writes the
+ * commands and some titles in the small signs, two lines lower. */
+#ifdef JAPAN
+#define ITEM_COLUMNS 2
+#define SUMMON_COLUMNS 2
+#define ITEM_ROWS battleItemRows[0]
+#define STATUS_NAME_LENGTH 12
+#define DrawMenuTitleLow(x, y, text, colour) DrawMenuSignsLow(x, (y) + 2, text, colour)
+#else
+#define ITEM_COLUMNS 1
+#define SUMMON_COLUMNS 1
+#define ITEM_ROWS (battleItemRows[0] * 2)
+#define STATUS_NAME_LENGTH 10
+#define DrawMenuTitleLow(x, y, text, colour) DrawMenuTextLow(x, y, text, colour)
+#endif
+
 /* How far the reels of a slot are. */
 #define REELS_ALL_TURN 0
 #define REELS_SOME_STAND 1
@@ -252,7 +268,7 @@ extern s16 limitBreakCount;                  /* the lines of the limit window */
 extern u8 party_members[];                 /* the characters in the party */
 extern SavedCharacter character_records[];     /* these are parts of the saved game too */
 extern s32 characterRecordNumbers[];                /* the number of a character's record */
-extern u8 battleItemRows[];                 /* [0]: the rows of items; the next byte goes by its own name */
+extern u8 battleItemRows[];                 /* [0]: the items by twos; the next byte goes by its own name */
 extern u8 battleItemsChanged;                   /* the items have changed */
 extern u8 manipulatedEnemy;                   /* the manipulated enemy */
 extern CommandLine enemyCommandLists[][16];    /* what the enemies can be made to do */
@@ -273,7 +289,7 @@ extern s32 mpGaugeUpper[];
 extern u8 mpGaugeChange[];
 extern u32 memberStatusShown[];                /* the statuses of the members */
 extern s32 shownStatusNumbers[];                /* the one that is just shown */
-extern u8 battleStatusNames[][10];             /* their names */
+extern u8 battleStatusNames[][STATUS_NAME_LENGTH];             /* their names */
 extern u8 limitBarColours[][3];              /* the colours of the limit gauge */
 extern u8 limitLevelPictures[];                 /* where the pictures of the limit levels are */
 extern u8 limitGlowHeights[];                 /* the height of the shade behind the limits */
@@ -385,6 +401,7 @@ extern void ClearBattleWindows(void);
 extern void DrawBattleItemIconLow(s32 x, s32 y, s32 item, s32 unused);
 extern void DrawMemberGaugesLow(s16 member);
 extern void StepShownHpAndMp(void);
+extern void DrawStatusName(s32 y, s32 status);
 extern void DrawBattleMpCostLow(s32 x, s32 y, s32 list);
 extern s32 GetCaitSlotState(void);
 extern void StoreCaitSlotResults(void);

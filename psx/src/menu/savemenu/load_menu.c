@@ -6,10 +6,16 @@
 #define PICTURE_X 896                   /* where the picture behind the screen lies in the video memory */
 #define PICTURE_PALETTE_Y 480
 
+/* The rows of save_preview_labels, which only the Japanese release has. */
+#define LABEL_HP 0
+#define LABEL_MP 1
+#define LABEL_LEVEL 2
+
 /*
  * @routine savemenu 801D370C DrawSavePreviewLow
  * WHAT IT DOES: Draws one saved game of the list: the party, name, level, time, gil and place.
- * HOW: It comes from the file's preview. The three windows get the colours of that game.
+ * HOW: It comes from the file's preview. The three windows get the colours of that game. The Japanese release
+ *      also shows the HP and MP.
  * Entry: a number that is not used, how far down it stands, and the file's number. Exit: nothing.
  */
 void DrawSavePreviewLow(s32 unused, s32 y, s32 number)
@@ -32,17 +38,41 @@ void DrawSavePreviewLow(s32 unused, s32 y, s32 number)
     }
     SET_RECT(window, 0, 0, 255, 255);
     DrawModeAdd(0, 1, 127, &window);
+#ifdef JAPAN
+    MarkMenuPart(6);
+    DrawMenuSignsLow(184, y + 8, preview->name, COLOUR_WHITE);
+    DrawMenuSignsLow(236, y + 8, save_preview_labels[LABEL_LEVEL], COLOUR_BLUE);
+    DrawNumberLow(262, y + 8, preview->level, 2, COLOUR_WHITE);
+    DrawMenuSignsLow(188, y + 20, save_preview_labels[LABEL_HP], COLOUR_BLUE);
+    DrawNumberLow(212, y + 20, preview->hp, 4, COLOUR_WHITE);
+    DrawNumberLow(244, y + 20, preview->maxHp, 4, COLOUR_WHITE);
+    DrawMenuSignsLow(188, y + 30, save_preview_labels[LABEL_MP], COLOUR_BLUE);
+    DrawNumberLow(219, y + 30, preview->mp, 3, COLOUR_WHITE);
+    DrawNumberLow(251, y + 30, preview->maxMp, 3, COLOUR_WHITE);
+    /* the strokes between what is left and the most */
+    DrawMenuSpriteLow(240, y + 20, 216, 0, 4, 8, 1, 0);
+    DrawMenuSpriteLow(240, y + 30, 216, 0, 4, 8, 1, 0);
+#else
     DrawNumberLow(GetTextWidthLow(save_level_label) + 194, y + 28, preview->level, 2, COLOUR_WHITE);
+#endif
     DrawMenuSignLow(338, y + 12, SIGN_COLON, COLOUR_WHITE);
     DrawNumberZerosLow(324, y + 11, GetHours(preview->seconds), 2, COLOUR_WHITE);
     DrawNumberZerosLow(345, y + 11, GetMinutes(preview->seconds), 2, COLOUR_WHITE);
+#ifdef JAPAN
+    DrawMenuSignsLow(284, y + 12, time_and_gil_labels[0], COLOUR_WHITE);
+    DrawNumberLow(288, y + 25, preview->gil, 10, COLOUR_WHITE);
+    DrawMenuSignsLow(284, y + 26, time_and_gil_labels[1], COLOUR_WHITE);
+#else
     DrawNumberLow(309, y + 25, preview->gil, 7, COLOUR_WHITE);
+#endif
     SET_RECT(window, 0, 0, 256, 256);
     DrawModeAdd(0, 1, 127, &window);
+#ifndef JAPAN
     DrawMenuTextLow(189, y + 26, save_level_label, COLOUR_BLUE);
     DrawMenuTextLow(184, y + 8, preview->name, COLOUR_WHITE);
     DrawMenuTextLow(284, y + 9, time_and_gil_labels[0], COLOUR_WHITE);
     DrawMenuTextLow(284, y + 23, time_and_gil_labels[1], COLOUR_WHITE);
+#endif
     UseWindowColours(preview->windowColours);
     for (frame = 0; frame < FILE_FRAMES; frame++) {
         CopyMenuRect(&area, &load_frames[frame]);
@@ -79,7 +109,8 @@ void StartLoadScreen(void)
  * WHAT IT DOES: Draws the load screen and does what the buttons ask, for one picture.
  * HOW: load_step is the step, as in the save screen. It begins with the choice between a new game and
  *      a saved one, over a picture. A loaded game must have the right checksum. If a file cannot be
- *      loaded the message is the wrong one of the texts, "/15".
+ *      loaded the message is the wrong one of the texts, "/15". The Japanese release does not show the
+ *      slots behind the question about formatting.
  * Entry: the frame's number. Exit: 1 if a new game is to begin.
  */
 s32 UpdateLoadScreen(s32 frame)
@@ -116,10 +147,10 @@ s32 UpdateLoadScreen(s32 frame)
         DrawWindowHand(load_frames[FRAME_CHOICE].x - 18,
                       load_frames[FRAME_CHOICE].y + 6 + load_cursors[STEP_SLOT].row * 12);
         DrawMenuTextLow(10, 11, save_texts[TEXT_SELECT_SLOT], COLOUR_WHITE);
-        DrawMenuTextLow(load_frames[FRAME_CHOICE].x + 12, load_frames[FRAME_CHOICE].y + 5, save_texts[TEXT_SLOT_1],
-                      card_states[0].present ? COLOUR_WHITE : COLOUR_GREY);
-        DrawMenuTextLow(load_frames[FRAME_CHOICE].x + 12, load_frames[FRAME_CHOICE].y + 17, save_texts[TEXT_SLOT_2],
-                      card_states[1].present ? COLOUR_WHITE : COLOUR_GREY);
+        DrawChoiceText(load_frames[FRAME_CHOICE].x + SLOT_TEXT_X, load_frames[FRAME_CHOICE].y + SLOT_TEXT_Y,
+                      save_texts[TEXT_SLOT_1], card_states[0].present ? COLOUR_WHITE : COLOUR_GREY);
+        DrawChoiceText(load_frames[FRAME_CHOICE].x + SLOT_TEXT_X, load_frames[FRAME_CHOICE].y + SLOT_TEXT_Y + 12,
+                      save_texts[TEXT_SLOT_2], card_states[1].present ? COLOUR_WHITE : COLOUR_GREY);
         SET_RECT(clip, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 127, &clip);
         DrawMenuWindowLow(&load_frames[FRAME_CHOICE]);
@@ -134,7 +165,7 @@ s32 UpdateLoadScreen(s32 frame)
         DrawWindowHand(8, load_cursors[STEP_FILE].row * 64 + 56);
         rows = load_cursors[STEP_FILE].scrollState == 0 ? 3 : 4;
         for (i = 0; i < rows; i++) {
-            if (used_save_files >> (i + load_cursors[STEP_FILE].firstRow) & 1) {
+            if (HAS_FILE(i + load_cursors[STEP_FILE].firstRow)) {
                 SaveWindowColours();
                 DrawSavePreviewLow(0, i * 64 + 29 + load_cursors[STEP_FILE].rowStep * 8,
                               i + load_cursors[STEP_FILE].firstRow);
@@ -151,8 +182,8 @@ s32 UpdateLoadScreen(s32 frame)
         SET_RECT(clip, 0, 29, 364, 195);
         DrawAreaAdd(&load_draw_envs[load_picture], &clip);
         DrawMenuTextLow(10, 11, save_texts[TEXT_SELECT_FILE], COLOUR_WHITE);
-        DrawMenuTextLow(206, 11, save_texts[TEXT_FILE], COLOUR_GREEN);
-        DrawMenuTextLow(GetTextWidthLow(save_texts[TEXT_FILE]) + 208, 11,
+        DrawMenuTextLow(FILE_LABEL_X, 11, save_texts[TEXT_FILE], COLOUR_GREEN);
+        DrawMenuTextLow(FILE_NUMBER_X, 11,
                       save_texts[load_cursors[STEP_FILE].row + TEXT_FIRST_NUMBER + load_cursors[STEP_FILE].firstRow],
                       COLOUR_WHITE);
         SetMenuRect(&area, 200, 5, 78, 24);
@@ -188,6 +219,15 @@ s32 UpdateLoadScreen(s32 frame)
         }
         break;
     case STEP_FORMAT:
+#ifdef JAPAN
+        DrawMenuTextLow(10, 11, card_texts[TEXT_NOT_FORMATTED], COLOUR_WHITE);
+        width = GetTextWidthLow(card_texts[TEXT_FORMAT_QUESTION]);
+        DrawMenuTextLow(190 - (width + 16) / 2, 91, card_texts[TEXT_FORMAT_QUESTION], COLOUR_WHITE);
+        DrawMenuTextLow(228 - (width + 16) / 2, 104, save_texts[TEXT_YES], COLOUR_WHITE);
+        DrawMenuTextLow(228 - (width + 16) / 2, 116, save_texts[TEXT_NO], COLOUR_WHITE);
+        DrawWindowHand(200 - (width + 16) / 2, load_cursors[STEP_FORMAT].row * 12 + 107);
+        SetMenuRect(&area, 182 - (width + 16) / 2, 85, width + 16, 48);
+#else
         if (frame & 2) {
             DrawWindowHand(load_frames[FRAME_CHOICE].x - 18,
                           load_frames[FRAME_CHOICE].y + 6 + load_cursors[STEP_SLOT].row * 12);
@@ -211,14 +251,15 @@ s32 UpdateLoadScreen(s32 frame)
         DrawWindowHand(200 - (width + 16) / 2,
                       load_cursors[STEP_FORMAT].row * 12 + 115 + load_frames[FRAME_CHOICE].h);
         SetMenuRect(&area, 182 - (width + 16) / 2, load_frames[FRAME_CHOICE].h + 93, width + 16, 48);
+#endif
         DrawMenuWindowLow(&area);
         break;
     case STEP_QUESTION:
         DrawWindowHand(load_frames[FRAME_CHOICE].x - 18,
                       load_frames[FRAME_CHOICE].y + 6 + load_cursors[STEP_QUESTION].row * 12);
-        DrawMenuTextLow(load_frames[FRAME_CHOICE].x + 8, load_frames[FRAME_CHOICE].y + 6, save_texts[TEXT_NEW_GAME],
+        DrawChoiceText(load_frames[FRAME_CHOICE].x + 8, load_frames[FRAME_CHOICE].y + 6, save_texts[TEXT_NEW_GAME],
                       COLOUR_WHITE);
-        DrawMenuTextLow(load_frames[FRAME_CHOICE].x + 8, load_frames[FRAME_CHOICE].y + 18, save_texts[TEXT_CONTINUE],
+        DrawChoiceText(load_frames[FRAME_CHOICE].x + 8, load_frames[FRAME_CHOICE].y + 18, save_texts[TEXT_CONTINUE],
                       card_states[0].present || card_states[1].present ? COLOUR_WHITE : COLOUR_GREY);
         SET_RECT(clip, 0, 0, 256, 256);
         DrawModeAdd(0, 1, 127, &clip);
@@ -294,7 +335,7 @@ s32 UpdateLoadScreen(s32 frame)
             MoveSaveListCursor(&load_cursors[STEP_FILE]);
             if (load_cursors[STEP_FILE].rowStep == 0 && result == 0) {
                 if (menu_pad_pressed & BUTTON_CIRCLE) {
-                    if (!(used_save_files >> (load_cursors[STEP_FILE].row + load_cursors[STEP_FILE].firstRow) & 1)) {
+                    if (!HAS_FILE(load_cursors[STEP_FILE].row + load_cursors[STEP_FILE].firstRow)) {
                         PlayLoadMenuSound(SOUND_WRONG);
                         break;
                     }
@@ -314,7 +355,7 @@ s32 UpdateLoadScreen(s32 frame)
                 load_files_unknown = load_wait = 0;
                 used_save_files = FindSaveFiles(load_cursors[STEP_SLOT].row);
             } else {
-                if (used_save_files >> load_file_read & 1) {
+                if (HAS_FILE(load_file_read)) {
                     result = TryReadSavePreview(load_cursors[STEP_SLOT].row, load_file_read);
                 } else {
                     result = 0;

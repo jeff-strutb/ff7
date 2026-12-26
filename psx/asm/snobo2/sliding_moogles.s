@@ -625,7 +625,8 @@ KickStuckSlopeMoogle:
 # @routine snobo2 800AE9D8 DropSlopeMoogle
 # WHAT IT DOES: Lets a moogle fall over the edge of the course, turning over.
 # HOW: It keeps its movement, falls faster by a pixel a frame and turns over once in 64 frames. It is taken out as
-#      soon as it is less than 64 pixels above the height the ground has there.
+#      soon as it is less than 64 pixels above the height the ground has there. In the Japanese release every moogle that
+#      falls gets the look of the one from a snowboard here, also the one that came on a sled.
 # Entry: the actor. Exit: the actor is free on the ground, or when the rider is more than 512 pixels past it.
 .section .text.DropSlopeMoogle, "ax", @progbits
 .globl DropSlopeMoogle
