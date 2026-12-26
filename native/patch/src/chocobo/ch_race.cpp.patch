@@ -1,6 +1,221 @@
 --- a/src/chocobo/ch_race.cpp
 +++ b/src/chocobo/ch_race.cpp
-@@ -370,8 +370,7 @@
+@@ -1,4 +1,214 @@
+ #include "game.h"
++
++int RaceStepEnds(void);                          /* ch_draw.cpp: how a step is cut into ticks */
++int RaceNearer(int now, float *rest, float goal, float keep);
++
++/* The race runs 60 times a second. A step of the original is two of these ticks: racers move, turn, push
++ * and are pushed in every tick by half of what a step was. What a racer thinks and rolls when it passes
++ * into another segment is noted in the tick it passes, and done once in the first tick of the next step,
++ * so it thinks and rolls as often as it did. The player's keys work in every tick: what the original did
++ * once a segment is given out over the way through the segment. */
++struct RaceRules {
++    float heading[7], height[7], groundHeight;   /* what is less than one unit; 6 is the camera's racer */
++    int passed[6];                               /* the racer is in another segment and has not thought yet */
++    int touched[6][6];                           /* a push goes on for a second tick, a whole step as before */
++    /* the chocobo while the player rides it */
++    float dash, order;                           /* segments the sprint, the faster or slower still last */
++    int orderWay;                                /* 1 faster, -1 slower */
++    int obeysPace, obeysSide;                    /* what it rolled in this segment */
++    float cruise, pace, lane, stamina;           /* what is less than one unit */
++};
++#define RULES ((RaceRules *)(subModelDrawMemory + 0x1000))
++
++/* the part of a gap that is left after a tick where a step left 3/4, 7/8, 1/2 of it */
++#define KEEPS_3_4 0.8660254f
++#define KEEPS_7_8 0.9354143f
++#define KEEPS_1_2 0.7071068f
++
++/* the buttons that were down in either tick since the racers last thought */
++#define STEP_BUTTONS (raceButtons | lastRaceButtons)
++
++/* Goes nearer to a goal: `keep` of the gap is left. The part below one unit is kept in `rest`. */
++int RaceNearer(int now, float *rest, float goal, float keep)
++{
++    float to = goal + (now + *rest - goal) * keep;
++    int whole = (int)to;
++
++    if (to < whole) {
++        whole--;
++    }
++    *rest = to - whole;
++    return whole;
++}
++
++/* Adds an amount to a rest and takes the whole units out of it. */
++static int wholeOf(float *rest, float amount)
++{
++    int whole = (int)(*rest + amount);
++
++    *rest += amount - whole;
++    return whole;
++}
++
++/* Moves a racer by 4096ths of a unit. */
++static void shift(s16 *place, int *rest, int by)
++{
++    by += *rest;
++    *place += by >> 12;
++    *rest = by & 0xfff;
++}
++
++/* the point of a segment's line that lies in the racer's lane */
++static void lanePoint(int segment, int lane, int *x, int *y, int *z)
++{
++    int other = 256 - lane;
++
++    *x = (courseSegments[segment].leftX * lane + courseSegments[segment].rightX * other) / 256;
++    *y = (courseSegments[segment].leftY * lane + courseSegments[segment].rightY * other) / 256;
++    *z = (courseSegments[segment].leftZ * lane + courseSegments[segment].rightZ * other) / 256;
++}
++
++/* Turns a racer towards its lane, two lines ahead. */
++static void aimRacer(ChocoboRacer *racer)
++{
++    int x, y, z, way[4];
++
++    lanePoint(racer->nextSegment, racer->lane, &x, &y, &z);
++    racer->targetX = x;
++    racer->targetY = y;
++    racer->targetZ = z;
++    lanePoint((racer->nextSegment + 1) % courseSegmentCount, racer->lane, &x, &y, &z);
++    way[0] = x - racer->x;
++    way[1] = 0;
++    way[2] = z - racer->z;
++    PsxVectorNormal((EffectScratchWork *)way, (EffectScratchWork *)way);
++    racer->targetHeading = GetRaceDirectionAngle(way[0], way[2]);
++}
++
++static void keepInLanes(ChocoboRacer *racer)
++{
++    if (racer->lane > 216) {
++        racer->lane = 216;
++    } else if (racer->lane < 48) {
++        racer->lane = 48;
++    }
++}
++
++/* The speed that is left of a pace: the course, tiredness, the place in the race and the ground. */
++static int speedOnCourse(const ChocoboRacer *racer, int pace, int sprints)
++{
++    int speed = pace, ground = racer->slowTerrain & courseSegments[racer->segment].terrain;
++
++    if (!racer->finished) {
++        speed = *(s8 *)(AT(char *, raceCourse->lanes) + racer->segment * 8 + racer->lineChoice + 4) * pace / 0x400 + pace;
++        if (racer->stamina <= 5) {
++            speed = speed - speed / 4;
++        } else if (racer == &chocoboRacers[lastRacer]) {
++            speed += speed / 8;
++        }
++    }
++    if (!sprints && racer->rank < 3 && racer->segment < racer->spurtSegment) {
++        speed -= speed / (racer->rank + (racer->ridingStyle != 2 ? 7 : 8));
++    }
++    if (ground) {
++        speed -= speed * ground / 4;
++    }
++    return speed;
++}
++
++/* The keys of the player who rides: faster, slower, sprint, and to the side. */
++static void ridePlayer(ChocoboRacer *racer)
++{
++    RaceRules *own = RULES;
++    int x, y, z, nextX, nextY, nextZ, speedBefore, limit = racer->runSpeed * 5 / 4, held = 0;
++    float part, length;
++
++    if (racer->segment <= 10) {                  /* on the starting line all wait for the same time */
++        return;
++    }
++    if (racer->sprintTime) {                     /* a sprint counted in segments, from the start or a whim */
++        own->dash = racer->sprintTime;
++        racer->sprintTime = 0;
++    }
++    speedBefore = speedOnCourse(racer, racer->paceSpeed, own->dash > 0);
++    if (racer->stamina > 0 && !racer->finished) {
++        if (raceButtons & 0xc0) {
++            held = 1;
++            own->order = 1;
++            own->orderWay = raceButtons & 0x40 ? -1 : 1;
++            racer->speedOrder = 0;
++        }
++        if (raceButtons & 0x20) {
++            own->dash = 1;
++        }
++    }
++
++    /* the part of the way through the segment that a tick is */
++    lanePoint(racer->segment, racer->lane, &x, &y, &z);
++    lanePoint(racer->nextSegment, racer->lane, &nextX, &nextY, &nextZ);
++    length = ff7_sqrt((float)(nextX - x) * (nextX - x) + (float)(nextZ - z) * (nextZ - z));
++    part = racer->speed / 128.0f;
++    part = part * 2 < length ? part / length : 0.5f;
++
++    if (!racer->finished) {
++        if (own->dash > 0) {
++            racer->stamina -= wholeOf(&own->stamina, racer->maxStamina / 300 * part);
++            if (!(raceButtons & 0x20)) {
++                own->dash -= part;
++            }
++            if (racer->stamina <= 0) {
++                racer->stamina = 0;
++                own->dash = 0;
++            }
++            racer->animation = own->dash <= 0 ? 0 : racer->stamina <= 5 ? 5 : 1;
++            racer->paceSpeed = racer->sprintSpeed;
++            if (racer->rank > 1 && racer->personality == 1) {
++                racer->paceSpeed = racer->paceSpeed * 9 / 10;
++            }
++        } else {
++            float slowed = racer->rank > 1 && racer->personality == 1 ? 0.9f : 1;
++            float gains = racer->acceleration < 100 ? racer->acceleration / 100.0f : 1;
++            float keeps = slowed * (1 - gains);
++
++            if (own->obeysPace) {
++                if (own->order > 0) {
++                    racer->cruisingSpeed += wholeOf(&own->cruise, racer->cruisingSpeed * own->orderWay * (held ? 2 : 1) / 100.0f * part);
++                    if (!held) {
++                        own->order -= part;
++                    }
++                }
++                if (racer->cruisingSpeed > limit) {
++                    racer->cruisingSpeed = limit;
++                }
++                if (racer->stamina < 0) {
++                    racer->cruisingSpeed = racer->runSpeed;
++                }
++                if (racer->cruisingSpeed > racer->runSpeed) {
++                    racer->stamina -= wholeOf(&own->stamina, (racer->cruisingSpeed - racer->runSpeed) / 128 * part);
++                }
++            }
++            if (keeps < 1) {
++                racer->paceSpeed = RaceNearer(racer->paceSpeed, &own->pace, slowed * gains * racer->cruisingSpeed / (1 - keeps), ff7_pow(keeps, part));
++            }
++        }
++        racer->speed += speedOnCourse(racer, racer->paceSpeed, own->dash > 0) - speedBefore;
++        if (racer->speed < 10) {
++            racer->speed = 10;
++        }
++    }
++    if (own->obeysSide && raceButtons & 0xa000) {
++        float side = (racer->sideStep + racer->cooperation / 32) * part;
++
++        if (raceButtons & 0x8000) {
++            racer->lane += wholeOf(&own->lane, side);
++        }
++        if (raceButtons & 0x2000) {
++            racer->lane += wholeOf(&own->lane, -side);
++        }
++        keepInLanes(racer);
++        aimRacer(racer);
++    }
++}
+ 
+ /* WHAT IT DOES: Gives the segment at which the racers begin the final spurt.
+  * HOW: 990 on the long course, 800 on the short one.
+@@ -370,8 +580,7 @@
      int segments[6];
      int inner;
      int racer;
@@ -10,7 +225,7 @@
  
      for (racer = 0; racer < 6; racer++) {
          segments[racer] = chocoboRacers[racer].segment;
-@@ -392,7 +391,7 @@
+@@ -392,7 +601,7 @@
      for (racer = 0; racer < 6; racer++) {
          chocoboRacers[racerOrder[racer]].rank = racer;
      }
@@ -19,3 +234,298 @@
      for (racer = 0; racer < 6; racer++) {
          MoveRacer(racer);
      }
+@@ -439,6 +648,7 @@
+         SLOT ref<ChocoboRacer> ownCurrent;
+         SLOT int ownFogFactor;
+     } L;
++    int touched;
+ 
+     L.ownCurrent = &chocoboRacers[racer];
+     if (!raceStarted) {
+@@ -449,7 +659,7 @@
+         RunRacer(racer);
+         L.ownCurrent->animationStep = L.ownCurrent->speed / racerStepDivisor;
+     } else {
+-        raceStillCount++;
++        raceStillCount += !RaceStepEnds();
+         if (raceAgainstTeioh && L.ownCurrent->chocoboModel == 1) {
+             switch (L.ownCurrent->place) {
+             case 1:
+@@ -475,8 +685,10 @@
+         }
+         L.ownCurrent->animationStep = 256;
+     }
+-    L.ownCurrent->animationTime += L.ownCurrent->animationStep;
+-    L.ownCurrent->animationTotal += L.ownCurrent->animationStep;
++    if (!RaceStepEnds()) {                       /* the pose between two frames is mixed in ch_draw.cpp */
++        L.ownCurrent->animationTime += L.ownCurrent->animationStep;
++        L.ownCurrent->animationTotal += L.ownCurrent->animationStep;
++    }
+     L.chocobo = AT(RacingChocoboModel *, (REF(raceModels) + L.ownCurrent->chocoboModel * 60));
+     L.rider = AT(RacingRiderModel *, (REF(raceModels) + L.ownCurrent->riderModel * 60));
+     if (L.ownCurrent->animationTime >> 8 >= racerAnimationLengths[L.ownCurrent->animation]) {
+@@ -495,7 +707,9 @@
+         L.distance = L.ownCurrent->x - L.otherKept->x;
+         L.gapZ = L.ownCurrent->z - L.otherKept->z;
+         L.distance = PsxSquareRoot0(L.distance * L.distance + L.gapZ * L.gapZ);
+-        if (L.distance < 150) {
++        touched = RULES->touched[racer][L.otherIndexLocal];
++        RULES->touched[racer][L.otherIndexLocal] = !touched && L.distance < 150;
++        if (L.distance < 150 || touched) {
+             if (L.otherKept->finished) {
+                 L.otherKept->speed = L.ownCurrent->speed;
+                 L.ownCurrent->speed = 10;
+@@ -522,19 +736,19 @@
+                 RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
+             }
+             if (L.ownDivisor) {
+-                L.ownCurrent->x += PsxSin(L.pushAngle) / L.ownDivisor;
+-                L.ownCurrent->z += -PsxCos(L.pushAngle) / L.ownDivisor;
+-                L.ownCurrent->speed -= L.ownCurrent->speed / 8;
++                shift(&L.ownCurrent->x, &L.ownCurrent->restX, PsxSin(L.pushAngle) * 2048 / L.ownDivisor);
++                shift(&L.ownCurrent->z, &L.ownCurrent->restZ, -PsxCos(L.pushAngle) * 2048 / L.ownDivisor);
++                L.ownCurrent->speed = L.ownCurrent->speed * KEEPS_7_8;
+                 if (L.ownCurrent->speed < 100) {
+                     L.ownCurrent->speed = 100;
+                 }
+             }
+             if (L.otherDivisor) {
+-                L.otherKept->x -= PsxSin(L.pushAngle) / L.otherDivisor;
+-                L.otherKept->z -= -PsxCos(L.pushAngle) / L.otherDivisor;
+-            }
+-        }
+-        if (L.ownCurrent->personality == 2 && L.distance < 170) {
++                shift(&L.otherKept->x, &L.otherKept->restX, -PsxSin(L.pushAngle) * 2048 / L.otherDivisor);
++                shift(&L.otherKept->z, &L.otherKept->restZ, PsxCos(L.pushAngle) * 2048 / L.otherDivisor);
++            }
++        }
++        if (L.ownCurrent->personality == 2 && L.distance < 170 && !RaceStepEnds()) {
+             ff7_rand();
+             if (0) {
+                 L.ownCurrent->sprintTime = 4;
+@@ -624,10 +838,21 @@
+         SLOT int lineZ;
+         SLOT int spareVar;
+     } L;
++    int byKeys, obeys;
+ 
+     L.ownCurrent = &chocoboRacers[racer];
++    byKeys = !racer && playerInRace && !L.ownCurrent->ridesItself;
++    if (byKeys) {
++        ridePlayer(L.ownCurrent);
++    } else if (!racer) {
++        if (RULES->dash > 0) {
++            L.ownCurrent->sprintTime = (int)RULES->dash + 1;
++        }
++        RULES->dash = RULES->order = 0;
++        RULES->obeysPace = RULES->obeysSide = 1;
++    }
+     if (L.ownCurrent->finished) {
+-        L.ownCurrent->speed -= (L.ownCurrent->place + 1) * 80 + L.ownCurrent->speed / 64;
++        L.ownCurrent->speed -= ((L.ownCurrent->place + 1) * 80 + L.ownCurrent->speed / 64) / 2;
+         if (L.ownCurrent->speed < 100) {
+             L.ownCurrent->speed = 0;
+         } else {
+@@ -636,7 +861,7 @@
+             if (L.ownCurrent->personality == 2) {
+                 L.ownCurrent->animationTime = 0;
+                 L.ownCurrent->animation = 1;
+-                L.ownCurrent->speed -= 50;
++                L.ownCurrent->speed -= 25;
+             }
+         }
+     }
+@@ -671,6 +896,12 @@
+         L.ownCurrent->segment = L.ownCurrent->nextSegment;
+         L.ownCurrent->nextSegment = L.distance + courseSegmentCount;
+         L.ownCurrent->nextSegment = L.ownCurrent->nextSegment % courseSegmentCount;
++        RULES->passed[racer] = 1;
++        aimRacer(L.ownCurrent);
++    }
++    if (RaceStepEnds()) {
++    } else if (RULES->passed[racer]) {
++        RULES->passed[racer] = 0;
+         if (racer || (!playerInRace || L.ownCurrent->ridesItself)) {
+             if (ff7_rand() < 0x1388) {
+                 switch (L.ownCurrent->ridingStyle) {
+@@ -733,22 +964,15 @@
+             }
+             L.ownCurrent->averageLane = (L.ownCurrent->averageLane + L.ownCurrent->lane) / 2;
+         } else {
+-            if (L.ownCurrent->spurtSegment < L.ownCurrent->segment && L.ownCurrent->sprintTime) {
++            if (L.ownCurrent->spurtSegment < L.ownCurrent->segment && RULES->dash > 0) {
+                 raceSpurtBegun = -1;
+             }
+-            if (L.ownCurrent->stamina > 0 && !L.ownCurrent->finished) {
+-                if (raceButtons & 0x80) {
+-                    L.ownCurrent->speedOrder = 2;
+-                }
+-                if (raceButtons & 0x40) {
+-                    L.ownCurrent->speedOrder = 0xfffe;
+-                }
+-                if (raceButtons & 0x20 && L.ownCurrent->stamina > 0) {
+-                    L.ownCurrent->sprintTime = 2;
+-                }
+-            }
+-        }
+-        if ((ff7_rand() & 0x3f) < L.ownCurrent->cooperation && !L.ownCurrent->sprintTime) {
++        }
++        obeys = (ff7_rand() & 0x3f) < L.ownCurrent->cooperation;
++        if (byKeys) {
++            RULES->obeysPace = obeys;
++        }
++        if (obeys && !L.ownCurrent->sprintTime && !(byKeys && RULES->dash > 0)) {
+             L.ownCurrent->cruisingSpeed += L.ownCurrent->cruisingSpeed * L.ownCurrent->speedOrder / 100;
+             L.valueWord = L.ownCurrent->runSpeed * 5 / 4;
+             if (L.ownCurrent->cruisingSpeed > L.valueWord) {
+@@ -757,7 +981,7 @@
+             if (L.ownCurrent->stamina < 0) {
+                 L.ownCurrent->cruisingSpeed = L.ownCurrent->runSpeed;
+             }
+-            if (L.ownCurrent->cruisingSpeed > L.ownCurrent->runSpeed) {
++            if (L.ownCurrent->cruisingSpeed > L.ownCurrent->runSpeed && !byKeys) {
+                 L.ownCurrent->stamina -= (L.ownCurrent->cruisingSpeed - L.ownCurrent->runSpeed) / 128;
+             }
+             if (L.ownCurrent->speedOrder > 0) {
+@@ -786,24 +1010,18 @@
+             } else {
+                 L.ownCurrent->paceSpeed = L.ownCurrent->sprintSpeed;
+             }
++        } else if (byKeys) {                     /* its pace changes in ridePlayer */
+         } else if (L.ownCurrent->steadyPace) {
+             L.ownCurrent->paceSpeed = L.ownCurrent->runSpeed;
+         } else {
+             L.ownCurrent->paceSpeed += (L.ownCurrent->cruisingSpeed - L.ownCurrent->paceSpeed) * L.ownCurrent->acceleration / 100;
+         }
+-        if (L.ownCurrent->rank > 1 && L.ownCurrent->personality == 1) {
++        if (L.ownCurrent->rank > 1 && L.ownCurrent->personality == 1 && !byKeys) {
+             L.ownCurrent->paceSpeed = L.ownCurrent->paceSpeed * 9 / 10;
+         }
+         if (!L.ownCurrent->ridesItself && playerInRace) {
+-            if ((ff7_rand() & 0x3f) < L.ownCurrent->cooperation) {
+-                if (raceButtons & 0x8000) {
+-                    L.ownCurrent->lane += L.ownCurrent->sideStep + L.ownCurrent->cooperation / 32;
+-                }
+-                if (raceButtons & 0x2000) {
+-                    L.ownCurrent->lane -= L.ownCurrent->sideStep + L.ownCurrent->cooperation / 32;
+-                }
+-            }
+-            if (raceButtons & 0xffff && L.ownCurrent->cooperation < (ff7_rand() & 0x1f)) {
++            RULES->obeysSide = (ff7_rand() & 0x3f) < L.ownCurrent->cooperation;
++            if (STEP_BUTTONS & 0xffff && L.ownCurrent->cooperation < (ff7_rand() & 0x1f)) {
+                 L.valueWord = 25 - L.ownCurrent->cooperation / 2;
+                 L.ownCurrent->lane += ((ff7_rand() & 3) - 1) * L.valueWord;
+                 if (L.ownCurrent->stamina > 0 && !(ff7_rand() & 7)) {
+@@ -841,47 +1059,12 @@
+             }
+             L.ownCurrent->lane += L.valueWord;
+         }
+-        if (!L.ownCurrent->finished) {
+-            L.ownCurrent->speed = *(s8 *)(AT(char *, raceCourse->lanes) + L.ownCurrent->segment * 8 + L.ownCurrent->lineChoice + 4) * L.ownCurrent->paceSpeed / 0x400 + L.ownCurrent->paceSpeed;
+-            if (L.ownCurrent->stamina <= 5) {
+-                L.ownCurrent->speed = L.ownCurrent->speed - L.ownCurrent->speed / 4;
+-                L.ownCurrent->animation = 5;
+-            } else if (lastRacer == racer) {
+-                L.ownCurrent->speed += L.ownCurrent->speed / 8;
+-            }
+-        }
+-        if (!L.ownCurrent->sprintTime && L.ownCurrent->rank < 3) {
+-            if (L.ownCurrent->ridingStyle != 2) {
+-                if (L.ownCurrent->segment < L.ownCurrent->spurtSegment) {
+-                    L.ownCurrent->speed -= L.ownCurrent->speed / (L.ownCurrent->rank + 7);
+-                }
+-            } else if (L.ownCurrent->segment < L.ownCurrent->spurtSegment) {
+-                L.ownCurrent->speed -= L.ownCurrent->speed / (L.ownCurrent->rank + 8);
+-            }
+-        }
+-        L.valueWord = L.ownCurrent->slowTerrain & courseSegments[L.ownCurrent->segment].terrain;
+-        if (L.valueWord) {
+-            L.ownCurrent->speed -= L.ownCurrent->speed * L.valueWord / 4;
+-        }
+-        if (L.ownCurrent->lane > 216) {
+-            L.ownCurrent->lane = 216;
+-        } else if (L.ownCurrent->lane < 48) {
+-            L.ownCurrent->lane = 48;
+-        }
+-        L.rightShareHere = 256 - L.ownCurrent->lane;
+-        L.target = L.ownCurrent->nextSegment;
+-        L.ownCurrent->targetX = (courseSegments[L.target].leftX * L.ownCurrent->lane + courseSegments[L.target].rightX * L.rightShareHere) / 256;
+-        L.ownCurrent->targetY = (courseSegments[L.target].leftY * L.ownCurrent->lane + courseSegments[L.target].rightY * L.rightShareHere) / 256;
+-        L.ownCurrent->targetZ = (courseSegments[L.target].leftZ * L.ownCurrent->lane + courseSegments[L.target].rightZ * L.rightShareHere) / 256;
+-        L.target = (L.ownCurrent->nextSegment + 1) % courseSegmentCount;
+-        L.nextX = (courseSegments[L.target].leftX * L.ownCurrent->lane + courseSegments[L.target].rightX * L.rightShareHere) / 256;
+-        L.theAheadY = (courseSegments[L.target].leftY * L.ownCurrent->lane + courseSegments[L.target].rightY * L.rightShareHere) / 256;
+-        L.aheadZ = (courseSegments[L.target].leftZ * L.ownCurrent->lane + courseSegments[L.target].rightZ * L.rightShareHere) / 256;
+-        L.directionX = L.nextX - L.ownCurrent->x;
+-        L.forwardY = 0;
+-        L.myForwardZ = L.aheadZ - L.ownCurrent->z;
+-        PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+-        L.ownCurrent->targetHeading = GetRaceDirectionAngle(L.directionX, L.myForwardZ);
++        if (!L.ownCurrent->finished && L.ownCurrent->stamina <= 5) {
++            L.ownCurrent->animation = 5;
++        }
++        L.ownCurrent->speed = speedOnCourse(L.ownCurrent, L.ownCurrent->finished ? L.ownCurrent->speed : L.ownCurrent->paceSpeed, L.ownCurrent->sprintTime || (byKeys && RULES->dash > 0));
++        keepInLanes(L.ownCurrent);
++        aimRacer(L.ownCurrent);
+         L.mark = courseSegments[L.ownCurrent->segment].cameraMark;
+         if (L.mark) {
+             StartRaceCamera(L.mark, racer);
+@@ -956,14 +1139,10 @@
+     if (L.ownCurrent->heading - L.ownCurrent->targetHeading < -0xbb8) {
+         L.ownCurrent->heading += 0x1000;
+     }
+-    L.ownCurrent->heading = (L.ownCurrent->heading * 3 + L.ownCurrent->targetHeading) / 4;
++    L.ownCurrent->heading = RaceNearer(L.ownCurrent->heading, &RULES->heading[racer], L.ownCurrent->targetHeading, KEEPS_3_4);
+     if (L.curStep) {
+-        L.ownCurrent->restX += PsxSin(L.ownCurrent->heading) * L.curStep / 64;
+-        L.ownCurrent->restZ += -PsxCos(L.ownCurrent->heading) * L.curStep / 64;
+-        L.ownCurrent->x += L.ownCurrent->restX / 0x1000;
+-        L.ownCurrent->z += L.ownCurrent->restZ / 0x1000;
+-        L.ownCurrent->restX &= ~0x7ffff000;
+-        L.ownCurrent->restZ &= ~0x7ffff000;
++        shift(&L.ownCurrent->x, &L.ownCurrent->restX, PsxSin(L.ownCurrent->heading) * L.curStep / 128);
++        shift(&L.ownCurrent->z, &L.ownCurrent->restZ, -PsxCos(L.ownCurrent->heading) * L.curStep / 128);
+     }
+     L.thisAcrossX = courseSegments[L.ownCurrent->nextSegment].rightX - courseSegments[L.ownCurrent->nextSegment].leftX;
+     L.lineYUsed = courseSegments[L.ownCurrent->nextSegment].rightY - courseSegments[L.ownCurrent->nextSegment].leftY;
+@@ -977,7 +1156,7 @@
+     } else {
+         L.valueWord = L.ownCurrent->y;
+     }
+-    L.ownCurrent->y = (L.ownCurrent->lastHeight + L.valueWord) / 2;
++    L.ownCurrent->y = RaceNearer(L.ownCurrent->lastHeight, &RULES->height[racer], L.valueWord, KEEPS_1_2);
+     L.ownCurrent->lastHeight = L.ownCurrent->y;
+ }
+ 
+@@ -1174,13 +1353,9 @@
+     if (L.cameraHeld->heading - L.cameraHeld->targetHeading < -0xbb8) {
+         L.cameraHeld->heading += 0x1000;
+     }
+-    L.cameraHeld->heading = (L.cameraHeld->heading * 7 + L.cameraHeld->targetHeading) / 8;
+-    L.cameraHeld->restX += PsxSin(L.cameraHeld->heading) * L.cameraHeld->speed / 64;
+-    L.cameraHeld->restZ += -PsxCos(L.cameraHeld->heading) * L.cameraHeld->speed / 64;
+-    L.cameraHeld->x += L.cameraHeld->restX / 0x1000;
+-    L.cameraHeld->z += L.cameraHeld->restZ / 0x1000;
+-    L.cameraHeld->restX &= ~0x7ffff000;
+-    L.cameraHeld->restZ &= ~0x7ffff000;
++    L.cameraHeld->heading = RaceNearer(L.cameraHeld->heading, &RULES->heading[6], L.cameraHeld->targetHeading, KEEPS_7_8);
++    shift(&L.cameraHeld->x, &L.cameraHeld->restX, PsxSin(L.cameraHeld->heading) * L.cameraHeld->speed / 128);
++    shift(&L.cameraHeld->z, &L.cameraHeld->restZ, -PsxCos(L.cameraHeld->heading) * L.cameraHeld->speed / 128);
+     L.thisAcrossX = courseSegments[L.cameraHeld->nextSegment].rightX - courseSegments[L.cameraHeld->nextSegment].leftX;
+     L.lineYUsed = courseSegments[L.cameraHeld->nextSegment].rightY - courseSegments[L.cameraHeld->nextSegment].leftY;
+     L.lineZ = courseSegments[L.cameraHeld->nextSegment].rightZ - courseSegments[L.cameraHeld->nextSegment].leftZ;
+@@ -1190,12 +1365,12 @@
+     PsxOuterProduct12((ScaleWork *)&L.toCameraX, (ScaleWork *)&L.thisAcrossX, (EffectScratchWork *)&L.normalXHeld);
+     if (L.normalY) {
+         L.heightNow = ((courseSegments[chocoboRacers[watchedRacer].segment].leftX - L.cameraHeld->x) * L.normalXHeld + (courseSegments[chocoboRacers[watchedRacer].segment].leftZ - L.cameraHeld->z) * L.curNormalZ + L.normalY * courseSegments[chocoboRacers[watchedRacer].segment].leftY) / L.normalY;
+-        racerGroundHeight = (racerGroundHeight * 7 + L.heightNow) / 8;
++        racerGroundHeight = RaceNearer(racerGroundHeight, &RULES->groundHeight, L.heightNow, KEEPS_7_8);
+         L.heightNow = ((courseSegments[L.cameraHeld->segment].leftX - L.cameraHeld->x) * L.normalXHeld + (courseSegments[L.cameraHeld->segment].leftZ - L.cameraHeld->z) * L.curNormalZ + L.normalY * courseSegments[L.cameraHeld->segment].leftY) / L.normalY;
+     } else {
+         L.heightNow = L.cameraHeld->y;
+     }
+-    L.cameraHeld->y = (L.cameraHeld->lastHeight + L.heightNow) / 2;
++    L.cameraHeld->y = RaceNearer(L.cameraHeld->lastHeight, &RULES->height[6], L.heightNow, KEEPS_1_2);
+     L.cameraHeld->lastHeight = L.cameraHeld->y;
+     if (keepsUp && raceStarted) {
+         L.ownSegmentGap = chocoboRacers[watchedRacer].segment - L.cameraHeld->segment;

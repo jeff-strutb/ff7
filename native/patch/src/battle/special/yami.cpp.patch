@@ -1,0 +1,13 @@
+--- a/src/battle/special/yami.cpp
++++ b/src/battle/special/yami.cpp
+@@ -295,8 +295,8 @@
+         for (L.puff = 0; L.puff < 12; L.puff++) {
+             PlaceScaledBillboard((EffectScratchVector *)L.strewnPlace, 0x2000, 0);
+             confuMissileSmokeFrame = L.puff >> 1;
+-            confuMissileJetTexture = GetSpriteOfSet(11, confuMissileSet);
+-            confuMissileJetAnimation = GetSecondOfSet(11, confuMissileSet);
++            ((SpriteFrameRequest *)confuMissileSmokeRequest)->texture = GetSpriteOfSet(11, confuMissileSet);
++            ((SpriteFrameRequest *)confuMissileSmokeRequest)->animation = GetSecondOfSet(11, confuMissileSet);
+             confuMissilePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)confuMissileSmokeRequest, battleOrderingTable + 112, 12, confuMissilePacketPointer);
+             L.strewnPlace[0] += L.puffStepX;
+             L.puffZLocal += L.theStepZ;

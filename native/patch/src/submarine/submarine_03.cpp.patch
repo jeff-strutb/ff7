@@ -1,0 +1,344 @@
+--- a/src/submarine/submarine_03.cpp
++++ b/src/submarine/submarine_03.cpp
+@@ -1,4 +1,175 @@
+ #include "game.h"
++
++/* A step of this game is two ticks long. The first tick works the step out from where it began, with
++ * the keys as they are, and stands halfway. The second goes back to the beginning and makes the whole
++ * step with the keys of both ticks, so every second tick stands just where a step of the original
++ * ends. Hits, decisions and counters wait for that one. The record lies where the PlayStation had its
++ * drawing buffers: nothing else uses the place, and a quick save holds it. */
++struct SubStep {
++    int ends;                                    /* 1 in the second tick */
++    int begun;                                   /* a first tick waits for its second */
++    int heldFirst, pressed;                      /* buttons of the first tick, new ones of both */
++    int fasterFor, slowerFor;                    /* ticks the two buttons of the engine have been down */
++    int faster, slower;                          /* the engine goes up or down in this step */
++    int goesAlong, leans;                        /* what the view of its beginning does */
++    int place[6], placeSteered[3], placeShown[3];
++    s16 angle[16], angleSteered[16];
++    s16 shiftX, shiftY;                          /* how far the step before shook the picture */
++    char enemies[12 * 112];
++    char torpedoes[32 * 200];
++};
++#define STEP ((SubStep *)subModelDrawMemory)
++
++static int *const ownPlaces[] = { &playerSubX, &playerSubY, &playerSubZ, &playerSubCell, &playerSubThrottle, &playerSubSpeed };
++static s16 *const ownAngles[] = { &playerSubPitch, &playerSubYaw, &playerSubRoll, &subCameraPitch, &subCameraYaw,
++                                  &playerCourseYaw, &steeringPitchStep, &steeringYawStep, &steeringRollStep,
++                                  &cameraLeanPitch, &cameraLeanYaw, &cameraLeanRoll };
++enum { PLACES = sizeof ownPlaces / sizeof ownPlaces[0], ANGLES = sizeof ownAngles / sizeof ownAngles[0] };
++
++int SubStepEnds(void) { return STEP->ends; }
++
++/* What is seen stands between two steps; also when a pause has stopped it there. */
++int SubStandsHalfway(void) { return STEP->begun; }
++
++static int halfway(int from, int to) { return from + (to - from) / 2; }
++static int angleHalfway(int from, int to) { return from + ((to - from + 0x800 & 0xfff) - 0x800) / 2; }
++
++static void keepPlaces(int *place, int count)
++{
++    for (int i = 0; i < count; i++)
++        place[i] = *ownPlaces[i];
++}
++
++static void keepAngles(s16 *angle)
++{
++    for (int i = 0; i < ANGLES; i++)
++        angle[i] = *ownAngles[i];
++}
++
++/* The stage begins with one whole step. */
++void ResetSubStep(void)
++{
++    ff7_memset(STEP, 0, sizeof *STEP);
++    STEP->ends = 1;
++    keepPlaces(STEP->placeShown, 3);
++}
++
++void NextSubTick(void) { STEP->ends = !STEP->ends; }
++
++/* Before the steering. A pause can fall between the two ticks: then the step is finished afterwards. */
++void BeginSubTick(void)
++{
++    int i;
++
++    if (STEP->begun) {
++        for (i = 0; i < PLACES; i++)
++            *ownPlaces[i] = STEP->place[i];
++        for (i = 0; i < ANGLES; i++)
++            *ownAngles[i] = STEP->angle[i];
++        ff7_memcpy(enemySubs, STEP->enemies, sizeof STEP->enemies);
++        ff7_memcpy(torpedoes, STEP->torpedoes, sizeof STEP->torpedoes);
++    } else {
++        keepPlaces(STEP->place, PLACES);
++        keepAngles(STEP->angle);
++        ff7_memcpy(STEP->enemies, enemySubs, sizeof STEP->enemies);
++        STEP->goesAlong = subViewNumber == 2 || subViewNumber == 3 || subExtraView;
++        STEP->leans = viewLeans;
++        STEP->heldFirst = heldButtons;
++        STEP->pressed = STEP->faster = STEP->slower = 0;
++    }
++    STEP->pressed |= buttonsPressed;
++    STEP->fasterFor = heldButtons & 16 ? STEP->fasterFor + 1 : 0;
++    STEP->slowerFor = heldButtons & 64 ? STEP->slowerFor + 1 : 0;
++    STEP->faster |= STEP->fasterFor & 1;         /* at once, then every second tick */
++    STEP->slower |= STEP->slowerFor & 1;
++    STEP->begun = !STEP->ends;
++}
++
++/* For how many ticks of this step a button is down; the first tick takes it that the key stays. */
++static int subKeyTicks(int button)
++{
++    int now = heldButtons & button ? 1 : 0;
++    return STEP->ends ? now + (STEP->heldFirst & button ? 1 : 0) : now * 2;
++}
++
++/* After the steering: the camera and the player's submarine are drawn from the place before the move. */
++void ShowSubTick(void)
++{
++    int i;
++
++    if (STEP->ends) {
++        keepPlaces(STEP->placeShown, 3);
++        return;
++    }
++    ff7_memcpy(STEP->torpedoes, torpedoes, sizeof STEP->torpedoes);     /* with one that was just fired */
++    keepPlaces(STEP->placeSteered, 3);
++    keepAngles(STEP->angleSteered);
++    for (i = 0; i < 3; i++)
++        *ownPlaces[i] = halfway(STEP->placeShown[i], *ownPlaces[i]);
++    for (i = 0; i < ANGLES; i++)
++        *ownAngles[i] = angleHalfway(STEP->angle[i], *ownAngles[i]);
++}
++
++/* After those are drawn: the move, which the first tick makes by half. */
++void MoveSubTick(int moves)
++{
++    int i;
++
++    if (!STEP->ends) {
++        for (i = 0; i < 3; i++)
++            *ownPlaces[i] = STEP->placeSteered[i];
++        for (i = 0; i < ANGLES; i++)
++            *ownAngles[i] = STEP->angleSteered[i];
++    }
++    if (moves)
++        MovePlayerSub();
++    if (!STEP->ends) {
++        for (i = 0; i < 3; i++)
++            *ownPlaces[i] = halfway(STEP->place[i], *ownPlaces[i]);
++        for (i = 0; i < ANGLES; i++)
++            *ownAngles[i] = angleHalfway(STEP->angle[i], *ownAngles[i]);
++    }
++}
++
++void ShowEnemyHalfway(EnemySub *enemy)
++{
++    EnemySub *from = (EnemySub *)(STEP->enemies + ((char *)enemy - enemySubs));
++
++    enemy->x = halfway(from->x, enemy->x);
++    enemy->y = halfway(from->y, enemy->y);
++    enemy->z = halfway(from->z, enemy->z);
++    enemy->pitch = angleHalfway(from->pitch, enemy->pitch);
++    enemy->yaw = angleHalfway(from->yaw, enemy->yaw);
++    enemy->roll = angleHalfway(from->roll, enemy->roll);
++}
++
++void ShowTorpedoHalfway(Torpedo *torpedo)
++{
++    Torpedo *from = (Torpedo *)(STEP->torpedoes + ((char *)torpedo - (char *)torpedoes));
++
++    torpedo->x = halfway(from->x, torpedo->x);
++    torpedo->y = halfway(from->y, torpedo->y);
++    torpedo->z = halfway(from->z, torpedo->z);
++    torpedo->pitch = angleHalfway(from->pitch, torpedo->pitch);
++    torpedo->yaw = angleHalfway(from->yaw, torpedo->yaw);
++    torpedo->roll = angleHalfway(from->roll, torpedo->roll) & 0xfff;
++    GetTorpedoAxes(AT(PsxShortVector *, (REF(torpedo) + 32)), AT(TorpedoAxes *, (REF(torpedo) + 40)));
++}
++
++/* The picture shakes from one step's shift to the next one's. */
++void SetSubScreenCentre(void)
++{
++    if (STEP->ends)
++        PsxSetScreenCentre(subPictureShiftX, subPictureShiftY);
++    else
++        PsxSetScreenCentre(halfway(STEP->shiftX, subPictureShiftX), halfway(STEP->shiftY, subPictureShiftY));
++}
++
++void KeepSubShift(void)
++{
++    STEP->shiftX = subPictureShiftX;
++    STEP->shiftY = subPictureShiftY;
++}
+ 
+ /* WHAT IT DOES: Reads the buttons for the player's submarine: speed, depth, direction,
+  *      torpedoes and view.
+@@ -41,12 +212,12 @@
+     int buttons;
+ 
+     if (!subOutcome) {
+-        buttons = buttonsPressed;
++        buttons = STEP->pressed;
+         throttle = playerSubThrottle;
+-        if (AreButtonsHeld(16)) {
++        if (STEP->faster) {
+             throttle++;
+         }
+-        if (AreButtonsHeld(64)) {
++        if (STEP->slower) {
+             throttle--;
+         }
+         if (throttle > 17) {
+@@ -70,12 +241,7 @@
+         playerSubThrottle = engineEdge;
+         playerSubSpeed = subSpeeds[engineEdge];
+         depthHeld = playerSubY;
+-        if (AreButtonsHeld(4)) {
+-            depthHeld -= 0x1000;
+-        }
+-        if (AreButtonsHeld(1)) {
+-            depthHeld += 0x1000;
+-        }
++        depthHeld += (subKeyTicks(1) - subKeyTicks(4)) * 0x800;
+         if (depthHeld < seaLeastDepth) {
+             depthHeld = seaLeastDepth;
+         }
+@@ -88,18 +254,8 @@
+         newPitch = playerSubPitch;
+         yaw = playerSubYaw;
+         rollHeld = playerSubRoll;
+-        if (AreButtonsHeld(0x1000)) {
+-            newPitch -= 4;
+-        }
+-        if (AreButtonsHeld(0x4000)) {
+-            newPitch += 4;
+-        }
+-        if (AreButtonsHeld(0x2000)) {
+-            yaw += 8;
+-        }
+-        if (AreButtonsHeld(0x8000)) {
+-            yaw -= 8;
+-        }
++        newPitch += (subKeyTicks(0x4000) - subKeyTicks(0x1000)) * 2;
++        yaw += (subKeyTicks(0x2000) - subKeyTicks(0x8000)) * 4;
+         if (newPitch > 0x3f0) {
+             newPitch = 0x3f0;
+         }
+@@ -120,22 +276,10 @@
+         viewRoll = subCameraRoll;
+         turningValue = 0;
+         tiltHeld = 0;
+-        if (AreButtonsHeld(0x1000)) {
+-            tiltHeld = 1;
+-            curCameraPitch -= 4;
+-        }
+-        if (AreButtonsHeld(0x4000)) {
+-            tiltHeld = 1;
+-            curCameraPitch += 4;
+-        }
+-        if (AreButtonsHeld(0x2000)) {
+-            turningValue = 1;
+-            theCameraYaw += 8;
+-        }
+-        if (AreButtonsHeld(0x8000)) {
+-            turningValue = 1;
+-            theCameraYaw -= 8;
+-        }
++        tiltHeld = subKeyTicks(0x1000) || subKeyTicks(0x4000);
++        curCameraPitch += (subKeyTicks(0x4000) - subKeyTicks(0x1000)) * 2;
++        turningValue = subKeyTicks(0x2000) || subKeyTicks(0x8000);
++        theCameraYaw += (subKeyTicks(0x2000) - subKeyTicks(0x8000)) * 4;
+         if (curCameraPitch > 0x3f0) {
+             curCameraPitch = 0x3f0;
+         }
+@@ -148,7 +292,7 @@
+         if (theCameraYaw < -0x800) {
+             theCameraYaw += 0x1000;
+         }
+-        if (subViewNumber != 3 && (subViewNumber != 2 && !subExtraView)) {
++        if (!STEP->goesAlong) {
+             pitchGapHeld = subCameraPitch - playerSubPitch;
+             if (tiltHeld) {
+                 if (pitchGapHeld <= -128) {
+@@ -191,12 +335,7 @@
+         thisLevelPitch = playerCoursePitch;
+         headingYaw = playerCourseYaw;
+         headingRollWord = playerCourseRoll;
+-        if (AreButtonsHeld(0x2000)) {
+-            headingYaw += 8;
+-        }
+-        if (AreButtonsHeld(0x8000)) {
+-            headingYaw -= 8;
+-        }
++        headingYaw += (subKeyTicks(0x2000) - subKeyTicks(0x8000)) * 4;
+         if (headingYaw > 0x800) {
+             headingYaw -= 0x1000;
+         }
+@@ -209,7 +348,7 @@
+         onePitchLean = steeringPitchStep;
+         yawLean = steeringYawStep;
+         rollLean = steeringRollStep;
+-        if (!viewLeans || playerSubThrottle == 9) {
++        if (!STEP->leans || playerSubThrottle == 9) {
+             buttons &= ~0xf000;
+         }
+         if (buttons & 0x1000) {
+@@ -393,10 +532,13 @@
+ 
+     if (subOutcome) {
+         oneGraphics = GetGraphicsState();
+-        oneGraphics->farPlane -= oneGraphics->farPlane / 50.0f;
+-    }
+-    if (viewProgress < 0x1000) {
++        oneGraphics->farPlane *= 0.98994949f;     /* twice: a fiftieth less */
++    }
++    if (viewProgress < 0x1000 || !STEP->ends) {
+         progress = viewProgress;
++        if (!STEP->ends) {
++            progress = progress > viewProgressStep / 2 ? progress - viewProgressStep / 2 : 0;
++        }
+         tiltPart = viewChangePitch;
+         turnPart = viewChangeYaw;
+         rollPart = viewChangeRoll;
+@@ -412,7 +554,9 @@
+         turnPart *= progress;
+         subCameraOffset = viewStartOffset + (tiltPart >> 12);
+         subViewLength = viewStartLength + (turnPart >> 12);
+-        viewProgress += viewProgressStep;
++        if (STEP->ends) {
++            viewProgress += viewProgressStep;
++        }
+     } else {
+         subViewPitch = viewEndPitch;
+         subViewYaw = viewEndYaw;
+@@ -473,7 +617,7 @@
+     GetSubAheadVector((PsxShortVector *)&playerSubPitch, (PsxShortVector *)&playerSubAheadX);
+     GetPlayerSubAxes((PsxShortVector *)&playerSubPitch, (PlayerSubAxes *)&playerSubSideX);
+     GetSubAheadVector((PsxShortVector *)&playerCoursePitch, (PsxShortVector *)&courseAheadX);
+-    subWarnings = 0;
++    subWarnings &= STEP->ends ? 0 : ~7;          /* the noises give the other bits, in the second tick */
+     oneNewX = playerSubAheadX;
+     newYKept = playerSubAheadY;
+     newZ = playerSubAheadZ;
+@@ -561,7 +705,7 @@
+         damage = 0;
+         shake = 0;
+         curMineGap = (playerSubY >> 12) - seaCells[cellKept].mineDepth;
+-        if (curMineGap > -64 && curMineGap < 0) {
++        if (curMineGap > -64 && curMineGap < 0 && STEP->ends) {
+             seaCells[cellKept].flags |= 0x8080;
+             damage = 0x800;
+             shake = subShakeStep * 6;
+@@ -594,6 +738,9 @@
+     touched |= TestPlayerSubPoint((-myAheadX + thisSideX) / 2, (-theAheadY + myRightY) / 2, (-aheadZ + rightZ) / 2);
+     touched |= TestPlayerSubPoint((-myAheadX - thisSideX) / 2, (-theAheadY - myRightY) / 2, (-aheadZ - rightZ) / 2);
+     subWarnings |= touched;
++    if (!STEP->ends) {
++        return;
++    }
+     tubeIndex = 0;
+     do {
+         myTubeState = playerTubes[tubeIndex];

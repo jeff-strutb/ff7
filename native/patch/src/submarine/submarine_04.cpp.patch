@@ -1,0 +1,55 @@
+--- a/src/submarine/submarine_04.cpp
++++ b/src/submarine/submarine_04.cpp
+@@ -1,4 +1,13 @@
+ #include "game.h"
++
++int SubStepEnds(void);                           /* submarine_03.cpp: how a step is cut into ticks */
++int SubStandsHalfway(void);
++
++/* how strong the ring of the sonar still is; the first tick of a step stands between two ages */
++static int ringStrength(void)
++{
++    return 255 - sonarRingAge * 4 + (sonarRingAge && SubStandsHalfway() ? 2 : 0);
++}
+ 
+ /* WHAT IT DOES: Makes a list of the places of the mines, so that drawing them does not have to
+  *      look through the whole map.
+@@ -156,7 +165,10 @@
+     L.work->ringWidth = sonarRingWidth;
+     L.work->ringRange = sonarRange;
+     L.work->ringRadius = 1;
+-    if (sonarRingActive) {
++    if (sonarRingActive && (SubStandsHalfway() || subPauseFlags & 1)) {
++        /* the port: it stands still in a pause */
++        L.work->ringRadius = sonarRingRadius + (SubStandsHalfway() ? sonarRingStep / 2 : 0);
++    } else if (sonarRingActive) {
+         L.newRadius = sonarRingRadius + sonarRingStep;
+         if (L.newRadius > L.work->ringRange + L.work->ringWidth) {
+             L.newRadius = 1;
+@@ -168,7 +180,7 @@
+     if (subExtraView) {
+         L.colourHere[3] = 127;
+     } else {
+-        L.colourHere[3] = 255 - sonarRingAge * 4;
++        L.colourHere[3] = ringStrength();
+     }
+     for (L.mineNow = 0; L.mineNow < L.work->itemCount; L.mineNow++) {
+         for (L.face = 0; L.face < 8; L.face++) {
+@@ -355,7 +367,7 @@
+                             if (subExtraView) {
+                                 L.color_local[L.sideUsed][L.wallCornerNow] = 0x7fff7f7f;
+                             } else {
+-                                L.color_local[L.sideUsed][L.wallCornerNow] = 255 - sonarRingAge * 4 << 24 | 0xff7f7f;
++                                L.color_local[L.sideUsed][L.wallCornerNow] = ringStrength() << 24 | 0xff7f7f;
+                             }
+                         } else {
+                             L.color_local[L.sideUsed][L.wallCornerNow] = 0xff7f7f;
+@@ -515,7 +527,7 @@
+             L.wallsDue = 0;
+         }
+     }
+-    sonarRingAge++;
++    sonarRingAge += SubStepEnds() && !(subPauseFlags & 1);
+ }
+ 
+ /* WHAT IT DOES: Sends the mines and the walls below them to the screen.

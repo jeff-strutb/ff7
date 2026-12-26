@@ -1,0 +1,255 @@
+--- a/src/wm/entity.cpp
++++ b/src/wm/entity.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++#include "world_tick.h"
++
++static KEPT WorldEase turnOffsetEase, buggyPitchEase, buggyRollEase;
+ 
+ /* WHAT IT DOES: Clears all entities of the world map before it starts.
+  * HOW: Chains the 16 records into the list of free ones and empties the list of those on the
+@@ -79,6 +82,7 @@
+     u32 recordEnd;
+     int *theCell;
+ 
++    ForgetWorldAhead(entity);
+     entity->drawKind = 0;
+     recordEnd = REF(entity) + 192;
+     theCell = AT(int *, (REF(entity) + 4));
+@@ -671,7 +675,9 @@
+ void EaseActiveTurnOffset(s16 offset)
+ {
+     if (activeWorldEntity) {
++        activeWorldEntity->turnOffset = EaseFrom(&turnOffsetEase, activeWorldEntity->turnOffset);
+         activeWorldEntity->turnOffset = worldFrameStep == 1 ? activeWorldEntity->flags & 1 ? activeWorldEntity->turnOffset * 15 + offset >> 4 : activeWorldEntity->turnOffset * 3 + offset >> 2 : activeWorldEntity->flags & 1 ? activeWorldEntity->turnOffset * 7 + offset >> 3 : activeWorldEntity->turnOffset + offset >> 1;
++        activeWorldEntity->turnOffset = EaseTo(&turnOffsetEase, activeWorldEntity->turnOffset);
+     }
+ }
+ 
+@@ -935,12 +941,12 @@
+         if ((terrain >= 3 && terrain <= 6) || terrain == 26) {
+             if (playerWorldEntity->flags & 1) {
+                 if (chocoboWaterDepth < 0) {
+-                    chocoboWaterDepth = chocoboWaterDepth + 20 > 0 ? 0 : chocoboWaterDepth + 20;
++                    chocoboWaterDepth = chocoboWaterDepth + WorldShare(20) > 0 ? 0 : chocoboWaterDepth + WorldShare(20);
+                 }
+             } else {
+                 lowest = terrain != 4 && terrain != 6 ? -250 : -50;
+                 if (chocoboWaterDepth > lowest) {
+-                    chocoboWaterDepth -= 10;
++                    chocoboWaterDepth -= WorldShare(10);
+                 } else if (chocoboWaterDepth < lowest - 20) {
+                     chocoboWaterDepth = lowest;
+                 }
+@@ -987,10 +993,19 @@
+ /* @implements 0x00758675 ff7 MovePlayerEntitySmoothly */
+ void MovePlayerEntitySmoothly(WorldPosition *place)
+ {
+-    int terrain;
+-
++    static KEPT int heightOnBeat;                 /* the first tick shows half of the step in height, and changes nothing */
++    int terrain, frames, step, last;
++
++    frames = heightEaseFrames;
++    step = heightEaseStep;
+     terrain = GetPlayerTerrain();
+     PlaceWorldEntity(playerWorldEntity, place);
++    last = playerWorldEntity->lastY;
++    if (worldPart == WORLD_HALF) {
++        heightOnBeat = last;
++    } else if (worldPart == WORLD_BEAT) {
++        playerWorldEntity->lastY = heightOnBeat;
++    }
+     if (terrain == 1 || terrain == 25) {
+         heightEaseFrames = 30;
+     } else if (terrain == 2 || terrain == 12) {
+@@ -1030,6 +1045,14 @@
+         heightEaseStep = 0;
+         heightEaseFrames = 0;
+     }
++    if (worldPart == WORLD_HALF) {
++        if (step || heightEaseStep) {
++            playerWorldEntity->y = last + playerWorldEntity->y >> 1;
++        }
++        heightEaseFrames = frames;
++        heightEaseStep = step;
++    }
++    playerWorldEntity->lastY = last;
+ }
+ 
+ /* WHAT IT DOES: Sets the height of the player's entity.
+@@ -1145,6 +1168,7 @@
+ void RestorePlayerEntityPosition(void)
+ {
+     if (playerWorldEntity) {
++        StopWorldAhead(playerWorldEntity, playerWorldEntity->flags & 4);
+         if (playerWorldEntity->flags & 4) {
+             playerWorldEntity->x = playerWorldEntity->lastX;
+             playerWorldEntity->z = playerWorldEntity->lastZ;
+@@ -1483,6 +1507,7 @@
+ {
+     WorldEntity *entity;
+ 
++    ClearWorldPoses();
+     for (entity = worldEntityList; entity; entity = AT(WorldEntity *, entity->next)) {
+         KeepWorldEntityPosition(entity);
+     }
+@@ -1517,6 +1542,9 @@
+ {
+     WorldEntity *entity;
+ 
++    if (worldPart == WORLD_BEAT) {
++        UseBeatPlaces();
++    }
+     for (entity = worldEntityList; entity; entity = AT(WorldEntity *, entity->next)) {
+         PrepareWorldEntity(entity);
+     }
+@@ -1563,6 +1591,7 @@
+         SLOT int thisCentreZ;
+         SLOT int unused;
+     } L;
++    int count, picture;
+ 
+     if (entity->flags & 8) {
+         entity->flags &= 0xfd;
+@@ -1577,7 +1606,10 @@
+                 entity->rider->flags &= 0xfd;
+             } else {
+                 L.stepSquareHeld = 0;
+-                if (entity->animation) {
++                /* what it does is settled on the beat; in between it is half way to its next picture */
++                if (worldPart == WORLD_HALF) {
++                    L.animation = L.modelUsed->animation;
++                } else if (entity->animation) {
+                     L.animation = entity->animation > 0 ? entity->animation : 0;
+                 } else {
+                     L.offsetX = entity->x - entity->lastX > 0 ? entity->x - entity->lastX : -(entity->x - entity->lastX);
+@@ -1603,8 +1635,15 @@
+                 if (L.animation >= L.modelUsed->animationCount) {
+                     L.animation = L.modelUsed->animationCount - 1;
+                 }
+-                if (entity->animationFrame >= *(int *)(AT(char *, L.modelUsed->animations[L.animation]) + 4)) {
+-                    entity->animationFrame = entity->flags & 0x20 ? *(int *)(AT(char *, L.modelUsed->animations[L.animation]) + 4) - 1 : 0;
++                count = *(int *)(AT(char *, L.modelUsed->animations[L.animation]) + 4);
++                picture = entity->animationFrame < count ? entity->animationFrame : entity->flags & 0x20 ? count - 1 : 0;
++                if (worldPart != WORLD_HALF) {
++                    entity->animationFrame = picture;
++                } else {
++                    SetWorldPose(L.modelUsed, L.modelUsed->picture);
++                    if (L.riderModelUsed && L.riderModelUsed->animation == (entity->modelId == 3 ? 0 : L.animation ? 3 : 2)) {
++                        SetWorldPose(L.riderModelUsed, L.riderModelUsed->picture);
++                    }
+                 }
+                 L.ownOffsetZ = 0;
+                 L.offsetX = L.ownOffsetZ;
+@@ -1655,17 +1694,17 @@
+                     L.riderModelUsed->roll = L.modelUsed->roll;
+                 }
+                 if (entity->modelId == 6) {
+-                    L.frame = entity->animationFrame;
++                    L.frame = picture;
+                     if (playerWorldEntity->modelId == 6 && playerWorldEntity->flags & 1) {
+                         GetPlayerGroundNormal((GroundNormal *)&L.slopeX);
+-                        buggyPitch = buggyPitch * 3 - GetWorldAngle(L.slopeZ, -L.theSlopeY) >> 2;
+-                        buggyRoll = buggyRoll * 3 - GetWorldAngle(L.slopeX, -L.theSlopeY) >> 2;
++                        buggyPitch = EaseTo(&buggyPitchEase, EaseFrom(&buggyPitchEase, buggyPitch) * 3 - GetWorldAngle(L.slopeZ, -L.theSlopeY) >> 2);
++                        buggyRoll = EaseTo(&buggyRollEase, EaseFrom(&buggyRollEase, buggyRoll) * 3 - GetWorldAngle(L.slopeX, -L.theSlopeY) >> 2);
+                     }
+                     L.anglesUsed[0] = buggyPitch;
+                     L.sideShift = buggyRoll;
+                     PrepareWorldModel(L.modelUsed, entity, L.animation, L.frame, (EffectScratchVector *)L.anglesUsed);
+                 } else {
+-                    PrepareWorldModel(L.modelUsed, entity, L.animation, entity->animationFrame, (EffectScratchVector *)L.anglesUsed);
++                    PrepareWorldModel(L.modelUsed, entity, L.animation, picture, (EffectScratchVector *)L.anglesUsed);
+                 }
+                 if (L.riderModelUsed) {
+                     if (entity->modelId == 3) {
+@@ -1673,8 +1712,11 @@
+                             PrepareWorldModel(L.riderModelUsed, 0, 0, entity->rider->animationFrame, (EffectScratchVector *)L.anglesUsed);
+                         }
+                     } else {
+-                        PrepareWorldModel(L.riderModelUsed, 0, L.animation ? 3 : 2, entity->animationFrame, (EffectScratchVector *)L.anglesUsed);
++                        PrepareWorldModel(L.riderModelUsed, 0, L.animation ? 3 : 2, picture, (EffectScratchVector *)L.anglesUsed);
+                     }
++                }
++                if (worldPart == WORLD_HALF) {
++                    goto placeShadow;
+                 }
+                 AddWorldEntityEffects(entity, entity->flags & 1 ? 1 : 0);
+                 if (entity->animationDelay >> 4) {
+@@ -1701,6 +1743,7 @@
+                         entity->animationDelay++;
+                     }
+                 }
++            placeShadow:
+                 L.shadow = AT(WorldEntityShadow *, (REF(entity) + 144));
+                 L.sideShift = 0;
+                 L.anglesUsed[0] = L.sideShift;
+@@ -1949,6 +1992,28 @@
+     StartEntityScript((L.theRow * 36 + L.column) * 16 & 0x3ff0 | 0x8000 | trigger + event * 5 & 0xf, 3);
+ }
+ 
++/* The scripts run on the beat. Before it an entity whose script walks goes half of the step that is coming (774 below),
++ * and each turns half of what it will turn. */
++static void ShowWorldEntityAhead(WorldEntity *entity)
++{
++    FRAME {
++        SLOT s16 step[2];
++        SLOT s16 stepZ;
++    } L;
++    int facing;
++
++    if (entity->scriptPosition && worldScriptCode[entity->scriptPosition] == 774 && entity->waitFrames) {
++        L.step[1] = 0;
++        L.step[0] = L.step[1];
++        L.stepZ = entity->walkSpeed << (entity->flags & 0x40 ? 1 : 0) * 4;
++        RotateWorldOffset((EffectScratchVector *)L.step, entity->walkDirection);
++        MoveEntityAhead(entity, L.step[0], entity->climbSpeed, L.stepZ, entity->sinkSpeed);
++    }
++    facing = entity->facing;
++    EaseWorldEntityTurn(entity, entity->heading);
++    TurnEntityAhead(entity, facing);
++}
++
+ /* WHAT IT DOES: Runs the scripts of all entities for one frame.
+  * HOW: The record without a model comes first, then the entities in the order of the list.
+  * Entry: nothing.
+@@ -1958,6 +2023,12 @@
+ {
+     WorldEntity *entity;
+ 
++    if (worldPart == WORLD_HALF) {
++        for (entity = worldEntityList; entity; entity = AT(WorldEntity *, entity->next)) {
++            ShowWorldEntityAhead(entity);
++        }
++        return;
++    }
+     scriptedWorldEntity = (WorldEntity *)&worldSystemEntity;
+     activeWorldEntity = (WorldEntity *)&worldSystemEntity;
+     RunEntityScript((WorldEntity *)&worldSystemEntity);
+@@ -2001,7 +2072,7 @@
+     }
+     EaseActiveEntityTurn(entity->heading);
+     if (entity->touched && (!worldScriptsClosing && HasWorldPlayerControl())) {
+-        CallEntityScript(entity->touched->modelId, GetButtonsHeld() & 0x20 ? 4 : 3);
++        CallEntityScript(entity->touched->modelId, GetBeatButtons() & 0x20 ? 4 : 3);
+     }
+ }
+ 
+@@ -2831,14 +2902,14 @@
+     if (!worldScriptsClosing && (!(playerWorldEntity->flags & 8) && (IsPlayerModelInMask(0x2000) ? playerWorldEntity->y - playerWorldEntity->groundHeight < 500 : !(playerWorldEntity->flags & 0x80)))) {
+         trigger = GetPlayerGroundTrigger();
+         if (trigger >= 3) {
+-            if (activeGroundTrigger != trigger) {
++            if (activeGroundTrigger != trigger && worldPart != WORLD_HALF) {
+                 activeGroundTrigger = trigger;
+                 CallMeshScript(trigger - 3, 0);
+             }
+             if (trigger == 7 && !IsPlayerModelInMask(0x2000)) {
+                 RestorePlayerEntityPosition();
+             }
+-        } else {
++        } else if (worldPart != WORLD_HALF) {
+             activeGroundTrigger = 0;
+         }
+     }

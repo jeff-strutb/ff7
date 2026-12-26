@@ -1,0 +1,10 @@
+--- a/src/battle/special/s_bless.cpp
++++ b/src/battle/special/s_bless.cpp
+@@ -18,6 +18,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    electricBlastBallLight = 16;
+     if (battleResources && !electricBlastSet) {
+         L.myDrawingCount = 25;
+         L.drawings = electricBlastFiles;

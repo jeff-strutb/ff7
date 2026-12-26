@@ -1,0 +1,10 @@
+--- a/src/battle/special/jibasiri.cpp
++++ b/src/battle/special/jibasiri.cpp
+@@ -18,6 +18,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    jibasiriRed = 0;
+     if (battleResources && !jibasiriSet) {
+         L.fileCount = 6;
+         L.drawings = jibasiriFiles;

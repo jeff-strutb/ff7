@@ -1,25 +1,304 @@
 --- a/src/menu/configmenu.cpp
 +++ b/src/menu/configmenu.cpp
-@@ -222,14 +222,16 @@
-                             L.theChoice--;
-                             optionFlags &= 0xfff3;
-                             optionFlags |= L.theChoice * 4;
+@@ -1,4 +1,9 @@
+ #include "game.h"
++
++/* The port has no line for the controller here: the pause menu changes the buttons (native/PAUSE.md). The other
++ * lines keep their numbers, by which their words are found, and those behind it stand one place higher. */
++#define NO_ROW 2
++static int row_place(int row) { return row - (row > NO_ROW); }
+ 
+ /* WHAT IT DOES: Sets the start values of the configuration screen of the main menu.
+  * HOW: Sets up the cursor of the two volumes, starts on the first row of the list, copies the
+@@ -50,7 +55,6 @@
+ void RunConfigMenu(int frame)
+ {
+     FRAME {
+-        SLOT int buttonsDone;
+         SLOT u16 theChoice;
+         SLOT int rowY;
+         SLOT int labelX;
+@@ -65,22 +69,18 @@
+         switch ((u32)configMenuState) {
+         case 0:
+             DrawMenuText(16, 13, (char *)GetKernelText(8, configMenuRow + 55, 8), 7, 0x3dcccccd);
+-            DrawMenuHand(6, configMenuRow * 40 + configRects->window1Y + 32, 0x3dcccccd);
++            DrawMenuHand(6, row_place(configMenuRow) * 40 + configRects->window1Y + 32, 0x3dcccccd);
+             break;
+         case 1:
+         case 2:
+             if (frame & 2) {
+-                DrawMenuHand(6, configMenuRow * 40 + configRects->window1Y + 32, 0x3dcccccd);
++                DrawMenuHand(6, row_place(configMenuRow) * 40 + configRects->window1Y + 32, 0x3dcccccd);
+             }
+             RunWindowColourPicker(frame);
+-            break;
+-        case 3:
+-            L.buttonsDone = 0;
+-            RunButtonScreen(&L.buttonsDone);
+             break;
+         case 10:
+             if (frame & 2) {
+-                DrawMenuHand(6, configMenuRow * 40 + configRects->window1Y + 32, 0x3dcccccd);
++                DrawMenuHand(6, row_place(configMenuRow) * 40 + configRects->window1Y + 32, 0x3dcccccd);
+             }
+             L.labelX = configRects->window1X + 277;
+             L.rowY = configRects->window1Y + 75;
+@@ -116,7 +116,7 @@
+             DrawMenuSprite(configRects->window1X + 272, L.rowY + 26, 66, 64, 16, 16, 11, 0, 0, 0);
+             DrawMenuHand(configRects->window1X + 224, L.rowY + configVolumeRow * 38, 0);
+         }
+-        if (configMenuState != 3) {
++        {
+             DrawConfigOptions();
+             SaveWindowColours();
+             UseWindowColours((int *)&editedWindowColours[0].blue);
+@@ -126,30 +126,24 @@
+             for (L.myWindowIndex = 0; L.myWindowIndex < 2; L.myWindowIndex++) {
+                 DrawMenuWindow(AT(MenuRects *, (L.myWindowIndex * 8 + REF(configRects))), 0.2f);
+             }
+-        } else if (L.buttonsDone) {
+-            configMenuState = 0;
+         }
+     } else {
+         DrawMenuTitleLow(menuTitleNumber);
+         switch ((u32)configMenuState) {
+         case 0:
+             DrawMenuTextLow(8, 7, (char *)GetKernelText(8, configMenuRow + 55, 8), 7, 0x3dcccccd);
+-            DrawMenuHandLow(3, configMenuRow * 20 + configRects->window1Y + 16, 0x3dcccccd);
++            DrawMenuHandLow(3, row_place(configMenuRow) * 20 + configRects->window1Y + 16, 0x3dcccccd);
+             break;
+         case 1:
+         case 2:
+             if (frame & 2) {
+-                DrawMenuHandLow(3, configMenuRow * 20 + configRects->window1Y + 16, 0x3dcccccd);
++                DrawMenuHandLow(3, row_place(configMenuRow) * 20 + configRects->window1Y + 16, 0x3dcccccd);
+             }
+             RunWindowColourPicker(frame);
+-            break;
+-        case 3:
+-            L.buttonsDone = 0;
+-            RunButtonScreen(&L.buttonsDone);
+             break;
+         case 10:
+             if (frame & 2) {
+-                DrawMenuHandLow(3, configMenuRow * 20 + configRects->window1Y + 16, 0x3dcccccd);
++                DrawMenuHandLow(3, row_place(configMenuRow) * 20 + configRects->window1Y + 16, 0x3dcccccd);
+             }
+             L.labelX = configRects->window1X + 139;
+             L.rowY = configRects->window1Y + 38;
+@@ -185,7 +179,7 @@
+             DrawMenuSpriteLow(configRects->window1X + 136, L.rowY + 13, 66, 64, 16, 16, 11, 0, 0, 0);
+             DrawMenuHandLow(configRects->window1X + 112, L.rowY + configVolumeRow * 19, 0);
+         }
+-        if (configMenuState != 3) {
++        {
+             DrawConfigOptionsLow();
+             SaveWindowColours();
+             UseWindowColours((int *)&editedWindowColours[0].blue);
+@@ -195,8 +189,6 @@
+             for (L.myWindowIndex = 0; L.myWindowIndex < 2; L.myWindowIndex++) {
+                 DrawMenuWindowLow(AT(MenuRects *, (L.myWindowIndex * 8 + REF(configRects))), 0.2f);
+             }
+-        } else if (L.buttonsDone) {
+-            configMenuState = 0;
+         }
+     }
+     if (!GetMenuTransition()) {
+@@ -205,6 +197,9 @@
+             if (IsMenuInputRepeated(0x1000, 1)) {
+                 PlaySoundEffect(1);
+                 configMenuRow--;
++                if (configMenuRow == NO_ROW) {
++                    configMenuRow--;
++                }
+                 if (configMenuRow < 0) {
+                     configMenuRow = 9;
+                 }
+@@ -212,26 +207,12 @@
+                 if (IsMenuInputRepeated(0x4000, 2)) {
+                     PlaySoundEffect(1);
+                     configMenuRow++;
++                    if (configMenuRow == NO_ROW) {
++                        configMenuRow++;
++                    }
+                     configMenuRow %= 10;
+                 } else {
+                     switch ((u32)configMenuRow) {
+-                    case 2:
+-                        L.theChoice = optionFlags >> 2 & 3;
+-                        if (IsMenuInputRepeated(0x8000, 8) && L.theChoice) {
+-                            PlaySoundEffect(1);
+-                            L.theChoice--;
+-                            optionFlags &= 0xfff3;
+-                            optionFlags |= L.theChoice * 4;
 -                            SetDefaultKeyBindings();
-+                            void ChoosePlayerButtons(int);          /* platform/os/input.cpp has the bindings */
-+                            ChoosePlayerButtons(0);
-                         }
-                         if (IsMenuInputRepeated(0x2000, 4) && L.theChoice != 1) {
-                             PlaySoundEffect(1);
-                             L.theChoice++;
-                             optionFlags &= 0xfff3;
-                             optionFlags |= L.theChoice * 4;
+-                        }
+-                        if (IsMenuInputRepeated(0x2000, 4) && L.theChoice != 1) {
+-                            PlaySoundEffect(1);
+-                            L.theChoice++;
+-                            optionFlags &= 0xfff3;
+-                            optionFlags |= L.theChoice * 4;
 -                            UseCustomButtons();
-+                            void ChoosePlayerButtons(int);
-+                            ChoosePlayerButtons(1);
-                         }
-                         break;
+-                        }
+-                        break;
                      case 3:
-@@ -547,7 +549,6 @@
+                         L.theChoice = optionFlags >> 4 & 3;
+                         if (IsMenuInputRepeated(0x8000, 8) && L.theChoice) {
+@@ -345,14 +326,6 @@
+                 case 1:
+                     PlaySoundEffect(1);
+                     configMenuState = 10;
+-                    break;
+-                case 2:
+-                    L.theChoice = optionFlags >> 2 & 3;
+-                    if (L.theChoice == 1) {
+-                        PlaySoundEffect(1);
+-                        configMenuState = 3;
+-                        OpenButtonScreen();
+-                    }
+                 }
+             } else {
+                 if (AreButtonsPressed(64)) {
+@@ -428,44 +401,46 @@
+     L.baseY = configRects->window1Y + 66;
+     DrawMenuText(62, configRects->window1Y + 28, ((char *)ff7_data_at(9483624)), 5, 0x3dcccccd);
+     for (L.i = 1; L.i < 9; L.i++) {
+-        DrawMenuText(62, L.baseY + (L.i - 1) * 40, AT(char *, (L.i * 48 + REF((((char *)ff7_data_at(9483624)))))), 5, 0x3dcccccd);
+-    }
+-    DrawMenuText(62, L.baseY + (L.i - 1) * 40, ((char *)ff7_data_at(9485208)), 5, 0x3dcccccd);
++        if (L.i == NO_ROW) {
++            continue;
++        }
++        DrawMenuText(62, L.baseY + (row_place(L.i) - 1) * 40, AT(char *, (L.i * 48 + REF((((char *)ff7_data_at(9483624)))))), 5, 0x3dcccccd);
++    }
++    DrawMenuText(62, L.baseY + (row_place(L.i) - 1) * 40, ((char *)ff7_data_at(9485208)), 5, 0x3dcccccd);
+     for (L.i = 0; L.i < 2; L.i++) {
+         DrawMenuText(264, L.baseY, configSoundText, 7, 0x3dcccccd);
+-        DrawMenuText(L.i * 13 * 8 + 264, L.baseY + 40, AT(char *, ((L.i + 18) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 2 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-        DrawMenuText(L.i * 13 * 8 + 264, L.baseY + 80, AT(char *, ((L.i + 20) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 4 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-        DrawMenuText(L.i * 13 * 8 + 264, L.baseY + 280, AT(char *, ((L.i + 25) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 8 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++        DrawMenuText(L.i * 13 * 8 + 264, L.baseY + 40, AT(char *, ((L.i + 20) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 4 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++        DrawMenuText(L.i * 13 * 8 + 264, L.baseY + 240, AT(char *, ((L.i + 25) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 8 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+     }
+     for (L.i = 0; L.i < 2; L.i++) {
+-        DrawMenuText(L.i * 11 * 8 + 264, L.baseY + 120, AT(char *, ((L.i + 22) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 6 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-    }
+-    DrawMenuText(530, L.baseY + 120, configWaitText, (optionFlags >> 6 & 3) - 2 ? 0 : 7, 0x3dcccccd);
++        DrawMenuText(L.i * 11 * 8 + 264, L.baseY + 80, AT(char *, ((L.i + 22) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 6 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++    }
++    DrawMenuText(530, L.baseY + 80, configWaitText, (optionFlags >> 6 & 3) - 2 ? 0 : 7, 0x3dcccccd);
+     for (L.i = 0; L.i < 3; L.i++) {
+-        DrawMenuText(L.i * 88 + 341, L.baseY + 320, AT(char *, ((*(s8 *)((char *)configMagicOrderWords + (optionFlags >> 10 & 7) * 3 + L.i) + 34) * 48 + REF((((char *)ff7_data_at(9483624)))))), 7, 0x3dcccccd);
+-    }
+-    DrawMenuText(264, L.baseY + 320, configOrderNumberText, 7, 0x3dcccccd);
+-    DrawNumberZeros(304, L.baseY + 324, (optionFlags >> 10 & 7) + 1, 1, 7, 0x3dcccccd);
++        DrawMenuText(L.i * 88 + 341, L.baseY + 280, AT(char *, ((*(s8 *)((char *)configMagicOrderWords + (optionFlags >> 10 & 7) * 3 + L.i) + 34) * 48 + REF((((char *)ff7_data_at(9483624)))))), 7, 0x3dcccccd);
++    }
++    DrawMenuText(264, L.baseY + 280, configOrderNumberText, 7, 0x3dcccccd);
++    DrawNumberZeros(304, L.baseY + 284, (optionFlags >> 10 & 7) + 1, 1, 7, 0x3dcccccd);
+     L.barPlace[0] = battleSpeed + 294;
++    L.barPlace[1] = L.baseY + 120;
++    L.size[0] = 13;
++    L.size[1] = 22;
++    DrawRaisedBox((PsxShortVector *)L.barPlace, 0x3dcccccd);
++    L.barPlace[0] = battleMessageSpeed + 294;
+     L.barPlace[1] = L.baseY + 160;
+     L.size[0] = 13;
+     L.size[1] = 22;
+     DrawRaisedBox((PsxShortVector *)L.barPlace, 0x3dcccccd);
+-    L.barPlace[0] = battleMessageSpeed + 294;
++    L.barPlace[0] = fieldMessageSpeed + 294;
+     L.barPlace[1] = L.baseY + 200;
+     L.size[0] = 13;
+     L.size[1] = 22;
+     DrawRaisedBox((PsxShortVector *)L.barPlace, 0x3dcccccd);
+-    L.barPlace[0] = fieldMessageSpeed + 294;
+-    L.barPlace[1] = L.baseY + 240;
+-    L.size[0] = 13;
+-    L.size[1] = 22;
+-    DrawRaisedBox((PsxShortVector *)L.barPlace, 0x3dcccccd);
+     for (L.i = 0; L.i < 3; L.i++) {
+-        DrawMenuText(243, L.baseY + (L.i + 4) * 40 + 4, configFastText, 7, 0x3dcccccd);
+-        DrawMenuText(568, L.baseY + (L.i + 4) * 40 + 4, configSlowText, 7, 0x3dcccccd);
++        DrawMenuText(243, L.baseY + (L.i + 3) * 40 + 4, configFastText, 7, 0x3dcccccd);
++        DrawMenuText(568, L.baseY + (L.i + 3) * 40 + 4, configSlowText, 7, 0x3dcccccd);
+         L.barPlace[0] = 294;
+-        L.barPlace[1] = L.baseY + (L.i + 4) * 40;
++        L.barPlace[1] = L.baseY + (L.i + 3) * 40;
+         L.size[0] = 268;
+         L.size[1] = 22;
+         DrawRectFrame((PsxShortVector *)L.barPlace, 0.101f);
+@@ -494,44 +469,46 @@
+     L.baseY = configRects->window1Y + 33;
+     DrawMenuTextLow(31, configRects->window1Y + 14, ((char *)ff7_data_at(9483624)), 5, 0x3dcccccd);
+     for (L.i = 1; L.i < 9; L.i++) {
+-        DrawMenuTextLow(31, L.baseY + (L.i - 1) * 20, AT(char *, (L.i * 48 + REF((((char *)ff7_data_at(9483624)))))), 5, 0x3dcccccd);
+-    }
+-    DrawMenuTextLow(31, L.baseY + (L.i - 1) * 20, ((char *)ff7_data_at(9485208)), 5, 0x3dcccccd);
++        if (L.i == NO_ROW) {
++            continue;
++        }
++        DrawMenuTextLow(31, L.baseY + (row_place(L.i) - 1) * 20, AT(char *, (L.i * 48 + REF((((char *)ff7_data_at(9483624)))))), 5, 0x3dcccccd);
++    }
++    DrawMenuTextLow(31, L.baseY + (row_place(L.i) - 1) * 20, ((char *)ff7_data_at(9485208)), 5, 0x3dcccccd);
+     for (L.i = 0; L.i < 2; L.i++) {
+         DrawMenuTextLow(132, L.baseY, configSoundText, 7, 0x3dcccccd);
+-        DrawMenuTextLow(L.i * 13 * 4 + 132, L.baseY + 20, AT(char *, ((L.i + 18) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 2 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-        DrawMenuTextLow(L.i * 13 * 4 + 132, L.baseY + 40, AT(char *, ((L.i + 20) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 4 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-        DrawMenuTextLow(L.i * 13 * 4 + 132, L.baseY + 140, AT(char *, ((L.i + 25) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 8 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++        DrawMenuTextLow(L.i * 13 * 4 + 132, L.baseY + 20, AT(char *, ((L.i + 20) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 4 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++        DrawMenuTextLow(L.i * 13 * 4 + 132, L.baseY + 120, AT(char *, ((L.i + 25) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 8 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+     }
+     for (L.i = 0; L.i < 2; L.i++) {
+-        DrawMenuTextLow(L.i * 11 * 4 + 132, L.baseY + 60, AT(char *, ((L.i + 22) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 6 & 3) - L.i ? 0 : 7, 0x3dcccccd);
+-    }
+-    DrawMenuTextLow(265, L.baseY + 60, configWaitText, (optionFlags >> 6 & 3) - 2 ? 0 : 7, 0x3dcccccd);
++        DrawMenuTextLow(L.i * 11 * 4 + 132, L.baseY + 40, AT(char *, ((L.i + 22) * 48 + REF((((char *)ff7_data_at(9483624)))))), (optionFlags >> 6 & 3) - L.i ? 0 : 7, 0x3dcccccd);
++    }
++    DrawMenuTextLow(265, L.baseY + 40, configWaitText, (optionFlags >> 6 & 3) - 2 ? 0 : 7, 0x3dcccccd);
+     for (L.i = 0; L.i < 3; L.i++) {
+-        DrawMenuTextLow(L.i * 48 + 170, L.baseY + 160, AT(char *, ((*(s8 *)((char *)configMagicOrderWords + (optionFlags >> 10 & 7) * 3 + L.i) + 34) * 48 + REF((((char *)ff7_data_at(9483624)))))), 7, 0x3dcccccd);
+-    }
+-    DrawMenuTextLow(132, L.baseY + 160, configOrderNumberText, 7, 0x3dcccccd);
+-    DrawNumberZerosLow(152, L.baseY + 162, (optionFlags >> 10 & 7) + 1, 1, 7, 0x3dcccccd);
++        DrawMenuTextLow(L.i * 48 + 170, L.baseY + 140, AT(char *, ((*(s8 *)((char *)configMagicOrderWords + (optionFlags >> 10 & 7) * 3 + L.i) + 34) * 48 + REF((((char *)ff7_data_at(9483624)))))), 7, 0x3dcccccd);
++    }
++    DrawMenuTextLow(132, L.baseY + 140, configOrderNumberText, 7, 0x3dcccccd);
++    DrawNumberZerosLow(152, L.baseY + 142, (optionFlags >> 10 & 7) + 1, 1, 7, 0x3dcccccd);
+     L.barPlace[0] = (battleSpeed >> 1) + 147;
++    L.barPlace[1] = L.baseY + 60;
++    L.size[0] = 7;
++    L.size[1] = 11;
++    DrawRaisedBoxLow((PsxShortVector *)L.barPlace, 0x3dcccccd);
++    L.barPlace[0] = (battleMessageSpeed >> 1) + 147;
+     L.barPlace[1] = L.baseY + 80;
+     L.size[0] = 7;
+     L.size[1] = 11;
+     DrawRaisedBoxLow((PsxShortVector *)L.barPlace, 0x3dcccccd);
+-    L.barPlace[0] = (battleMessageSpeed >> 1) + 147;
++    L.barPlace[0] = (fieldMessageSpeed >> 1) + 147;
+     L.barPlace[1] = L.baseY + 100;
+     L.size[0] = 7;
+     L.size[1] = 11;
+     DrawRaisedBoxLow((PsxShortVector *)L.barPlace, 0x3dcccccd);
+-    L.barPlace[0] = (fieldMessageSpeed >> 1) + 147;
+-    L.barPlace[1] = L.baseY + 120;
+-    L.size[0] = 7;
+-    L.size[1] = 11;
+-    DrawRaisedBoxLow((PsxShortVector *)L.barPlace, 0x3dcccccd);
+     for (L.i = 0; L.i < 3; L.i++) {
+-        DrawMenuTextLow(122, L.baseY + (L.i + 4) * 20 + 1, configFastText, 7, 0x3dcccccd);
+-        DrawMenuTextLow(284, L.baseY + (L.i + 4) * 20 + 1, configSlowText, 7, 0x3dcccccd);
++        DrawMenuTextLow(122, L.baseY + (L.i + 3) * 20 + 1, configFastText, 7, 0x3dcccccd);
++        DrawMenuTextLow(284, L.baseY + (L.i + 3) * 20 + 1, configSlowText, 7, 0x3dcccccd);
+         L.barPlace[0] = 147;
+-        L.barPlace[1] = L.baseY + (L.i + 4) * 20;
++        L.barPlace[1] = L.baseY + (L.i + 3) * 20;
+         L.size[0] = 134;
+         L.size[1] = 11;
+         DrawRectFrameLow((PsxShortVector *)L.barPlace, 0.101f);
+@@ -547,7 +524,6 @@
  void SaveConfigSettings(void)
  {
      SaveVolumeSettings(configMusicVolume, configEffectsVolume);

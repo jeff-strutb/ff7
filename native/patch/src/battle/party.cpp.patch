@@ -1,0 +1,68 @@
+--- a/src/battle/party.cpp
++++ b/src/battle/party.cpp
+@@ -115,6 +115,7 @@
+     int lureSum;
+ 
+     lureSum = 0;
++    backAttackGuard = 0;
+     theAwaySum = 0;
+     gilRate = 16;
+     encounterRate = 16;
+@@ -131,6 +132,9 @@
+         theAwaySum += workStats->enemyAwayRate;
+         chocoboRate += workStats->chocoboBonus;
+         preemptiveRate += workStats->preemptiveBonus;
++        if (workStats->bonusFlags & 0x10) {
++            backAttackGuard = 1;
++        }
+         if (workStats->bonusFlags & 1) {
+             partyFieldFlags = partyFieldFlags | 0x80;
+         }
+@@ -1389,8 +1393,10 @@
+             break;
+         case 23:
+             L.commandPlace = FindCollectedCommand(4);
+-            collectedCommands[L.commandPlace].command = materiaRecords[materiaId].firstAttribute;
+-            collectedCommands[L.commandPlace].level = L.level;
++            if (L.commandPlace != -1) {
++                collectedCommands[L.commandPlace].command = materiaRecords[materiaId].firstAttribute;
++                collectedCommands[L.commandPlace].level = L.level;
++            }
+         }
+     } else {
+         materiaEffectKind = 14;
+@@ -1803,7 +1809,7 @@
+                 preemptiveRateSum = 85;
+             }
+             if (level == 5) {
+-                backAttackGuard = 1;
++                workStats->bonusFlags |= 0x10;
+             }
+         }
+     } else {
+@@ -1854,7 +1860,7 @@
+     } else {
+         info = materiaInfo;
+         info->effectId = materiaRecords[materiaId].firstAttribute;
+-        info->effectAmount = amount;
++        info->effectAmount = materiaId == 7 ? awayAmount : amount;
+         materiaEffectKind = 9;
+     }
+ }
+@@ -2166,6 +2172,9 @@
+         if (collectedCommands[place].command == command) {
+             return place;
+         }
++    }
++    if (collectedCommandCount >= 16) {
++        return 15;
+     }
+     collectedCommands[collectedCommandCount].command = command;
+     collectedCommandCount++;
+@@ -2441,5 +2450,4 @@
+     workStats->enemyAwayRate = 0;
+     workStats->chocoboBonus = 0;
+     workStats->preemptiveBonus = 0;
+-    backAttackGuard = 0;
+-}
++}

@@ -1,5 +1,14 @@
 --- a/src/field/encounter.cpp
 +++ b/src/field/encounter.cpp
+@@ -54,7 +54,7 @@
+     } else {
+         table = AT(s16 *, (REF(encounterTables) + 24));
+     }
+-    encounterStepCount += 32;
++    encounterStepCount += 16;     /* the port: 32 a frame; a tick's step is half as long */
+     if (!encounterStepCount) {
+         HealCatsBellWearers();
+         stepCountLow++;
 @@ -151,8 +151,7 @@
  /* @implements 0x0060B663 ff7 CountEncounterStepSimply */
  void CountEncounterStepSimply(void)

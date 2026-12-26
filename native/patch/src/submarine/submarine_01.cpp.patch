@@ -1,0 +1,56 @@
+--- a/src/submarine/submarine_01.cpp
++++ b/src/submarine/submarine_01.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++
++int SubStepEnds(void);                           /* submarine_03.cpp: how a step is cut into ticks */
++void ShowEnemyHalfway(EnemySub *enemy);
+ 
+ /* WHAT IT DOES: Works out where every live enemy submarine has to point to reach the waypoint
+  *      it is heading for.
+@@ -358,7 +361,11 @@
+             L.nextY = L.foe->y + (L.foe->aheadY * L.thisSpeed >> 12);
+             L.newZKept = L.foe->z + (L.foe->aheadZ * L.thisSpeed >> 12);
+             if (L.nextX < -0x800000 || (L.nextX > 0x800000 || (L.nextY < 0 || (L.nextY > 0x400000 || (L.newZKept < -0x800000 || L.newZKept > 0x800000))))) {
+-                L.foe->flags = L.foe->flags & ~0x1 | 2;
++                if (SubStepEnds()) {
++                    L.foe->flags = L.foe->flags & ~0x1 | 2;
++                } else {
++                    ShowEnemyHalfway(L.foe);
++                }
+                 continue;
+             }
+             L.foe->x = L.nextX;
+@@ -387,11 +394,15 @@
+                     L.foe->x += L.foe->aheadX / 4;
+                     L.foe->z += L.foe->aheadZ / 4;
+                 }
+-            } else {
++            } else if (SubStepEnds()) {
+                 L.foe->flags = 0;
+                 enemySubsSunk++;
+                 enemySubsSinking--;
+             }
++        }
++        if (!SubStepEnds()) {
++            ShowEnemyHalfway(L.foe);
++            continue;
+         }
+         if (L.foe->flags & 1) {
+             L.routeXHere = L.foe->routePoint->x - L.foe->x >> 12;
+@@ -961,6 +972,7 @@
+                 break;
+             case 256:
+                 L.lineColour = -0xff0100;
++                break;                           /* the port: green; fell through to white */
+             default:
+                 L.lineColour = -1;
+             }
+@@ -1145,6 +1157,7 @@
+                 break;
+             case 256:
+                 L.lineColour = -0xff0100;
++                break;                           /* the port: green like the frame */
+             default:
+                 L.lineColour = -1;
+             }

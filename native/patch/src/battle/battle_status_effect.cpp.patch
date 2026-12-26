@@ -1,0 +1,63 @@
+--- a/src/battle/battle_status_effect.cpp
++++ b/src/battle/battle_status_effect.cpp
+@@ -1550,7 +1550,7 @@
+         RunActorScript(actor, AT(ref<u8> *, (REF(header) + 104)), 0, 0);
+     } else {
+         LoadEnemyActorData(actor);
+-        RunEnemyActorScript(actor, slot, enemyHeader);
++        RunEnemyActorScript(actor, 0, 0);
+     }
+ }
+ 
+@@ -1838,12 +1838,21 @@
+     }
+ }
+ 
++static KEPT int messageTicks;                    /* of the frame the first message is in */
++
++static int FrameIsOver(void)
++{
++    messageTicks = messageTicks + 1 & 3;
++    return !messageTicks;
++}
++
+ /* WHAT IT DOES: Shows the first message of the queue and moves the queue on when its time is
+  *      up.
+  * HOW: First counts the wait down with an empty top window. Then the sound 727 is played once
+  *      and the message is kept in the window until its frames are used up. After that all
+  *      messages move up by one place, and again as long as the first place is empty. Time only
+- *      passes while effects may move on.
++ *      passes while effects may move on. It runs four times in a frame of the scene, in which
++ *      the waits and stays are counted.
+  * Entry: nothing.
+  * Exit: nothing; the queue and the flag for a message on the screen are changed. */
+ /* @implements 0x005BDFC2 ff7 RunBattleMessages */
+@@ -1860,6 +1869,9 @@
+                 battleMessages[0].withSound = 0;
+             }
+             if (!battleMessages[0].stayFrames) {
++                if (!FrameIsOver()) {
++                    return;
++                }
+                 battleMessages[0].text = 0xffff;
+                 for (round = 0; round < 64; round++) {
+                     if (battleMessages[0].text == -1) {
+@@ -1877,14 +1889,16 @@
+             if (IsPrimitiveDrawingOn()) {
+                 ShowBattleMessage(battleMessages[0].text);
+             }
+-            if (!battlePaused && effectsAdvance) {
++            if (effectsAdvance && FrameIsOver()) {
+                 battleMessages[0].stayFrames--;
+             }
+             return;
+         }
+-        if (!battlePaused && effectsAdvance) {
++        if (effectsAdvance && FrameIsOver()) {
+             battleMessages[0].wait--;
+         }
++    } else {
++        messageTicks = 0;
+     }
+     ShowBattleMessage(-1);
+     battleMessageFlags = battleMessageFlags & ~0x2;

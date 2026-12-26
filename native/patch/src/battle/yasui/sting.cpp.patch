@@ -1,0 +1,18 @@
+--- a/src/battle/yasui/sting.cpp
++++ b/src/battle/yasui/sting.cpp
+@@ -870,6 +870,7 @@
+                         L.trianglePacketHere->colour = L.shadeHere[0];
+                     }
+                 } else {
++                    L.shadeHere[0] = request->fade & 0xff;
+                     L.trianglePacketHere->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
+                 }
+                 if (request->flags & 8) {
+@@ -1102,6 +1103,7 @@
+                         L.trianglePacketHere->colour = L.shadeHere[0];
+                     }
+                 } else {
++                    L.shadeHere[0] = request->fade & 0xff;
+                     L.trianglePacketHere->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
+                 }
+                 if (request->flags & 8) {

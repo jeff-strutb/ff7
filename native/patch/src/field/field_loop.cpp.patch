@@ -1,14 +1,151 @@
 --- a/src/field/field_loop.cpp
 +++ b/src/field/field_loop.cpp
-@@ -258,11 +258,6 @@
+@@ -1,4 +1,47 @@
+ #include "game.h"
++
++/* The port: the field is stepped 60 times a second, and two of these ticks are one frame of the
++ * original's 30. The first is the beat: only then do the scripts run and count, and what goes by frames
++ * is shown half way. The second makes the frame whole: everything stands where the original had it. */
++KEPT int fieldBeat;
++static KEPT int fieldFrameBegun;                   /* the models were moved on the beat */
++extern void SettleFieldWalks(void);           /* ad_human.cpp */
++extern void ForgetFieldWalks(void);
++extern void MoveFieldView(void);              /* ad_bk.cpp */
++extern void ShowFieldView(void);
++extern void ForgetFieldView(void);
++extern void KeepFieldWindows(void);           /* model_draw.cpp */
++extern void StartLeaveFade(void);             /* fade.cpp */
++
++static KEPT int pressedSince;                      /* the buttons that went down since the scripts looked last */
++static KEPT int scriptsHeld;                       /* what the scripts saw held then */
++
++static void set_field_keys(int before, int held, int pressed, int released)
++{
++    heldKeysBefore = before;
++    heldKeys = held;
++    newKeys = pressed;
++    releasedKeys = released;
++    fieldKeysHeldBefore = before;
++    fieldKeysHeld = held;
++    fieldKeysPressed = pressed;
++    fieldKeysReleased = released;
++}
++
++/* The scripts look at the buttons on a beat only: they get all that was pressed since the last one, once. */
++static void run_events_on_beat(void)
++{
++    int before = heldKeysBefore, held = heldKeys, pressed = newKeys, released = releasedKeys;
++    int seen = held | pressedSince;
++
++    set_field_keys(scriptsHeld, seen, pressedSince, scriptsHeld & ~seen);
++    scriptsHeld = seen;
++    pressedSince = 0;
++    if (currentGameMode != 5) {
++        RunFieldEvents();
++    }
++    set_field_keys(before, held, pressed, released);
++}
+ 
+ /* WHAT IT DOES: Sets what the program does after this frame of the field.
+  * HOW: Stores the number.
+@@ -99,6 +142,10 @@
+     int triangles;
+     int model;
+ 
++    fieldBeat = 0;                            /* the port: the next tick is a beat */
++    fieldFrameBegun = 0;
++    pressedSince = 0;
++    ForgetFieldView();
+     KeepEnteredField();
+     fieldCameraReplaced = 0;
+     movieCameraActive = 0;
+@@ -144,6 +191,8 @@
+         layer3ScrollSpeedY = 0;
+         layer4ScrollSpeedX = 0;
+         layer4ScrollSpeedY = 0;
++        scriptsHeld = 0;
++        ForgetFieldWalks();
+         heldKeysBefore = 0;
+         heldKeys = 0;
+         newKeys = 0;
+@@ -217,6 +266,7 @@
+         SLOT ref<GraphicsState> oneGraphics;
+     } L;
+ 
++    fieldBeat ^= 1;
+     L.oneGraphics = GetGraphicsState();
+     EnableFieldWindowFade(0);
+     if (currentGameMode == 13) {
+@@ -253,25 +303,28 @@
+     UpdateSound();
+     SetFieldExitMode(0);
+     fieldDrawBuffer = fieldDrawBuffer & 1;
+-    UpdateFieldMovie();
++    if (fieldBeat) {
++        UpdateFieldMovie();
++    }
+     fieldStateBuffer = fieldDrawBuffer;
      UseMovieCamera();
      L.keys = ReadFieldKeys(REF(&fieldScrollX), REF(&fieldScrollY));
-     fieldMovieFrame = GetMovieFrameNumber();
+-    fieldMovieFrame = GetMovieFrameNumber();
 -    if (fieldNumber == 116 && fieldMovieFrame == 0x6e0) {
 -        PlayMidiSong(2, 0, 0);
 -        fieldState->fieldMusic = 2;
 -        currentFieldMusic = 2;
 -    }
-     if (currentGameMode != 5) {
-         RunFieldEvents();
+-    if (currentGameMode != 5) {
+-        RunFieldEvents();
++    pressedSince |= newKeys;
++    if (fieldBeat) {
++        /* a film that catches up may go on by two pictures in a frame; scripts wait for certain numbers, so
++         * they are told every one */
++        int picture = GetMovieFrameNumber();
++        fieldMovieFrame = picture > fieldMovieFrame && picture < fieldMovieFrame + 15 ? fieldMovieFrame + 1 : picture;
++        SettleFieldWalks();
++        KeepFieldWindows();
++        run_events_on_beat();
      }
+     playerModelSlot = playerModel;
+-    StartFieldScroll();
+-    UpdateFieldScroll();
+-    UpdateFieldShake((ShakeState *)fieldShakeAcross);
+-    UpdateFieldShake((ShakeState *)fieldShakeDown);
+-    PlaceFieldLayers();
++    if (fieldBeat) {
++        StartFieldScroll();
++        MoveFieldView();
++    }
++    ShowFieldView();
+     if (fieldRequest == 13) {
+         currentGameMode = 12;
+         SetFieldExitMode(2);
+@@ -351,8 +404,12 @@
+         }
+         SetFieldExitMode(2);
+     }
+-    if (currentGameMode == 1 && fieldRequest != 1) {
++    /* the frame in which the player goes out by an exit has its second tick too */
++    if (currentGameMode == 1 && (fieldRequest != 1 || (!fieldBeat && fieldFrameBegun))) {
++        fieldFrameBegun = fieldBeat;
+         UpdateFieldModels(L.keys);
++    } else {
++        fieldFrameBegun = 0;
+     }
+     UpdateFieldLines(&fieldModelStates[playerModelSlot], (FieldLine *)&fieldLines[0].startX);
+     CheckTalkToModel();
+@@ -369,6 +426,7 @@
+                 fadeMode = 13;
+                 leaveFadeMode = 13;
+                 fadeAmount = 0;
++                StartLeaveFade();
+                 screenChangeStep = 1;
+                 fieldLeaveState = 1;
+             } else if (!fadeMode) {
+@@ -446,6 +504,7 @@
+             fadeMode = 3;
+             leaveFadeMode = 3;
+             fadeAmount = 0;
++            StartLeaveFade();
+             screenChangeStep = 1;
+             fieldLeaveState = 1;
+         } else if (!fadeMode) {

@@ -1,0 +1,11 @@
+--- a/src/battle/special/utagoe.cpp
++++ b/src/battle/special/utagoe.cpp
+@@ -116,7 +116,7 @@
+                 child->valueC = 0;
+                 randomSize = ff7_rand() % 0x1000 + 0x800;
+                 child->stepC = (running->valueC * randomSize >> 12) / 13;
+-                child->valueD = PsxSquareRoot0(distanceSquaredKept) >> 5;
++                child->valueD = PsxSquareRoot0(curWayX * curWayX + curWayY * curWayY + wayZ * wayZ) >> 5;
+                 child->valueB = ff7_rand() % 96 + 220;
+                 child->stepD = child->valueB;
+             }

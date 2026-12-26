@@ -1,0 +1,15 @@
+--- a/src/battle/blue/goblinp.cpp
++++ b/src/battle/blue/goblinp.cpp
+@@ -170,9 +170,9 @@
+             goblinPunchShards[L.sizeFactor].speedX = L.directionX * L.theLength >> 12;
+             goblinPunchShards[L.sizeFactor].speedY = L.directionY * L.theLength >> 12;
+             goblinPunchShards[L.sizeFactor].speedZ = L.myDirectionZ * L.theLength >> 12;
+-            goblinPunchShards[L.sizeFactor].x += goblinPunchShards[L.sizeFactor].lengthY;
+-            goblinPunchShards[L.sizeFactor].y += goblinPunchShards[L.sizeFactor].speedZ;
+-            goblinPunchShards[L.sizeFactor].z += goblinPunchShards[L.sizeFactor].lengthX;
++            goblinPunchShards[L.sizeFactor].x += goblinPunchShards[L.sizeFactor].lengthX;
++            goblinPunchShards[L.sizeFactor].y += goblinPunchShards[L.sizeFactor].lengthY;
++            goblinPunchShards[L.sizeFactor].z += goblinPunchShards[L.sizeFactor].lengthZ;
+             L.sizeFactor++;
+             if (L.sizeFactor >= 222) {
+                 L.sizeFactor = 0;

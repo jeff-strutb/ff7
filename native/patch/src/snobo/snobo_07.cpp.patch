@@ -1,0 +1,20 @@
+--- a/src/snobo/snobo_07.cpp
++++ b/src/snobo/snobo_07.cpp
+@@ -787,7 +787,7 @@
+         }
+         *(Block144 *)secondPiece = *(Block144 *)dome;
+         secondPiece->velocityX = -dome->velocityZ;
+-        dome->velocityY = -0x24800;
++        secondPiece->velocityY = -0x24800;
+         secondPiece->velocityZ = dome->velocityX;
+         secondPiece->model = dome->model + 1;
+         secondPiece = FindFreeSlopeActor();
+@@ -796,7 +796,7 @@
+         }
+         *(Block144 *)secondPiece = *(Block144 *)dome;
+         secondPiece->velocityX = dome->velocityZ;
+-        dome->velocityY = -0x23800;
++        secondPiece->velocityY = -0x23800;
+         secondPiece->velocityZ = -dome->velocityX;
+         secondPiece->model = dome->model + 2;
+         switch ((u32)dome->contents) {

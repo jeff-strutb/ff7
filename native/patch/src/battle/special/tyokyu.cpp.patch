@@ -1,0 +1,12 @@
+--- a/src/battle/special/tyokyu.cpp
++++ b/src/battle/special/tyokyu.cpp
+@@ -19,6 +19,9 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    ultimaBeamBlueLevel = 0;
++    ultimaBeamWaveLevel = 8;
++    ultimaBeamBallLevel = 8;
+     if (battleResources && !ultimaBeamSet) {
+         L.myDrawingCount = 19;
+         L.drawings = ultimaBeamFiles;

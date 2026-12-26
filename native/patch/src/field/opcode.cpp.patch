@@ -16,3 +16,55 @@
      if (keys & wantedKeys) {
          scriptPlace[currentEntity] += 4;
      } else {
+@@ -3655,8 +3657,8 @@
+     int difference;
+ 
+     difference = ReadFieldArgumentWord(1, 2) - ReadFieldArgumentWord(2, 3);
+-    if (difference < 0x8000) {
+-        difference = 0x8000;
++    if (difference < -0x8000) {
++        difference = -0x8000;
+     }
+     ((int (*)(int, int, s16))WriteFieldVariableWord)(1, 2, difference);
+     scriptPlace[currentEntity] += 5;
+@@ -6353,6 +6355,9 @@
+     return 0;
+ }
+ 
++/* the port: members of the party who were dead already when a script took HP from them */
++static int deadWhenHurt;
++
+ /* WHAT IT DOES: Opcode 0x4D: gives HP to a member of the party.
+  * HOW: Hands the amount on to HealMemberHp. Works the values of the party out first. Finds the
+  *      character of that place in the party of the field and then his place in the party of the
+@@ -6371,6 +6376,9 @@
+         member = fieldParty[member];
+         for (place = 0; place < 3; place++) {
+             if (partyMembers[place] == member) {
++                if (!memberStats[place].hp && deadWhenHurt & 1 << place && ReadFieldArgumentWord(2, 3) == 1) {
++                    continue; /* the single point that keeps the living alive */
++                }
+                 ((void (*)(int, int))HealMemberHp)(place, ReadFieldArgumentWord(2, 3));
+             }
+         }
+@@ -6397,6 +6405,11 @@
+         member = fieldParty[member];
+         for (place = 0; place < 3; place++) {
+             if (partyMembers[place] == member) {
++                if (memberStats[place].hp) {
++                    deadWhenHurt &= ~(1 << place);
++                } else {
++                    deadWhenHurt |= 1 << place;
++                }
+                 TakeMemberHp(place, ReadFieldArgumentWord(2, 3));
+             }
+         }
+@@ -6533,7 +6546,7 @@
+     int value;
+ 
+     window = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 2);
+-    value = ReadFieldArgumentWord(1, 3);
++    value = (u16)ReadFieldArgumentWord(1, 3);
+     value |= ReadFieldArgumentWord(2, 5) << 16;
+     fieldWindows[window].number = value;
+     fieldWindows[window].numberDigits = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 7);

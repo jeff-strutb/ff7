@@ -1,0 +1,68 @@
+--- a/src/submarine/submarine_05.cpp
++++ b/src/submarine/submarine_05.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++
++int SubStepEnds(void);                           /* submarine_03.cpp: how a step is cut into ticks */
++void ShowTorpedoHalfway(Torpedo *torpedo);
+ 
+ /* WHAT IT DOES: Works out how far each torpedo is from its target and where it has to point to
+  *      reach it.
+@@ -534,7 +537,7 @@
+     length_cur = seaRootTable[length_cur];
+     sumX = curVectorX * myScale;
+     productY = oneVectorY * myScale;
+-    productZ = oneVectorY * myScale;
++    productZ = partZKept * myScale;              /* the port: was y again, so depth counted twice, z never */
+     length_cur = length_cur << curHalfShift >> 12;
+     torpedo->playerDistance = length_cur;
+     unitXHeld = sumX;
+@@ -627,6 +630,9 @@
+             L.nextZ += L.torpedo->aheadZ * L.torpedo->speed >> 12;
+         }
+         if (L.nextX < -0x800000 || (L.nextX > 0x800000 || (L.nextZ < -0x800000 || (L.nextZ > 0x800000 || (L.nextY < 0 || L.nextY > 0x400000))))) {
++            if (!SubStepEnds()) {
++                continue;
++            }
+             L.torpedo->state = 1;
+             L.torpedo->timeLeft = 0;
+             L.torpedo->target = 0;
+@@ -634,6 +640,10 @@
+             L.torpedo->x = L.nextX;
+             L.torpedo->y = L.nextY;
+             L.torpedo->z = L.nextZ;
++        }
++        if (!SubStepEnds()) {
++            ShowTorpedoHalfway(L.torpedo);
++            continue;
+         }
+         if (L.torpedo->state & 6) {
+             L.torpedo->trailTimer--;
+@@ -894,7 +904,7 @@
+         *L.myColourTo = *L.colourFrom;
+         L.myColourTo++;
+         L.colourFrom++;
+-    } while (L.indexKept++ < 20);
++    } while (L.indexKept++ < 19);                /* the port: 20 colours, was one too many */
+     L.shadeFromHere = (int *)torpedoTrailShades;
+     L.shadeTo = AT(int *, (REF(L.work) + 236));
+     L.indexKept = 0;
+@@ -902,7 +912,7 @@
+         *L.shadeTo = *L.shadeFromHere;
+         L.shadeTo++;
+         L.shadeFromHere++;
+-    } while (L.indexKept++ < 6);
++    } while (L.indexKept++ < 5);                 /* the port: 6 colours, was one too many */
+     L.work->shades = AT(TorpedoShades *, (REF(L.work) + 236));
+     PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+@@ -911,6 +921,9 @@
+     L.indexKept = 0;
+     do {
+         L.torpedoStateUsed = torpedoes[L.indexKept].state;
++        /* the port: which ends of the trail lie in front was kept from the torpedo before */
++        L.curFirstRightSeen = L.firstLeftSeenHere = L.mySecondRightSeen = L.secondLeftSeenValue = 0;
++        L.oneThirdRightSeen = L.leftThreeSeen = L.fourthRightSeenUsed = L.fourthLeftSeenWord = 0;
+         if (L.torpedoStateUsed == 1) {
+         } else {
+             if (L.torpedoStateUsed == 2) {

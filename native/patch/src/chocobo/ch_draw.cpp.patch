@@ -1,0 +1,244 @@
+--- a/src/chocobo/ch_draw.cpp
++++ b/src/chocobo/ch_draw.cpp
+@@ -1,4 +1,61 @@
+ #include "game.h"
++
++/* A step of the original's race is two of our ticks. Everything that moves does so in every tick (see
++ * ch_race.cpp and chocobo_05.cpp); the first tick is the one in which the racers think and roll, and in
++ * which counters of steps and the frames of animations go on: a pose is seen halfway to the next frame
++ * first. The records of this lie where the submarine game has its unused drawing buffers: a quick save
++ * holds the place, and the two games never run together. */
++struct RaceTicks {
++    int ends;                                    /* 1 in the second tick */
++    int trickDone;                               /* the shoulder buttons counted in this step */
++    s16 racerFrame[6], racerAnimation[6];        /* poses at the end of the step before, animations + 1 */
++    s16 poseBefore[256];                         /* for each model: 1 + the frame its pose comes from, or 0 */
++};
++#define STEP ((RaceTicks *)subModelDrawMemory)
++#define POSE_ROOM (subModelDrawMemory + 0x4000)
++
++int RaceStepEnds(void) { return STEP->ends; }
++
++static void resetRaceStep(void) { ff7_memset(subModelDrawMemory, 0, 0x4000); }
++
++/* The model is seen halfway between that frame and its own. */
++void MixRacePose(RaceModel *model, int frameBefore)
++{
++    STEP->poseBefore[((char *)model - (char *)&raceModels[0]) / 60] = frameBefore + 1;
++}
++
++/* Draws a model of the race; the matrices of its bones are ready for all frames, so that a pose
++ * between two frames is their middle. */
++static void drawRaceModel(int number)
++{
++    AnimatedModel *animated = AT(AnimatedModel *, REF(raceModels[number].animatedModel));
++    SkeletonAnimation *animation = AT(SkeletonAnimation *, animated->animation);
++    SkeletonAnimation mixed;
++    int frame = animated->nextFrame, before = STEP->poseBefore[number] - 1, count, i;
++
++    STEP->poseBefore[number] = 0;
++    if (before >= 0 && before != frame && before < animation->frameCount && animation->hasMatrices) {
++        count = (animation->boneCount + 1) * 16;
++        float *one = AT(float *, animation->matrices + before * count * 4);
++        float *two = AT(float *, animation->matrices + frame * count * 4);
++        for (i = 0; i < count; i++)
++            ((float *)POSE_ROOM)[i] = (one[i] + two[i]) / 2;
++        mixed = *animation;
++        mixed.matrices = REF(POSE_ROOM);
++        animation = &mixed;
++        frame = 0;
++    }
++    DrawSkeletonFrame(frame, animation, AT(ModelStance *, (REF(animated) + 56)), AT(Skeleton *, animated->skeleton), animated->graphics);
++}
++
++/* what the next step's poses start from */
++static void keepRacerFrames(void)
++{
++    for (int i = 0; i < 6; i++) {
++        STEP->racerFrame[i] = chocoboRacers[i].animationTime >> 8;
++        STEP->racerAnimation[i] = chocoboRacers[i].animation + 1;
++    }
++}
+ 
+ /* WHAT IT DOES: Sets the graphics record that the program uses.
+  * HOW: Hands the record on.
+@@ -709,7 +766,7 @@
+         SetRenderFeature(2, 1, L.graphics);
+         for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
+             if (raceModels[L.indexNow].shown && !raceModels[L.indexNow].blended) {
+-                DrawSkeletonFrame(raceModels[L.indexNow].animatedModel->nextFrame, raceModels[L.indexNow].animatedModel->animation, AT(ModelStance *, (REF(raceModels[L.indexNow].animatedModel) + 56)), raceModels[L.indexNow].animatedModel->skeleton, raceModels[L.indexNow].animatedModel->graphics);
++                drawRaceModel(L.indexNow);
+             }
+         }
+         StartDrawPass(1, L.graphics);
+@@ -736,7 +793,7 @@
+         SetRenderFeature(2, 1, L.graphics);
+         for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
+             if (raceModels[L.indexNow].shown && raceModels[L.indexNow].blended) {
+-                DrawSkeletonFrame(raceModels[L.indexNow].animatedModel->nextFrame, raceModels[L.indexNow].animatedModel->animation, AT(ModelStance *, (REF(raceModels[L.indexNow].animatedModel) + 56)), raceModels[L.indexNow].animatedModel->skeleton, raceModels[L.indexNow].animatedModel->graphics);
++                drawRaceModel(L.indexNow);
+             }
+         }
+         EndScene(L.graphics);
+@@ -1327,6 +1384,7 @@
+     while (!L.frameDoneCur) {
+         switch (raceStage) {
+         case 0:
++            resetRaceStep();
+             if (!raceSkipsBetting) {
+                 StartBettingScreen();
+                 raceStage = 1;
+@@ -1342,6 +1400,7 @@
+             break;
+         case 2:
+             L.frameDoneCur = 0;
++            resetRaceStep();
+             ResetRacerModelAngles();
+             watchedRacer = 0;
+             raceFadeLevel = 255;
+@@ -1364,7 +1423,7 @@
+             break;
+         case 3:
+             L.frameDoneCur = 1;
+-            if (raceStillCount > 0xbb8) {
++            if (raceStillCount > 0xbb8 && !STEP->ends) {
+                 raceFadeStep = 16;
+                 if (!raceMusicFades) {
+                     raceSound->command = 193;
+@@ -1374,6 +1433,34 @@
+                     raceMusicFades = 1;
+                 }
+             }
++            /* read before the racers move, so that a key works in the tick it goes down */
++            lastRaceButtons = raceButtons;
++            if (raceButtons & 0x800 && raceDecided) {
++                raceFadeStep = 16;
++                raceSound->command = 193;
++                raceSound->value1 = 60;
++                raceSound->value2 = 0;
++                RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
++            }
++            JoinRaceButtons();
++            if (lastRaceButtons != raceButtons && (playerInRace && raceButtons & 0x100)) {
++                chocoboRacers[0].ridesItself = !chocoboRacers[0].ridesItself;
++            }
++            if (!STEP->ends) {
++                STEP->trickDone = 0;
++            }
++            if (!STEP->trickDone && raceButtons & (staminaTrickSide ? 8 : 2)) {
++                staminaTrickSide = !staminaTrickSide;
++                staminaTrickCount++;
++                STEP->trickDone = 1;             /* one a step, as before, with both buttons down */
++            }
++            if (playerInRace && staminaTrickCount > 10) {
++                chocoboRacers[0].stamina += chocoboRacers[0].maxStamina / 150;
++                if (chocoboRacers[0].stamina > chocoboRacers[0].maxStamina) {
++                    chocoboRacers[0].stamina = chocoboRacers[0].maxStamina;
++                }
++                staminaTrickCount = 0;
++            }
+             raceClearedDraw = 0;
+             UpdateRaceCamera();
+             watchedSegment = AT(CourseSegmentBackdrop *, (REF(courseSegments) + chocoboRacers[watchedRacer].segment * 24));
+@@ -1392,6 +1479,9 @@
+             MoveRacers();
+             DrawCourseInView();
+             DrawCourseModelsInView();
++            if (STEP->ends) {
++                keepRacerFrames();
++            }
+             for (L.racer = 0; L.racer < 6; L.racer++) {
+                 if (racersInView[L.racer]) {
+                     L.current = &chocoboRacers[L.racer];
+@@ -1407,10 +1497,14 @@
+                     L.rider->frame = L.animationFrameHeld;
+                     PrepareRaceModel(L.theChocobo);
+                     PrepareRaceModel(L.rider);
++                    if (!STEP->ends && STEP->racerAnimation[L.racer] == L.animation + 1) {
++                        MixRacePose(L.theChocobo, STEP->racerFrame[L.racer]);
++                        MixRacePose(L.rider, STEP->racerFrame[L.racer]);
++                    }
+                 }
+             }
+-            raceRunFrames++;
+-            if (raceRunFrames == 60) {
++            raceRunFrames += !STEP->ends;
++            if (STEP->ends && raceRunFrames == 60) {
+                 raceStarted = -1;
+                 for (L.racer = 0; L.racer < 6; L.racer++) {
+                     if (chocoboRacers[L.racer].quickStart) {
+@@ -1420,41 +1514,15 @@
+                     }
+                 }
+             }
+-            lastRaceButtons = raceButtons;
+-            if (raceButtons & 0x800 && raceDecided) {
+-                raceFadeStep = 16;
+-                raceSound->command = 193;
+-                raceSound->value1 = 60;
+-                raceSound->value2 = 0;
+-                RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
+-            }
+-            JoinRaceButtons();
+-            if (lastRaceButtons != raceButtons && (playerInRace && raceButtons & 0x100)) {
+-                chocoboRacers[0].ridesItself = !chocoboRacers[0].ridesItself;
+-            }
+-            if (staminaTrickSide) {
+-                if (raceButtons & 8) {
+-                    staminaTrickSide = !staminaTrickSide;
+-                    staminaTrickCount++;
+-                }
+-            } else if (raceButtons & 2) {
+-                staminaTrickSide = !staminaTrickSide;
+-                staminaTrickCount++;
+-            }
+-            if (playerInRace && staminaTrickCount > 10) {
+-                chocoboRacers[0].stamina += chocoboRacers[0].maxStamina / 150;
+-                if (chocoboRacers[0].stamina > chocoboRacers[0].maxStamina) {
+-                    chocoboRacers[0].stamina = chocoboRacers[0].maxStamina;
+-                }
+-                staminaTrickCount = 0;
+-            }
+             if (raceFadeLevel > 255 && raceFadeStep > 0) {
+                 raceFadeStep = 0;
+                 raceStage = 4;
+             }
+             if (raceStage == 3) {
+-                chocoboRacers[0].bumpWait--;
+-                raceFrameCount++;
++                if (!STEP->ends) {
++                    chocoboRacers[0].bumpWait--;
++                    raceFrameCount++;
++                }
+                 DrawRaceStandings();
+                 FadeRaceScreen();
+             }
+@@ -1496,6 +1564,7 @@
+             raceSound->command = 228;
+             raceSound->value1 = 64;
+             RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
++            resetRaceStep();
+             if (!raceSkipsBetting) {
+                 StartResultScreen();
+                 raceStage = 5;
+@@ -1513,6 +1582,7 @@
+             L.frameDoneCur = 1;
+         }
+     }
++    STEP->ends = !STEP->ends;
+ }
+ 
+ /* WHAT IT DOES: Draws the models that stand in the part of the course that is seen.
+@@ -1569,6 +1639,12 @@
+             drawn->angleZ = courseModel->angleZ;
+             drawn->frame = courseModel->frame;
+             PrepareRaceModel(drawn);
++            if (!STEP->ends) {
++                if (courseModel->frame - courseModel->frameStep >= 0) {
++                    MixRacePose(drawn, courseModel->frame - courseModel->frameStep);
++                }
++                continue;
++            }
+             courseModel->frame += courseModel->frameStep;
+             if (courseModel->frame >= drawn->frameCount) {
+                 if (courseModel->flags & 2) {

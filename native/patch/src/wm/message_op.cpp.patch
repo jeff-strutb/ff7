@@ -1,0 +1,48 @@
+--- a/src/wm/message_op.cpp
++++ b/src/wm/message_op.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++#include "world_tick.h"
++
++extern int worldWindowPart;                  /* wm_06.cpp */
+ 
+ /* WHAT IT DOES: Resets the message windows of the world map.
+  * HOW: Uses the window variables of the field: the texts take the place of the field's script
+@@ -78,9 +81,13 @@
+ /* @implements 0x007550F6 ff7 UpdateWorldMessages */
+ void UpdateWorldMessages(void)
+ {
++    static KEPT int before, after;                /* the window's state around the first tick */
+     int isClosed;
+     int buttons;
+ 
++    if (!fieldWindows[0].state) {
++        after = 0;
++    }
+     if (fieldWindows[0].state) {
+         buttons = GetButtonsHeld();
+         fieldState->keysPressed = buttons & ~fieldState->keysHeld;
+@@ -88,12 +95,23 @@
+         buttons = GetButtonsHeld();
+         fieldState->mappedKeysPressed = buttons & ~fieldState->mappedKeysHeld;
+         fieldState->mappedKeysHeld = buttons;
++        /* Each step of the window goes over the two ticks. What a key or the first tick has begun goes on with the next
++         * step, as in the original; what a script has just begun, or a key in the second tick, does a whole one. */
++        buttons = fieldWindows[0].state;
++        if (worldPart == WORLD_HALF) {
++            before = buttons;
++        } else if (worldPart == WORLD_BEAT && buttons == after && before != after && 0x130c >> buttons & 1) {
++            after = 0;
++            return;
++        }
++        worldWindowPart = worldPart == WORLD_BEAT && buttons != after ? WORLD_WHOLE : worldPart;
+         if (!worldChoiceFirst && !worldChoiceLast) {
+             isClosed = RunWorldWindow(0, 0);
+         } else {
+             isClosed = RunWorldChoiceWindow(0, 0, worldChoiceFirst, worldChoiceLast, &worldChoiceLine);
+         }
+         worldMessageDrawn = 1;
++        after = worldPart == WORLD_HALF ? fieldWindows[0].state : 0;
+     }
+ }
+ 

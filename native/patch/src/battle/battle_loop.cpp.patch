@@ -9,3 +9,171 @@
      L.skeletonFlags = 0x8051;
      SetSkeletonFlags(&L.skeletonFlags);
      graphics->viewCenterX = 0.0f;
+@@ -190,13 +190,92 @@
+  * Exit: nothing; the mark for a late frame is set or taken off. */
+ /* @implements 0x0041B8D5 ff7 WaitForFrameTime */
+ 
++extern "C" int gfx_over(int ticks);              /* platform/include/gfx.h */
++extern "C" void gfx_in_gap(int gap);
++extern "C" int gfx_quitting(void);
++extern "C" void gfx_events(void);               /* gfx/dev.h */
++
++enum { MENU_STEPS = 4, MARKED = 10 };            /* menu steps in one of the scene; actors with a place on the screen */
++
++/* The scene is shown on its way from one step to the next, and the hand of the menu has to stay with it. After the
++ * last menu step the places are the scene's own again, which is what its next step sees. */
++static void MoveActorPlaces(const s16 (*from)[2], const s16 (*to)[2], int menuStep)
++{
++    int actor;
++
++    for (actor = 0; actor < MARKED; actor++) {
++        int part = from[actor][0] == -1 || to[actor][0] == -1 ? MENU_STEPS : menuStep;      /* -1: not on the screen */
++        actorScreenPlaces[actor].screenX = from[actor][0] + (to[actor][0] - from[actor][0]) * part / MENU_STEPS;
++        actorScreenPlaces[actor].screenY = from[actor][1] + (to[actor][1] - from[actor][1]) * part / MENU_STEPS;
++    }
++}
++
++static void ReadActorPlaces(s16 (*places)[2])
++{
++    int actor;
++
++    for (actor = 0; actor < MARKED; actor++) {
++        places[actor][0] = actorScreenPlaces[actor].screenX;
++        places[actor][1] = actorScreenPlaces[actor].screenY;
++    }
++}
++
++void ShowTurnMessages(void);                     /* battle_03.cpp */
++void DrawBattleTopTexts(int last);               /* btlmenu.cpp */
++
++/* The windows with messages, names and help, and the countdown: anew in each menu step, but at their places among the
++ * drawings of the scene (DrawBattleLayer). The scene's own lists for them keep what they hold through a pause; here
++ * the same pictures of the menu stand in for them, which are filled anew. */
++static void DrawBattleTexts(int last, GraphicsState *graphics)
++{
++    enum { WINDOW_A, WINDOW_B, WINDOW_C, WINDOW_D, LETTERS_A, LETTERS_B, GROUND, GLOW, LISTS };
++    int *lists = (int *)&battleResources->windowPictureA, scenes[LISTS], i;
++    const int low = isLowResolution == 1, paused = battlePaused;
++    const int menus[LISTS] = { 0, low ? REF(windowTextureLow) : REF(windowTextureB), windowTextureC, REF(windowTextureD),
++                               low ? REF(fontTextureLow) : fontTextureA, fontTextureB, REF(blendedShapes), REF(glowBoxes) };
++
++    for (i = 0; i < LISTS; i++) {
++        scenes[i] = lists[i];
++        lists[i] = menus[i];
++    }
++    battlePaused = 0;                            /* nothing is added to the lists in a pause, but these start empty */
++    DrawBattleTopTexts(last);
++    if (battleModeFlags & 2) {
++        DrawBattleTimer(0, 16, 16, countdownTime);
++    }
++    battlePaused = paused;
++    for (i = 0; i < LISTS; i++) {
++        lists[i] = scenes[i];
++    }
++
++    SetViewport(*(int *)&battleViewX, *(int *)&battleViewY, battleViewWidth, *(int *)&battleViewHeight, graphics);
++    for (i = 0; i < LISTS; i++) {
++        if (i == WINDOW_A || i == GROUND) {
++            gfx_in_gap(i == GROUND ? 2 : 1);
++            StartDrawPass(i == GROUND, graphics);
++            if (i == WINDOW_A) {
++                SetRenderFeature(2, 0, graphics);
++            }
++            SetRenderFeature(14, 1, graphics);
++        }
++        DrawSpriteBlocks(AT(DrawingList *, menus[i]), graphics);
++        ForgetSpriteBlocks(AT(DrawingList *, menus[i]));
++        if (i == LETTERS_B) {
++            SetRenderFeature(2, 1, graphics);
++        }
++    }
++    SetRenderFeature(14, 0, graphics);
++    SetViewport(*(int *)&battleViewX, *(int *)&battleViewY, battleViewWidth, battleScreenHeight, graphics);
++    gfx_in_gap(0);
++}
++
+ /* WHAT IT DOES: Runs and draws one frame of the battle.
+  * HOW: Checks the frame rate against its limits, clears the screen and draws the scene. When
+  *      the rate is outside the limits and the last frame was late, the scene first runs without
+  *      drawing and then a second time with it. The solid parts are drawn before the blended
+- *      ones, and the camera is moved after them. The battle menu runs four steps in a frame and
+- *      draws only the last. With the debug flag set it writes the scene number, the frame rate
+- *      and its limits on the screen.
++ *      ones, and the camera is moved after them. The battle menu and the messages run four steps in a frame, and
++ *      each is shown for a 60th of a second over the scene. With the debug flag set it writes
++ *      the scene number, the frame rate and its limits on the screen.
+  * Entry: the graphics state.
+  * Exit: nothing. */
+ /* @implements 0x0041BA23 ff7 RunBattleFrame */
+@@ -211,14 +290,15 @@
+         SLOT int clearGreen;
+         SLOT int clearBlue;
+         SLOT int backAlpha;
+-        SLOT int steps;
+         SLOT int oneSceneOption;
+         SLOT int wrongRate;
+         SLOT int unused[2];
+         SLOT int theWasSkipped;
+     } L;
+     GraphicsState * graphics = (GraphicsState *)graphics_in;
+-
++    s16 placesBefore[MARKED][2], placesNow[MARKED][2];
++
++    ReadActorPlaces(placesBefore);
+     ReadClockCounter(REF(frameStartClock));
+     if (frameLimitOn) {
+         if (graphics->framesPerSecond < lowestFrameRate || graphics->framesPerSecond > highestFrameRate) {
+@@ -295,23 +375,37 @@
+             UpdateBattleCamera();
+         }
+         SetViewport(*(int *)&battleViewX, *(int *)&battleViewY, battleViewWidth, battleScreenHeight, graphics);
+-        if (screenChangeStep == 2) {
+-            SetMenuDrawing(0);
+-            L.steps = 4;
+-            for (L.i = 0; L.i < L.steps; L.i++) {
+-                if (L.i == L.steps - 1) {
+-                    SetMenuDrawing(1);
+-                }
++        ReadActorPlaces(placesNow);
++        SetMenuDrawing(1);
++        for (L.i = 1;; L.i++) {
++            if (gfx_over(MENU_STEPS)) {
++                ReadActorPlaces(placesBefore);   /* the camera cut: nothing is on its way */
++            }
++            MoveActorPlaces(placesBefore, placesNow, L.i);
++            ResetInstancePool(graphics);         /* its count tells the drawing lists that a new picture begins */
++            ResetSpritePools(graphics);
++            if (L.i > 1) {                       /* the scene has begun with the first */
++                RunBattleMessages();
++                ShowTurnMessages();
++            }
++            if (battleResources) {
++                DrawBattleTexts(L.i == MENU_STEPS, graphics);
++            }
++            if (screenChangeStep == 2) {
+                 RunBattleMenu();
+-                if (L.i == L.steps - 1) {
+-                    FlushBattleMenu();
+-                }
+-            }
+-        }
+-        if (frameLimitOn) {
+-            WaitForFrameTime(REF(graphics));
+-        }
+-        EndScene(graphics);
++                FlushBattleMenu();
++            }
++            if (frameLimitOn) {
++                WaitForFrameTime(REF(graphics));
++            }
++            EndScene(graphics);
++            if (L.i == MENU_STEPS || gfx_quitting()) {
++                break;                           /* the main loop shows the last */
++            }
++            FlipScreen(graphics);
++            gfx_events();                        /* the keys of now, as at the top of the main loop */
++            BeginScene(0, graphics);
++        }
+     }
+     if (battleDebugText && !((Com17_1 *)graphics->backSurface)->m17(REF(&L.textContext))) {
+         ff7_SetBkColor(L.textContext, 0xff0000);

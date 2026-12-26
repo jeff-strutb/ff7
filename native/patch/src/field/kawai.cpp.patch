@@ -1,0 +1,17 @@
+--- a/src/field/kawai.cpp
++++ b/src/field/kawai.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void DrawFieldModelPose(int model, ModelScene *scene);     /* model_draw.cpp */
+ 
+ /* WHAT IT DOES: Runs the effect that a field script has set on a model for one frame.
+  * HOW: Makes a list of the model's parts first. A shine that is running goes on even when
+@@ -132,7 +133,7 @@
+         *AT(int *, modelLights[modelNumber]) &= ~0x1;
+         L.bones->isActive = (int)(long long)(0.0f);
+         *(int *)((char *)L.bones + 12) |= 0x400;
+-        DrawSkeletonFrame(model->frame, model->animation, AT(ModelStance *, (REF(model) + 56)), model->skeleton, model->graphics);
++        DrawFieldModelPose(modelNumber, model);
+         L.bones->isActive = 1;
+         L.splashModes = modelEffectModes;
+         if (!values->value0) {

@@ -1,0 +1,22 @@
+--- a/src/battle/limit2/tifa1.cpp
++++ b/src/battle/limit2/tifa1.cpp
+@@ -135,6 +135,9 @@
+ /* @implements 0x004E1673 ff7 AddTifaTrailAnchor */
+ void AddTifaTrailAnchor(int edge, PointWork *point)
+ {
++    if (tifaTrailAnchorCounts[edge] >= 20) {
++        return;
++    }
+     *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8) = point->x;
+     *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8 + 2) = point->y;
+     *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8 + 4) = point->z;
+@@ -149,6 +152,9 @@
+ /* @implements 0x004E16F4 ff7 AddTifaTrailPoint */
+ void AddTifaTrailPoint(int edge, PointWork *point)
+ {
++    if (tifaTrailPointCounts[edge] >= 60) {
++        return;
++    }
+     *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8) = point->x;
+     *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8 + 2) = point->y;
+     *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8 + 4) = point->z;

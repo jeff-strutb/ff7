@@ -1,0 +1,11 @@
+--- a/src/battle/battle_06.cpp
++++ b/src/battle/battle_06.cpp
+@@ -313,7 +313,7 @@
+     L.messageText = GetBattleText(38);
+     L.message = MakeBattleMessage(L.messageText, (u16 *)&L.theCharacter);
+     topMessage = L.message + 256;
+-    topMessageFrames = 15;
++    topMessageFrames = 15 * 4;                   /* ShowTurnMessages counts 60 a second */
+ }
+ 
+ /* WHAT IT DOES: Battle event: a thief keeps the item it has stolen.

@@ -1,0 +1,10 @@
+--- a/src/battle/summon/ifu.cpp
++++ b/src/battle/summon/ifu.cpp
+@@ -747,6 +747,7 @@
+                         L.texturedTriangle->colour = L.ownColour[0];
+                     }
+                 } else {
++                    L.ownColour[0] = request->fade & 0xff;
+                     L.texturedTriangle->colour = L.ownColour[0] << 16 | 0x24000000 | L.ownColour[0] * 256 | L.ownColour[0];
+                 }
+                 if (request->flags & 8) {

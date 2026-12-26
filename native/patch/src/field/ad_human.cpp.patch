@@ -1,0 +1,556 @@
+--- a/src/field/ad_human.cpp
++++ b/src/field/ad_human.cpp
+@@ -1,4 +1,180 @@
+ #include "game.h"
++
++extern int fieldBeat;                         /* field_loop.cpp */
++
++/* the port: this tick's part of what the original does in a frame; both parts together are exactly it */
++static int tick_part(int whole)
++{
++    return fieldBeat ? whole / 2 : whole - whole / 2;
++}
++
++/* A walk is worked out for a whole frame on the beat: how a model stops at a wall, slides along it and goes
++ * round others comes from the length of its step. When all have made theirs they are put half way, and with
++ * the second tick at the end, unless the player's buttons have changed by then: see walk_player. */
++static KEPT struct { int walks, fromX, fromY, fromZ, x, y, z, keys, moved, anim, triangle; } walkEnds[16];
++
++static void finish_walk(int model)
++{
++    FieldModelState *s = &fieldModelStates[model];
++    if (walkEnds[model].walks) {
++        walkEnds[model].walks = 0;
++        s->x = walkEnds[model].x;
++        s->y = walkEnds[model].y;
++        s->z = walkEnds[model].z;
++    }
++}
++
++static void begin_walk(int model)
++{
++    const FieldModelState *s = &fieldModelStates[model];
++    walkEnds[model].fromX = s->x;
++    walkEnds[model].fromY = s->y;
++    walkEnds[model].fromZ = s->z;
++    walkEnds[model].triangle = s->triangle;
++}
++
++static void end_walk(int model)
++{
++    const FieldModelState *s = &fieldModelStates[model];
++    walkEnds[model].walks = 1;
++    walkEnds[model].x = s->x;
++    walkEnds[model].y = s->y;
++    walkEnds[model].z = s->z;
++}
++
++static void show_walks_half_way(void)
++{
++    int model;
++    for (model = 0; model < 16; model++) {
++        if (walkEnds[model].walks) {
++            FieldModelState *s = &fieldModelStates[model];
++            s->x = walkEnds[model].fromX + (s->x - walkEnds[model].fromX) / 2;
++            s->y = walkEnds[model].fromY + (s->y - walkEnds[model].fromY) / 2;
++            s->z = walkEnds[model].fromZ + (s->z - walkEnds[model].fromZ) / 2;
++        }
++    }
++}
++
++/* The player's step: 1 when he moved. It answers the buttons on every tick. On the second one the same buttons
++ * end the step; others leave it half way and go half a step their own way from there. */
++enum { WALK_KEYS = 0xf04c };                  /* the four ways, running, the two for walking aslant */
++
++static int step_goes_on(int model, int keys)
++{
++    int line;
++
++    if (fieldBeat || !walkEnds[model].walks) {
++        return 0;
++    }
++    if (walkEnds[model].keys == (keys & WALK_KEYS) || fieldRequest == 1) {
++        return 1;                             /* or he goes out by an exit */
++    }
++    for (line = 0; line < 32; line++) {
++        if (fieldLines[line].crossed) {
++            return 1;                         /* its script starts: he has to be on the other side */
++        }
++    }
++    return 0;
++}
++
++static void leave_walk(int model)
++{
++    FieldModelState *s = &fieldModelStates[model];
++    u16 triangle = walkEnds[model].triangle;
++    WalkPoint half;
++    WalkStep none;
++    EffectScratchWork edge;
++
++    if (!walkEnds[model].walks) {
++        return;
++    }
++    ff7_memset(&half, 0, sizeof half);
++    ff7_memset(&none, 0, sizeof none);
++    half.x = s->x;
++    half.y = s->y;
++    if (FollowWalkmeshToPoint(&triangle, &half, &none, &edge)) {
++        finish_walk(model);                   /* half way is past a corner of the ground */
++        return;
++    }
++    walkEnds[model].walks = 0;
++    s->triangle = triangle;
++    s->z = half.height << 12;
++}
++
++static int walk_player(int model, int keys)
++{
++    int moved;
++
++    if (!fieldBeat) {
++        return StepFieldModel(model);
++    }
++    begin_walk(model);
++    moved = StepFieldModel(model);
++    end_walk(model);
++    walkEnds[model].keys = keys & WALK_KEYS;
++    walkEnds[model].moved = moved;
++    walkEnds[model].anim = fieldModelStates[model].anim;
++    return moved;
++}
++
++/* before the scripts look: a frame that was cut short, as by a change of field, had no second tick */
++void SettleFieldWalks(void)
++{
++    int model;
++    for (model = 0; model < 16; model++) {
++        finish_walk(model);
++    }
++}
++
++void ForgetFieldWalks(void)
++{
++    ff7_memset(walkEnds, 0, sizeof walkEnds);
++}
++
++/* What goes by frames counts them on the second tick. On the beat it is half way to the step that comes, but for
++ * step 0, where it starts. */
++static int linear_part(int from, int to, int steps, int step)
++{
++    int value = InterpolateLinear(from, to, steps, step);
++    if (fieldBeat && step > 0) {
++        int before = InterpolateLinear(from, to, steps, step - 1);
++        value = before + (value - before) / 2;
++    }
++    return value;
++}
++
++static int smooth_part(int from, int to, int steps, int step)
++{
++    int value = InterpolateSmooth(from, to, steps, step);
++    if (fieldBeat && step > 0) {
++        int before = InterpolateSmooth(from, to, steps, step - 1);
++        value = before + (value - before) / 2;
++    }
++    return value;
++}
++
++/* A ladder counts half steps, one a tick, for the player turns round on any tick. */
++static int ladder_place(int from, int to, int steps, int step)
++{
++    int place = InterpolateLinear(from, to, steps / 2, step / 2);
++    if (step & 1) {
++        place += (InterpolateLinear(from, to, steps / 2, step / 2 + 1) - place) / 2;
++    }
++    return place;
++}
++
++/* the ladder's animation, which goes round both ways, by half its speed */
++static void climb_anim(FieldModelState *s, int way)
++{
++    int last = s->lastFrame * 16;
++    s->animFrame += way * (s->animSpeed / 2);
++    if (s->animFrame > last + s->animSpeed / 2) {
++        s->animFrame = 0;
++    }
++    if (s->animFrame < 0) {
++        s->animFrame += last + s->animSpeed;
++    }
++}
+ 
+ /* WHAT IT DOES: Takes memory for the four lists of vectors that belong to the movement on the
+  *      walkmesh.
+@@ -172,6 +348,7 @@
+ void AdvanceFieldModelAnim(s16 model)
+ {
+     GraphicsState *graphicsState;
++    int speed = tick_part(fieldModelStates[model].animSpeed);
+ 
+     if (fieldModelStates[model].anim != fieldModels[model].anim) {
+         SetFieldModelAnim(AT(FieldModelSlot *, (REF(fieldModels) + model * 400)), fieldModelStates[model].anim);
+@@ -180,17 +357,18 @@
+     if (!modelsStandStill) {
+         graphicsState = GetGraphicsState();
+         if (noCatchUpModel == -1) {
+-            fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
++            fieldModelStates[model].animFrame += speed;
+         } else if (fieldFrameLate) {
+             if (model != noCatchUpModel) {
+-                fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
++                fieldModelStates[model].animFrame += speed;
+             }
+         } else {
+-            fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
++            fieldModelStates[model].animFrame += speed;
+         }
+         if (model == playerModelSlot && !playerLocked) {
+             fieldModelStates[model].lastFrame = fieldModels[model].scene->frameCount - 1;
+-            if (fieldModelStates[model].animFrame > fieldModelStates[model].lastFrame * 16) {
++            /* on the beat it may be on its way from the last frame to the first */
++            if (!fieldBeat && fieldModelStates[model].animFrame > fieldModelStates[model].lastFrame * 16) {
+                 fieldModelStates[model].animFrame = 0;
+             }
+         } else if (fieldModelStates[model].animFrame > fieldModelStates[model].lastFrame * 16) {
+@@ -242,16 +420,18 @@
+         case 0:
+             break;
+         case 1:
+-            fieldModelStates[L.theModel].direction = InterpolateLinear(fieldModelStates[L.theModel].turnFrom, fieldModelStates[L.theModel].turnTo, fieldModelStates[L.theModel].turnSteps, fieldModelStates[L.theModel].turnStep) & 0xff;
+-            if (fieldModelStates[L.theModel].turnStep == fieldModelStates[L.theModel].turnSteps) {
++            fieldModelStates[L.theModel].direction = linear_part(fieldModelStates[L.theModel].turnFrom, fieldModelStates[L.theModel].turnTo, fieldModelStates[L.theModel].turnSteps, fieldModelStates[L.theModel].turnStep) & 0xff;
++            if (fieldBeat) {
++            } else if (fieldModelStates[L.theModel].turnStep == fieldModelStates[L.theModel].turnSteps) {
+                 fieldModelStates[L.theModel].turnMode = 3;
+             } else {
+                 fieldModelStates[L.theModel].turnStep++;
+             }
+             break;
+         case 2:
+-            fieldModelStates[L.theModel].direction = InterpolateSmooth(fieldModelStates[L.theModel].turnFrom, fieldModelStates[L.theModel].turnTo, fieldModelStates[L.theModel].turnSteps, fieldModelStates[L.theModel].turnStep) & 0xff;
+-            if (fieldModelStates[L.theModel].turnStep == fieldModelStates[L.theModel].turnSteps) {
++            fieldModelStates[L.theModel].direction = smooth_part(fieldModelStates[L.theModel].turnFrom, fieldModelStates[L.theModel].turnTo, fieldModelStates[L.theModel].turnSteps, fieldModelStates[L.theModel].turnStep) & 0xff;
++            if (fieldBeat) {
++            } else if (fieldModelStates[L.theModel].turnStep == fieldModelStates[L.theModel].turnSteps) {
+                 fieldModelStates[L.theModel].turnMode = 3;
+             } else {
+                 fieldModelStates[L.theModel].turnStep++;
+@@ -263,10 +443,11 @@
+         case 0:
+             break;
+         case 1:
+-            fieldModelStates[L.theModel].offsetX = InterpolateLinear(fieldModelStates[L.theModel].offsetFromX, fieldModelStates[L.theModel].offsetToX, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            fieldModelStates[L.theModel].offsetY = InterpolateLinear(fieldModelStates[L.theModel].offsetFromY, fieldModelStates[L.theModel].offsetToY, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            fieldModelStates[L.theModel].offsetZ = InterpolateLinear(fieldModelStates[L.theModel].offsetFromZ, fieldModelStates[L.theModel].offsetToZ, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            if (fieldModelStates[L.theModel].offsetStep == fieldModelStates[L.theModel].offsetSteps) {
++            fieldModelStates[L.theModel].offsetX = linear_part(fieldModelStates[L.theModel].offsetFromX, fieldModelStates[L.theModel].offsetToX, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            fieldModelStates[L.theModel].offsetY = linear_part(fieldModelStates[L.theModel].offsetFromY, fieldModelStates[L.theModel].offsetToY, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            fieldModelStates[L.theModel].offsetZ = linear_part(fieldModelStates[L.theModel].offsetFromZ, fieldModelStates[L.theModel].offsetToZ, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            if (fieldBeat) {
++            } else if (fieldModelStates[L.theModel].offsetStep == fieldModelStates[L.theModel].offsetSteps) {
+                 fieldModelStates[L.theModel].offsetMode = 3;
+             } else {
+                 fieldModelStates[L.theModel].offsetStep++;
+@@ -276,10 +457,11 @@
+             }
+             break;
+         case 2:
+-            fieldModelStates[L.theModel].offsetX = InterpolateSmooth(fieldModelStates[L.theModel].offsetFromX, fieldModelStates[L.theModel].offsetToX, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            fieldModelStates[L.theModel].offsetY = InterpolateSmooth(fieldModelStates[L.theModel].offsetFromY, fieldModelStates[L.theModel].offsetToY, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            fieldModelStates[L.theModel].offsetZ = InterpolateSmooth(fieldModelStates[L.theModel].offsetFromZ, fieldModelStates[L.theModel].offsetToZ, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
+-            if (fieldModelStates[L.theModel].offsetStep == fieldModelStates[L.theModel].offsetSteps) {
++            fieldModelStates[L.theModel].offsetX = smooth_part(fieldModelStates[L.theModel].offsetFromX, fieldModelStates[L.theModel].offsetToX, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            fieldModelStates[L.theModel].offsetY = smooth_part(fieldModelStates[L.theModel].offsetFromY, fieldModelStates[L.theModel].offsetToY, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            fieldModelStates[L.theModel].offsetZ = smooth_part(fieldModelStates[L.theModel].offsetFromZ, fieldModelStates[L.theModel].offsetToZ, fieldModelStates[L.theModel].offsetSteps, fieldModelStates[L.theModel].offsetStep);
++            if (fieldBeat) {
++            } else if (fieldModelStates[L.theModel].offsetStep == fieldModelStates[L.theModel].offsetSteps) {
+                 fieldModelStates[L.theModel].offsetMode = 3;
+             } else {
+                 fieldModelStates[L.theModel].offsetStep++;
+@@ -309,6 +491,19 @@
+                 } else {
+                     fieldModelStates[playerModelSlot].moveSpeed = fieldScale * 0xc00 >> 10;
+                 }
++                if (step_goes_on(L.theModel, keys)) {
++                    finish_walk(L.theModel);
++                    fieldModelStates[L.theModel].anim = walkEnds[L.theModel].anim;
++                    if (!fieldModelStates[L.theModel].keepsFacing) {
++                        fieldModelStates[L.theModel].direction = fieldModelStates[L.theModel].moveDirection;
++                    }
++                    if (fieldRequest != 1 && walkEnds[L.theModel].moved == 1) {
++                        CountEncounterStep();
++                    }
++                    AdvanceFieldModelAnim(L.theModel);
++                    continue;
++                }
++                leave_walk(L.theModel);
+                 if (keys & 0xf000) {
+                     if (keys & 0x1000) {
+                         fieldModelStates[L.theModel].moveDirection = 0;
+@@ -335,7 +530,7 @@
+                         }
+                     }
+                     fieldModelStates[L.theModel].moveDirection += fieldTriggers->controlDirection + fieldModelStates[L.theModel].walkTurn;
+-                    L.moved = StepFieldModel(L.theModel);
++                    L.moved = walk_player(L.theModel, keys);
+                     if (!fieldModelStates[L.theModel].keepsFacing) {
+                         fieldModelStates[L.theModel].direction = fieldModelStates[L.theModel].moveDirection;
+                     }
+@@ -352,14 +547,23 @@
+             if (modelsStandStill == 1) {
+                 continue;
+             }
+-            fieldModelStates[L.theModel].walkTurn = 0;
+-            L.moved = AimFieldModelAtGoal(&fieldModelStates[L.theModel], fieldModelStates[L.theModel].moveRange);
+-            if (!L.moved) {
+-                fieldModelStates[L.theModel].moveState = 2;
++            if (fieldBeat) {
++                begin_walk(L.theModel);
++                fieldModelStates[L.theModel].walkTurn = 0;
++                L.moved = AimFieldModelAtGoal(&fieldModelStates[L.theModel], fieldModelStates[L.theModel].moveRange);
++                if (!L.moved) {
++                    fieldModelStates[L.theModel].moveState = 2;
++                } else {
++                    fieldModelStates[L.theModel].moveState = 1;
++                    StepFieldModel(L.theModel);
++                    if (!fieldModelStates[L.theModel].keepsFacing) {
++                        fieldModelStates[L.theModel].direction = fieldModelStates[L.theModel].moveDirection;
++                    }
++                }
++                end_walk(L.theModel);
+             } else {
+-                fieldModelStates[L.theModel].moveState = 1;
+-                StepFieldModel(L.theModel);
+-                if (!fieldModelStates[L.theModel].keepsFacing) {
++                finish_walk(L.theModel);
++                if (fieldModelStates[L.theModel].moveState == 1 && !fieldModelStates[L.theModel].keepsFacing) {
+                     fieldModelStates[L.theModel].direction = fieldModelStates[L.theModel].moveDirection;
+                 }
+             }
+@@ -371,7 +575,15 @@
+     }
+     for (L.theModel = 0; L.theModel < fieldModelCount; L.theModel++) {
+         if (fieldModelStates[L.theModel].moveMode == 3) {
+-            if (!fieldModelStates[L.theModel].moveState) {
++            if (fieldBeat) {
++                /* half way to the next step, on the curve itself */
++                if (fieldModelStates[L.theModel].moveState && fieldModelStates[L.theModel].moveSteps != fieldModelStates[L.theModel].moveStep) {
++                    int half = fieldModelStates[L.theModel].moveStep * 2 + 1;
++                    fieldModelStates[L.theModel].x = linear_part(fieldModelStates[L.theModel].moveFromX, fieldModelStates[L.theModel].goalX, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep + 1);
++                    fieldModelStates[L.theModel].y = linear_part(fieldModelStates[L.theModel].moveFromY, fieldModelStates[L.theModel].goalY, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep + 1);
++                    fieldModelStates[L.theModel].z = fieldModelStates[L.theModel].jumpSpeed * half / 2 + half * half * (-0x3e80 / 8) + fieldModelStates[L.theModel].moveFromZ;
++                }
++            } else if (!fieldModelStates[L.theModel].moveState) {
+                 fieldModelStates[L.theModel].walkTurn = 0;
+                 fieldModelStates[L.theModel].moveFromX = fieldModelStates[L.theModel].x;
+                 fieldModelStates[L.theModel].moveFromY = fieldModelStates[L.theModel].y;
+@@ -381,6 +593,9 @@
+                 L.ownGoalX = fieldModelStates[L.theModel].goalX / 0x1000;
+                 L.ownGoalY = fieldModelStates[L.theModel].goalY / 0x1000;
+                 fieldModelStates[L.theModel].goalZ = GetHeightOnTriangle((FieldVector *)&L.edgeOne, (FieldVector *)L.edgeTwoHeld, (GroundPoint *)&L.ownGoalX, AT(PsxShortVector *, (fieldModelStates[L.theModel].goalTriangle * 3 * 8 + REF(walkTriangles)))) << 12;
++                if (!fieldModelStates[L.theModel].moveSteps) {
++                    fieldModelStates[L.theModel].moveSteps = 1;       /* the port: a jump without steps */
++                }
+                 fieldModelStates[L.theModel].jumpSpeed = (fieldModelStates[L.theModel].goalZ - fieldModelStates[L.theModel].moveFromZ) / fieldModelStates[L.theModel].moveSteps - fieldModelStates[L.theModel].moveSteps * -0x3e80 / 2;
+                 fieldModelStates[L.theModel].moveStep = 0;
+                 fieldModelStates[L.theModel].moveState = 1;
+@@ -402,6 +617,9 @@
+     for (L.theModel = 0; L.theModel < fieldModelCount; L.theModel++) {
+         if (fieldModelStates[L.theModel].moveMode == 4) {
+             if (!fieldModelStates[L.theModel].moveState) {
++                if (fieldBeat) {
++                    continue;             /* its first frame moves nothing: that one ends with the second tick */
++                }
+                 fieldModelStates[L.theModel].walkTurn = 0;
+                 fieldModelStates[L.theModel].moveFromX = fieldModelStates[L.theModel].x;
+                 fieldModelStates[L.theModel].moveFromY = fieldModelStates[L.theModel].y;
+@@ -410,7 +628,7 @@
+                 L.deltaYNow = (fieldModelStates[L.theModel].goalY - fieldModelStates[L.theModel].moveFromY) / 0x1000;
+                 L.deltaZNow = (fieldModelStates[L.theModel].goalZ - fieldModelStates[L.theModel].moveFromZ) / 0x1000;
+                 L.theDistance = PsxSquareRoot0(L.edgeOne * L.edgeOne + L.deltaYNow * L.deltaYNow + L.deltaZNow * L.deltaZNow);
+-                fieldModelStates[L.theModel].moveSteps = L.theDistance / 4;
++                fieldModelStates[L.theModel].moveSteps = L.theDistance / 4 * 2;
+                 fieldModelStates[L.theModel].moveStep = 0;
+                 fieldModelStates[L.theModel].moveState = 1;
+                 SetFieldModelAnim(AT(FieldModelSlot *, (REF(fieldModels) + L.theModel * 400)), fieldModelStates[L.theModel].anim);
+@@ -427,10 +645,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep--;
+-                                fieldModelStates[L.theModel].animFrame -= fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame < 0) {
+-                                    fieldModelStates[L.theModel].animFrame = fieldModelStates[L.theModel].lastFrame * 16;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], -1);
+                             }
+                         }
+                         if (keys & 0x4000) {
+@@ -439,10 +654,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep++;
+-                                fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                                    fieldModelStates[L.theModel].animFrame = 0;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], 1);
+                             }
+                         }
+                     } else {
+@@ -451,10 +663,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep--;
+-                                fieldModelStates[L.theModel].animFrame -= fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame < 0) {
+-                                    fieldModelStates[L.theModel].animFrame = fieldModelStates[L.theModel].lastFrame * 16;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], -1);
+                             }
+                         }
+                         if (keys & 0x1000) {
+@@ -463,10 +672,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep++;
+-                                fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                                    fieldModelStates[L.theModel].animFrame = 0;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], 1);
+                             }
+                         }
+                     }
+@@ -475,20 +681,20 @@
+                     fieldModelStates[L.theModel].moveState = 2;
+                 } else {
+                     fieldModelStates[L.theModel].moveStep++;
+-                    fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                    if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                        fieldModelStates[L.theModel].animFrame = 0;
+-                    }
+-                }
+-                fieldModelStates[L.theModel].x = InterpolateLinear(fieldModelStates[L.theModel].moveFromX, fieldModelStates[L.theModel].goalX, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+-                fieldModelStates[L.theModel].y = InterpolateLinear(fieldModelStates[L.theModel].moveFromY, fieldModelStates[L.theModel].goalY, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+-                fieldModelStates[L.theModel].z = InterpolateLinear(fieldModelStates[L.theModel].moveFromZ, fieldModelStates[L.theModel].goalZ, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++                    climb_anim(&fieldModelStates[L.theModel], 1);
++                }
++                fieldModelStates[L.theModel].x = ladder_place(fieldModelStates[L.theModel].moveFromX, fieldModelStates[L.theModel].goalX, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++                fieldModelStates[L.theModel].y = ladder_place(fieldModelStates[L.theModel].moveFromY, fieldModelStates[L.theModel].goalY, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++                fieldModelStates[L.theModel].z = ladder_place(fieldModelStates[L.theModel].moveFromZ, fieldModelStates[L.theModel].goalZ, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+             }
+         }
+     }
+     for (L.theModel = 0; L.theModel < fieldModelCount; L.theModel++) {
+         if (fieldModelStates[L.theModel].moveMode == 5) {
+             if (!fieldModelStates[L.theModel].moveState) {
++                if (fieldBeat) {
++                    continue;             /* its first frame moves nothing: that one ends with the second tick */
++                }
+                 fieldModelStates[L.theModel].walkTurn = 0;
+                 fieldModelStates[L.theModel].moveFromX = fieldModelStates[L.theModel].x;
+                 fieldModelStates[L.theModel].moveFromY = fieldModelStates[L.theModel].y;
+@@ -497,7 +703,7 @@
+                 L.deltaYNow = (fieldModelStates[L.theModel].goalY - fieldModelStates[L.theModel].moveFromY) / 0x1000;
+                 L.deltaZNow = (fieldModelStates[L.theModel].goalZ - fieldModelStates[L.theModel].moveFromZ) / 0x1000;
+                 L.theDistance = PsxSquareRoot0(L.edgeOne * L.edgeOne + L.deltaYNow * L.deltaYNow + L.deltaZNow * L.deltaZNow);
+-                fieldModelStates[L.theModel].moveSteps = L.theDistance / 4;
++                fieldModelStates[L.theModel].moveSteps = L.theDistance / 4 * 2;
+                 fieldModelStates[L.theModel].moveStep = 0;
+                 fieldModelStates[L.theModel].moveState = 1;
+                 SetFieldModelAnim(AT(FieldModelSlot *, (REF(fieldModels) + L.theModel * 400)), fieldModelStates[L.theModel].anim);
+@@ -514,10 +720,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep--;
+-                                fieldModelStates[L.theModel].animFrame -= fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame < 0) {
+-                                    fieldModelStates[L.theModel].animFrame = fieldModelStates[L.theModel].lastFrame * 16;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], -1);
+                             }
+                         }
+                         if (keys & 0x2000) {
+@@ -526,10 +729,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep++;
+-                                fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                                    fieldModelStates[L.theModel].animFrame = 0;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], 1);
+                             }
+                         }
+                     } else {
+@@ -538,10 +738,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep--;
+-                                fieldModelStates[L.theModel].animFrame -= fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame < 0) {
+-                                    fieldModelStates[L.theModel].animFrame = fieldModelStates[L.theModel].lastFrame * 16;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], -1);
+                             }
+                         }
+                         if (keys & 0x8000) {
+@@ -550,10 +747,7 @@
+                                 fieldModelStates[L.theModel].moveState = 2;
+                             } else {
+                                 fieldModelStates[L.theModel].moveStep++;
+-                                fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                                if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                                    fieldModelStates[L.theModel].animFrame = 0;
+-                                }
++                                climb_anim(&fieldModelStates[L.theModel], 1);
+                             }
+                         }
+                     }
+@@ -562,16 +756,16 @@
+                     fieldModelStates[L.theModel].moveState = 2;
+                 } else {
+                     fieldModelStates[L.theModel].moveStep++;
+-                    fieldModelStates[L.theModel].animFrame += fieldModelStates[L.theModel].animSpeed;
+-                    if (fieldModelStates[L.theModel].animFrame > fieldModelStates[L.theModel].lastFrame * 16) {
+-                        fieldModelStates[L.theModel].animFrame = 0;
+-                    }
+-                }
+-                fieldModelStates[L.theModel].x = InterpolateLinear(fieldModelStates[L.theModel].moveFromX, fieldModelStates[L.theModel].goalX, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+-                fieldModelStates[L.theModel].y = InterpolateLinear(fieldModelStates[L.theModel].moveFromY, fieldModelStates[L.theModel].goalY, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+-                fieldModelStates[L.theModel].z = InterpolateLinear(fieldModelStates[L.theModel].moveFromZ, fieldModelStates[L.theModel].goalZ, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
+-            }
+-        }
++                    climb_anim(&fieldModelStates[L.theModel], 1);
++                }
++                fieldModelStates[L.theModel].x = ladder_place(fieldModelStates[L.theModel].moveFromX, fieldModelStates[L.theModel].goalX, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++                fieldModelStates[L.theModel].y = ladder_place(fieldModelStates[L.theModel].moveFromY, fieldModelStates[L.theModel].goalY, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++                fieldModelStates[L.theModel].z = ladder_place(fieldModelStates[L.theModel].moveFromZ, fieldModelStates[L.theModel].goalZ, fieldModelStates[L.theModel].moveSteps, fieldModelStates[L.theModel].moveStep);
++            }
++        }
++    }
++    if (fieldBeat) {
++        show_walks_half_way();
+     }
+ }
+ 
+@@ -991,6 +1185,10 @@
+         L.myNextY = -(FieldCosine(fieldModelStates[model].moveDirection) * L.theSlopeY) / 0x1000;
+         L.theNextX = L.theNextX * fieldModelStates[model].moveSpeed / 256;
+         L.myNextY = L.myNextY * fieldModelStates[model].moveSpeed / 256;
++        if (!fieldBeat) {
++            L.theNextX = tick_part(L.theNextX);     /* only the player's, as in walk_player */
++            L.myNextY = tick_part(L.myNextY);
++        }
+         L.theNextX = fieldModelStates[model].x + L.theNextX;
+         L.myNextY = fieldModelStates[model].y + L.myNextY;
+         L.nextZHere = fieldModelStates[model].z;
+@@ -1216,7 +1414,7 @@
+                 if ((L.sideBefore >= 0 && L.sideAfter < 0) || ((L.sideAfter >= 0 && L.sideBefore < 0) || ((L.sideBefore > 0 && L.sideAfter <= 0) || (L.sideAfter > 0 && L.sideBefore <= 0)))) {
+                     lines->crossed = 1;
+                 }
+-                if (L.thePlace->x != L.nearest->x || L.thePlace->y != L.thePlace->y) {
++                if (L.thePlace->x != L.nearest->x || L.thePlace->y != L.nearest->y) {
+                     lines->directionToLine = GetFieldDirection(L.thePlace, L.nearest, &L.distanceSquared);
+                     if ((u8)(lines->directionToLine - modelState->moveDirection + 64) < 128) {
+                         lines->walkedAgainst = 1;

@@ -207,6 +207,7 @@ int touch_said(void)
 }
 
 /* ---- who is there --------------------------------------------------------------------------------------------- */
+extern int fieldViewRest[8];                  /* patch/src/field/ad_bk.cpp: the pixels between two points */
 /* where the model's head is on the picture, or its feet */
 static void place_of(int model, int height, float *x, float *y)
 {
@@ -221,8 +222,8 @@ static void place_of(int model, int height, float *x, float *y)
     PsxPushMatrix();
     ProjectFieldPoint((EffectScratchVector *)L.place, (EffectScratchVector *)L.seen);
     PsxPopMatrix();
-    *x = (float)(L.seen[0] * fieldPixelScale + fieldHalfWidth + screenShiftX * fieldPixelScale);
-    *y = (float)(L.seen[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale) + 16;
+    *x = (float)(L.seen[0] * fieldPixelScale + fieldHalfWidth + screenShiftX * fieldPixelScale + fieldViewRest[6]);
+    *y = (float)(L.seen[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale + fieldViewRest[7]) + 16;
 }
 
 /* The map of the Gold Saucer: the hand goes up and down a list of places. A place that is touched, or its name,

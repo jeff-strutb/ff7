@@ -1,0 +1,333 @@
+--- a/src/credits/credits_quad.cpp
++++ b/src/credits/credits_quad.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++
++float creditsLineRest;  /* the port: the part of a line of the picture by which the names stand lower */
+ 
+ /* WHAT IT DOES: Gives the width of a line of the rolling names.
+  * HOW: Adds the widths of its letters from a table. 127 ends the line. A line with the mark 48
+@@ -74,7 +76,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = AT(ScreenVertex *, *(int *)(AT(char *, creditsFontSprites[0]) + 112));
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -83,7 +85,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = AT(ScreenVertex *, (*(int *)(AT(char *, creditsFontSprites[0]) + 112) + 32));
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 40.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -92,7 +94,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = AT(ScreenVertex *, (*(int *)(AT(char *, creditsFontSprites[0]) + 112) + 64));
+                 L.theUpperRight->x = (float)L.theScreenX + 32.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -101,7 +103,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = AT(ScreenVertex *, (*(int *)(AT(char *, creditsFontSprites[0]) + 112) + 96));
+                 L.lowerRightKept->x = (float)L.theScreenX + 32.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 40.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -162,7 +164,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsFontSprite3->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -171,7 +173,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsFontSprite3->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 40.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -180,7 +182,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsFontSprite3->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 32.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -189,7 +191,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsFontSprite3->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 32.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 40.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -250,7 +252,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsFontSprite2->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -259,7 +261,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsFontSprite2->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 40.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -268,7 +270,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsFontSprite2->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 32.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -277,7 +279,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsFontSprite2->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 32.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 40.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 40.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -340,7 +342,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -349,7 +351,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 20.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -358,7 +360,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 16.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -367,7 +369,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 16.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 20.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -430,7 +432,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -439,7 +441,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 20.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -448,7 +450,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 16.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -457,7 +459,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 16.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 20.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -520,7 +522,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -529,7 +531,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 20.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -538,7 +540,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 16.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -547,7 +549,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 16.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 20.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 20.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -609,7 +611,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -618,7 +620,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 10.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -627,7 +629,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 8.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -636,7 +638,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 8.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 10.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -698,7 +700,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -707,7 +709,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 10.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -716,7 +718,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 8.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -725,7 +727,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 8.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 10.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;
+@@ -787,7 +789,7 @@
+                 L.screenY = textY + creditsTop;
+                 L.theUpperLeft = creditsSmallFontSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+-                L.theUpperLeft->y = (float)L.screenY;
++                L.theUpperLeft->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperLeft->z = L.depth;
+                 L.theUpperLeft->rhw = 0x3f800000;
+                 L.theUpperLeft->colour = -0x7f000001;
+@@ -796,7 +798,7 @@
+                 L.theUpperLeft->v = *(int *)&L.topV;
+                 L.lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                 L.lowerLeft->x = (float)L.theScreenX;
+-                L.lowerLeft->y = (float)L.screenY + 10.0f;
++                L.lowerLeft->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerLeft->z = L.depth;
+                 L.lowerLeft->rhw = 0x3f800000;
+                 L.lowerLeft->colour = -0x7f000001;
+@@ -805,7 +807,7 @@
+                 *(float *)&L.lowerLeft->v = L.topV + L.oneLetterHeight;
+                 L.theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                 L.theUpperRight->x = (float)L.theScreenX + 8.0f;
+-                L.theUpperRight->y = (float)L.screenY;
++                L.theUpperRight->y = ((float)L.screenY + creditsLineRest);
+                 L.theUpperRight->z = L.depth;
+                 L.theUpperRight->rhw = 0x3f800000;
+                 L.theUpperRight->colour = -0x7f000001;
+@@ -814,7 +816,7 @@
+                 L.theUpperRight->v = *(int *)&L.topV;
+                 L.lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                 L.lowerRightKept->x = (float)L.theScreenX + 8.0f;
+-                L.lowerRightKept->y = (float)L.screenY + 10.0f;
++                L.lowerRightKept->y = ((float)L.screenY + creditsLineRest) + 10.0f;
+                 L.lowerRightKept->z = L.depth;
+                 L.lowerRightKept->rhw = 0x3f800000;
+                 L.lowerRightKept->colour = -0x7f000001;

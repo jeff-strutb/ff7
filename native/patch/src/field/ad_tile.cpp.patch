@@ -1,19 +1,29 @@
 --- a/src/field/ad_tile.cpp
 +++ b/src/field/ad_tile.cpp
-@@ -1,4 +1,12 @@
+@@ -1,4 +1,13 @@
  #include "game.h"
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern float tilesWide, tilesHigh;           /* ad_list.cpp */
 +extern int tilesPlain[42];
 +static int is_over_screen(void);
++extern int fieldViewRest[8];                  /* ad_bk.cpp: the pixels of a view between two points */
 +extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
 +/* how many of the field's points the window shows past each side of the 320 x 224 */
-+static int beyond_x() { return gfx_view.x0 < 0 ? (int)(-gfx_view.x0 / fieldPixelScale) + 1 : 0; }
++static int beyond_x() { return gfx_view.x0 < 0 ? (int)(-gfx_view.x0 / fieldPixelScale) + 1 : fieldViewRest[0]; }
 +static int beyond_y() { return (int)((16 - gfx_view.y0) / fieldPixelScale) + 1; }
  
  /* WHAT IT DOES: Turns a pixel with 6 bits of green into one with 5 bits of green.
   * HOW: Moves red and green down by a bit. The lowest bit of green is not cut off, so it falls
-@@ -490,7 +498,7 @@
+@@ -483,14 +492,14 @@
+ 
+     textureWidth = 0x3d800000;
+     textureHeightHere = 0x3d800000;
+-    shiftX = (320 - viewX) * fieldPixelScale;
+-    shiftY = (224 - viewY) * fieldPixelScale;
++    shiftX = (320 - viewX) * fieldPixelScale - fieldViewRest[0];
++    shiftY = (224 - viewY) * fieldPixelScale - fieldViewRest[1];
+     if (layerShiftY > 0 && viewY <= 8) {
+         shiftY -= layerShiftY * fieldPixelScale;
      }
      for (index = 0; index < layer2TileCount; index++) {
          tileNow = *(s16 *)((char *)layer2Order + index * 4);
@@ -22,7 +32,17 @@
              *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
              theScreenX = *(s16 *)((char *)layer2Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
              oneScreenY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
-@@ -534,7 +542,7 @@
+@@ -526,15 +535,15 @@
+ 
+     textureWidth = 0x3d800000;
+     textureHeightHere = 0x3d800000;
+-    shiftX = (320 - viewX) * fieldPixelScale;
+-    shiftY = (224 - viewY) * fieldPixelScale;
++    shiftX = (320 - viewX) * fieldPixelScale - fieldViewRest[0];
++    shiftY = (224 - viewY) * fieldPixelScale - fieldViewRest[1];
+     if (layerShiftY > 0 && viewY <= 6) {
+         shiftY -= layerShiftY * fieldPixelScale;
+     }
      for (index = 0; index < layer1TileCount; index++) {
          tileNow = *(s16 *)((char *)layer1Order + index * 4);
          *(int *)((char *)layer1Tiles + tileNow * 4188 + 0x1044) = 1;
@@ -31,7 +51,24 @@
              theScreenX = *(s16 *)((char *)layer1Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
              oneScreenY = *(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
              QueueTile((float)theScreenX, (float)oneScreenY, 0x3f7fec57, *(int *)((char *)layer1Tiles + tileNow * 4188 + 16), *(int *)((char *)layer1Tiles + tileNow * 4188 + 20), AT(void *, *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 48)), *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 0x1056));
-@@ -584,9 +592,57 @@
+@@ -562,10 +571,14 @@
+ /* @implements 0x00640B62 ff7 ApplyFieldScreenShift */
+ void ApplyFieldScreenShift(void)
+ {
+-    if (lastScreenShiftX != screenShiftX || lastScreenShiftY != screenShiftY) {
++    static KEPT int restX, restY;
++
++    if (lastScreenShiftX != screenShiftX || lastScreenShiftY != screenShiftY || restX != fieldViewRest[6] || restY != fieldViewRest[7]) {
+         lastScreenShiftX = screenShiftX;
+         lastScreenShiftY = screenShiftY;
+-        PsxSetScreenCentre(screenShiftX * fieldPixelScale, screenShiftY * fieldPixelScale);
++        restX = fieldViewRest[6];
++        restY = fieldViewRest[7];
++        PsxSetScreenCentre(screenShiftX * fieldPixelScale + restX, screenShiftY * fieldPixelScale + restY);
+     }
+ }
+ 
+@@ -584,9 +597,57 @@
      if (layer2Loaded) {
          QueueLayer2Tiles(viewX, viewY);
      }
@@ -90,7 +127,18 @@
  }
  
  /* WHAT IT DOES: Puts the tiles of the third layer, mostly a sky or another far background, on
-@@ -646,9 +702,9 @@
+@@ -616,8 +677,8 @@
+     }
+     L.textureWidth = 0x3e000000;
+     L.textureHeightHere = 0x3e000000;
+-    L.shiftX = (320 - viewX) * fieldPixelScale;
+-    L.shiftY = (224 - viewY) * fieldPixelScale;
++    L.shiftX = (320 - viewX) * fieldPixelScale - fieldViewRest[2];
++    L.shiftY = (224 - viewY) * fieldPixelScale - fieldViewRest[3];
+     if (layer3Depth >= 0xfff) {
+         L.thisDepth = 0.9998f;
+     } else {
+@@ -646,9 +707,9 @@
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
              if (!layer3Tiles[L.ownTile].blends) {
@@ -103,7 +151,18 @@
              }
          }
      }
-@@ -704,7 +760,7 @@
+@@ -683,8 +744,8 @@
+     }
+     L.textureWidth = 0x3e000000;
+     L.textureHeightHere = 0x3e000000;
+-    L.shiftX = (320 - viewX) * fieldPixelScale;
+-    L.shiftY = (224 - viewY) * fieldPixelScale;
++    L.shiftX = (320 - viewX) * fieldPixelScale - fieldViewRest[4];
++    L.shiftY = (224 - viewY) * fieldPixelScale - fieldViewRest[5];
+     L.thisDepth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer4Depth, 0, 0);
+     for (L.index = 0; L.index < layer4TileCount; L.index++) {
+         L.ownTile = *(s16 *)((char *)layer4Order + L.index * 4);
+@@ -704,7 +765,7 @@
                  L.theX -= fieldTriggers->layer4Width;
              }
          }
@@ -112,7 +171,7 @@
              layer4Tiles[L.ownTile].drawn = 1;
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
-@@ -712,9 +768,9 @@
+@@ -712,9 +773,9 @@
                  continue;
              }
              if (!layer4Tiles[L.ownTile].blends) {

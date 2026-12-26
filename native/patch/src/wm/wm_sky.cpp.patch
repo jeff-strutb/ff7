@@ -1,13 +1,14 @@
 --- a/src/wm/wm_sky.cpp
 +++ b/src/wm/wm_sky.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
++#include "world_tick.h"
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
  
  /* WHAT IT DOES: Lights the whole picture up for a moment.
   * HOW: The layer that darkens the picture is drawn bright for two frames; it only shows while
-@@ -407,22 +409,23 @@
+@@ -407,22 +410,23 @@
      PsxTransMatrix((PsxMatrixNode *)L.matrix, (EffectScratchWork *)&L.turnedX);
      PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
      L.myCornerOffsetZ = 0;
@@ -37,7 +38,7 @@
      L.offset[1] = 0;
      PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
      L.polygon->cornerXd = L.turnedX * worldScreenScale;
-@@ -525,6 +528,42 @@
+@@ -525,6 +529,42 @@
          L.theFourthVertex->specular = -0x1000000;
          L.theFourthVertex->u = *(int *)&L.rightU;
          L.theFourthVertex->v = *(int *)&L.bottomV;
@@ -80,7 +81,24 @@
      }
  }
  
-@@ -729,7 +768,8 @@
+@@ -613,7 +653,15 @@
+         SLOT int oneCloudStep;
+         SLOT ref<WorldSkyQuad> quad;
+     } L;
+-
++    static KEPT int positionOnBeat, angleOnBeat;  /* the rounding of each step is kept: the beat starts where the last one ended */
++
++    if (worldPart == WORLD_HALF) {
++        positionOnBeat = worldCloudPosition;
++        angleOnBeat = worldCloudAngle;
++    } else if (worldPart == WORLD_BEAT) {
++        worldCloudPosition = positionOnBeat;
++        worldCloudAngle = angleOnBeat;
++    }
+     L.bufferIndex = GetWorldBufferIndex();
+     L.quad = (WorldSkyQuad *)worldCloudQuads;
+     L.thisOrderEntry = GetWorldSkyOrderEntry();
+@@ -729,7 +777,8 @@
          L.quad->textureUd = 255 - worldCloudPosition;
          L.quad->textureUb = L.quad->textureUd;
          DrawWorldSkyPicture(L.quad);
@@ -90,7 +108,43 @@
              L.curMeteorQuad = (WorldSkyQuad *)worldMeteorQuad;
              L.curMeteorQuad->screenXa = L.curScreenXi;
              L.curMeteorQuad->screenYa = L.oneScreenYi;
-@@ -1099,14 +1139,15 @@
+@@ -1032,8 +1081,11 @@
+  * Entry: nothing.
+  * Exit: nothing. */
+ /* @implements 0x0074B647 ff7 ResetWorldFadeLayers */
++static KEPT int fadeLevelsShown[3];
+ void ResetWorldFadeLayers(void)
+ {
++    fadeLevelsShown[0] = 255;
++    fadeLevelsShown[1] = fadeLevelsShown[2] = 0;
+     snowLayerSpeedB = 0;
+     snowLayerSpeedA = snowLayerSpeedB;
+     worldFadeSpeeds[0] = snowLayerSpeedA;
+@@ -1077,16 +1129,20 @@
+         SLOT int thisLeft;
+         SLOT int thisTop;
+     } L;
++    int level;
+ 
+     L.bufferIndex = GetWorldBufferIndex();
+     L.thisLeft = worldScreenLeft;
+     L.thisTop = worldScreenTop;
+     for (L.i = 0; L.i < 3; L.i++) {
+-        *(u8 *)L.ownColour = worldFadeLevels[L.i];
++        /* the levels change on the beat, which shows the one before; the first tick shows what lies between two of them */
++        level = worldPart == WORLD_HALF ? fadeLevelsShown[L.i] + worldFadeLevels[L.i] >> 1 : worldFadeLevels[L.i];
++        fadeLevelsShown[L.i] = level;
++        *(u8 *)L.ownColour = level;
+         *(u8 *)((char *)L.ownColour + 1) = L.ownColour[0];
+         *(u8 *)((char *)L.ownColour + 2) = *(u8 *)((char *)L.ownColour + 1);
+-        *(u8 *)((char *)L.ownColour + 3) = worldFadeLevels[L.i];
+-        if (worldFadeSpeeds[L.i]) {
++        *(u8 *)((char *)L.ownColour + 3) = level;
++        if (worldFadeSpeeds[L.i] && worldPart != WORLD_HALF) {
+             worldFadeLevels[L.i] += L.i ? worldFadeSpeeds[L.i] : worldFadeSpeeds[L.i] * (worldFadeLevels[L.i] + 128) >> 8;
+             if (worldFadeLevels[L.i] <= 0) {
+                 worldFadeLevels[L.i] = 0;
+@@ -1099,14 +1155,15 @@
          if (worldFadeLevels[L.i]) {
              if (L.i) {
                  if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[L.i])) && IsWorldDrawingOn()) {
@@ -112,7 +166,7 @@
                      L.ownFirstSnowVertex->z = 0;
                      L.ownFirstSnowVertex->rhw = 0x3f800000;
                      L.ownFirstSnowVertex->colour = L.ownColour[0];
-@@ -1114,8 +1155,8 @@
+@@ -1114,8 +1171,8 @@
                      L.ownFirstSnowVertex->u = *(int *)&L.leftUValue;
                      L.ownFirstSnowVertex->v = *(int *)&L.topVHere;
                      L.curSecondSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 32));
@@ -123,7 +177,7 @@
                      L.curSecondSnowVertex->z = 0;
                      L.curSecondSnowVertex->rhw = 0x3f800000;
                      L.curSecondSnowVertex->colour = L.ownColour[0];
-@@ -1123,8 +1164,8 @@
+@@ -1123,8 +1180,8 @@
                      L.curSecondSnowVertex->u = *(int *)&L.leftUValue;
                      *(float *)&L.curSecondSnowVertex->v = L.topVHere + L.sizeV;
                      L.thirdSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 64));
@@ -134,7 +188,7 @@
                      L.thirdSnowVertex->z = 0;
                      L.thirdSnowVertex->rhw = 0x3f800000;
                      L.thirdSnowVertex->colour = L.ownColour[0];
-@@ -1132,8 +1173,8 @@
+@@ -1132,8 +1189,8 @@
                      *(float *)&L.thirdSnowVertex->u = L.leftUValue + L.sizeU;
                      L.thirdSnowVertex->v = *(int *)&L.topVHere;
                      L.snowVertexD = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 96));
@@ -145,3 +199,196 @@
                      L.snowVertexD->z = 0;
                      L.snowVertexD->rhw = 0x3f800000;
                      L.snowVertexD->colour = L.ownColour[0];
+@@ -1148,7 +1205,8 @@
+                         *(u8 *)((char *)L.ownColour + 1) = L.ownColour[0];
+                         *(u8 *)((char *)L.ownColour + 2) = *(u8 *)((char *)L.ownColour + 1);
+                         *(u8 *)((char *)L.ownColour + 3) = 255;
+-                        if (!isWorldFlashSecondFrame) {
++                        if (worldPart == WORLD_HALF) {
++                        } else if (!isWorldFlashSecondFrame) {
+                             isWorldFlashSecondFrame = 1;
+                         } else {
+                             isWorldFlashSecondFrame = 0;
+@@ -1190,7 +1248,7 @@
+                 }
+             }
+         }
+-        if (fadeLayerHoldTimes[L.i]) {
++        if (fadeLayerHoldTimes[L.i] && worldPart != WORLD_HALF) {
+             fadeLayerHoldTimes[L.i]--;
+             if (!fadeLayerHoldTimes[L.i]) {
+                 StartFadeLayerOut(L.i);
+@@ -1198,9 +1256,10 @@
+         }
+     }
+     snowLayerLeftA = PsxSin(GetGameTimerTicks() * 16 & 0xfff) >> 3;
+-    snowLayerTopA = snowLayerFramesA * 8;
++    /* after a beat the first tick shows the snow half way down to its next place */
++    snowLayerTopA = snowLayerFramesA * 8 + (worldPart == WORLD_BEAT && snowLayerFramesA ? 4 : 0);
+     snowLayerLeftB = PsxCos(GetGameTimerTicks() * 16 & 0xfff) >> 4;
+-    snowLayerTopB = snowLayerFramesB * 4;
++    snowLayerTopB = snowLayerFramesB * 4 + (worldPart == WORLD_BEAT && snowLayerFramesB ? 2 : 0);
+ }
+ 
+ /* WHAT IT DOES: Starts to make the picture bright.
+@@ -1569,6 +1628,12 @@
+     } L;
+ 
+     GetPlayerEntityPosition(REF(L.playerPlace));
++    if (worldPart == WORLD_HALF) {
++        if (IsMidgarZolomActive()) {
++            DrawMidgarZolom();
++        }
++        return;
++    }
+     if (IsMidgarZolomActive()) {
+         if (!hasMidgarZolomGround) {
+             midgarZolomNow->x = midgarZolomNow->x * 63 + 0x2710 >> 6;
+@@ -1730,6 +1795,7 @@
+         SLOT int thisCentreZ;
+         SLOT int unused;
+     } L;
++    MidgarZolomPartPoint point, *next;
+ 
+     L.bufferIndex = GetWorldBufferIndex();
+     GetWorldViewCentre(REF(L.viewCentre));
+@@ -1742,18 +1808,29 @@
+         if ((u32)REF(L.trackPointPointer) >= REF(&chocoboWalkDistances[0])) {
+             L.trackPointPointer -= 48;
+         }
+-        if (IsWorldMeshLoaded((L.trackPointPointer->x >> 13) + 26, (L.trackPointPointer->z >> 13) + 16)) {
+-            L.gap = L.trackPointPointer->x + 0x34000 - L.viewCentre[0];
++        point = *L.trackPointPointer;
++        if (worldPart == WORLD_HALF) {       /* on the beat each part goes on to the next place of the track */
++            next = L.trackPointPointer + 1;
++            if ((u32)REF(next) >= REF(&chocoboWalkDistances[0])) {
++                next -= 48;
++            }
++            point.x = point.x + next->x >> 1;
++            point.z = point.z + next->z >> 1;
++            point.height = point.height + next->height >> 1;
++            point.angle += (next->angle - point.angle) << 20 >> 21;
++        }
++        if (IsWorldMeshLoaded((point.x >> 13) + 26, (point.z >> 13) + 16)) {
++            L.gap = point.x + 0x34000 - L.viewCentre[0];
+             if (L.gap < -0x7530 || L.gap > 0x7530) {
+                 continue;
+             }
+             L.theQuad->offsetX = L.gap;
+-            L.gap = L.trackPointPointer->z + 0x20000 - L.thisCentreZ;
++            L.gap = point.z + 0x20000 - L.thisCentreZ;
+             if (L.gap < -0x7530 || L.gap > 0x7530) {
+                 continue;
+             }
+             L.theQuad->offsetZ = L.gap;
+-            DrawWorldGroundQuad(300, 300, L.trackPointPointer->height - GetHorizonDrop(L.theQuad->offsetX, L.theQuad->offsetZ) * 4, L.trackPointPointer->angle + 0x800, L.theQuad, 0);
++            DrawWorldGroundQuad(300, 300, point.height - GetHorizonDrop(L.theQuad->offsetX, L.theQuad->offsetZ) * 4, point.angle + 0x800, L.theQuad, 0);
+         }
+     }
+ }
+@@ -2012,6 +2089,10 @@
+ /* @implements 0x0074D58B ff7 UpdateChocoboPath */
+ void UpdateChocoboPath(void)
+ {
++    if (worldPart == WORLD_HALF) {
++        MoveChocobosOnPath();
++        return;
++    }
+     RunChocoboPathSearch();
+     if (isChocoboPathAwaited) {
+         if (chocoboPathState == 3) {
+@@ -2424,7 +2505,8 @@
+             SelectEntityByModel(L.myModel);
+             GetActiveEntityPosition(REF(L.place));
+             if (chocoboWalkMarks[L.i] & 4) {
+-                if (!L.place[0] && !L.placeZ) {
++                if (worldPart == WORLD_HALF) {
++                } else if (!L.place[0] && !L.placeZ) {
+                     GetPathPointPlace(AT(ChocoboPathPoint *, chocoboWalkPoints[L.i]), (WorldProbe *)L.place);
+                     PlaceActiveEntity((WorldPosition *)L.place);
+                 } else {
+@@ -2446,6 +2528,11 @@
+                 L.stepRoom[1] = 0;
+                 L.stepRoom[0] = L.stepRoom[1];
+                 L.step_z_var = 120;
++                if (worldPart == WORLD_HALF) {
++                    RotateWorldOffset((EffectScratchVector *)L.stepRoom, chocoboWalkAngles[L.i].angle);
++                    MoveEntityAhead(activeWorldEntity, L.stepRoom[0], 0, L.step_z_var, 0);
++                    continue;
++                }
+                 SetActiveEntityDirection(chocoboWalkAngles[L.i].angle);
+                 RotateWorldOffset((EffectScratchVector *)L.stepRoom, chocoboWalkAngles[L.i].angle);
+                 MoveActiveEntity(L.stepRoom[0], L.step_z_var);
+@@ -2578,8 +2665,16 @@
+         SLOT s16 offsetZHeld;
+         SLOT s16 viewAngle;
+     } L;
++    int left;
+ 
+     L.viewAngle = GetWorldViewAngle();
++    left = snowStormCount - (walkButtons || snowStormCount < snowStormLength);
++    if (worldPart == WORLD_HALF) {           /* the storm goes on with the beat */
++        if (snowStormCount < snowStormLength) {
++            TurnActiveEntity(snowStormFacing - L.viewAngle);
++        }
++        goto marking;
++    }
+     if (snowStormCount == snowStormLength) {
+         snowStormFacing = GetActiveEntityFacing() + L.viewAngle;
+         ShowSnowLayer(1);
+@@ -2587,13 +2682,14 @@
+     } else if (snowStormCount < snowStormLength) {
+         TurnActiveEntity(snowStormFacing - L.viewAngle);
+     }
+-    snowStormCount -= walkButtons || snowStormCount < snowStormLength;
++    snowStormCount = left;
+     if (snowStormCount <= 0) {
+         snowStormStart = GetWorldRandom() + 128;
+         snowStormCount = snowStormStart;
+         snowStormLength = (GetWorldRandom() >> 3) + 64;
+         snowStormTurn = ((GetWorldRandom() & 2) - 1) * 16;
+     }
++marking:
+     if (snowStormCount >= snowStormLength && isMarking) {
+         if (!SelectEntityByModel(nextSnowMarker + 21)) {
+             AddWorldEntity();
+@@ -2610,6 +2706,9 @@
+         PlaceActiveEntity((WorldPosition *)L.place);
+         FaceActiveEntity(-L.viewAngle);
+         SelectPlayerEntity();
++    }
++    if (worldPart == WORLD_HALF) {
++        return left > 0 && left < snowStormLength ? snowStormTurn : 0;
+     }
+     return snowStormCount < snowStormLength ? snowStormTurn : 0;
+ }
+@@ -2689,8 +2788,8 @@
+ 
+     L.bridge = FindRopeBridge(column, row);
+     if (L.bridge && L.bridge->height) {
+-        L.thisPhase = ropeBridgeTime * 64 & 0xfff;
+-        ropeBridgeTime++;
++        L.thisPhase = ropeBridgeTime * 64 - (worldPart == WORLD_HALF) * 32 & 0xfff;
++        ropeBridgeTime += worldPart != WORLD_HALF;
+         L.angles[0] = 0;
+         L.angles[1] = L.bridge->z;
+         L.roll = L.bridge->height * PsxSin(L.thisPhase) >> 17;
+@@ -2711,6 +2810,9 @@
+             L.oneVertex->y = (float)L.resultY;
+             L.oneVertex->z = (float)L.curPlaceZ + L.oneVertex->z;
+         }
++        if (worldPart == WORLD_HALF) {       /* both ticks of a step are pushed by what the last beat found */
++            return;
++        }
+         GetPlayerEntityPosition(REF(&L.placeXUsed));
+         GetWorldMeshPlace((WorldProbe *)&L.placeXUsed, (EffectScratchVector *)L.myPoint, 0, 0);
+         if (GetWorldBridgeHold()) {
+@@ -2802,7 +2904,7 @@
+         SLOT ref<PsxShortVector> bridge;
+     } L;
+ 
+-    if (GetPlayerTerrain() == 14 && GetButtonsHeld() & 0xf000) {
++    if (GetPlayerTerrain() == 14 && GetBeatButtons() & 0xf000) {
+         GetPlayerEntityPosition(REF(L.place));
+         GetWorldMeshPlace((WorldProbe *)L.place, 0, &L.thisColumn, &L.theRow);
+         L.bridge = FindRopeBridge(L.thisColumn, L.theRow);

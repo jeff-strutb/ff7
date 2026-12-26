@@ -1,0 +1,28 @@
+--- a/src/battle/limit3/h_jump.cpp
++++ b/src/battle/limit3/h_jump.cpp
+@@ -18,9 +18,15 @@
+         SLOT ref<void> theFileList;
+     } L;
+ 
++    static int files[11][5]; /* the port: the picture of the shards as one more entry */
++    static char shardPicture[] = "DOMU1.TIM";
++
+     if (battleResources && !hyperJumpDrawings) {
+-        L.fileCount = 10;
+-        L.theFileList = hyperJumpFiles;
++        ff7_memcpy(files, hyperJumpFiles, 10 * sizeof(files[0]));
++        files[10][0] = 0x197c39;
++        files[10][1] = REF(&shardPicture[0]);
++        L.fileCount = 11;
++        L.theFileList = files;
+         L.loader = battleResources->drawingPool;
+         L.options = (TextureSetOptions *)L.optionWords;
+         InitDrawingSetRequest(L.options);
+@@ -478,6 +484,7 @@
+     PsxRotMatrixX(L.effect->frame * 256, (PsxMatrix *)L.otherMatrix);
+     PsxSetFarColour(0, 0, 0);
+     hyperJumpBreakFade = 128 - L.effect->frame * 6;
++    SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(10, hyperJumpDrawings)));
+     hyperJumpPacketPointer = DrawHyperJumpShards((HyperJumpShardRequest *)hyperJumpShardRequest, battleOrderingTable + 112, 12, REF(hyperJumpPacketPointer), (HyperJumpShardPlace *)&hyperJumpShardPlaces[0].x, (PsxMatrix *)L.screenMatrix, (PsxMatrix *)L.otherMatrix);
+     if (battlePaused) {
+     } else {

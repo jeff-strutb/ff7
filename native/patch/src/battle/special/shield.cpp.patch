@@ -1,0 +1,10 @@
+--- a/src/battle/special/shield.cpp
++++ b/src/battle/special/shield.cpp
+@@ -17,6 +17,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    armShotFlashLight = 8;
+     if (battleResources && !armShotSet) {
+         L.myDrawingCount = 4;
+         L.drawings = armShotFiles;

@@ -1,0 +1,12 @@
+--- a/src/battle/battle_45.cpp
++++ b/src/battle/battle_45.cpp
+@@ -104,6 +104,9 @@
+             PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 204);
+         }
+         if (thisTask->frame == 58) {
++            for (target = 0; target < 6; target++) {
++                toySoldierGunStates[target] = 1;
++            }
+             flashTask = StartEffectTask(REF(DrawToySoldierFlashes)) * 32 + REF(&effectTasks[0].state);
+             PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 454);
+         }

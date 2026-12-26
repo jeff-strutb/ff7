@@ -1,0 +1,13 @@
+--- a/src/battle/enemy_killed.cpp
++++ b/src/battle/enemy_killed.cpp
+@@ -605,6 +605,10 @@
+                         if (!(called & callBit)) {
+                             called |= callBit;
+                             (AT(int (*)(int, int, int), statusChangeRoutines[theRoutineNumber]))(theI, status, gainedUsed);
++                        } else if (gainedUsed) {
++                            StartStatusTimer(theI, status, 1);
++                        } else {
++                            StopStatusTimer(theI, status, 0);
+                         }
+                     }
+                 }

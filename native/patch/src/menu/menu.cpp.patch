@@ -1,0 +1,20 @@
+--- a/src/menu/menu.cpp
++++ b/src/menu/menu.cpp
+@@ -274,7 +274,7 @@
+         theStrength = 0;
+         break;
+     case 3:
+-        theStrength = 0;
++        theStrength = armorTable[characterRecords[characterRecordNumbers[record]].armor].magicDefense;
+     }
+     return theStrength;
+ }
+@@ -3085,7 +3085,7 @@
+             HealMemberHp(member, 3);
+             if (memberStats[member].hp != memberStats[member].maxHp) {
+                 memberStats[member].hp &= 0xfffe;
+-                characterRecords[partyMembers[member]].hp &= 0xfffe;
++                characterRecords[characterRecordNumbers[partyMembers[member]]].hp &= 0xfffe;
+             }
+         }
+     }

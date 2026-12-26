@@ -1,0 +1,11 @@
+--- a/src/battle/battle_07.cpp
++++ b/src/battle/battle_07.cpp
+@@ -63,7 +63,7 @@
+         if (!(battleActors[i].statuses & 1)) {
+             newHp = (u32)battleActors[i].hp + thisHpChange;
+             curMaxHp = battleActors[i].maxHp;
+-            if (newHp < 0) {
++            if (newHp < 0 || !newHp && thisHpChange < 0) {
+                 battleActors[i].statuses |= 1;
+                 HandleActorDeath(i, i, 1);
+                 RunFormationScripts();

@@ -1,0 +1,27 @@
+--- a/src/battle/b3ddata.cpp
++++ b/src/battle/b3ddata.cpp
+@@ -433,6 +433,8 @@
+     }
+ }
+ 
++extern "C" void gfx_gap(int gap);                /* platform/include/gfx.h */
++
+ /* WHAT IT DOES: Draws one of the four layers of the battle picture.
+  * HOW: Every layer draws its drawing sets and PSX primitives. Layer 0 adds the scene pictures
+  *      of its own and the windows and letters of the menu. Layer 1 adds the shadows, the rain,
+@@ -464,6 +466,7 @@
+             DrawSpriteBlocks(resources->windowPictureD, graphics);
+             DrawSpriteBlocks(resources->letterPictureA, graphics);
+             DrawSpriteBlocks(resources->letterPictureB, graphics);
++            gfx_gap(1);                          /* the texts of each menu step: DrawBattleTexts in battle_loop.cpp */
+             SetRenderFeature(2, 1, graphics);
+             SetRenderFeature(14, 0, graphics);
+             break;
+@@ -476,6 +479,7 @@
+             SetRenderFeature(14, 1, graphics);
+             DrawSpriteBlocks((DrawingList *)resources->plainMenuFaces, graphics);
+             DrawSpriteBlocks(resources->glowMenuFaces, graphics);
++            gfx_gap(2);                          /* and their ground */
+             DrawSprite(REF(resources->effectSheet1), graphics);
+             DrawSprite(REF(resources->effectSheet2), graphics);
+             DrawSprite(REF(resources->effectSheet3), graphics);

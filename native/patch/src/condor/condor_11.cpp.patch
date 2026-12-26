@@ -1,6 +1,37 @@
 --- a/src/condor/condor_11.cpp
 +++ b/src/condor/condor_11.cpp
-@@ -624,9 +624,9 @@
+@@ -38,13 +38,16 @@
+             } else {
+                 fortPictures[place + 59].x = damageNumbers[place].x;
+                 fortPictures[place + 59].y = damageNumbers[place].y - (age >> 1);
+-                if (damageNumbers[place].tens) {
+-                    fortPictures[damageNumbers[place].tens + 59].x = damageNumbers[place].x;
+-                    fortPictures[damageNumbers[place].tens + 59].y = damageNumbers[place].y - (age >> 1);
++                /* the port: the tens hold the hundreds too, which stand before them */
++                for (int rest = damageNumbers[place].tens, left = 0; rest; rest /= 10, left += 8) {
++                    int digit = rest % 10 + 59;
++
++                    fortPictures[digit].x = damageNumbers[place].x - left;
++                    fortPictures[digit].y = damageNumbers[place].y - (age >> 1);
+                     if (!fortPictures[place + 59].palette) {
+-                        DrawFortPicture(damageNumbers[place].tens + 59, 0xffff, 0);
++                        DrawFortPicture(digit, 0xffff, 0);
+                     } else {
+-                        DrawFortPictureGreen(damageNumbers[place].tens + 59, 0xffff, 0);
++                        DrawFortPictureGreen(digit, 0xffff, 0);
+                     }
+                 }
+                 fortPictures[damageNumbers[place].ones + 59].x = damageNumbers[place].x + 8;
+@@ -83,7 +86,7 @@
+ /* @implements 0x00607AB2 ff7 SetDamageNumber */
+ void SetDamageNumber(int place, int damage)
+ {
+-    damageNumbers[place].tens = damage % 100 / 10;
++    damageNumbers[place].tens = damage / 10;
+     damageNumbers[place].ones = damage % 10;
+     damageNumberAdded++;
+ }
+@@ -624,9 +627,9 @@
  /* @implements 0x006096B8 ff7 SetHireMoney */
  void SetHireMoney(HireKindValues *kindEntry)
  {
@@ -13,7 +44,7 @@
      int curDigit;
  
      numberToSplit = fortMoney;
-@@ -673,9 +673,9 @@
+@@ -673,9 +676,9 @@
  /* @implements 0x0060983D ff7 UpdateFortUnitHealth */
  void UpdateFortUnitHealth(void)
  {

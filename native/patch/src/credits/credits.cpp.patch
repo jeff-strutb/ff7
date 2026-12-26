@@ -1,6 +1,13 @@
 --- a/src/credits/credits.cpp
 +++ b/src/credits/credits.cpp
-@@ -212,7 +212,7 @@
+@@ -1,4 +1,6 @@
+ #include "game.h"
++
++extern float creditsLineRest;  /* credits_quad.cpp */
+ 
+ /* WHAT IT DOES: Sets how long the present step of the opening waits.
+  * HOW: Turns the time into ticks of the clock.
+@@ -212,7 +214,7 @@
      } else {
          creditsHoldFrames++;
          if (!creditsHasPaused && creditsNameFades) {
@@ -9,7 +16,7 @@
              creditsHasPaused = 1;
          }
          L.shadowParts[0] = *shadowColour;
-@@ -643,7 +643,7 @@
+@@ -643,7 +645,7 @@
          break;
      case 1:
          RunSoundCommand(16, 95, 0, 0, 0, 0, 0, 0, 0);
@@ -18,7 +25,7 @@
          SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
          UncoverCredits(10);
          creditsStep = 2;
-@@ -678,7 +678,7 @@
+@@ -678,7 +680,7 @@
              creditsMoviePlays = 0;
              creditsStep = 4;
              ReadClockCounter(REF(creditsWaitStart));
@@ -27,7 +34,7 @@
          }
          break;
      case 4:
-@@ -693,7 +693,7 @@
+@@ -693,7 +695,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -36,7 +43,7 @@
              }
          } else {
              DrawSmallCreditsLogo(255);
-@@ -703,7 +703,7 @@
+@@ -703,7 +705,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -45,3 +52,37 @@
              }
          }
          break;
+@@ -771,12 +773,16 @@
+     int letterDrawer;
+     int firstFont;
+ 
++    /* the port: creditsRollPlace counts 60ths of a line of the picture */
++    int rollLines = creditsRollPlace / 60 - 1;
++
++    creditsLineRest = creditsRollPlace / 60.0f - rollLines;
+     firstFont = ReadScreenSizeMode() - 2 ? 3 : 0;
+     nextY = 0;
+     for (index = 0; index < 11; index++) {
+         letterDrawer = *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64) + firstFont;
+         top = nextY;
+-        (AT(int (*)(int, int, int, int), creditsLetterDrawers[letterDrawer]))(*(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 8), top + creditsRollPlace, creditsLines + (index + creditsFirstLine) * 64 + 12, *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 4));
++        (AT(int (*)(int, int, int, int), creditsLetterDrawers[letterDrawer]))(*(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 8), top + rollLines, creditsLines + (index + creditsFirstLine) * 64 + 12, *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 4));
+         nextY += *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
+         if (!index) {
+             creditsFirstLineHeight = *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
+@@ -1029,9 +1035,12 @@
+             RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
+         }
+     } else if (creditsLinesRoll) {
+-        creditsRollPlace -= creditsRollSpeed;
+-        if (creditsRollPlace <= -creditsFirstLineHeight) {
+-            creditsRollPlace = 0;
++        /* the port: the original makes 39 steps a second */
++        int lineSteps = (creditsFirstLineHeight + creditsRollSpeed - 1) / creditsRollSpeed;
++
++        creditsRollPlace -= creditsRollSpeed * 39;
++        if (creditsRollPlace <= -lineSteps * creditsRollSpeed * 60) {
++            creditsRollPlace += lineSteps * creditsRollSpeed * 60;
+             if (creditsFirstLine != 528) {
+                 creditsFirstLine++;
+             } else {

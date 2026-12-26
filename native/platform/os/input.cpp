@@ -49,7 +49,7 @@ static int bit_of(unsigned action)
 
 static int *game_table(int set, int bit) { return (int *)((char *)inputBindings + set * 100 + bit * 4 + 4); }
 
-/* The game's table and its Config screen follow the bindings. The game's data has them too, and what is
+/* The game's table follows the bindings. The game's data has them too, and what is
  * loaded into it, a saved game or a quick save, may say something else: so they are put there at every look.
  * plain: a name is being typed, and a letter's key is only that. */
 static void show_bindings(int plain)
@@ -65,19 +65,6 @@ static void show_bindings(int plain)
         inputNames[i] = REF(bind_pad_name(i, input_pad_kind()));
     customButtonsLoaded = bind_own();
     optionFlags = (u16)((optionFlags & 0xfff3) | bind_own() << 2);
-}
-
-/* the game's Config screen (native/patch): Normal or Customize; its page of keys and buttons, left; the start */
-void ChoosePlayerButtons(int own) { bind_use_own(own); }
-
-void TakePlayerButtons(int edited)
-{
-    const char *sets = AT(char *, edited);
-    int dev, i;
-    for (dev = 0; dev < DEVS; dev++)
-        for (i = 0; i < BINDS; i++)
-            bind_take(dev, i, *(const int *)(sets + dev * 100 + bit_of(bind_action(i)) * 4));
-    show_bindings(0);
 }
 
 void LoadPlayerButtons(void)

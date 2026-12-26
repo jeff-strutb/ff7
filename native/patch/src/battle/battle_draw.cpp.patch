@@ -1,6 +1,25 @@
 --- a/src/battle/battle_draw.cpp
 +++ b/src/battle/battle_draw.cpp
-@@ -2680,6 +2680,8 @@
+@@ -706,7 +706,7 @@
+         stageNode6Z = 0xd8f0;
+         stageNode7Z = 0xb1e0;
+         stageNode8Z = 0x8ad0;
+-        stageNode8Z = 0x63c0;
++        *(s16 *)((char *)&stageNode8Z + 52) = 0x63c0; /* the ninth part, 52 bytes on */
+         break;
+     case 4:
+         SetMatrixParent(REF(battleCameraMatrix), (PsxMatrixNode *)stageNode6Matrix);
+@@ -1621,9 +1621,6 @@
+     if (!emptyCallMade) {
+         PsxEmptyCallB(1);
+         emptyCallMade = 1;
+-    }
+-    if (battleModeFlags & 2) {
+-        DrawBattleTimer(battleOrderingTable + 0x40e4, 16, 16, countdownTime);
+     }
+     frameMarkSpare = 0;
+     CheckEffectThread();
+@@ -2680,6 +2677,8 @@
              }
              L.centrePartHere = battleActorStates[actor].centerPart;
              L.thePartPlace = REF(&battleActorStates[0].partPositions) + actor * 0x1aec + L.centrePartHere * 12;

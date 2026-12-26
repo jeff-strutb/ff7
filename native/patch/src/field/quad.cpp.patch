@@ -1,0 +1,49 @@
+--- a/src/field/quad.cpp
++++ b/src/field/quad.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++extern int fieldBeat;                         /* field_loop.cpp */
++extern int fieldViewRest[8];                  /* ad_bk.cpp: the pixels of a view between two points */
+ 
+ /* WHAT IT DOES: Prepares the rain of the fields.
+  * HOW: Spreads the 64 drops over the frames of a fall and over the table of random numbers, so
+@@ -101,11 +103,11 @@
+     for (L.dropIndex = 0; L.dropIndex < 64; L.dropIndex++) {
+         if (fieldRainDrops[L.dropIndex].isFalling == 1) {
+             PsxRotTransPers(AT(EffectScratchVector *, (L.dropIndex * 24 + REF(&fieldRainDrops[0].topX))), (EffectScratchVector *)L.screenPlace, &L.depthCue, &L.flagBits);
+-            rainLineStartX = L.screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + projectionCentreX - fieldOriginX;
+-            rainLineStartY = L.screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + projectionCentreY - fieldOriginY;
++            rainLineStartX = L.screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + fieldViewRest[6] + projectionCentreX - fieldOriginX;
++            rainLineStartY = L.screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + fieldViewRest[7] + projectionCentreY - fieldOriginY;
+             PsxRotTransPers(AT(EffectScratchVector *, (L.dropIndex * 24 + REF(&fieldRainDrops[0].bottomX))), (EffectScratchVector *)L.screenPlace, &L.depthCue, &L.flagBits);
+-            rainLineEndX = L.screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + projectionCentreX - fieldOriginX;
+-            rainLineEndY = L.screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + projectionCentreY - fieldOriginY;
++            rainLineEndX = L.screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + fieldViewRest[6] + projectionCentreX - fieldOriginX;
++            rainLineEndY = L.screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + fieldViewRest[7] + projectionCentreY - fieldOriginY;
+             isRainDrawn = 1;
+             AddFieldRainLine((FieldRainLine *)&fieldRainSprite);
+         }
+@@ -153,6 +155,14 @@
+ {
+     int drop;
+ 
++    if (fieldBeat) {
++        /* the port: the drops are half way down to where the second tick puts them */
++        for (drop = 0; drop < 64; drop++) {
++            fieldRainDrops[drop].bottomZ = fieldRainDrops[drop].groundHeight + (fieldRainDrops[drop].framesLeft & 7) * 128 + 64;
++            fieldRainDrops[drop].topZ = fieldRainDrops[drop].bottomZ + 256;
++        }
++        return;
++    }
+     if (!(rainSetting & 0x80)) {
+         if (rainAmount) {
+             rainAmount--;
+@@ -523,7 +533,7 @@
+             }
+         }
+     }
+-    L.state->stepFrames++;
++    L.state->stepFrames += !fieldBeat;
+     if (L.state->stepFrames >= 3) {
+         L.state->stepFrames = 0;
+         L.state->splashStep++;

@@ -64,9 +64,17 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 
 ## Time
 
-- The clock ticks **60 times a second**. Each of the game's modes keeps its own speed as whole
-  ticks: menus every tick, the field and the world map every second, battles every fourth. Game speed
-  never depends on the display.
+- The clock ticks **60 times a second**, and every mode steps on every tick: keys, movement, collision, camera,
+  timers and menus. The original stepped fields, the world map and the races 30 times a second and battles 15 times.
+  Each of its steps is now two or four ticks that add up to the same, so nothing in the game runs faster or slower.
+- In a battle the menu, targets, gauges, numbers, messages and the countdown step on every tick. The scene under them -
+  the actors' actions, the camera and the effects - keeps the original's 15 steps, which its action scripts and effect
+  code are written in, and is drawn in between them.
+- What the game counts in its old steps stays on the first tick of each (the *beat*): scripts, random rolls,
+  encounters, the enemies' decisions and key frames. Presses between two beats are kept for the scripts.
+- State that the port itself keeps from one tick to the next is marked `KEPT` (`include/kept.h`) and goes into the
+  quick save.
+- Game speed never depends on the display.
 - Frames are drawn at the display's refresh rate, with no other limit. Between two steps of a mode
   the picture is blended from the last two: `platform/gfx` keeps the draws of both steps, pairs them
   by object, and blends transformed positions. A cut, a new object or a changed count is not blended.

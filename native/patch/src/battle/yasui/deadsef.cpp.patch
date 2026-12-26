@@ -1,0 +1,10 @@
+--- a/src/battle/yasui/deadsef.cpp
++++ b/src/battle/yasui/deadsef.cpp
+@@ -775,6 +775,7 @@
+                     L.packet->colour = L.shadeHere[0];
+                 }
+             } else {
++                L.shadeHere[0] = *L.oneFade & 0xff;
+                 L.packet->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
+             }
+             if (request->flags & 8) {

@@ -1,0 +1,40 @@
+--- a/src/menu/equipmenu.cpp
++++ b/src/menu/equipmenu.cpp
+@@ -19,6 +19,26 @@
+     } else {
+         equipRects = (EquipMenuRects *)equipWindowRectsLow;
+     }
++}
++
++/* the port: whether the stock can take the materia that new equipment has no slots for. The original
++ * threw away the least valuable piece of a full stock without a word. */
++static int has_room_for_materia(int record, int kind, int item)
++{
++    int *materia = (int *)((char *)characterRecords + record * 132 + (kind ? 96 : 64));
++    u8 *slots = AT(u8 *, kind ? item * 36 + REF(&armorTable[0].materiaSlots) : item * 44 + REF(&weaponTable[0].materiaSlots));
++    int needed = 0;
++
++    if (kind > 1) {
++        return 1;
++    }
++    for (int slot = 0; slot < 8; slot++) {
++        needed += !slots[slot] && materia[slot] != -1;
++    }
++    for (int place = 0; place < 200; place++) {
++        needed -= materiaStock[place] == -1;
++    }
++    return needed <= 0;
+ }
+ 
+ /* WHAT IT DOES: Draws the equipment screen of a party member and handles its input, for one
+@@ -394,7 +414,9 @@
+             }
+             break;
+         case 1:
+-            if (IsMenuButtonRepeated(32)) {
++            if (IsMenuButtonRepeated(32) && !has_room_for_materia(recordNumber, equipKindRow, *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow))) {
++                PlaySoundEffect(3);
++            } else if (IsMenuButtonRepeated(32)) {
+                 PlaySoundEffect(447);
+                 equipMenuState = 0;
+                 item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);

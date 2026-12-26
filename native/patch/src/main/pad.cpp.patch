@@ -1,0 +1,17 @@
+--- a/src/main/pad.cpp
++++ b/src/main/pad.cpp
+@@ -507,10 +507,10 @@
+     if (!inputBindings[0].repeatTime) {
+         return AreButtonsHeld(buttons);
+     }
+-    if (AreButtonsHeld(buttons)) {
+-        return isRepeatDue;
+-    }
+-    return 0;
++    if (AreButtonsPressed(buttons)) {
++        return 1;
++    }
++    return AreButtonsHeld(buttons) && isInputRepeating && isRepeatDue;
+ }
+ 
+ /* WHAT IT DOES: Tells the movement of the mouse as bits that come again while it goes on.

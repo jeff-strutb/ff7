@@ -1,0 +1,41 @@
+--- a/src/field/field_11.cpp
++++ b/src/field/field_11.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++extern int fieldBeat;                         /* field_loop.cpp */
++/* the port: the colours of the frame before; on the beat one half way from them is shown */
++static KEPT s16 coloursBefore[16][3];
+ 
+ /* WHAT IT DOES: Lets the colour that is added to a field model move from one value to another.
+  * HOW: Mode 0 stores start, goal and step of red, green and blue; a step is made negative only
+@@ -42,11 +45,30 @@
+         }
+         fade->spareValue = values->value20;
+         fade->isDone = 0;
++        coloursBefore[modelNumber][0] = fade->red;
++        coloursBefore[modelNumber][1] = fade->green;
++        coloursBefore[modelNumber][2] = fade->blue;
+         return 1;
+         break;
+     case 1:
+         curReached = 0;
+         colourValues = (ModelEffectBytes *)modelEffectBytes;
++        if (fieldBeat) {
++            s16 *before = coloursBefore[modelNumber];
++            s16 red = (before[0] + fade->red) / 2, green = (before[1] + fade->green) / 2, blue = (before[2] + fade->blue) / 2;
++            colourValues->value0 = red & 0xff;
++            colourValues->value1 = red >> 8 & 0xff;
++            colourValues->value2 = green & 0xff;
++            colourValues->value3 = green >> 8 & 0xff;
++            colourValues->value4 = blue & 0xff;
++            colourValues->value5 = blue >> 8 & 0xff;
++            colourValues->value6 = fade->spareValue;
++            AddColourToModel(skeleton, colourValues);
++            return 0;
++        }
++        coloursBefore[modelNumber][0] = fade->red;
++        coloursBefore[modelNumber][1] = fade->green;
++        coloursBefore[modelNumber][2] = fade->blue;
+         colourValues->value0 = fade->red & 0xff;
+         colourValues->value1 = fade->red >> 8 & 0xff;
+         colourValues->value2 = fade->green & 0xff;

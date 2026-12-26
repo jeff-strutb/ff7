@@ -1,0 +1,11 @@
+--- a/src/battle/battle_08.cpp
++++ b/src/battle/battle_08.cpp
+@@ -329,7 +329,7 @@
+             actorTimers[executingActor].flags &= 0x7f;
+             if (actorTimers[executingActor].shownHp == 0x1e61) {
+                 topMessage = 81;
+-                topMessageFrames = 47;
++                topMessageFrames = 47 * 4;       /* ShowTurnMessages counts 60 a second */
+             }
+         }
+         currentAttack->effectKind = currentAttack->command;

@@ -1,0 +1,57 @@
+--- a/src/battle/battle_03.cpp
++++ b/src/battle/battle_03.cpp
+@@ -234,6 +234,22 @@
+     QueueBattleAction((QueuedAction *)L.thisAction);
+ }
+ 
++static int cannotRun;                            /* both buttons are held where nobody can run: known anew in each frame */
++
++/* These messages come before those of the queue, which has run just before. Four times in a frame. */
++void ShowTurnMessages(void)
++{
++    if (cannotRun) {
++        ShowBattleMessage(54);
++    }
++    if (topMessageFrames) {
++        ShowBattleMessage(topMessage);
++        if (effectsAdvance) {
++            topMessageFrames--;                  /* 60 a second here */
++        }
++    }
++}
++
+ /* WHAT IT DOES: Does the work of one frame beside the turn gauges: running off, waiting
+  *      commands, idle animations and countdown numbers.
+  * HOW: Draws a new random number for the scripts of the frame. When both buttons are held and a
+@@ -273,6 +289,7 @@
+             theStoppedMembers |= theMemberBit;
+         }
+     }
++    cannotRun = 0;
+     if (!battleEndFlags && wantsToRun) {
+         if (!(battleModeFlags & 8) && (theStoppedMembers != partyActorMask && emptiedSide < 2)) {
+             if (escapeCounterSeen != escapeCounter && !escapeCounter) {
+@@ -283,19 +300,10 @@
+             }
+             escapeCounterSeen = escapeCounter;
+         } else {
+-            if (IsPrimitiveDrawingOn()) {
+-                ShowBattleMessage(54);
+-            }
+-        }
+-    }
+-    if (topMessageFrames) {
+-        if (IsPrimitiveDrawingOn()) {
+-            ShowBattleMessage(topMessage);
+-        }
+-        if (effectsAdvance) {
+-            topMessageFrames--;
+-        }
+-    }
++            cannotRun = 1;
++        }
++    }
++    ShowTurnMessages();
+     while (commandRingRead != commandRingWrite) {
+         QueueBattleAction(AT(QueuedAction *, (REF(commandRing) + commandRingRead * 8)));
+         commandRingRead = commandRingRead + 1 & 0xf;

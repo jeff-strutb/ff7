@@ -1,0 +1,11 @@
+--- a/src/battle/battle_47.cpp
++++ b/src/battle/battle_47.cpp
+@@ -813,7 +813,7 @@
+     }
+     if (aimedAt < 3 && (currentAttack->power && (aimedAt != currentAttack->attacker && currentAttack->targetCount == 1))) {
+         curStatusChanges = currentAttack->statusInflicted | currentAttack->statusCured | currentAttack->statusToggled;
+-        if (!(currentAttack->attackFlags & 4) && (!(curStatusChanges & 0x800) && (currentAttack->effectKind != 32 || currentAttack->effectNumber == 255))) {
++        if (!(currentAttack->attackFlags & 4) && !((currentAttack->command == 4 || currentAttack->command == 23) && currentAttack->damageFormula == 8) && (!(curStatusChanges & 0x800) && (currentAttack->effectKind != 32 || currentAttack->effectNumber == 255))) {
+             curCoverers = 0;
+             for (member = 0; member < 3; member++) {
+                 if (!(actorTimers[member].flags & 8) && groupMask & 1 << member) {

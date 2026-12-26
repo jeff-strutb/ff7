@@ -1,0 +1,10 @@
+--- a/src/battle/special/magma.cpp
++++ b/src/battle/special/magma.cpp
+@@ -18,6 +18,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    magmaLight = 0;
+     if (battleResources && !magmaSet) {
+         L.fileCount = 1;
+         L.drawings = magmaFiles;

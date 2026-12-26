@@ -1,0 +1,125 @@
+--- a/src/wm/wm_block.cpp
++++ b/src/wm/wm_block.cpp
+@@ -1,4 +1,7 @@
+ #include "game.h"
++#include "world_tick.h"
++
++static KEPT WorldEase centreXEase, centreZEase;
+ 
+ /* WHAT IT DOES: Unpacks the data of one ground mesh.
+  * HOW: LZSS: a byte holds eight marks, the lowest first. A set one stands for one byte as it
+@@ -127,7 +130,7 @@
+ /* @implements 0x0074643C ff7 MoveWorldViewCentre */
+ void MoveWorldViewCentre(WorldProbe *place, int glide)
+ {
+-    int distanceX;
++    int distanceX, goneX, goneZ;
+ 
+     if (GetWorldCameraMode() != 2) {
+         if (glide < 0) {
+@@ -136,6 +139,8 @@
+             isViewCentreGliding |= glide;
+         }
+         if (isViewCentreGliding) {
++            worldViewCentreX = EaseFrom(&centreXEase, worldViewCentreX);
++            worldViewCentreZ = EaseFrom(&centreZEase, worldViewCentreZ);
+             if (place->x - worldViewCentreX > 0x24000) {
+                 worldViewCentreX += 0x48000;
+             } else if (place->x - worldViewCentreX < -0x24000) {
+@@ -146,15 +151,23 @@
+             } else if (place->z - worldViewCentreZ < -0x1c000) {
+                 worldViewCentreZ -= 0x38000;
+             }
+-            worldViewCentreX = worldViewCentreX * 3 + place->x >> 2;
+-            worldViewCentreZ = worldViewCentreZ * 3 + place->z >> 2;
++            goneX = centreXEase.from = worldViewCentreX;
++            goneZ = centreZEase.from = worldViewCentreZ;
++            worldViewCentreX = EaseTo(&centreXEase, goneX * 3 + place->x >> 2);
++            worldViewCentreZ = EaseTo(&centreZEase, goneZ * 3 + place->z >> 2);
+             WrapWorldPosition((WorldPosition *)&worldViewCentreX);
++            centreXEase.shown = worldViewCentreX;
++            centreZEase.shown = worldViewCentreZ;
++            if (worldPart != WORLD_HALF) {
++                centreXEase.from = worldViewCentreX;
++                centreZEase.from = worldViewCentreZ;
++            }
+             if (place->x - worldViewCentreX > 0) {
+                 distanceX = place->x - worldViewCentreX;
+             } else {
+                 distanceX = -(place->x - worldViewCentreX);
+             }
+-            isViewCentreGliding = distanceX + (place->z - worldViewCentreZ > 0 ? place->z - worldViewCentreZ : -(place->z - worldViewCentreZ)) > 10;
++            isViewCentreGliding = worldPart == WORLD_HALF || distanceX + (place->z - worldViewCentreZ > 0 ? place->z - worldViewCentreZ : -(place->z - worldViewCentreZ)) > 10;
+         } else {
+             *(Block16 *)&worldViewCentreX = *(Block16 *)place;
+         }
+@@ -371,7 +384,7 @@
+     SelectPlayerEntity();
+     GetPlayerEntityPosition(REF(&L.curPlaceX));
+     GetPlayerEntityLastPosition(REF(L.lastPlace));
+-    if (isBlockLoadAllowed) {
++    if (isBlockLoadAllowed && worldPart != WORLD_HALF) {
+         L.theOffset[1] = 0;
+         L.theOffset[0] = L.theOffset[1];
+         L.theOffsetZ = 0xe000;
+@@ -403,7 +416,8 @@
+             SetWorldLoadWait(4);
+         }
+     }
+-    if (GetWorldDismountStep() == 2) {
++    if (worldPart == WORLD_HALF) {
++    } else if (GetWorldDismountStep() == 2) {
+         StepOffVehicle(0);
+     } else if (worldStepOutStage == 1) {
+         StepOffVehicle(worldStepOutDistance);
+@@ -587,9 +601,9 @@
+ }
+ 
+ /* WHAT IT DOES: Reads the block that is nearest to a mesh.
+- * HOW: Only when nothing is being read and the file loader is free. The number of each block is
+- *      taken apart by 4 instead of 9 and compared with the column and row of a mesh, so the
+- *      order is not really by distance.
++ * HOW: Only when nothing is being read and the file loader is free. The number of each block gives
++ *      its column and row, 9 blocks to a row; the mesh in its middle is compared with the
++ *      column and row, over the edges of the map too.
+  * Entry: column and row of the mesh.
+  * Exit: nothing. */
+ /* @implements 0x00746F59 ff7 ReadNearestWorldBlock */
+@@ -612,8 +626,10 @@
+         nearestDistance = 0x7fff;
+         thisPrevious = 0;
+         for (request = queuedBlockRequests; request; thisPrevious = request, request = AT(WorldBlockRequest *, request->next)) {
+-            theRow = request->blockNumber / 4;
+-            theColumn = request->blockNumber - theRow * 4;
++            /* the port: a row has 9 blocks, not 4, and the gaps are counted in meshes, 4 by 4 to a block */
++            theRow = request->blockNumber / 9;
++            theColumn = (request->blockNumber - theRow * 9) * 4 + 2;
++            theRow = theRow * 4 + 2;
+             theColumnGap = theColumn - column > 0 ? theColumn - column : -(theColumn - column);
+             if (theColumnGap > 18) {
+                 theColumnGap = 36 - theColumnGap;
+@@ -1461,12 +1477,13 @@
+         }
+     }
+     wasWorldGroundSearched = 1;
+-    if (L.foundPlace && worldStepOutStage) {
++    if (worldPart == WORLD_HALF) {
++    } else if (L.foundPlace && worldStepOutStage) {
+         worldStepOutStage = 0;
+     } else if (!L.foundPlace && worldStepOutStage == 2) {
+         worldStepOutStage = 1;
+     }
+-    worldBridgeHold -= worldBridgeHold > 0;
++    worldBridgeHold -= worldBridgeHold > 0 && worldPart != WORLD_HALF;
+ bridgeDone:
+     if (!L.foundPlace) {
+         RestorePlayerEntityPosition();
+@@ -1474,7 +1491,7 @@
+             worldBridgeHold = 5;
+         }
+     }
+-    probeSideFrames++;
++    probeSideFrames += worldPart != WORLD_HALF;
+     GetWorldMeshPlace(place, (EffectScratchVector *)L.placeInside, &L.ownColumn, &L.theRow);
+     FindVisibleWorldMeshes(place, viewAngle, L.visible);
+     L.thisPrevious = 0;

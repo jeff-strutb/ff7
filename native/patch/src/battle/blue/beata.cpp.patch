@@ -1,0 +1,22 @@
+--- a/src/battle/blue/beata.cpp
++++ b/src/battle/blue/beata.cpp
+@@ -64,12 +64,19 @@
+ void SetUpBeta(void)
+ {
+     ShownEffectTask *task;
++    int i;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     task->state = 0xffff;
+     task = (ShownEffectTask *)&effectTasks[StartEffectTask(REF(RunBeta))];
+     GetTargetsCentre(betaTargets, AT(PointWork *, (REF(task) + 4)));
+     task->stepZ = 0xf00;
++    for (i = 0; i < 16; i++) {
++        /* the port: takes the last use's middle away again */
++        betaWindPoints[i].x -= betaCentreX;
++        betaWindPoints[i].y -= betaCentreY;
++        betaWindPoints[i].z -= betaCentreZ;
++    }
+     *(Block8 *)&betaCentreX = *(Block8 *)((char *)task + 4);
+     PlaceBetaEmbers();
+ }

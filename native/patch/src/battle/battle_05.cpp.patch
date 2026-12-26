@@ -1,0 +1,11 @@
+--- a/src/battle/battle_05.cpp
++++ b/src/battle/battle_05.cpp
+@@ -129,7 +129,7 @@
+                     newEntry->restrictions = accessoryUseRules[ownItem - 288].restrictions;
+                 }
+                 newEntry->restrictions &= 0xb;
+-                neededRows = (freePlace + 1) / 2;
++                neededRows = (freePlace + 2) / 2;
+             }
+             battleItemsChanged = 255;
+             if (battleItemRows < neededRows) {

@@ -1,0 +1,11 @@
+--- a/src/field/ad_data.cpp
++++ b/src/field/ad_data.cpp
+@@ -935,7 +935,7 @@
+             }
+             L.line = (L.direct_count - L.page * 64) / 8;
+             L.dest_y = L.line * 32;
+-            L.tile_u = (L.unused - L.page * 64 - L.line * 8) % 8 * 32;
++            L.tile_u = (L.direct_count - L.page * 64 - L.line * 8) % 8 * 32;
+             LAYER3[L.index - layer3LargeTileCount].u = L.tile_u;
+             LAYER3[L.index - layer3LargeTileCount].v = L.dest_y;
+             LAYER3[L.index - layer3LargeTileCount].tex_u = (float)L.tile_u / 256.0f;

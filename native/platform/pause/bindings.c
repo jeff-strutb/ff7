@@ -173,7 +173,7 @@ void bind_load(void)
     s_stick = ff7_setting("WalkStick", 0) == 1;
 }
 
-void bind_use_own(int own)
+static void bind_use_own(int own)
 {
     s_use_own = own != 0;
     ff7_setting_put("Buttons", s_use_own);

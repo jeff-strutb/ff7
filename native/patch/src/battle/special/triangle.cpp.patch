@@ -1,0 +1,11 @@
+--- a/src/battle/special/triangle.cpp
++++ b/src/battle/special/triangle.cpp
+@@ -30,6 +30,8 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    triangleAttackPyramidLevel = 0;
++    triangleAttackGroundLevel = 0;
+     if (battleResources && !triangleAttackSet) {
+         L.myDrawingCount = 21;
+         L.drawings = triangleAttackFiles;

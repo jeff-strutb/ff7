@@ -1,0 +1,30 @@
+--- a/src/menu/btlmenu/btlmenu.cpp
++++ b/src/menu/btlmenu/btlmenu.cpp
+@@ -2495,12 +2495,26 @@
+             }
+         }
+     }
++}
++
++/* The texts of that window and of the one with help. They are drawn four times in a frame of the scene; the name of an
++ * action was asked for in the frame and is forgotten after the last. */
++void DrawBattleTopTexts(int last)
++{
++    int drawPlace = 0;                           /* not used */
++    u8 *magicList;
++    u8 *limits;
++    u16 *itemPlacesLocal;
++    BattleMemberRecord *battleRecords;
++
+     if (battleMessageShown) {
+         battleTopText = GetKernelText(8, battleMessageNumber, 8);
+         DrawBattleTextWindow(drawPlace, 25, 0, 0, 0);
+     } else if (actionNameShown) {
+         DrawBattleTextWindow(drawPlace, 22, shownActionCommand, shownActionNumber, 0);
+-        actionNameShown = 0;
++        if (last) {
++            actionNameShown = 0;
++        }
+     }
+     if (optionFlags & 0x4000) {
+         battleTopText = (GameText *)emptyBattleHelp;

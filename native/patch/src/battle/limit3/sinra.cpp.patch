@@ -1,0 +1,12 @@
+--- a/src/battle/limit3/sinra.cpp
++++ b/src/battle/limit3/sinra.cpp
+@@ -17,6 +17,9 @@
+         SLOT ref<void> theFileList;
+     } L;
+ 
++    allCreationScreenLight = 240;
++    allCreationExtraRed = 240;
++    allCreationBeamModelFlags &= ~8;
+     if (battleResources && !allCreationDrawings) {
+         L.fileCount = 2;
+         L.theFileList = allCreationFiles;

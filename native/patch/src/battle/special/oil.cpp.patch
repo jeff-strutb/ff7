@@ -1,0 +1,13 @@
+--- a/src/battle/special/oil.cpp
++++ b/src/battle/special/oil.cpp
+@@ -18,6 +18,10 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    oilJetStep = 1;
++    oilJetScaleX = 0x2000;
++    oilJetScaleZ = 0x2000;
++    oilPuddleLight = 0;
+     if (battleResources && !oilSet) {
+         L.myDrawingCount = 12;
+         L.drawings = oilFiles;

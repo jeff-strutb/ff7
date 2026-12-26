@@ -18,6 +18,8 @@
 
 #include <stdint.h>
 
+#include "kept.h"
+
 /* the program's first byte: its own header */
 #ifdef __cplusplus
 extern "C"

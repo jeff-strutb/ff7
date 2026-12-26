@@ -1,0 +1,10 @@
+--- a/src/condor/condor_02.cpp
++++ b/src/condor/condor_02.cpp
+@@ -203,6 +203,7 @@
+     fortModelScaleY = fortCameraDistance / fortModelDivisor;
+     fortModelScaleZ = fortCameraDistance / fortModelDivisor;
+     fortRepeatTime = 10;
++    fortOpeningStep = 0;
+     fortCursorMode = 1;
+     fortStateTime = 0;
+     fortNotice = fortStateTime;

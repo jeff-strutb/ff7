@@ -14,7 +14,6 @@
 #include "host.h"
 #include "touch.h"
 
-void ChoosePlayerButtons(int own);
 
 /* a list's place: its first entry that is seen, and the way to the next ones */
 struct lies { float x, y, w, h, dx, dy; };
@@ -394,16 +393,6 @@ static void config_value(int row, float x)
     case 1:
         touch_press(ACT_OK);
         break;
-    case 2:
-        if (x < 250)
-            break;
-        if ((option(2) & 3) != second) {
-            set_option(2, 3, second);
-            ChoosePlayerButtons(second);
-        }
-        if (second)
-            touch_press(ACT_OK);                 /* the page where they are changed */
-        break;
     case 3:
         if (x >= 250)
             set_option(4, 3, second);
@@ -424,25 +413,26 @@ static void config_value(int row, float x)
 
 static void config_menu(void)
 {
-    static const lies corners = { 264, 58, 51, 27, 51, 27 }, cells = { 160, 123, 190, 24, 200, 24 };
+    static const lies corners = { 264, 58, 51, 27, 51, 27 };
     touch_finger *f;
     float part;
     int row;
-    live(CONFIG, configMenuState * 10 + (configMenuState == 3 && bindingState));
+    live(CONFIG, configMenuState * 10);
     switch (configMenuState) {
     case 0:
-        row = bar(3, 300, 267, 255, 40, &part);
+        row = bar(3, 300, 227, 255, 40, &part);
         if (row >= 0) {
             u8 *speed[3] = { &battleSpeed, &battleMessageSpeed, &fieldMessageSpeed };
             configMenuRow = row + 5;
             *speed[row] = (u8)(part * 255 + 0.5f);
         }
         for (int i = 0; (f = touch_on_picture(i)) != 0; i++) {
-            if (f->taken == 3 || (!f->fresh && !f->taken) || f->x < 0 || f->x > 640 || f->y < 56 || f->y > 474)
+            if (f->taken == 3 || (!f->fresh && !f->taken) || f->x < 0 || f->x > 640 || f->y < 56 || f->y > 434)
                 continue;
             f->taken = 1;
             row = f->y < 107 ? 0 : (int)((f->y - 107) / 40) + 1;
-            row = row > 9 ? 9 : row;
+            row = row > 8 ? 8 : row;
+            row += row > 1;                      /* the third, the controller, is not there: configmenu.cpp.patch */
             if (row != configMenuRow) {
                 configMenuRow = row;
                 PlaySoundEffect(1);
@@ -467,15 +457,6 @@ static void config_menu(void)
                 pick(&colourCornerColumn, &colourCornerRow, 2, 2, corners);
         }
         break;
-    case 3:
-        if (!bindingState)
-            choose(nth(&bindingCursorColumn, 0), cells);
-        else if (back(0)) {                      /* it waits for a key: there may be none */
-            bindingState = 0;
-            PlaySoundEffect(4);
-            return;
-        }
-        break;
     case 10:
         row = bar(2, 360, 122, 200, 38, &part);
         if (row >= 0) {
@@ -493,8 +474,7 @@ static void config_menu(void)
                 PlaySoundEffect(1);              /* how loud that is */
         }
     }
-    if (configMenuState != 3 || !bindingState)
-        back(ACT_CANCEL);
+    back(ACT_CANCEL);
 }
 
 /* ---- materia ---------------------------------------------------------------------------------------------------------------- */

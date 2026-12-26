@@ -1,0 +1,27 @@
+--- a/src/battle/summon/alexand.cpp
++++ b/src/battle/summon/alexand.cpp
+@@ -1172,6 +1172,7 @@
+                         L.texturedTriangle->colour = L.brightness[0];
+                     }
+                 } else {
++                    L.brightness[0] = request->fade & 0xff;
+                     L.texturedTriangle->colour = L.brightness[0] << 16 | 0x24000000 | L.brightness[0] * 256 | L.brightness[0];
+                 }
+                 if (request->drawFlags & 8) {
+@@ -1312,7 +1313,7 @@
+                 L.myColourQuad->tag = 0x8000000;
+                 if (request->fade) {
+                     PsxDpqColour3(AT(ColourBytes *, (REF(L.entry) + 8)), AT(ColourBytes *, (REF(L.entry) + 12)), AT(ColourBytes *, (REF(L.entry) + 16)), request->fade, AT(ColourBytes *, (REF(L.myColourQuad) + 4)), AT(ColourBytes *, (REF(L.myColourQuad) + 12)), AT(ColourBytes *, (REF(L.myColourQuad) + 20)));
+-                    PsxDpqColour(AT(ColourBytes *, (REF(L.entry) + 40)), request->fade, AT(ColourBytes *, (REF(L.myColourQuad) + 28)));
++                    PsxDpqColour(AT(ColourBytes *, (REF(L.entry) + 20)), request->fade, AT(ColourBytes *, (REF(L.myColourQuad) + 28)));
+                 } else {
+                     L.myColourQuad->colour0 = L.entry->colour0;
+                     L.myColourQuad->colour1 = L.entry->colour1;
+@@ -1723,6 +1724,7 @@
+                         L.texturedTriangle->colour = L.brightness[0];
+                     }
+                 } else {
++                    L.brightness[0] = request->fade & 0xff;
+                     L.texturedTriangle->colour = L.brightness[0] << 16 | 0x24000000 | L.brightness[0] * 256 | L.brightness[0];
+                 }
+                 if (request->drawFlags & 8) {

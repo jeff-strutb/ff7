@@ -4,7 +4,10 @@
  * 30, battles 15. A step's draws are recorded here with the thing they belong to. When the step
  * ends, each thing is looked for in the step before it, and until the next step is due every frame
  * of the display shows positions between the two. What has no partner (a new object, another count
- * of vertices, a cut of the camera) is shown where it is. */
+ * of vertices, a cut of the camera) is shown where it is.
+ *
+ * A battle's menu lies over its scene and has steps of its own, one for each tick (gfx_over). Its messages have
+ * them too, but lie within the scene, in gaps that are left for them there. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,10 +26,11 @@ gfx_state gfx_st;
 gfx_view_t gfx_view = { 0, 0, 640, 480 };
 int gfx_space = -1, gfx_boxed;
 
-enum { OP_CLEAR, OP_DRAW };
+enum { OP_CLEAR, OP_DRAW, OP_GAP };
 typedef struct op {
     uint8_t kind, colour, depth;                 /* CLEAR */
     uint8_t space, noclip;
+    uint8_t gap;                                 /* GAP: its number; upper layer: to be shown in that one of the lower */
     int prim;
     float rgba[4];
     rdr_state st;
@@ -41,11 +45,12 @@ typedef struct thing {
     uint32_t v0, nv;
     float x, y;                                  /* its middle on the screen */
     float at[3];                                 /* its middle before the eye, which is known behind it too */
-    float size;                                  /* how far its corners are from there on the mean */
+    float size;                                  /* how far its corners are from there on the mean; plain: on the screen */
     uint8_t seen;                                /* the middle is known: nothing of it is behind the eye */
     uint8_t deep;                                /* it has perspective */
     uint8_t whole;                               /* an object, not a sprite */
     uint8_t named;                               /* it said which one it is: GFX_NAMED */
+    uint8_t plain;                               /* a flat sprite without a picture: only its shape tells it from others */
     uint8_t taken;
     uint8_t old;                                 /* left from an earlier step that was not cleared away */
     int32_t next;                                /* the next with the same sig */
@@ -58,8 +63,18 @@ typedef struct step {
     thing *t; uint32_t nt, ct;
 } step;
 
-static step s_step[3];
-static int s_rec, s_last = 1, s_before = 2;      /* being recorded; shown now; the one before it */
+/* steps that follow one another */
+typedef struct layer {
+    step s[3];
+    int rec, last, before;                       /* being recorded; shown now; the one before it */
+    double start, end;                           /* the ticks in which it goes from the one before to the one shown */
+    float part;                                  /* how far the picture shown last was on that way */
+} layer;
+static layer s_under = { .last = 1, .before = 2, .part = 1 };          /* all there is, but for a battle's menu */
+static layer s_over = { .last = 1, .before = 2, .part = 1 };
+static layer *s_on = &s_under;                   /* what is drawn now goes there */
+static int s_in_gap;
+static int s_under_len;                          /* the ticks of the lower one's step when its time has not begun, or 0 */
 
 static rdr_vertex *s_out;
 static uint32_t s_cout;
@@ -90,14 +105,17 @@ void gfx_field(float x0, float y0, float x1, float y1)
 
 void gfx_field_windows(void) { memset(s_border, 0, sizeof s_border); }
 
+static void wipe(step *s) { s->nop = s->nv = s->ni = s->nt = 0; }
+
 static op *new_op(int kind)
 {
-    step *s = &s_step[s_rec];
+    step *s = &s_on->s[s_on->rec];
     op *o;
     ROOM(s->ops, s->nop, s->cop, 1);
     o = &s->ops[s->nop++];
     memset(o, 0, sizeof *o);
     o->kind = (uint8_t)kind;
+    o->gap = (uint8_t)s_in_gap;
     o->v0 = s->nv;
     o->i0 = s->ni;
     o->vx = gfx_st.vx;
@@ -115,10 +133,8 @@ void gfx_clear(int colour, int depth, const float rgba[4])
     op *o;
     if (!colour && !depth)
         return;
-    if (colour && depth) {                       /* nothing under it will be seen again */
-        step *s = &s_step[s_rec];
-        s->nop = s->nv = s->ni = s->nt = 0;
-    }
+    if (colour && depth)                         /* nothing under it will be seen again */
+        wipe(&s_on->s[s_on->rec]);
     o = new_op(OP_CLEAR);
     o->colour = (uint8_t)colour;
     o->depth = (uint8_t)depth;
@@ -140,7 +156,7 @@ static void rgba_of(uint8_t d[4], uint32_t c)
     d[3] = (uint8_t)(c >> 24);
 }
 
-static void new_thing(step *s, uint64_t sig, uint32_t v0, uint32_t nv, int whole)
+static void new_thing(step *s, uint64_t sig, uint32_t v0, uint32_t nv, int whole, int picture)
 {
     thing *t;
     uint32_t i;
@@ -181,6 +197,10 @@ static void new_thing(step *s, uint64_t sig, uint32_t v0, uint32_t nv, int whole
         t->x = x / (float)nv;
         t->y = y / (float)nv;
     }
+    t->plain = !whole && !picture && !t->deep;
+    if (t->plain)
+        for (i = v0; i < v0 + nv; i++)
+            t->size += (fabsf(s->v[i].x - t->x) + fabsf(s->v[i].y - t->y)) / (float)nv;
 }
 
 /* A flat quad of one colour and no picture that reaches across the whole of the game's screen is a
@@ -261,27 +281,45 @@ static tint to_rdr(rdr_state *r, const gfx_state *g, int own_alpha)
 
 static uint8_t mul(uint8_t a, uint8_t b) { return (uint8_t)((a * b + 127) / 255); }
 
-/* A plain rectangle over the game's whole picture - a fade, a flash, a colour laid over all - covers the window.
- * v: its four corners. */
-static void cover_window(gfx_rv *v)
+/* 1 for a rectangle over the game's whole picture: a fade, a flash, a colour laid over all.
+ * v: its four corners; at: where it begins and ends, x0 y0 x1 y1. */
+static int covers(const gfx_rv *v, float at[4])
 {
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
     int i;
     for (i = 0; i < 4; i++) {
         if (v[i].w <= 0)
-            return;
+            return 0;
         x0 = fminf(x0, v[i].x / v[i].w);
         x1 = fmaxf(x1, v[i].x / v[i].w);
         y0 = fminf(y0, v[i].y / v[i].w);
         y1 = fmaxf(y1, v[i].y / v[i].w);
     }
     if (x0 > 1 || x1 < 639 || y1 - y0 < 300)
-        return;
+        return 0;
     for (i = 0; i < 4; i++) {                    /* upright and with a corner at each end */
         float x = v[i].x / v[i].w, y = v[i].y / v[i].w;
         if ((x - x0 > 0.01f && x1 - x > 0.01f) || (y - y0 > 0.01f && y1 - y > 0.01f))
-            return;
+            return 0;
     }
+    at[0] = x0;
+    at[1] = y0;
+    at[2] = x1;
+    at[3] = y1;
+    return 1;
+}
+
+/* Such a plain rectangle covers the window too. */
+static void cover_window(gfx_rv *v)
+{
+    float at[4], x0, y0, x1, y1;
+    int i;
+    if (!covers(v, at))
+        return;
+    x0 = at[0];
+    y0 = at[1];
+    x1 = at[2];
+    y1 = at[3];
     for (i = 0; i < 4; i++) {
         float x = v[i].x / v[i].w, y = v[i].y / v[i].w;
         x = x - x0 < 1 ? fminf(x0, gfx_view.x0 - 1) : fmaxf(x1, gfx_view.x1 + 1);
@@ -296,7 +334,7 @@ static void cover_window(gfx_rv *v)
 
 static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int own_alpha, int specular)
 {
-    step *s = &s_step[s_rec];
+    step *s = &s_on->s[s_on->rec];
     op *o;
     tint t;
     gfx_rv *v;
@@ -427,6 +465,7 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
     each = !c->item || c->nv % c->item ? 0 : spread ? n / (c->nv / c->item) : c->item;
     if (each && c->prim == GFX_TRIANGLES && o->nv % (uint32_t)each == 0) {
         for (i = 0; i < (int)o->nv; i += each) {
+            float at[4];
             uint32_t name = g->specular ? 0 : c->v[spread ? c->index[i] : i].spec;
             v = &s->v[o->v0 + (uint32_t)i];
             sig = mix(g->texture, o->st.blend);
@@ -439,14 +478,16 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
                 }
             else if (!g->texture && !spread)
                 find_edges(v, each);
+            if (!g->texture && each == 4 && covers(v, at))
+                sig = mix(sig, 0xc0fe7);         /* a colour over all goes only with another, not with a spark */
             k = (name & 0xff000000u) == GFX_NAMED;
             if (k || (name & 0xff000000u) == GFX_FACE)
                 sig = mix(sig, name);
-            new_thing(s, sig, o->v0 + (uint32_t)i, (uint32_t)each, 0);
+            new_thing(s, sig, o->v0 + (uint32_t)i, (uint32_t)each, 0, g->texture != 0);
             s->t[s->nt - 1].named = (uint8_t)k;
         }
     } else if (o->nv)
-        new_thing(s, mix(mix(c->object, o->nv), (uint64_t)specular), o->v0, o->nv, 1);
+        new_thing(s, mix(mix(c->object, o->nv), (uint64_t)specular), o->v0, o->nv, 1, g->texture != 0);
 }
 
 void gfx_draw(const gfx_call *c)
@@ -626,6 +667,12 @@ static int leapt(const thing *t, const thing *p)
     return between(t, p) > 0.6f * (far + t->size);
 }
 
+/* Two plain shapes of so different a size that they are not the same one. */
+static int resized(const thing *t, const thing *p)
+{
+    return t->plain && p->plain && fmaxf(t->size, p->size) > 2 * fminf(t->size, p->size) + 24;
+}
+
 /* the nearest of those that show the same */
 static void join_nearest(step *now, thing *t, step *was, int32_t first)
 {
@@ -635,7 +682,7 @@ static void join_nearest(step *now, thing *t, step *was, int32_t first)
     for (k = first; k >= 0; k = was->t[k].next) {
         thing *q = &was->t[k];
         float d, twist = 0;
-        if (q->taken || q->seen != t->seen)
+        if (q->taken || q->seen != t->seen || resized(t, q))
             continue;
         d = apart(t, q);
         if (d > best)
@@ -764,7 +811,8 @@ static void pair_copies(step *now, step *was, const cell *c, int *objects, int *
     }
 }
 
-static void pair_steps(step *now, step *was)
+/* 1 when the camera cut */
+static int pair_steps(step *now, step *was)
 {
     uint32_t i, want = 64;
     int objects = 0, jumped = 0;
@@ -838,7 +886,7 @@ static void pair_steps(step *now, step *was)
                 objects++;
                 jumped += d > reach(t);
             }
-            if (twist > 1 || (p->taken && face(t))) {    /* as many as before, but not the same ones */
+            if (twist > 1 || resized(t, p) || (p->taken && face(t))) {      /* as many as before, but not the same ones */
                 if (c->all <= 256)
                     join_nearest(now, t, was, c->head);
             }
@@ -864,6 +912,7 @@ static void pair_steps(step *now, step *was)
                 for (k = 0; k < now->t[i].nv; k++)
                     now->v[now->t[i].v0 + k].pair = -1;
             }
+    return jumped * 3 > objects;
 }
 
 /* A step that did not clear the screen drew over the picture that was there. */
@@ -888,6 +937,11 @@ static void put_under(step *now, const step *was)
         now->ops[i].v0 += was->nv;
         now->ops[i].i0 += was->ni;
     }
+    for (i = 0; i < was->nop; i++)               /* only the new one's gaps are filled */
+        if (now->ops[i].kind == OP_GAP) {
+            now->ops[i].kind = OP_DRAW;
+            now->ops[i].gap = 0;
+        }
     for (i = was->nt; i < was->nt + now->nt; i++)
         now->t[i].v0 += was->nv;
     for (i = 0; i < was->nv; i++) {
@@ -900,6 +954,69 @@ static void put_under(step *now, const step *was)
     now->nv += was->nv;
     now->ni += was->ni;
     now->nt += was->nt;
+}
+
+/* the same picture stays: nothing of it moves */
+static void rest(step *s)
+{
+    uint32_t i;
+    for (i = 0; i < s->nv; i++) {
+        s->v[i].pair = -1;
+        s->v[i].edge &= (uint8_t)~GFX_LATE;
+    }
+}
+
+/* the recorded step is whole and becomes the one shown */
+static int turn(layer *l)
+{
+    int cut = pair_steps(&l->s[l->rec], &l->s[l->last]), old = l->before;
+    l->before = l->last;
+    l->last = l->rec;
+    l->rec = old;
+    wipe(&l->s[old]);
+    return cut;
+}
+
+static int turn_under(void)
+{
+    step *now = &s_under.s[s_under.rec];
+    if (!(now->ops[0].kind == OP_CLEAR && now->ops[0].colour))
+        put_under(now, &s_under.s[s_under.last]);
+    return turn(&s_under);
+}
+
+void gfx_gap(int gap) { new_op(OP_GAP)->gap = (uint8_t)gap; }
+void gfx_in_gap(int gap) { s_in_gap = gap; }
+
+int gfx_over(int ticks)
+{
+    int cut = 0;
+    if (s_on == &s_under && s_under.s[s_under.rec].nop) {
+        cut = turn_under();
+        s_under_len = ticks;
+    }
+    s_on = &s_over;
+    return cut;
+}
+
+/* Nothing lies over the picture any more: what did becomes a part of it, for what is drawn on without a clear. */
+static void flatten(void)
+{
+    step *over = &s_over.s[s_over.last], *under = &s_under.s[s_under.last], t;
+    uint32_t i;
+    if (!over->nop)
+        return;
+    put_under(over, under);
+    rest(over);
+    for (i = 0; i < over->nt; i++)
+        over->t[i].old = 0;
+    for (i = 0; i < over->nop; i++)
+        over->ops[i].gap = 0;
+    t = *over;
+    *over = *under;
+    *under = t;
+    for (i = 0; i < 3; i++)
+        wipe(&s_over.s[i]);
 }
 
 /* ---- drawing ------------------------------------------------------------------------------- */
@@ -957,14 +1074,23 @@ static void scissor(rdr_state *st, const op *o, const shape *s)
 static float off_centre(float p) { return (floorf(p * 32) + 0.5f) / 32; }
 
 /* Draws the step, its positions at part a of the way from the one before. */
-static void replay(const step *now, const step *was, float a, const shape *s)
+/* gap: what belongs into that one, or 0: what is in none */
+static void replay(const layer *l, int gap, const shape *s)
 {
+    const step *now = &l->s[l->last], *was = &l->s[l->before];
+    float a = l->part;
     uint32_t i, k;
     float hx = 2 / s->vw, hy = 2 / s->vh;
     float cx = (float)s->w / 2, cy = (float)s->h / 2, px = (float)s->w / s->vw, py = (float)s->h / s->vh;
     for (i = 0; i < now->nop; i++) {
         const op *o = &now->ops[i];
         rdr_state st;
+        if (o->kind == OP_GAP) {
+            replay(&s_over, o->gap, s);
+            continue;
+        }
+        if (o->gap != gap)
+            continue;
         if (o->kind == OP_CLEAR) {
             rdr_clear(o->rgba, o->colour, o->depth, NULL);
             continue;
@@ -1030,6 +1156,12 @@ static void replay(const step *now, const step *was, float a, const shape *s)
         }
         rdr_draw(&st, o->prim, s_out, (int)o->nv, now->ix + o->i0, (int)o->ni);
     }
+}
+
+static void replay_all(const shape *s)
+{
+    replay(&s_under, 0, s);
+    replay(&s_over, 0, s);
 }
 
 /* ---- time ------------------------------------------------------------------------------------ */
@@ -1151,7 +1283,6 @@ static void advance(double frame, int locked)
 }
 
 static const float black[4] = { 0, 0, 0, 1 };
-static float s_part = 1;                         /* how far the picture shown last was between two steps */
 
 /* One frame of the display with that picture, standing still, and what over() draws on it: the pause menu.
  * No time passes for the game. Returns how many ticks went by for the player. */
@@ -1163,7 +1294,7 @@ double gfx_still(void (*over)(int w, int h))
         shape s = measure();
         rdr_begin();
         rdr_clear(black, 1, 1, NULL);
-        replay(&s_step[s_last], &s_step[s_before], s_part, &s);
+        replay_all(&s);
         over(s.w, s.h);
         rdr_present();
     }
@@ -1174,19 +1305,24 @@ double gfx_still(void (*over)(int w, int h))
     return frame;
 }
 
+static float part_at(const layer *l, double t)
+{
+    float a = (float)((t - l->start) / (l->end - l->start));
+    return a < 0 ? 0 : a > 0.999f ? 1 : a;
+}
+
 /* one frame of the display */
-static void show(float a)
+static void show(void)
 {
     int locked;
     double frame = frame_ticks(&locked);
     gfx_events();
     pause_shown();
-    s_part = a;
     if (host_window_visible()) {
         shape s = measure();
         rdr_begin();
         rdr_clear(black, 1, 1, NULL);            /* the first step after a quick load has nothing under it */
-        replay(&s_step[s_last], &s_step[s_before], a, &s);
+        replay_all(&s);
         touch_draw(s.w, s.h);
         rdr_present();
     }
@@ -1203,49 +1339,50 @@ void gfx_dev_open(void)
 
 void gfx_present(void)
 {
-    step *now = &s_step[s_rec];
+    layer *top = s_on;
     double start, end, frame;
     int locked;
     shape s;
 
     s_presented = 1;
     s_owed = 0;
-    if (now->nop) {
-        int old = s_before;
-        const op *o = &now->ops[0];
-        if (!(o->kind == OP_CLEAR && o->colour))
-            put_under(now, &s_step[s_last]);
-        pair_steps(now, &s_step[s_last]);
-        s_before = s_last;
-        s_last = s_rec;
-        s_rec = old;
-    } else {                                     /* nothing new: the same picture stays */
-        uint32_t i;
-        for (i = 0; i < s_step[s_last].nv; i++) {
-            s_step[s_last].v[i].pair = -1;
-            s_step[s_last].v[i].edge &= (uint8_t)~GFX_LATE;
-        }
+    if (top == &s_over)
+        turn(&s_over);
+    else {
+        flatten();
+        if (s_under.s[s_under.rec].nop)
+            turn_under();
+        else
+            rest(&s_under.s[s_under.last]);
     }
-    s_step[s_rec].nop = s_step[s_rec].nv = s_step[s_rec].ni = s_step[s_rec].nt = 0;
+    s_on = &s_under;
     s_down = 0;
     gfx_field_windows();
-    gfx_textures_step(++gfx_step_no);
+    if (top == &s_under || s_under_len)          /* a scene that goes on being shown keeps its textures */
+        gfx_textures_step(++gfx_step_no);
 
     start = s_due;
     if (s_time > start + s_len + 4 || s_time < start - 8)
         start = s_time;                          /* it was loading: no catching up */
     end = start + s_len;
     s_due = end;
+    top->start = start;
+    top->end = end;
+    if (s_under_len) {
+        s_under.start = start;
+        s_under.end = start + s_under_len;
+        s_under_len = 0;
+    }
     if (s_time >= end && s_skipped < 2) {        /* a little late: this step is not shown */
         s_skipped++;
         gfx_events();
     } else {
         s_skipped = 0;
         do {
-            float a;
             frame = frame_ticks(&locked);
-            a = (float)((s_time + frame - start) / (end - start));
-            show(a < 0 ? 0 : a > 0.999f ? 1 : a);
+            s_under.part = part_at(&s_under, s_time + frame);
+            s_over.part = part_at(&s_over, s_time + frame);
+            show();
         } while (s_time + frame <= end + 1e-3);
     }
     s_len = 1;
@@ -1257,8 +1394,9 @@ void gfx_wait(int ticks)
 {
     double end = s_time + ticks;
     int locked;
+    s_under.part = s_over.part = 1;
     while (s_time + frame_ticks(&locked) <= end + 1e-3)
-        show(1);
+        show();
     s_due = s_time;
 }
 
@@ -1266,21 +1404,21 @@ void gfx_snapshot(uint32_t t)
 {
     uint32_t *slot = gfx_texture_slot(t);
     shape s = measure();
+    float under = s_under.part, over = s_over.part;
     if (!slot)
         return;
     rdr_begin();
-    replay(&s_step[s_last], &s_step[s_before], 1, &s);
+    s_under.part = s_over.part = 1;
+    replay_all(&s);
+    s_under.part = under;
+    s_over.part = over;
     *slot = rdr_grab(*slot);
     rdr_present();
 }
 
-void gfx_list(const char *path)
+static void list(FILE *f, const step *s)
 {
-    const step *s = &s_step[s_last];
-    FILE *f = fopen(path, "w");
     uint32_t i, k;
-    if (!f)
-        return;
     for (i = 0; i < s->nop; i++) {
         const op *o = &s->ops[i];
         if (o->kind == OP_CLEAR) {
@@ -1288,15 +1426,31 @@ void gfx_list(const char *path)
                     (double)o->rgba[0], (double)o->rgba[1], (double)o->rgba[2]);
             continue;
         }
-        fprintf(f, "draw %u: texture %u blend %d key %d/%d z %d/%d cull %d space %d view %d %d %d %d, %u corners, %u places\n", i,
+        if (o->kind == OP_GAP) {
+            fprintf(f, "gap %d\n", o->gap);
+            continue;
+        }
+        fprintf(f, "draw %u: texture %u blend %d key %d/%d z %d/%d cull %d space %d view %d %d %d %d, %u corners, %u places, gap %d\n", i,
                 o->st.texture, o->st.blend, o->st.alpha_test, o->st.alpha_ref, o->st.depth_test, o->st.depth_write,
-                o->st.cull, o->space, o->vx, o->vy, o->vw, o->vh, o->nv, o->ni);
+                o->st.cull, o->space, o->vx, o->vy, o->vw, o->vh, o->nv, o->ni, o->gap);
         for (k = 0; k < o->nv && k < 12; k++) {
             const gfx_rv *v = &s->v[o->v0 + k];
             fprintf(f, "    %.1f %.1f %.4f w %.3f  uv %.4f %.4f  %02x%02x%02x%02x\n", (double)(v->x / v->w),
                     (double)(v->y / v->w), (double)(v->z / v->w), (double)v->w, (double)v->u, (double)v->v,
                     v->rgba[0], v->rgba[1], v->rgba[2], v->rgba[3]);
         }
+    }
+}
+
+void gfx_list(const char *path)
+{
+    FILE *f = fopen(path, "w");
+    if (!f)
+        return;
+    list(f, &s_under.s[s_under.last]);
+    if (s_over.s[s_over.last].nop) {
+        fprintf(f, "over it:\n");
+        list(f, &s_over.s[s_over.last]);
     }
     fclose(f);
 }
@@ -1351,8 +1505,12 @@ void gfx_frame_quick(quick_io *q)
     quick_bytes(q, &gfx_boxed, sizeof gfx_boxed);
     if (q->saving)
         return;
-    for (i = 0; i < 3; i++)
-        s_step[i].nop = s_step[i].nv = s_step[i].ni = s_step[i].nt = 0;
+    for (i = 0; i < 3; i++) {
+        wipe(&s_under.s[i]);
+        wipe(&s_over.s[i]);
+    }
+    s_on = &s_under;
+    s_under_len = 0;
     s_len = 1;
     s_owed = 0;
     s_due = s_time;

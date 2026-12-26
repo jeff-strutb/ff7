@@ -1,0 +1,10 @@
+--- a/src/battle/limit2/meteo_r.cpp
++++ b/src/battle/limit2/meteo_r.cpp
+@@ -506,6 +506,7 @@
+                         L.trianglePacketUsed->colour = L.shade[0];
+                     }
+                 } else {
++                    L.shade[0] = request->fade & 0xff;
+                     L.trianglePacketUsed->colour = L.shade[0] << 16 | 0x24000000 | L.shade[0] * 256 | L.shade[0];
+                 }
+                 if (request->flags & 8) {

@@ -1,6 +1,20 @@
 --- a/src/wm/world.cpp
 +++ b/src/wm/world.cpp
-@@ -60,7 +60,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "world_tick.h"
+ 
+ /* WHAT IT DOES: Does nothing.
+  * HOW: It stands where a part of the game has the routine for its start.
+@@ -50,6 +51,7 @@
+     GraphicsState * graphics = (GraphicsState *)graphics_in;
+ 
+     LogText(worldStartLogText);
++    StartWorldTicks();
+     if (!worldMenuOpen) {
+         L.sizeMode = ReadScreenSizeMode();
+         L.flags = 0x4051;
+@@ -81,7 +83,7 @@
              worldScreenHeight = 240;
          }
          PsxSetColumnOrder(1);
@@ -9,3 +23,31 @@
          SetInputRepeat(200, 50);
          AllocWorldMemory();
          isWorldMapStarted = 0;
+@@ -402,11 +404,15 @@
+ {
+     int i;
+     int count;
++    int picture;
++    SkeletonAnimation *animation;
+ 
+     if (!IsWorldDrawingOn()) {
+     } else {
+         if (playerModelSlotParts[0].isDrawn) {
+-            DrawSkeletonFrame(playerModelSlotParts[0].picture, AT(SkeletonAnimation *, *(int *)(AT(char *, playerModelSlotParts[0].animations) + playerModelSlotParts[0].animation * 4)), (ModelStance *)playerModelSlotPlacement, AT(Skeleton *, playerModelSlotParts[0].skeleton), graphics);
++            picture = playerModelSlotParts[0].picture;
++            animation = GetWorldPose(playerFigureSlot, AT(SkeletonAnimation *, *(int *)(AT(char *, playerModelSlotParts[0].animations) + playerModelSlotParts[0].animation * 4)), &picture);
++            DrawSkeletonFrame(picture, animation, (ModelStance *)playerModelSlotPlacement, AT(Skeleton *, playerModelSlotParts[0].skeleton), graphics);
+         }
+         count = GetWorldModelCount();
+         for (i = 0; i < count; i++) {
+@@ -414,7 +420,9 @@
+                 if (worldModelSlotParts[i].isBlended) {
+                     StartDrawPass(1, graphics);
+                 }
+-                DrawSkeletonFrame(worldModelSlotParts[i].picture, AT(SkeletonAnimation *, *(int *)(AT(char *, worldModelSlotParts[i].animations) + worldModelSlotParts[i].animation * 4)), AT(ModelStance *, (i * 184 + REF(worldModelSlotPlacements))), AT(Skeleton *, worldModelSlotParts[i].skeleton), graphics);
++                picture = worldModelSlotParts[i].picture;
++                animation = GetWorldPose(worldModelSlots + i * 184, AT(SkeletonAnimation *, *(int *)(AT(char *, worldModelSlotParts[i].animations) + worldModelSlotParts[i].animation * 4)), &picture);
++                DrawSkeletonFrame(picture, animation, AT(ModelStance *, (i * 184 + REF(worldModelSlotPlacements))), AT(Skeleton *, worldModelSlotParts[i].skeleton), graphics);
+                 if (worldModelSlotParts[i].isBlended) {
+                     StartDrawPass(0, graphics);
+                 }

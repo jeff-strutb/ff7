@@ -1,0 +1,117 @@
+--- a/src/wm/wm_model.cpp
++++ b/src/wm/wm_model.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "world_tick.h"
+ 
+ /* WHAT IT DOES: Clears the effects of the world map before it starts.
+  * HOW: Chains the 32 records into the free list and stops the two timers.
+@@ -487,6 +488,10 @@
+ {
+     RunningWorldEffectTimer *timer;
+ 
++    if (worldPart == WORLD_HALF) {
++        DrawWorldEffects();
++        return;
++    }
+     if (endedWorldEffects && lastEndedWorldEffect) {
+         lastEndedWorldEffect->next = REF(freeWorldEffects);
+         freeWorldEffects = endedWorldEffects;
+@@ -504,6 +509,44 @@
+                 timer->interval = 0;
+             }
+         }
++    }
++}
++
++/* The effects move on the beat, for the next step. The first tick shows them half way from where they were. */
++static void ShowEffectBetween(WorldEffect *effect, int hasEnded, int *x, int *y, int *z, WorldEffectPicture *picture)
++{
++    int brighter = 0;
++    u8 *colour = (u8 *)&effect->colour;
++
++    if (hasEnded) {                          /* it stands at the picture behind its last one */
++        *picture = worldEffectPictures[effect->picture - 1];
++    }
++    *x -= effect->speedX >> 1;
++    *y -= effect->speedY + effect->gravity >> 1;
++    *z -= effect->speedZ >> 1;
++    if (hasEnded && playerWorldEntity && ((effect->picture > 106 && effect->picture <= 115) || (effect->picture > 123 && effect->picture <= 129))) {
++        /* the airship's flames and smoke last one step and are where the airship is */
++        *x += playerWorldEntity->x - playerWorldEntity->lastX;
++        *y += playerWorldEntity->y - playerWorldEntity->lastY;
++        *z += playerWorldEntity->z - playerWorldEntity->lastZ;
++    }
++    switch (picture->flags & 0x1c) {         /* half of what MoveWorldEffects did */
++    case 4:
++        brighter = 6;
++        picture->height -= 8;
++        picture->width = picture->height;
++        break;
++    case 8:
++        brighter = effect->stage ? 4 : 0;
++        break;
++    case 16:
++        brighter = 8;
++        break;
++    case 20:
++        brighter = 4;
++    }
++    if (picture->flags != 2 && brighter && effect->brightness > 0) {
++        colour[0] = colour[1] = colour[2] = effect->brightness + brighter;
+     }
+ }
+ 
+@@ -532,6 +575,8 @@
+         SLOT int spareVar;
+         SLOT ref<WorldEffect> effectNow;
+     } L;
++    WorldEffectPicture picture;
++    int hasEnded = 0, x, y, z, colour;
+ 
+     L.angles[0] = 0;
+     L.angles[1] = -GetWorldViewAngle();
+@@ -540,10 +585,27 @@
+     L.angles[0] = -GetWorldViewPitch();
+     PsxRotMatrixYXZ((EffectScratchVector *)L.angles, (PsxMatrix *)L.facingMatrix);
+     GetWorldViewCentre(REF(L.centre));
+-    for (L.effectNow = runningWorldEffects; L.effectNow; L.effectNow = AT(WorldEffect *, L.effectNow->next)) {
+-        L.offsetX = L.effectNow->x - L.centre[0];
+-        L.ownOffsetY = L.effectNow->y - worldViewHeight;
+-        L.offsetZ = L.effectNow->z - L.viewCentreZKept;
++    L.effectNow = runningWorldEffects;
++    for (;; L.effectNow = AT(WorldEffect *, L.effectNow->next)) {
++        if (!L.effectNow && worldPart == WORLD_HALF && !hasEnded) {
++            /* those that ended with the last beat are seen until the next one */
++            hasEnded = 1;
++            L.effectNow = endedWorldEffects;
++        }
++        if (!L.effectNow) {
++            break;
++        }
++        x = L.effectNow->x;
++        y = L.effectNow->y;
++        z = L.effectNow->z;
++        colour = L.effectNow->colour;
++        picture = worldEffectPictures[L.effectNow->picture];
++        if (worldPart == WORLD_HALF) {
++            ShowEffectBetween(L.effectNow, hasEnded, &x, &y, &z, &picture);
++        }
++        L.offsetX = x - L.centre[0];
++        L.ownOffsetY = y - worldViewHeight;
++        L.offsetZ = z - L.viewCentreZKept;
+         if (L.offsetX > -0x7530 && (L.offsetX < 0x7530 && (L.offsetZ > -0x7530 && L.offsetZ < 0x7530))) {
+             L.place[0] = L.offsetX;
+             L.place[1] = L.ownOffsetY - GetHorizonDrop(L.offsetX, L.offsetZ);
+@@ -557,8 +619,9 @@
+             } else {
+                 PsxSetRotMatrix((PsxTurnMatrix *)L.facingMatrix);
+             }
+-            DrawWorldEffectPicture(AT(WorldEffectQuad *, (REF(L.effectNow) + 36)), &worldEffectPictures[L.effectNow->picture], (EffectScratchVector *)L.place, L.effectNow->isFlat);
+-        }
++            DrawWorldEffectPicture(AT(WorldEffectQuad *, (REF(L.effectNow) + 36)), &picture, (EffectScratchVector *)L.place, L.effectNow->isFlat);
++        }
++        L.effectNow->colour = colour;
+     }
+ }
+ 

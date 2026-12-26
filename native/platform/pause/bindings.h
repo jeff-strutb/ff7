@@ -23,7 +23,6 @@ const char *bind_name(int what);                 /* "Page up" */
 int  bind_take(int dev, int what, int code);
 void bind_defaults(void);                        /* back to what holds for everyone; the player's own are kept */
 int  bind_own(void);                             /* 1: the player's own are in force, 0: the defaults */
-void bind_use_own(int own);                      /* the game's Config: Normal or Customize */
 int  bind_key_free(int key);                     /* 1: this key has no use among the bindings */
 int  bind_stick(void);                           /* 0: the left stick walks, 1: the right one */
 void bind_set_stick(int right);

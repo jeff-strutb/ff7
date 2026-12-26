@@ -1,0 +1,80 @@
+--- a/src/condor/condor_06.cpp
++++ b/src/condor/condor_06.cpp
+@@ -802,7 +802,7 @@
+                 myNewViewY -= fortMouseSpeedY;
+                 if (myNewViewY < 0) {
+                     mouseStep = 0 - myNewViewY;
+-                    fortCameraY += mouseStep;
++                    fortCameraY += fortMouseSpeedY - mouseStep;
+                     myNewViewY = 0;
+                     movesCursor++;
+                 } else {
+@@ -826,7 +826,7 @@
+                 fortViewY += fortMouseSpeedY;
+                 if (fortViewY > 804) {
+                     mouseStep = fortViewY - 804;
+-                    fortCameraY += mouseStep;
++                    fortCameraY -= fortMouseSpeedY - mouseStep;
+                     fortViewY = 804;
+                     movesCursor++;
+                 } else {
+@@ -850,8 +850,8 @@
+                 if (myNewViewX < 0) {
+                     mouseStep = 0 - myNewViewX;
+                     myNewViewX = 0;
++                    fortCameraX += fortMouseSpeedX - mouseStep;
+                     fortCameraX &= ~0x7;
+-                    fortCameraX += mouseStep;
+                     movesCursor++;
+                 } else {
+                     fortCameraX += fortMouseSpeedX;
+@@ -874,7 +874,7 @@
+                 fortViewX += fortMouseSpeedX;
+                 if (fortViewX > 192) {
+                     mouseStep = fortViewX - 192;
+-                    fortCameraY += mouseStep;
++                    fortCameraX -= fortMouseSpeedX - mouseStep;
+                     fortViewX = 192;
+                     fortCameraX &= ~0x7;
+                     movesCursor++;
+@@ -956,7 +956,7 @@
+             if (newViewY < 0) {
+                 overshoot = 0 - newViewY;
+                 newViewY = 0;
+-                fortCameraY += overshoot;
++                fortCameraY += fortMouseSpeedY - overshoot;
+                 theEdgeCount++;
+             } else {
+                 fortCameraY += fortMouseSpeedY;
+@@ -968,7 +968,7 @@
+             if (fortViewY > 804) {
+                 overshoot = fortViewY - 804;
+                 fortViewY = 804;
+-                fortCameraY -= overshoot;
++                fortCameraY -= fortMouseSpeedY - overshoot;
+                 theEdgeCount++;
+             } else {
+                 fortCameraY -= fortMouseSpeedY;
+@@ -979,8 +979,8 @@
+             if (newViewX < 0) {
+                 overshoot = 0 - newViewX;
+                 newViewX = 0;
++                fortCameraX += fortMouseSpeedX - overshoot;
+                 fortCameraX &= ~0x7;
+-                fortCameraX += overshoot;
+                 theEdgeCount++;
+             } else {
+                 fortCameraX += fortMouseSpeedX;
+@@ -990,10 +990,10 @@
+         if (directions & 0x2000) {
+             fortViewX += fortMouseSpeedX;
+             if (fortViewX > 192) {
++                overshoot = fortViewX - 192;
+                 fortViewX = 192;
+-                overshoot = fortViewX - 192;
++                fortCameraX -= fortMouseSpeedX - overshoot;
+                 fortCameraX &= ~0x7;
+-                fortCameraX -= overshoot;
+                 theEdgeCount++;
+             } else {
+                 fortCameraX -= fortMouseSpeedX;

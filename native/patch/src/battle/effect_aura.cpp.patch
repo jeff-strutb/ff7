@@ -1,0 +1,11 @@
+--- a/src/battle/effect_aura.cpp
++++ b/src/battle/effect_aura.cpp
+@@ -687,7 +687,7 @@
+ {
+     OverlayTask *task;
+ 
+-    task = &drawTasks[currentDrawTask];
++    task = (OverlayTask *)&effectTasks[currentEffectTask];
+     if (battlePaused) {
+     } else {
+         if (!task->frame) {

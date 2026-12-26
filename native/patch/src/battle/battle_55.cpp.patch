@@ -1,0 +1,10 @@
+--- a/src/battle/battle_55.cpp
++++ b/src/battle/battle_55.cpp
+@@ -142,6 +142,7 @@
+     battleActors[L.actor].mp = L.mpSum;
+     battleActors[L.actor].maxHp = L.maxHpTotalUsed;
+     battleActors[L.actor].maxMp = L.oneMaxMpTotal;
++    UpdateActorTimeSteps(L.actor);
+     QueueBattleEvent(2, L.actor, 24, 1);
+     partyActors[L.actor].limitLevel = 255;
+ }

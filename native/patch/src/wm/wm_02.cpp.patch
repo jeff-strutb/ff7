@@ -1,0 +1,17 @@
+--- a/src/wm/wm_02.cpp
++++ b/src/wm/wm_02.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "world_tick.h"
+ 
+ /* WHAT IT DOES: Clears what the player is getting on or off.
+  * HOW: Empties the stack of the models he came from.
+@@ -258,7 +259,7 @@
+         boardingWaitFrames--;
+     } else {
+         if (!GetWorldLiftDirection() && GetWorldMapKind() != 3) {
+-            L.buttons = GetButtonsHeld();
++            L.buttons = GetBeatButtons();
+             if (!worldDismountStep && isBoarding == 1) {
+                 BoardActiveEntity();
+             } else {

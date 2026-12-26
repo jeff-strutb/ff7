@@ -1,0 +1,54 @@
+--- a/src/submarine/sub_draw.cpp
++++ b/src/submarine/sub_draw.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++
++int SubStepEnds(void);                           /* submarine_03.cpp: the traces and signs go on once a step */
+ 
+ /* WHAT IT DOES: Puts all parts of the submarine game's display into their drawing lists:
+  *      gauges, compass, hull bar, traces, torpedo tubes, time left, and the messages that are
+@@ -444,7 +446,7 @@
+     *(u8 *)((char *)L.barColourBuffer + 1) = L.value;
+     *(u8 *)((char *)L.barColourBuffer + 2) = 255 - L.value;
+     subHullBarBottomRightColour = L.barColourBuffer[0];
+-    L.waveColumn = subWaveTraceStep + 1;
++    L.waveColumn = subWaveTraceStep + SubStepEnds();
+     L.shape = subWaveTraceShape;
+     if (L.waveColumn > 39) {
+         L.waveColumn = 0;
+@@ -459,7 +461,7 @@
+     L.shape = subWaveShapes[L.shape];
+     subWaveTraceU = (L.shape & 0xff) + L.waveColumn;
+     subWaveTraceV = L.shape >> 8 & 0xff;
+-    L.sonarColumnWord = subSonarTraceStep + 1;
++    L.sonarColumnWord = subSonarTraceStep + SubStepEnds();
+     if (L.sonarColumnWord > 123) {
+         L.sonarColumnWord = 86;
+     }
+@@ -476,7 +478,7 @@
+     }
+     subSonarTraceX = L.value * 2 + (-253);
+     subSonarTraceU = L.sonarColumnWord + 112;
+-    L.value = subPulseTimer + 1;
++    L.value = subPulseTimer + SubStepEnds();
+     if (L.value > 31) {
+         L.value = 0;
+     }
+@@ -484,7 +486,7 @@
+     L.value /= 8;
+     L.value = L.value * 16 + 80;
+     subPulseLists[0].nextU = *(u8 *)&L.value;
+-    L.value = subRingsTimer + 1;
++    L.value = subRingsTimer + SubStepEnds();
+     if (L.value > 31) {
+         L.value = 0;
+     }
+@@ -492,7 +494,7 @@
+     L.value /= 8;
+     L.value *= 24;
+     subCrosshairLists[0].nextV = *(u8 *)&L.value;
+-    L.value = subConeTimer + 1;
++    L.value = subConeTimer + SubStepEnds();
+     if (L.value > 15) {
+         L.value = 0;
+     }

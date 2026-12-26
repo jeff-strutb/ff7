@@ -1,0 +1,76 @@
+--- a/src/main/swirl.cpp
++++ b/src/main/swirl.cpp
+@@ -253,7 +253,7 @@
+     }
+     MakeSwirlShots();
+     if (BeginScene(0, graphics)) {
+-        if (swirlFrameCount == 3) {
++        if (swirlFrameCount == 3 * 2) {
+             LogText("Swirl sound_effect1\n");
+             PlaySwirlSound(43);
+             LogText("End of Swirl sound_effect1\n");
+@@ -280,7 +280,7 @@
+         DrawDepthSortedDrawings(graphics);
+         DrawSwirlShots(1);
+         swirlFrameCount++;
+-        if (swirlFrameCount == 3) {
++        if (swirlFrameCount == 3 * 2) {
+             swirlIsMoving = 1;
+         }
+         EndScene(graphics);
+@@ -373,6 +373,8 @@
+  *      of the picture is drawn with its own texture.
+  * Entry: the application record, whether to make a step.
+  * Exit: the mark that the swirl is done is 1 at the end. */
++/* the port: the original asks for 30 steps a second and never waits for them. Here it is called 60 times
++ * a second and makes half a step each time, stepCount counting the halves. */
+ /* @implements 0x004026D4 ff7 StepSwirl */
+ void StepSwirl(GraphicsState *graphics, int makesStep)
+ {
+@@ -402,9 +404,9 @@
+     if (makesStep) {
+         swirlState->stepCount++;
+     }
+-    if (swirlState->stepCount > 46) {
++    if (swirlState->stepCount > 46 * 2) {
+         if (swirlState->brightness >= 0) {
+-            swirlState->brightness -= 4;
++            swirlState->brightness -= 4 / 2;
+         } else {
+             swirlState->brightness = 0;
+         }
+@@ -417,7 +419,7 @@
+                 *(int *)&L.work->quad[L.columnHeld][L.row].r = *(int *)L.curColourAndCode;
+             }
+         }
+-        if (swirlState->stepCount > 78) {
++        if (swirlState->stepCount > 78 * 2 + 1) {
+             L.oneEnterRoutine = REF(EnterMainMode);
+             L.ownFrameRoutine = REF(RunMainMode);
+             L.onLeave = REF(LeaveMainMode);
+@@ -430,9 +432,13 @@
+     PsxRotMatrix(AT(EffectScratchVector *, (REF(swirlState) + 0x112c)), (PsxTurnMatrix *)swirlMatrix);
+     PsxScaleMatrix((PsxMatrix *)swirlMatrix, AT(ScaleWork *, (REF(swirlState) + 0x1134)));
+     if (makesStep) {
+-        L.curGrowth = swirlState->growth;
+-        swirlState->turnAngle -= (int)(int)(long long)(((float)swirlState->stepCount * 0.75 + 5.0));
+-        swirlState->growth += (s16)(int)(int)(long long)(((float)swirlState->stepCount * 0.1 + 8.0));
++        int isSecond = !(swirlState->stepCount & 1), step = swirlState->stepCount + 1 >> 1;
++
++        L.curGrowth = swirlState->growth + isSecond >> 1;
++        swirlState->turnAngle -= (int)((float)step * 0.75 + 5.0) + isSecond >> 1;
++        if (isSecond) {
++            swirlState->growth += (s16)(int)((float)step * 0.1 + 8.0);
++        }
+         swirlState->scaleX += L.curGrowth;
+         swirlState->scaleY += L.curGrowth;
+     }
+@@ -494,7 +500,7 @@
+         SLOT int transparency;
+     } L;
+ 
+-    L.transparency = 64;
++    L.transparency = 34;  /* the port: laid over the picture twice as often; two of them cover as much as one of 64 */
+     SplitTexturePageWords(quad->pageWord, quad->paletteWord, REF(picture), (TexturePageWords *)L.textureWords);
+     L.paletteNumber = L.foundPalette;
+     PsxColourToBgra(quad->red, quad->green, quad->blue, L.transparency, (BgraColour *)&L.colour);

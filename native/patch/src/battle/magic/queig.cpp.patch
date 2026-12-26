@@ -1,0 +1,10 @@
+--- a/src/battle/magic/queig.cpp
++++ b/src/battle/magic/queig.cpp
+@@ -659,6 +659,7 @@
+                         L.texturedTriangle->colour = L.theGrey[0];
+                     }
+                 } else {
++                    L.theGrey[0] = request->fade & 0xff;
+                     L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
+                 }
+                 if (request->flags & 8) {

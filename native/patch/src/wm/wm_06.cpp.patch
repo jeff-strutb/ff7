@@ -1,6 +1,57 @@
 --- a/src/wm/wm_06.cpp
 +++ b/src/wm/wm_06.cpp
-@@ -266,6 +266,7 @@
+@@ -1,4 +1,21 @@
+ #include "game.h"
++#include "world_tick.h"
++
++/* the part of the window's step that this tick does (message_op.cpp) */
++int worldWindowPart = WORLD_WHOLE;
++
++static int share(int whole)
++{
++    return worldWindowPart == WORLD_WHOLE ? whole : worldWindowPart == WORLD_HALF ? whole >> 1 : whole - (whole >> 1);
++}
++
++/* a key of the second tick starts the closing: there was no first half */
++static void WholeStepAfterKey(void)
++{
++    if (worldWindowPart == WORLD_BEAT) {
++        worldWindowPart = WORLD_WHOLE;
++    }
++}
+ 
+ /* WHAT IT DOES: Does nothing.
+  * HOW: Nothing calls it.
+@@ -214,7 +231,8 @@
+         }
+         break;
+     case 3:
+-        if (!worldWindowWaitFrames[window]) {
++        if (worldWindowPart == WORLD_HALF) {
++        } else if (!worldWindowWaitFrames[window]) {
+             fieldWindows[window].state = 2;
+         } else {
+             worldWindowWaitFrames[window]--;
+@@ -231,6 +249,7 @@
+         if (fieldWindows[window].lockFlags & 1) {
+         } else if (fieldState->mappedKeysPressed & 0x20) {
+             fieldWindows[window].state = 7;
++            WholeStepAfterKey();
+             ShrinkWorldWindow(window);
+         }
+         break;
+@@ -247,7 +266,9 @@
+         }
+         break;
+     case 9:
+-        ClearWorldWindowPage(window);
++        if (worldWindowPart != WORLD_HALF) {
++            ClearWorldWindowPage(window);
++        }
+         break;
+     case 5:
+     case 7:
+@@ -266,6 +287,7 @@
   *        is.
   * Exit: 1 when the window has closed or could not open, else 0; the chosen line is changed. */
  /* @implements 0x0075F551 ff7 RunWorldChoiceWindow */
@@ -8,7 +59,17 @@
  int RunWorldChoiceWindow(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *line)
  {
      switch (fieldWindows[window].state) {
-@@ -321,6 +322,7 @@
+@@ -292,7 +314,8 @@
+         }
+         break;
+     case 3:
+-        if (!worldWindowWaitFrames[window]) {
++        if (worldWindowPart == WORLD_HALF) {
++        } else if (!worldWindowWaitFrames[window]) {
+             fieldWindows[window].state = 2;
+         } else {
+             worldWindowWaitFrames[window]--;
+@@ -321,6 +344,7 @@
                  }
                  (*line)++;
              }
@@ -16,7 +77,35 @@
              if (*line < firstLine) {
                  *line = firstLine;
              }
-@@ -378,6 +380,7 @@
+@@ -332,6 +356,7 @@
+             if (fieldState->mappedKeysPressed & 0x20) {
+                 PlayWorldCursorSound();
+                 fieldWindows[window].state = 7;
++                WholeStepAfterKey();
+                 ShrinkWorldWindow(window);
+             }
+         }
+@@ -349,7 +374,9 @@
+         }
+         break;
+     case 9:
+-        ClearWorldWindowPage(window);
++        if (worldWindowPart != WORLD_HALF) {
++            ClearWorldWindowPage(window);
++        }
+         break;
+     case 5:
+     case 7:
+@@ -357,7 +384,7 @@
+             fieldWindows[window].cursorShown = 0;
+             return 1;
+         }
+-        fieldWindows[window].cursorShown ^= 1;
++        fieldWindows[window].cursorShown ^= worldWindowPart != WORLD_HALF;
+     }
+     return 0;
+ }
+@@ -378,6 +405,7 @@
   * Entry: the window and the number of the text.
   * Exit: 1 when there is no text file, else 0. */
  /* @implements 0x0075F9E6 ff7 OpenWorldWindow */
@@ -24,7 +113,7 @@
  int OpenWorldWindow(s16 window, s16 textNumber)
  {
      if (!worldTextFile) {
-@@ -406,6 +409,7 @@
+@@ -406,6 +434,7 @@
      worldWindowSource[window] = REF(worldTextFile);
      worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 2);
      worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 3) * 256;
@@ -32,3 +121,97 @@
      worldWindowSpeed[window] = 1;
      worldWindowCredit[window] = 0;
      worldWindowLinesGone[window] = 0;
+@@ -426,21 +455,21 @@
+ {
+     if (windowOwner[window] != currentEntity) {
+     } else {
+-        fieldWindows[window].shownWidth += fieldWindows[window].width / 4;
++        fieldWindows[window].shownWidth += share(fieldWindows[window].width / 4);
+         if (fieldWindows[window].shownWidth < 8) {
+             fieldWindows[window].shownWidth = 8;
+         }
+         if (fieldWindows[window].shownWidth > fieldWindows[window].width) {
+             fieldWindows[window].shownWidth = fieldWindows[window].width;
+         }
+-        fieldWindows[window].shownHeight += fieldWindows[window].height / 4;
++        fieldWindows[window].shownHeight += share(fieldWindows[window].height / 4);
+         if (fieldWindows[window].shownHeight < 8) {
+             fieldWindows[window].shownHeight = 8;
+         }
+         if (fieldWindows[window].shownHeight > fieldWindows[window].height) {
+             fieldWindows[window].shownHeight = fieldWindows[window].height;
+         }
+-        if (fieldWindows[window].shownWidth == fieldWindows[window].width && fieldWindows[window].shownHeight == fieldWindows[window].height) {
++        if (worldWindowPart != WORLD_HALF && fieldWindows[window].shownWidth == fieldWindows[window].width && fieldWindows[window].shownHeight == fieldWindows[window].height) {
+             fieldWindows[window].state = 2;
+         }
+     }
+@@ -475,7 +504,8 @@
+         theCreditStep = 256;
+         letterCost = 1;
+     } else {
+-        if (fieldState->mappedKeysHeld & 0x20) {
++        if (worldWindowPart == WORLD_BEAT) { /* the speed has changed in the first tick */
++        } else if (fieldState->mappedKeysHeld & 0x20) {
+             worldWindowSpeed[window]++;
+             if (worldWindowSpeed[window] > 128) {
+                 worldWindowSpeed[window] = 128;
+@@ -494,7 +524,7 @@
+             letterCost = (fieldMessageSpeed - 128 >> 5) + 1;
+         }
+     }
+-    worldWindowCredit[window] += theCreditStep + (worldWindowSpeed[window] >> 4) * letterCost;
++    worldWindowCredit[window] += share(theCreditStep + (worldWindowSpeed[window] >> 4) * letterCost);
+     while (worldWindowCredit[window] > letterCost) {
+         switch ((u32)*AT(u8 *, worldWindowSource[window])) {
+         case 255:
+@@ -706,7 +736,7 @@
+ {
+     if (windowOwner[window] != currentEntity) {
+     } else if (fieldWindows[window].textScroll & 0xf) {
+-        fieldWindows[window].textScroll -= 2;
++        fieldWindows[window].textScroll -= share(2);
+     } else {
+         fieldWindows[window].state = 2;
+     }
+@@ -720,10 +750,13 @@
+ /* @implements 0x00760DFF ff7 ScrollWorldWindowPage */
+ void ScrollWorldWindowPage(s16 window)
+ {
++    int gone = worldWindowPart == WORLD_BEAT ? (worldWindowSpeed[window] >> 2) >> 1 : 0;     /* in the first tick */
++
+     if (windowOwner[window] != currentEntity) {
+-    } else if (fieldWindows[window].textScroll + worldWindowScrollLength[window] > 0) {
+-        fieldWindows[window].textScroll -= worldWindowSpeed[window] >> 2;
+-        if (fieldState->mappedKeysHeld & 0x20) {
++    } else if (fieldWindows[window].textScroll + gone + worldWindowScrollLength[window] > 0) {
++        fieldWindows[window].textScroll -= share(worldWindowSpeed[window] >> 2);
++        if (worldWindowPart == WORLD_HALF) {
++        } else if (fieldState->mappedKeysHeld & 0x20) {
+             worldWindowSpeed[window]++;
+             if (worldWindowSpeed[window] > 128) {
+                 worldWindowSpeed[window] = 128;
+@@ -734,7 +767,7 @@
+                 worldWindowSpeed[window] = 1;
+             }
+         }
+-    } else {
++    } else if (worldWindowPart != WORLD_HALF) {
+         fieldWindows[window].state = 9;
+     }
+ }
+@@ -772,12 +805,12 @@
+     if (fieldWindows[window].shownWidth < 8) {
+         fieldWindows[window].shownWidth = 8;
+     } else {
+-        fieldWindows[window].shownWidth -= fieldWindows[window].width / 4;
++        fieldWindows[window].shownWidth -= share(fieldWindows[window].width / 4);
+     }
+     if (fieldWindows[window].shownHeight < 8) {
+         fieldWindows[window].shownHeight = 8;
+     } else {
+-        fieldWindows[window].shownHeight -= fieldWindows[window].height / 4;
++        fieldWindows[window].shownHeight -= share(fieldWindows[window].height / 4);
+     }
+     if (fieldWindows[window].shownWidth <= 8 && fieldWindows[window].shownHeight <= 8) {
+         fieldWindows[window].shownLength = 0;

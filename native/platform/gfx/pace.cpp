@@ -13,30 +13,31 @@ static void step(int ticks, int boxed)
     gfx_step(ticks);
 }
 
-/* battle: 15 steps a second */
+/* battle: 60 for its menu, messages and gauges; the scene under it lasts four of these (gfx_over in RunBattleFrame) */
 void WaitForFrameTime(int arg0)
 {
-    step(4, 0);
+    step(1, 0);
     frameWasLate = 0;
 }
 
-/* the field: 30, also while a film plays, when the original did not wait at all */
+/* the field: 60, two for each frame of the original's 30 (src/field/field_loop.cpp, fieldBeat); also while a
+ * film plays, when the original did not wait at all */
 void WaitForFieldFrameEnd(int arg0)
 {
-    step(2, 0);
+    step(1, 0);
     fieldFrameLate = 0;
 }
 
 void WaitForLateFieldFrame(int arg0)
 {
-    step(2, 0);
+    step(1, 0);
     fieldFrameLate = 0;
 }
 
-/* the world map: 30 */
+/* the world map: 60; two of them are one step of the original (include/world_tick.h) */
 void WaitForWorldFrame(int arg0)
 {
-    step(2, 0);
+    step(1, 0);
     isWorldFrameLate = 0;
 }
 
@@ -54,33 +55,32 @@ void WaitForCondorFrame(int arg0)
     condorFrameIsLate = 0;
 }
 
-/* the chocobo races: 30 */
+/* the chocobo races: 60 */
 void WaitForRaceFrame(int arg0)
 {
-    step(2, 0);
+    step(1, 0);
     raceFrameLate = 0;
 }
 
-/* The submarine: 30. subStepsDone says that a step is done and to be drawn; it comes here once before
+/* The submarine: 60. subStepsDone says that a step is done and to be drawn; it comes here once before
  * the step and once after it. */
 void KeepSubStepTime(SubmarineGraphics *arg0)
 {
-    step(2, 0);
+    step(1, 0);
     subStepsDone = !subStepsDone;
     subStepRepeated = 0;
 }
 
-/* the swirl before a battle */
+/* the swirl before a battle, which the original never calls it for: 60 */
 void WaitSwirlFrame(int arg0)
 {
     swirlFrameLate = 0;
 }
 
-/* the credits: at the speed they have set themselves */
+/* the credits: 60. They have a rate of their own, which patch/src/credits works in. */
 void WaitForCreditsFrame(int arg0)
 {
-    double n = creditsFrameRate > 0 ? 60.0 / creditsFrameRate : 1;
-    step(n < 1 ? 1 : n > 60 ? 60 : (int)(n + 0.5), 1);
+    step(1, 1);
     creditsFrameWasLate = 0;
 }
 

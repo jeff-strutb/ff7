@@ -1,0 +1,11 @@
+--- a/src/menu/font.cpp
++++ b/src/menu/font.cpp
+@@ -2273,7 +2273,7 @@
+                 L.theViewWidth = 639;
+             }
+             if (L.viewHeight > 479) {
+-                L.theViewWidth = 479;
++                L.viewHeight = 479;
+             }
+             SetViewport(L.viewX, L.viewY, L.theViewWidth, L.viewHeight, GetGraphicsState());
+             if (*(s8 *)&windows[L.index].cursorShown) {

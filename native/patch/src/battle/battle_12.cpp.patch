@@ -1,0 +1,14 @@
+--- a/src/battle/battle_12.cpp
++++ b/src/battle/battle_12.cpp
+@@ -75,6 +75,11 @@
+     CopyHpMpToDisplay();
+     battleTimeStopped |= 1;
+     for (i = 0; i < 3; i++) {
++        if (battleActors[i].statuses & 1 && !(battleActors[i].previousStatuses & 1)) {
++            /* the port: this death counts now, so that Sneak Attack can undo it */
++            battleActors[i].previousStatuses |= 1;
++            OnActorDeath(i, 0, 1);
++        }
+         QueueSupportReactions(i, 1);
+     }
+     if (specialBattleFlags & 8) {

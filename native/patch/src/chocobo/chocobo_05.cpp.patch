@@ -1,0 +1,78 @@
+--- a/src/chocobo/chocobo_05.cpp
++++ b/src/chocobo/chocobo_05.cpp
+@@ -1,4 +1,19 @@
+ #include "game.h"
++
++int RaceStepEnds(void);                          /* ch_draw.cpp: how a step is cut into ticks */
++int RaceNearer(int now, float *rest, float goal, float keep);
++
++/* The camera goes its way in every tick. Where a step left 3/4, 7/8, 1/2 of the way to go, a tick leaves
++ * the root of that; what is less than one unit is kept here. */
++#define KEEPS_3_4 0.8660254f
++#define KEEPS_7_8 0.9354143f
++#define KEEPS_1_2 0.7071068f
++struct CameraRests {
++    float wantedX, wantedZ, wantedLookY, eye[3], look[3];
++};
++#define RESTS ((CameraRests *)(subModelDrawMemory + 0x2000))
++/* the camera that circles a racer turns by 16 in a step; raceFrameCount goes on in the first tick */
++#define CIRCLE_ANGLE (raceFrameCount * 16 - RaceStepEnds() * 8)
+ 
+ /* WHAT IT DOES: Gives the camera settings that marks in the course call for.
+  * HOW: Each course has a list of its own.
+@@ -110,9 +125,9 @@
+         courseViewStart = (cameraRacer + courseSegmentCount + (-10)) % courseSegmentCount;
+         courseViewEnd = (courseViewStart + courseSegments[cameraRacer].viewLength) % courseSegmentCount;
+         raceEyeWantedY = racerGroundHeight + raceCameraDistances[raceCameraDistance].eyeHeight;
+-        raceEyeWantedX = (raceEyeWantedX + cameraRacerX - (PsxSin(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift)) / 2;
+-        raceEyeWantedZ = (raceEyeWantedZ + cameraRacerZ - (-PsxCos(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift)) / 2;
+-        raceLookWantedY = (raceLookWantedY * 3 + chocoboRacers[watchedRacer].y + raceCameraDistances[raceCameraDistance].targetHeight) / 4;
++        raceEyeWantedX = RaceNearer(raceEyeWantedX, &RESTS->wantedX, cameraRacerX - (PsxSin(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift), KEEPS_1_2);
++        raceEyeWantedZ = RaceNearer(raceEyeWantedZ, &RESTS->wantedZ, cameraRacerZ - (-PsxCos(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift), KEEPS_1_2);
++        raceLookWantedY = RaceNearer(raceLookWantedY, &RESTS->wantedLookY, chocoboRacers[watchedRacer].y + raceCameraDistances[raceCameraDistance].targetHeight, KEEPS_3_4);
+         raceLookWantedX = (chocoboRacers[watchedRacer].x * 7 + cameraRacerX) / 8;
+         raceLookWantedZ = (chocoboRacers[watchedRacer].z * 7 + cameraRacerZ) / 8;
+         break;
+@@ -153,9 +168,9 @@
+         raceEyeWantedX = chocoboRacers[watchedRacer].x;
+         raceEyeWantedY = chocoboRacers[watchedRacer].y;
+         raceEyeWantedZ = chocoboRacers[watchedRacer].z;
+-        raceEyeWantedY += PsxCos(raceFrameCount * 16) / *(s16 *)&raceCameraEyeXY + raceCameraRise;
+-        raceEyeWantedX -= PsxCos(raceFrameCount * 16) / *(s16 *)&raceCameraEyeZ;
+-        raceEyeWantedZ -= PsxSin(raceFrameCount * 16) / raceCameraStartSegment;
++        raceEyeWantedY += PsxCos(CIRCLE_ANGLE) / *(s16 *)&raceCameraEyeXY + raceCameraRise;
++        raceEyeWantedX -= PsxCos(CIRCLE_ANGLE) / *(s16 *)&raceCameraEyeZ;
++        raceEyeWantedZ -= PsxSin(CIRCLE_ANGLE) / raceCameraStartSegment;
+         raceLookWantedX = chocoboRacers[watchedRacer].x;
+         raceLookWantedY = chocoboRacers[watchedRacer].y;
+         raceLookWantedZ = chocoboRacers[watchedRacer].z;
+@@ -167,8 +182,8 @@
+         raceEyeWantedY = chocoboRacers[watchedRacer].y;
+         raceEyeWantedZ = chocoboRacers[watchedRacer].z;
+         raceEyeWantedY += 800;
+-        raceEyeWantedX -= PsxCos(raceFrameCount * 16) / 6;
+-        raceEyeWantedZ -= PsxSin(raceFrameCount * 16) / 6;
++        raceEyeWantedX -= PsxCos(CIRCLE_ANGLE) / 6;
++        raceEyeWantedZ -= PsxSin(CIRCLE_ANGLE) / 6;
+         raceLookWantedX = chocoboRacers[watchedRacer].x;
+         raceLookWantedY = chocoboRacers[watchedRacer].y;
+         raceLookWantedZ = chocoboRacers[watchedRacer].z;
+@@ -273,12 +288,12 @@
+     *(int *)((char *)L.matrixE + 2) = 0;
+     *(int *)((char *)L.matrixE + 6) = 0;
+     *(int *)((char *)L.matrixMoveKept + 2) = 0;
+-    raceLookX = (raceLookX * 3 + raceLookWantedX) / 4;
+-    raceLookY = (raceLookY * 7 + raceLookWantedY) / 8;
+-    raceLookZ = (raceLookZ * 3 + raceLookWantedZ) / 4;
+-    raceEyeX = (raceEyeX * 3 + raceEyeWantedX) / 4;
+-    raceEyeY = (raceEyeY * 7 + raceEyeWantedY) / 8;
+-    raceEyeZ = (raceEyeZ * 3 + raceEyeWantedZ) / 4;
++    raceLookX = RaceNearer(raceLookX, &RESTS->look[0], raceLookWantedX, KEEPS_3_4);
++    raceLookY = RaceNearer(raceLookY, &RESTS->look[1], raceLookWantedY, KEEPS_7_8);
++    raceLookZ = RaceNearer(raceLookZ, &RESTS->look[2], raceLookWantedZ, KEEPS_3_4);
++    raceEyeX = RaceNearer(raceEyeX, &RESTS->eye[0], raceEyeWantedX, KEEPS_3_4);
++    raceEyeY = RaceNearer(raceEyeY, &RESTS->eye[1], raceEyeWantedY, KEEPS_7_8);
++    raceEyeZ = RaceNearer(raceEyeZ, &RESTS->eye[2], raceEyeWantedZ, KEEPS_3_4);
+     BuildRaceLookMatrix((PsxMatrixNode *)L.matrixSpace, (EffectScratchVector *)&raceEyeX, (PsxShortVector *)&raceLookX);
+     *(Block30 *)raceCameraTurnCopy = *(Block30 *)L.matrixSpace;
+     *(Block30 *)raceCameraPsx = *(Block30 *)raceCameraTurnCopy;

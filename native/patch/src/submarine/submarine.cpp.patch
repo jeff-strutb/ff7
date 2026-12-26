@@ -1,6 +1,21 @@
 --- a/src/submarine/submarine.cpp
 +++ b/src/submarine/submarine.cpp
-@@ -183,7 +183,7 @@
+@@ -1,4 +1,14 @@
+ #include "game.h"
++
++/* submarine_03.cpp: a step of the game is cut into two ticks */
++int SubStepEnds(void);
++void ResetSubStep(void);
++void NextSubTick(void);
++void BeginSubTick(void);
++void ShowSubTick(void);
++void MoveSubTick(int moves);
++void SetSubScreenCentre(void);
++void KeepSubShift(void);
+ 
+ /* WHAT IT DOES: Starts the submarine game: loads its pictures and sounds, makes its drawing
+  *      lists and sets up the stage that is asked for.
+@@ -195,7 +205,7 @@
      LoadSoundEffect(560, 0);
      LoadSoundEffect(568, 0);
      LoadSoundEffect(579, 0);
@@ -9,3 +24,126 @@
      subStageWon = 0;
      subPauseFlags = 0;
      subStageRuns = 1;
+@@ -217,6 +227,7 @@
+     ScatterSubMines(subMineCount);
+     ResetTorpedoes();
+     ListSubMines(subMineCount);
++    ResetSubStep();
+     MovePlayerSub();
+     UpdateSubCamera();
+     AimEnemySubs();
+@@ -408,10 +419,11 @@
+     while (!subStepsDone) {
+         ReadClockCounter(REF(subStepStartClock));
+         ReadInputDevices(0);
+-        PsxSetScreenCentre(subPictureShiftX, subPictureShiftY);
++        NextSubTick();
++        SetSubScreenCentre();
+         if (subStageRuns) {
+             if (subScreenSizeMode == 2) {
+-                if (IsKeyDown(12)) {
++                if (SubStepEnds() && IsKeyDown(12)) {
+                     subPictureShrink++;
+                     if (subPictureShrink > 60) {
+                         subPictureShrink = 60;
+@@ -421,7 +433,7 @@
+                     subViewportX = graphics->screenWidth / 2 - subViewportWidth / 2;
+                     subViewportY = graphics->screenHeight / 2 - subViewportHeight / 2;
+                 }
+-                if (IsKeyDown(13)) {
++                if (SubStepEnds() && IsKeyDown(13)) {
+                     subPictureShrink--;
+                     if (subPictureShrink < 0) {
+                         subPictureShrink = 0;
+@@ -519,7 +531,9 @@
+                 subShownMessages &= ~0x2;
+                 subShownMessages &= ~0x4;
+                 subShownMessages &= ~0x1;
++                BeginSubTick();
+                 SteerPlayerSub();
++                ShowSubTick();
+             }
+             UpdateSubCamera();
+             PsxSetGeomScreen(subViewLength);
+@@ -535,12 +549,12 @@
+             if (subStepIsDrawn) {
+                 DrawSubModel(playerSubModel);
+             }
+-            if (!(subPauseFlags & 3)) {
+-                MovePlayerSub();
++            if (!(subPauseFlags & 1)) {
++                MoveSubTick(!(subPauseFlags & 2));
+             }
+             PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+-            if (!(subPauseFlags & 1)) {
++            if (!(subPauseFlags & 1) && SubStepEnds()) {
+                 UpdateSeaCells();
+             }
+             if (subStepIsDrawn) {
+@@ -553,7 +567,10 @@
+             if (!(subPauseFlags & 3)) {
+                 UpdateEnemySubs();
+             }
+-            LockEnemySub();
++            if (SubStepEnds()) {
++                LockEnemySub();
++                KeepSubShift();
++            }
+             if (subStepIsDrawn) {
+                 DrawEnemyDepthLines();
+                 DrawEnemySubs();
+@@ -567,11 +584,11 @@
+                 }
+                 DrawTorpedoes();
+             }
++            if (!(subPauseFlags & 1) && SubStepEnds()) {
++                ShakeSubPicture();
++            }
+             if (!(subPauseFlags & 1)) {
+-                ShakeSubPicture();
+-            }
+-            if (!(subPauseFlags & 1)) {
+-                if (!(subPauseFlags & 2)) {
++                if (!(subPauseFlags & 2) && SubStepEnds()) {
+                     PlayTorpedoNoise();
+                     PlayEnemySubNoise();
+                 }
+@@ -580,7 +597,7 @@
+             if (subStepIsDrawn && !(subPauseFlags & 2)) {
+                 UpdateSubWarnings();
+             }
+-            if (!subStage) {
++            if (!subStage && SubStepEnds()) {
+                 if (subSecondsPlayed == 16) {
+                     RunSoundCommand(193, 30, 1, 0, 0, 0, 0, 0, 0);
+                 }
+@@ -588,7 +605,7 @@
+                     RunSoundCommand(16, 88, 0, 0, 0, 0, 0, 0, 0);
+                 }
+             }
+-            if (!(subPauseFlags & 2) && subSecondsPlayed > 17) {
++            if (!(subPauseFlags & 2) && subSecondsPlayed > 17 && SubStepEnds()) {
+                 RunSoundCommand(193, 8, subWarningVolume, 0, 0, 0, 0, 0, 0);
+             }
+             if (subSecondsPlayed == 17) {
+@@ -612,7 +629,9 @@
+             subSecondsPlayed = subTimePlayed / 60;
+             subMinutesPlayed = subTimePlayed / 0xe10;
+             subClockBefore = subClockNow;
+-            if (!(subPauseFlags & 2)) {
++            if (!(subPauseFlags & 2) && !SubStepEnds()) {
++                /* the stage is won or lost at the end of a step */
++            } else if (!(subPauseFlags & 2)) {
+                 L.theOutcome = 0;
+                 if (!subStage) {
+                     if (playerSubHull <= 0) {
+@@ -1946,7 +1965,7 @@
+         torpedoStartDown = 4;
+         torpedoTrailTime = 16;
+         CopyBytes(sizeof(wakeColors), REF(torpedoTrailColours), REF(wakeColors));
+-        CopyBytes(sizeof(burstColors), REF(torpedoTrailShades), REF(wakeColors));
++        CopyBytes(sizeof(burstColors), REF(torpedoTrailShades), REF(burstColors)); /* the port: was wakeColors */
+     }
+ }
+ 

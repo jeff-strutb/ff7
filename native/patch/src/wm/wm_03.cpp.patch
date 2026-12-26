@@ -1,0 +1,17 @@
+--- a/src/wm/wm_03.cpp
++++ b/src/wm/wm_03.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "world_tick.h"
+ 
+ /* WHAT IT DOES: Clears all variables of the scripts that are saved with the game.
+  * HOW: Clears 1024 bytes. Nothing calls this routine.
+@@ -505,7 +506,7 @@
+         GetPlayerEntityPosition(REF(L.placeUsed));
+         GetPlayerEntityLastPosition(REF(L.thisLastPlace));
+         if (IsPlayerModelInMask(71) && areWorldEncountersOn) {
+-            if (!L.theTrigger && (L.placeUsed[0] != L.thisLastPlace[0] || L.placeZ != L.curLastZ)) {
++            if (!L.theTrigger && HasWalkedStep()) {
+                 if (worldEncounterFrames == 8 || worldEncounterFrames == 16) {
+                     HealCatsBellWearers();
+                 }

@@ -1,0 +1,20 @@
+--- a/src/battle/battle_09.cpp
++++ b/src/battle/battle_09.cpp
+@@ -33,7 +33,7 @@
+ {
+     AnimRecord *record;
+ 
+-    record = &animRecords[animRecordCount];
++    record = &animRecords[animRecordCount < 64 ? animRecordCount : 63];
+     record->command = 0;
+     record->action = 0;
+     record->firstTarget = targetResultCount;
+@@ -52,7 +52,7 @@
+ {
+     TargetResult *result;
+ 
+-    result = &targetResults[targetResultCount];
++    result = &targetResults[targetResultCount < 128 ? targetResultCount : 127];
+     result->damageRecord = 255;
+     if (targetResultCount < 128) {
+         targetResultCount++;

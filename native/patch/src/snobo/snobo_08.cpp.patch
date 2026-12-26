@@ -1,0 +1,20 @@
+--- a/src/snobo/snobo_08.cpp
++++ b/src/snobo/snobo_08.cpp
+@@ -119,7 +119,7 @@
+             }
+             *(Block144 *)secondPiece = *(Block144 *)dome;
+             secondPiece->velocityX = -dome->velocityZ;
+-            dome->velocityY = -0x24800;
++            secondPiece->velocityY = -0x24800;
+             secondPiece->velocityZ = dome->velocityX;
+             secondPiece->model = dome->model + 1;
+             secondPiece = FindFreeStoryActor();
+@@ -128,7 +128,7 @@
+             }
+             *(Block144 *)secondPiece = *(Block144 *)dome;
+             secondPiece->velocityX = dome->velocityZ;
+-            dome->velocityY = -0x23800;
++            secondPiece->velocityY = -0x23800;
+             secondPiece->velocityZ = -dome->velocityX;
+             secondPiece->model = dome->model + 2;
+             if ((snowboard->raceTime >> 16 & 0xf) == 7) {

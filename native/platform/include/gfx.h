@@ -23,6 +23,13 @@ void gfx_field_windows(void);
 
 /* The present step lasts this many ticks. Each mode's own frame limiter says so; 1 when none does. */
 void gfx_step(int ticks);
+/* What was drawn in this step so far is a scene that lasts this many ticks. What is drawn from here on lies over it
+ * and has steps of its own: this one lasts as long as gfx_step says, and more may follow, each begun with
+ * gfx_over again. The scene goes on under them. Returns 1 when its camera has cut. */
+int  gfx_over(int ticks);
+/* In a scene: what is drawn over it between gfx_in_gap(gap) and gfx_in_gap(0) comes here, under what follows. */
+void gfx_gap(int gap);                           /* from 1 */
+void gfx_in_gap(int gap);
 /* ticks shown since the start; the game's clock for things that move by time */
 uint32_t gfx_ticks(void);
 /* waits this many ticks with the last picture on the screen. Here and while a step is shown the

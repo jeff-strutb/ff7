@@ -246,9 +246,22 @@ int quick_get(quick_info *q)
 }
 
 /* ---- the state ----------------------------------------------------------------------------------- */
+/* the port's own variables that are marked KEPT (include/kept.h): from the first to the last of their section */
+#if defined(__APPLE__)
+extern char kept_first[] __asm("section$start$__DATA$__ff7_kept"), kept_end[] __asm("section$end$__DATA$__ff7_kept");
+#elif defined(_WIN32)
+__attribute__((used, section(".kept$a"))) static char kept_first[16];
+__attribute__((used, section(".kept$z"))) static char kept_end[16];
+#else
+extern "C" char kept_start[] __asm("__start_ff7_kept"), kept_stop[] __asm("__stop_ff7_kept");
+#define kept_first kept_start
+#define kept_end kept_stop
+#endif
+
 static void whole(quick_io *q)
 {
     os_data_quick(q);
+    quick_bytes(q, kept_first, (size_t)(kept_end - kept_first));
     os_mem_quick(q);
     os_clock_quick(q);
     os_files_quick(q);

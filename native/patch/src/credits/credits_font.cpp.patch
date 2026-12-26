@@ -1,0 +1,20 @@
+--- a/src/credits/credits_font.cpp
++++ b/src/credits/credits_font.cpp
+@@ -1374,7 +1374,7 @@
+ 
+     isSmall = ReadScreenSizeMode() != 2;
+     for (strip = 0; strip < 76; strip++) {
+-        creditsStrips[strip].strength = 255;
++        creditsStrips[strip].strength = 255 * 6;  /* the port: in sixths, for 60 steps a second and not 10 */
+         creditsStrips[strip].step = -(76 - strip + 4) >> 1;
+         creditsStrips[strip].isShown = 1;
+     }
+@@ -1417,7 +1417,7 @@
+                     continue;
+                 }
+                 L.theScreenX = L.theStrip * creditsStripWidth + creditsStripLeft;
+-                *(u8 *)((char *)L.blackColour + 3) = creditsStrips[L.theStrip].strength;
++                *(u8 *)((char *)L.blackColour + 3) = creditsStrips[L.theStrip].strength / 6;
+                 L.theUpperLeft = creditsCoverSprite->currentVertices;
+                 L.theUpperLeft->x = (float)L.theScreenX;
+                 L.theUpperLeft->y = (float)L.screenY;

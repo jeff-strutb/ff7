@@ -1,0 +1,11 @@
+--- a/src/condor/cd_tim.cpp
++++ b/src/condor/cd_tim.cpp
+@@ -341,7 +341,7 @@
+             CloseFieldDataFile(L.openFile);
+         }
+     }
+-    FreeMemory(REF(L.curWriter), "C:\\FF7\\condor\\cd_tim.cpp", 331);
++    FreeMemory(REF(L.partPixels), "C:\\FF7\\condor\\cd_tim.cpp", 331);
+ }
+ 
+ /* WHAT IT DOES: Makes the help picture from its file.

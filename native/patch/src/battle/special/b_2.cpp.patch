@@ -1,0 +1,12 @@
+--- a/src/battle/special/b_2.cpp
++++ b/src/battle/special/b_2.cpp
+@@ -18,6 +18,9 @@
+         SLOT ref<void> files;
+     } L;
+ 
++    blasterChargeBrightness = 0;
++    blasterBeamBrightness = 8;
++    blasterShotBrightness = 8;
+     if (battleResources && !blasterDrawings) {
+         L.fileCount = 23;
+         L.files = blasterFiles;

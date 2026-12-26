@@ -1,0 +1,10 @@
+--- a/src/battle/special/kueisa.cpp
++++ b/src/battle/special/kueisa.cpp
+@@ -19,6 +19,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    kueisaBallPicture = 0;
+     kueisaCoreBrightness = 0;
+     kueisaBallBrightness = 16;
+     if (battleResources && !kueisaSet) {

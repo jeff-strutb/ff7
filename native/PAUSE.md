@@ -66,13 +66,11 @@ What a controller holds as it is connected counts only after it has been let go.
 ### Where the truth is
 
 `platform/pause/bindings.c` has the table, and `ff7.cfg` in the save folder keeps it. The game has a table of its own
-(`inputBindings`, src/main/pad.cpp) and a screen that changes it (Config, Controller). That screen works as before,
-and shows and changes the one table:
+(`inputBindings`, src/main/pad.cpp), and had a screen to change it (Config, Controller). The port has taken that line
+out of Config: the buttons are changed here, and only here.
 
 - The first two sets of the game's table, keys and buttons, are written from ours each time the game reads the
   keyboard. A saved game or a quick save has them, too, and what it says is written over.
-- What the game's screen changed comes back through `TakePlayerButtons` as the player leaves it.
-- Normal and Customize in Config are Defaults and the player's own. Changing one in the pause menu means Customize.
 - The original's `ff7input.cfg` is neither read nor written.
 
 The game itself reads the third set, which it leaves empty. Each of its buttons has a key there that no keyboard has,

@@ -1,0 +1,75 @@
+--- a/src/field/fade.cpp
++++ b/src/field/fade.cpp
+@@ -285,6 +285,9 @@
+ {
+     s16 difference;
+ 
++    if (!steps) {
++        return goal;          /* the port: a fade without steps is over at once */
++    }
+     difference = goal - start;
+     start += difference * step / steps;
+     return start;
+@@ -366,6 +369,38 @@
+     }
+ }
+ 
++/* The port: a fade counts its frames on the second tick and is shown half way on the beat. The two that cover
++ * the picture before the field is left start on any tick, and count their two ticks from there. */
++extern int fieldBeat;                         /* field_loop.cpp */
++static KEPT int leaveFadeHalf;
++static void run_fade(void);
++
++void StartLeaveFade(void) { leaveFadeHalf = 0; }
++
++static void show_half_fade(void)
++{
++    s16 mode = fadeMode, amount = fadeAmount, speed = fadeSpeed;
++    s16 startRed = fadeStartRed, startGreen = fadeStartGreen, startBlue = fadeStartBlue;
++    s16 red = fadeRed, green = fadeGreen, blue = fadeBlue;
++
++    if (mode == 11 || mode == 12) {           /* from colour to colour: twice the steps */
++        fadeAmount = amount * 2;
++        fadeSpeed = speed * 2;
++    } else {
++        fadeSpeed = speed / 2;
++    }
++    run_fade();
++    fadeMode = mode;
++    fadeAmount = amount;
++    fadeSpeed = speed;
++    fadeStartRed = startRed;
++    fadeStartGreen = startGreen;
++    fadeStartBlue = startBlue;
++    fadeRed = red;
++    fadeGreen = green;
++    fadeBlue = blue;
++}
++
+ /* WHAT IT DOES: Runs the fade of the field for one frame, whatever kind of fade it is.
+  * HOW: Kind 0 is no fade: the tint is taken away, unless the field is being left and already
+  *      black, which only tells that it is dark. 1 and 5 clear the picture, 2 and 6 cover it, 7
+@@ -378,6 +413,23 @@
+ /* @implements 0x0063B63B ff7 UpdateFieldFade */
+ void UpdateFieldFade(void)
+ {
++    if (fadeMode == 3 || fadeMode == 13) {
++        leaveFadeHalf ^= 1;
++        if (leaveFadeHalf) {
++            fadeFromBlackOnEntry = 0;
++            SetFadeBlendMode(2);
++            CoverFieldWithBlack((fadeAmount * 2 + 1) * 255 / (fadeMode == 3 ? 68 : 36));
++            return;
++        }
++    } else if (fieldBeat && fadeMode) {
++        show_half_fade();
++        return;
++    }
++    run_fade();
++}
++
++static void run_fade(void)
++{
+     switch (fadeMode) {
+     case 0:
+         fadeFromBlackOnEntry = 0;

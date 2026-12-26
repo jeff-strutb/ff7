@@ -1,0 +1,10 @@
+--- a/src/battle/magic/cometeo.cpp
++++ b/src/battle/magic/cometeo.cpp
+@@ -450,6 +450,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxSetFarColour(0, 0, 0);
+     comet2PacketPointer = DrawEffectModel((ModelDrawRequest *)&comet2StoneModel, battleOrderingTable + 112, 12, comet2PacketPointer);
++    *(int *)comet2StoneShadowRequest = battleResources ? *(int *)((char *)battleResources + 8) : 0;
+     comet2StoneShadowX = L.curStone->x;
+     comet2StoneShadowY = 0;
+     comet2StoneShadowZ = L.curStone->z;

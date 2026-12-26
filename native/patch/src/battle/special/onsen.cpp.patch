@@ -1,0 +1,10 @@
+--- a/src/battle/special/onsen.cpp
++++ b/src/battle/special/onsen.cpp
+@@ -17,6 +17,7 @@
+         SLOT ref<void> drawings;
+     } L;
+ 
++    hotSpringScreenLight = 0;
+     if (battleResources && !hotSpringSet) {
+         L.myDrawingCount = 1;
+         L.drawings = hotSpringFiles;

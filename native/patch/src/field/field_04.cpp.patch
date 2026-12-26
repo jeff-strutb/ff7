@@ -1,0 +1,41 @@
+--- a/src/field/field_04.cpp
++++ b/src/field/field_04.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++extern int fieldBeat;                         /* field_loop.cpp */
++extern int fieldViewRest[8];                  /* ad_bk.cpp: the pixels of a view between two points */
+ 
+ /* WHAT IT DOES: Prepares the marks that show the exits of a field.
+  * HOW: Only calls the routine that fills their rectangles.
+@@ -153,9 +155,9 @@
+                     L.step = exitMarkerFrame >> 2 & 3;
+                     exitMarkerQuads[L.step].drawingList = AT(DrawingList *, pointerQuad);
+                     exitMarkerQuads[0].drawingList = AT(DrawingList *, pointerQuad);
+-                    exitMarkerQuads[L.step].upperLeftX = (float)(L.place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldHalfWidth);
++                    exitMarkerQuads[L.step].upperLeftX = (float)(L.place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldViewRest[6] + fieldHalfWidth);
+                     exitMarkerQuads[0].upperLeftX = exitMarkerQuads[L.step].upperLeftX;
+-                    exitMarkerQuads[L.step].upperLeftY = (float)(L.place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldHalfHeight) - (float)(fieldPixelScale * 4);
++                    exitMarkerQuads[L.step].upperLeftY = (float)(L.place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldViewRest[7] + fieldHalfHeight) - (float)(fieldPixelScale * 4);
+                     exitMarkerQuads[0].upperLeftY = exitMarkerQuads[L.step].upperLeftY;
+                     exitMarkerQuads[L.step].lowerLeftX = *(int *)((char *)exitMarkerQuads + L.step * 76 + 4);
+                     exitMarkerQuads[0].lowerLeftX = exitMarkerQuads[L.step].lowerLeftX;
+@@ -185,9 +187,9 @@
+                 L.step = exitMarkerFrame >> 2 & 3;
+                 exitMarkerQuads[L.step].drawingList = AT(DrawingList *, pointerQuad);
+                 exitMarkerQuads[0].drawingList = AT(DrawingList *, pointerQuad);
+-                exitMarkerQuads[L.step].upperLeftX = (float)(L.place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldHalfWidth);
++                exitMarkerQuads[L.step].upperLeftX = (float)(L.place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldViewRest[6] + fieldHalfWidth);
+                 exitMarkerQuads[0].upperLeftX = exitMarkerQuads[L.step].upperLeftX;
+-                exitMarkerQuads[L.step].upperLeftY = (float)(L.place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldHalfHeight - fieldPixelScale * 4);
++                exitMarkerQuads[L.step].upperLeftY = (float)(L.place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldViewRest[7] + fieldHalfHeight - fieldPixelScale * 4);
+                 exitMarkerQuads[0].upperLeftY = exitMarkerQuads[L.step].upperLeftY;
+                 exitMarkerQuads[L.step].lowerLeftX = *(int *)((char *)exitMarkerQuads + L.step * 76 + 4);
+                 exitMarkerQuads[0].lowerLeftX = exitMarkerQuads[L.step].lowerLeftX;
+@@ -212,6 +214,6 @@
+         }
+         PsxPopMatrix();
+         PsxSetGeomOffset(projectionCentreX, projectionCentreY);
+-        exitMarkerFrame++;
++        exitMarkerFrame += !fieldBeat;
+     }
+ }

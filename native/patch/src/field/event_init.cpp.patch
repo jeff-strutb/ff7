@@ -1,0 +1,17 @@
+--- a/src/field/event_init.cpp
++++ b/src/field/event_init.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern int fieldBeat;                         /* field_loop.cpp */
+ 
+ /* WHAT IT DOES: Opens the file of a field and hands its script to the events.
+  * HOW: Keeps the name, takes the drawing settings of the field and cuts the last four letters,
+@@ -735,7 +736,7 @@
+         L.thisTopRight = *(int *)&L.topVal;
+         L.myBottomRight = *(int *)&L.bottom;
+     }
+-    pointerFrameBit ^= 1;
++    pointerFrameBit ^= !fieldBeat;
+     L.myQuadList = pointerQuad;
+     L.depth = 0x3727c5ac;
+     L.palette = 1;

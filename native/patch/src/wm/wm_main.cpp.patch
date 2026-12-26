@@ -1,0 +1,421 @@
+--- a/src/wm/wm_main.cpp
++++ b/src/wm/wm_main.cpp
+@@ -1,5 +1,13 @@
+ /* @flags /Od /Ob1 */
+ #include "game.h"
++#include "world_tick.h"
++
++/* what goes a part of its way in each step (world_tick.h) */
++static KEPT WorldEase viewAngleEase, viewRollEase, viewHeightEase, viewPitchEase, viewDistanceEase, screenCentreEase, forwardSpeedEase, flightClimbEase;
++static KEPT int heightOnBeat;                     /* the player's height on the last beat */
++static KEPT int screenCentreShown, screenCentreNow;
++static KEPT int shakeX, shakeY;
++static KEPT int liftSpeedKept, liftProgressKept, liftGround, isLiftKept;     /* taking off or landing, on the last beat */
+ 
+ /* WHAT IT DOES: Gets the number of an error in the world map and drops it.
+  * HOW: Empty here; the numbers come from the time the game was made. The code after a report
+@@ -576,7 +584,7 @@
+         L.shiftX = worldViewShiftX / 2;
+         L.shiftYWord = worldViewShiftY / 2;
+         L.shiftZ = worldViewShiftZ / 2;
+-        lockedBattleFrames--;
++        lockedBattleFrames -= worldPart != WORLD_HALF;
+         if (!lockedBattleFrames) {
+             PlayWorldMusic(lastWorldMusic);
+         }
+@@ -960,8 +968,10 @@
+     ResetWorldStateOnce();
+     worldFrameArgument = 0;
+     worldFrameArgument = keptArgument;
++    NextWorldTick();
+     if (worldMapState < 9) {
+         if (!isWorldMapStarted) {
++            worldPart = WORLD_WHOLE;
+             if (*exitKind) {
+                 L.theMapKind = GetSavedWorldMapKind();
+             } else {
+@@ -1033,6 +1043,7 @@
+             MoveWorldPlayer();
+             worldMapState = -15;
+             isWorldMapStarted = 1;
++            /* the first frame, still black, is a whole step: it brings the ground under the player */
+         }
+         if (worldMapState < 6) {
+             if (!worldMenuOpen) {
+@@ -1040,27 +1051,44 @@
+                 AnimateWorldTextures(worldFrameStep - (worldFrameStep == 1));
+                 worldViewBlocked = 0;
+                 StartWorldEntityFrame();
++                KeepBeatPlaces();
++                if (worldPart == WORLD_BEAT) {
++                    TakeBackWorldAhead();
++                }
+                 GetPlayerEntityPosition(REF(&L.thePlayerPlace));
++                if (worldPart == WORLD_BEAT) {
++                    L.playerHeight = heightOnBeat;
++                } else {
++                    heightOnBeat = L.playerHeight;
++                }
++                worldViewHeight = EaseFrom(&viewHeightEase, worldViewHeight);
+                 L.heightGap = L.playerHeight - worldViewHeight > 0 ? L.playerHeight - worldViewHeight : -(L.playerHeight - worldViewHeight);
+                 if (worldCameraMode != 2) {
+                     worldViewHeight = !IsPlayerEntityMoving() && L.heightGap <= 200 ? L.heightGap > 50 ? worldViewHeight + (L.playerHeight > worldViewHeight ? 50 : -50) : L.playerHeight : worldViewHeight * 7 + L.playerHeight >> 3;
+                 }
++                worldViewHeight = EaseTo(&viewHeightEase, worldViewHeight);
+                 MoveWorldPlayer();
+-                UpdateWorldCameraMode();
++                if (worldPart != WORLD_HALF) {
++                    UpdateWorldCameraMode();
++                }
+                 GetPlayerEntityPosition(REF(&L.thePlayerPlace));
+                 UpdateWorldPointLight((WorldProbe *)&L.thePlayerPlace);
+                 RunWorldScripts();
+                 MakeWorldViewMatrix(worldViewAngle);
+                 UpdateWorldBlocks(worldViewAngle, 1);
+                 CallTerrainScript();
+-                LiftBlockedWorldView();
++                if (worldPart != WORLD_HALF) {
++                    LiftBlockedWorldView();
++                }
+             }
+             UpdateWorldMapState();
+             if (!worldMenuOpen) {
+                 if (worldMapState < 9) {
+                     UpdateWorldMessages();
+                 }
+-                UpdateRopeBridges();
++                if (worldPart != WORLD_HALF) {
++                    UpdateRopeBridges();
++                }
+                 if ((worldViewMode == 3 && !worldLiftDirection) || (worldMapKind == 2 && IsWorldGroundFound())) {
+                     GetPlayerEntityPosition(REF(&L.thePlayerPlace));
+                     L.groundHeight = GetPlayerGroundHeight();
+@@ -1079,12 +1107,16 @@
+                 }
+                 PlaceWorldSky(worldViewAngle);
+                 DrawWorldClouds(worldViewAngle);
+-                UpdateWorldLoadWait();
++                if (worldPart != WORLD_HALF) {
++                    UpdateWorldLoadWait();
++                }
+                 UpdateWorldFadeLayers();
+                 if (worldMapState < 9 && worldMapKind != 3) {
+                     DrawWorldRadar(worldViewAngle);
+                 }
+-                UpdateWorldBoarding(0);
++                if (worldPart != WORLD_HALF) {
++                    UpdateWorldBoarding(0);
++                }
+                 UpdateChocoboPath();
+                 PsxSetGeomScreen(worldLensDistance);
+                 if (worldMapState >= 0) {
+@@ -1092,14 +1124,17 @@
+                 }
+                 UpdateWorldEffects();
+                 UpdateMidgarZolom();
+-                UpdateWorldModelLoad();
+-                if (worldMapState == 1) {
+-                    UpdateWorldEncounters();
++                if (worldPart != WORLD_HALF) {
++                    UpdateWorldModelLoad();
++                    if (worldMapState == 1) {
++                        UpdateWorldEncounters();
++                    }
+                 }
+                 DrawWorldSkyColour(worldFrameStep - (worldFrameStep == 1));
+             }
+         }
+         if (worldMapState >= 6) {
++            worldPart = WORLD_WHOLE;
+             CallWorldSystemScript(1);
+             while (AreWorldScriptsRunning()) {
+                 RunWorldScripts();
+@@ -1228,20 +1263,32 @@
+ {
+     int offsetY;
+     int offsetX;
+-
++    int centre;
++
++    /* the picture follows worldScreenCentreY one step later */
++    if (worldPart == WORLD_HALF) {
++        screenCentreNow = worldScreenCentreY;
++        centre = screenCentreShown + screenCentreNow >> 1;
++    } else {
++        centre = screenCentreShown = worldPart == WORLD_BEAT ? screenCentreNow : worldScreenCentreY;
++        if (isWorldShaking) {
++            shakeX = GetWorldRandom() >> 6;
++            shakeY = GetWorldRandom() >> 6;
++        }
++    }
+     SwapWorldBuffers();
+     PsxSetGeomScreen(worldLensDistance);
+     if (isWorldShaking) {
+         if (worldScreenScale == 1) {
+-            offsetX = (GetWorldRandom() >> 6) - 2;
+-            offsetY = worldScreenCentreY + (GetWorldRandom() >> 6) + (-122);
++            offsetX = shakeX - 2;
++            offsetY = centre + shakeY + (-122);
+         } else {
+-            offsetX = (GetWorldRandom() >> 6) * 2 + (-4);
+-            offsetY = (worldScreenCentreY - 122 + (GetWorldRandom() >> 6)) * 2;
++            offsetX = shakeX * 2 + (-4);
++            offsetY = (centre - 122 + shakeY) * 2;
+         }
+         PsxSetScreenCentre(offsetX, offsetY);
+     } else {
+-        offsetY = worldScreenScale == 1 ? worldScreenCentreY - 120 : worldScreenCentreY * 2 + (-240);
++        offsetY = worldScreenScale == 1 ? centre - 120 : centre * 2 + (-240);
+         PsxSetScreenCentre(0, offsetY);
+     }
+ }
+@@ -1444,6 +1491,9 @@
+         SLOT int leanWord;
+         SLOT int theStepZ;
+     } L;
++    int turn = 0;                            /* of the view's wanted angle, for the whole step */
++
++    worldViewAngle = EaseFrom(&viewAngleEase, worldViewAngle);
+ 
+     L.theStepZ = 0;
+     L.stepX = L.theStepZ;
+@@ -1516,17 +1566,19 @@
+         if (worldViewMode == 2 || (worldViewMode == 3 || worldMapKind == 3)) {
+             L.isStrafingNow = worldViewMode == 3 && L.buttons & 0x80;
+             if (worldMapKind == 3) {
+-                worldViewAngleTarget += UpdateSnowfield(L.buttons & 0xf000, L.buttons & 0x20 && !(lastWorldButtons & 0x20));
++                turn += UpdateSnowfield(L.buttons & 0xf000, L.buttons & 0x20 && !(lastWorldButtons & 0x20));
+             } else if (!L.isStrafingNow) {
+                 L.theTurnSteps = (L.buttons & 4 ? 1 : 0) + (L.buttons & (worldViewMode == 2 && (worldMapKind != 2 && L.buttons & 0x4000) ? 0x2000 : 0x8000) ? 1 : 0);
+                 if (L.theTurnSteps) {
+-                    worldViewAngleTarget -= worldFrameStep * 8 * L.theTurnSteps * (L.buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(L.buttons & 4));
++                    turn -= worldFrameStep * 8 * L.theTurnSteps * (L.buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(L.buttons & 4));
+                 }
+                 L.theTurnSteps = (L.buttons & 8 ? 1 : 0) + (L.buttons & (worldViewMode == 2 && (worldMapKind != 2 && L.buttons & 0x4000) ? 0x8000 : 0x2000) ? 1 : 0);
+                 if (L.theTurnSteps) {
+-                    worldViewAngleTarget += worldFrameStep * 8 * L.theTurnSteps * (L.buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(L.buttons & 8));
+-                }
+-            }
++                    turn += worldFrameStep * 8 * L.theTurnSteps * (L.buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(L.buttons & 8));
++                }
++            }
++            /* the first tick moves the player and the view as by the whole turn; the rest is taken off at the end */
++            worldViewAngleTarget += worldPart == WORLD_HALF ? turn : WorldShare(turn);
+             if (worldViewAngleTarget < 0) {
+                 worldViewAngleTarget += 0x1000;
+             } else if (worldViewAngleTarget >= 0x1000) {
+@@ -1540,6 +1592,7 @@
+             }
+             if (worldViewMode == 3 || worldMapKind == 2) {
+                 L.thisWantedSpeed = L.buttons & (L.isStrafingNow ? 0xf000 : 32) ? L.fullSpeed : 0;
++                worldForwardSpeed = EaseFrom(&forwardSpeedEase, worldForwardSpeed);
+                 worldForwardSpeed = worldMapKind == 2 ? L.thisWantedSpeed : worldForwardSpeed * 3 + L.thisWantedSpeed >> 2;
+                 if (L.isStrafingNow) {
+                     L.stepX = L.buttons & 0x8000 ? -worldForwardSpeed : L.buttons & 0x2000 ? worldForwardSpeed : 0;
+@@ -1548,6 +1601,7 @@
+                     L.stepX = 0;
+                     L.theStepZ = -worldForwardSpeed;
+                 }
++                worldForwardSpeed = EaseTo(&forwardSpeedEase, worldForwardSpeed);
+                 if (!(L.buttons & 0x20)) {
+                     L.leanWord = 0;
+                 }
+@@ -1573,34 +1627,43 @@
+             L.climb = 0;
+             if (worldViewMode == 3 && !L.isStrafingNow) {
+                 GetPlayerEntityPosition(REF(&L.placeXNow));
++                if (worldPart == WORLD_BEAT) {
++                    L.placeY = heightOnBeat;
++                }
+                 if ((L.buttons & 0x1000 && (L.placeY > 500 && (isPlayerClearOfGround && GetPlayerTerrain() != 27))) || L.placeY > worldFlightHeight) {
+-                    RaiseActiveEntity(worldFrameStep * -50);
++                    RaiseActiveEntity(WorldShare(worldFrameStep * -50));
+                     L.climb = 10;
+                 } else if (L.buttons & 0x4000 && L.placeY < worldFlightHeight - worldFrameStep * 50) {
+-                    RaiseActiveEntity(worldFrameStep * 50);
++                    RaiseActiveEntity(WorldShare(worldFrameStep * 50));
+                     L.climb = -10;
+                 }
+             }
+             if (worldMapKind == 2) {
+                 GetPlayerEntityPosition(REF(&L.placeXNow));
++                if (worldPart == WORLD_BEAT) {
++                    L.placeY = heightOnBeat;
++                }
+                 if (L.buttons & 0x1000 && (L.placeY > -0x1388 && isPlayerClearOfGround)) {
+-                    RaiseActiveEntity(worldFrameStep * -30);
++                    RaiseActiveEntity(WorldShare(worldFrameStep * -30));
+                     L.climb = 10;
+                 }
+                 if (L.buttons & 0x4000 && L.placeY < -0xbb8) {
+-                    RaiseActiveEntity(worldFrameStep * 30);
++                    RaiseActiveEntity(WorldShare(worldFrameStep * 30));
+                     L.climb = -10;
+                 }
+             }
++            worldViewRoll = EaseFrom(&viewRollEase, worldViewRoll);
+             if (worldViewMode == 3) {
+                 L.smoothShift = (((IsActiveEntityMoving() && (worldViewRoll > 0 ? worldViewRoll : -worldViewRoll) >= 16) || L.leanWord) * 2 | worldFrameStep == 1) + 3;
+                 worldViewRoll = ((1 << L.smoothShift) - 1) * worldViewRoll + L.leanWord + (1 << L.smoothShift - 1) >> L.smoothShift;
+-                worldFlightClimb = worldFlightClimb * 3 + L.climb >> 2;
+-                SetPlayerEntityTilt(worldFlightClimb + 4, worldViewRoll * 4, -worldViewRoll * 2);
++                worldFlightClimb = EaseTo(&flightClimbEase, EaseFrom(&flightClimbEase, worldFlightClimb) * 3 + L.climb >> 2);
++                L.smoothShift = EaseTo(&viewRollEase, worldViewRoll);
++                SetPlayerEntityTilt(worldFlightClimb + 4, L.smoothShift * 4, -L.smoothShift * 2);
+             }
+             if (!L.leanWord && (worldViewRoll > 0 ? worldViewRoll : -worldViewRoll) <= 4) {
+                 worldViewRoll = 0;
+             }
++            worldViewRoll = EaseTo(&viewRollEase, worldViewRoll);
+             if (worldMapKind == 3) {
+             } else {
+                 if (worldPadAngle != -1) {
+@@ -1618,7 +1681,7 @@
+                 TurnActiveEntity(0x800 - worldViewAngleTarget + (worldViewMode == 2 && worldMapKind != 2 ? worldPadAngle : 0));
+             }
+         } else {
+-            worldViewRoll >>= 1;
++            worldViewRoll = EaseTo(&viewRollEase, EaseFrom(&viewRollEase, worldViewRoll) >> 1);
+             if (worldPadAngle != -1) {
+                 TurnActiveEntity(worldPadAngle);
+             }
+@@ -1655,7 +1718,7 @@
+                 }
+             }
+         }
+-        if (L.buttons & 0xa00c) {
++        if (L.buttons & 0xa00c && worldPart != WORLD_HALF) {
+             GetWorldRandom();
+         }
+         lastWorldButtons = L.buttons;
+@@ -1665,23 +1728,27 @@
+         if (L.model == 5) {
+             SetWorldVehicleSound(L.stepX | L.theStepZ ? 493 : -493);
+         }
+-        MoveActiveEntity(L.stepX, L.theStepZ);
++        MoveActiveEntity(WorldShare(L.stepX), WorldShare(L.theStepZ));
+         StopActiveEntityAtOthers();
+     }
+     if (!worldPlayerControl && GetPlayerTerrain() == 14) {
+         AddRopeBridgePush(&L.stepX, &L.theStepZ);
+-        MoveActiveEntity(L.stepX, L.theStepZ);
++        MoveActiveEntity(WorldShare(L.stepX), WorldShare(L.theStepZ));
+         StopActiveEntityAtOthers();
+     }
+     if (worldViewMode != 3) {
+-        worldScreenCentreY = worldScreenCentreY * 3 + worldScreenCentreTarget >> 2;
++        worldScreenCentreY = EaseTo(&screenCentreEase, EaseFrom(&screenCentreEase, worldScreenCentreY) * 3 + worldScreenCentreTarget >> 2);
+     }
+     if (worldViewAngle < worldViewAngleTarget - 0x800) {
+         worldViewAngle += 0x1000;
+     } else if (worldViewAngle > worldViewAngleTarget + 0x800) {
+         worldViewAngle -= 0x1000;
+     }
+-    worldViewAngle = FollowAngle(3);
++    viewAngleEase.from = worldViewAngle;
++    worldViewAngle = EaseTo(&viewAngleEase, FollowAngle(3));
++    if (worldPart == WORLD_HALF && turn) {
++        worldViewAngleTarget = worldViewAngleTarget - turn + WorldShare(turn) & 0xfff;
++    }
+ }
+ 
+ /* WHAT IT DOES: Sets the camera for the point reached in taking off or landing.
+@@ -1718,8 +1785,21 @@
+         SLOT int myPlace[4];
+         SLOT int wanted;
+     } L;
+-
+-    if (worldLiftDirection) {
++    int progress, height, isCameraSet = 0;
++    int isSecond = worldPart == WORLD_BEAT && isLiftKept;
++
++    /* It starts and ends on a beat. The first tick shows half of the progress, and gives it back at the next one. */
++    if (isSecond) {
++        worldLiftSpeed = liftSpeedKept;
++        worldLiftProgress = liftProgressKept;
++    }
++    isLiftKept = 0;
++    if (worldLiftDirection && (worldPart != WORLD_HALF || worldLiftSpeed)) {
++        if (worldPart == WORLD_HALF) {
++            liftSpeedKept = worldLiftSpeed;
++            liftProgressKept = worldLiftProgress;
++            isLiftKept = 1;
++        }
+         if (!worldLiftSpeed) {
+             if (worldLiftDirection > 0) {
+                 SetWorldViewMode(3);
+@@ -1738,15 +1818,25 @@
+             } else if (worldLiftProgress > 256) {
+                 worldLiftProgress = 256;
+             }
++            progress = worldLiftProgress;
++            if (isLiftKept) {
++                worldLiftProgress = liftProgressKept + progress >> 1;
++            }
+             SetWorldFlightCamera();
++            isCameraSet = 1;
+             GetPlayerEntityPosition(REF(L.myPlace));
+             GetPlayerEntityLastPosition(REF(&L.myLastPlace));
+-            L.groundHeight = GetPlayerGroundHeight();
+-            HoldPlayerEntityHeight(L.groundHeight + (((worldLiftDirection > 0 ? worldFlightHeight : L.lastPlaceY) - L.groundHeight) * worldLiftProgress >> 8));
+-            if (!lastWorldViewMode || lastWorldViewMode == 1) {
++            if (worldPart == WORLD_BEAT) {
++                L.lastPlaceY = heightOnBeat;
++            }
++            L.groundHeight = isSecond ? liftGround : GetPlayerGroundHeight();     /* of the last beat's place */
++            liftGround = L.groundHeight;
++            height = L.groundHeight + (((worldLiftDirection > 0 ? worldFlightHeight : L.lastPlaceY) - L.groundHeight) * progress >> 8);
++            HoldPlayerEntityHeight(isLiftKept ? L.lastPlaceY + height >> 1 : height);
++            if (!isLiftKept && (!lastWorldViewMode || lastWorldViewMode == 1)) {
+                 worldViewAngleTarget = worldLiftProgress * worldLiftAngle >> 8;
+             }
+-        } else {
++        } else if (!isLiftKept) {
+             if (worldLiftDirection < 0) {
+                 SetWorldViewMode(lastWorldViewMode);
+                 SetWorldPlayerControl(0, 2);
+@@ -1756,9 +1846,15 @@
+     }
+     L.mode = worldLiftDirection < 0 && !lastWorldViewMode ? 0 : worldViewMode;
+     L.wanted = forcedViewPitch ? forcedViewPitch : worldViewPitches[L.mode] + viewLiftPitch;
++    presentViewPitch = EaseFrom(&viewPitchEase, presentViewPitch);
+     presentViewPitch = worldFrameStep == 1 ? presentViewPitch * 7 + L.wanted >> 3 : presentViewPitch * 3 + L.wanted >> 2;
++    presentViewPitch = EaseTo(&viewPitchEase, presentViewPitch);
+     L.wanted = forcedViewDistance ? forcedViewDistance : worldViewDistances[L.mode];
++    presentViewDistance = EaseFrom(&viewDistanceEase, presentViewDistance);
+     presentViewDistance = worldFrameStep == 1 ? presentViewDistance * 7 + L.wanted >> 3 : presentViewDistance * 3 + L.wanted >> 2;
++    if (!isCameraSet) {                      /* else it was set for this very tick */
++        presentViewDistance = EaseTo(&viewDistanceEase, presentViewDistance);
++    }
+     return worldLiftProgress * ((worldViewHeight >> 5) + 0x6d6) + (256 - worldLiftProgress) * presentViewPitch >> 8;
+ }
+ 
+@@ -1791,7 +1887,11 @@
+         SLOT int theHeight;
+         SLOT int unused[2];
+     } L;
+-
++    static KEPT int divedTo, divedHalf;
++
++    if (worldPart == WORLD_HALF && worldMapState != 4 && worldMapState != 5) {
++        return;
++    }
+     switch (worldMapState) {
+     case 0:
+         if (forcedViewDistance) {
+@@ -1848,7 +1948,14 @@
+     case 4:
+     case 5:
+         GetPlayerEntityPosition(REF(&L.place));
+-        SetPlayerEntityHeight(L.theHeight + submarineSpeed);
++        /* on the surface the sea has set the height again, so the step does not add up there */
++        if (worldPart == WORLD_HALF) {
++            divedTo = L.theHeight + submarineSpeed;
++            divedHalf = heightOnBeat + divedTo >> 1;
++            SetPlayerEntityHeight(divedHalf);
++            break;
++        }
++        SetPlayerEntityHeight(worldPart == WORLD_BEAT && L.theHeight == divedHalf ? divedTo : L.theHeight + submarineSpeed);
+         submarineSpeed += submarineSpeed >> 2;
+         if (IsWorldFadeDone()) {
+             worldMapState = (worldMapState != 4) + 6;

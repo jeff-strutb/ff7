@@ -1,0 +1,30 @@
+--- a/src/condor/condor_08.cpp
++++ b/src/condor/condor_08.cpp
+@@ -224,7 +224,7 @@
+         if (fortNotice) {
+             return 1;
+         }
+-        if (fortAllyCount <= 20) {
++        if (fortAllyCount < 20) {
+             PlayFortSound(0, 2);
+             if (OpenHireWheel() == 1) {
+                 BrightenFort();
+@@ -502,6 +502,9 @@
+         NumberFortUnit(L.oneNewUnit);
+         chosenFortUnit = L.freeSlot;
+         UpdateFortUnitHealth();
++    } else {
++        PlayFortSound(3, 4);
++        return 1;
+     }
+     if (L.oneNewUnit->role == 3 || L.oneNewUnit->role == 4) {
+         fortState = 8;
+@@ -534,7 +537,7 @@
+     } else {
+         wheelPlace = oneAngle / hirePlaceAngle;
+     }
+-    if (oneAngle == hireKindCount) {
++    if (wheelPlace == hireKindCount) {
+         wheelPlace = 0;
+     }
+     return wheelPlace;

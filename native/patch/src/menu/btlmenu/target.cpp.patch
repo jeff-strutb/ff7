@@ -1,0 +1,47 @@
+--- a/src/menu/btlmenu/target.cpp
++++ b/src/menu/btlmenu/target.cpp
+@@ -169,7 +169,7 @@
+         } else {
+             targetMode = 0;
+         }
+-        chosenTarget = manipulatedEnemy;
++        chosenTarget = manipulatedEnemy + 4;     /* it is the number among the enemies, of which the first is actor 4 */
+     }
+     if (!(selectableTargets & 1 << chosenTarget)) {
+         MoveToNextTarget(targetMode);
+@@ -307,6 +307,8 @@
+     int buttons;
+     int theTries;
+     u16 groupTargets;
++    /* a hand that goes round all targets takes one at each step of the scene, one in four of the menu's */
++    int cyclesNow = (battleMenuFrame & 3) == 3;
+ 
+     buttons = ReadTargetDirections();
+     switch (targetMode) {
+@@ -474,7 +476,7 @@
+         pointedActor = chosenTarget;
+         break;
+     case 4:
+-        if (!IsMenuDrawing()) {
++        if (!cyclesNow) {
+             break;
+         }
+         if (!selectableTargets) {
+@@ -500,7 +502,7 @@
+         case 7:
+             groupTargets &= targetGroups[chosenTargetGroup];
+         }
+-        if (!IsMenuDrawing()) {
++        if (!cyclesNow) {
+             break;
+         }
+         if (!(groupTargets & 0xf)) {
+@@ -526,7 +528,7 @@
+         case 7:
+             groupTargets &= targetGroups[chosenTargetGroup];
+         }
+-        if (!IsMenuDrawing()) {
++        if (!cyclesNow) {
+         } else if (!(groupTargets & ~0xf)) {
+         } else {
+             for (theTries = 0; theTries < 20; theTries++) {
