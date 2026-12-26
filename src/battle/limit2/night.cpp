@@ -242,10 +242,10 @@ int *MapNightmareWindFaces(NightmareWindWork *work, int points, int *faces)
 
 /* WHAT IT DOES: Task that runs Nightmare from the darkening of the stage to its end.
  * HOW: The stage goes dark over 6 frames and gets its light back from frame 77. On frame 13 the
- *      screen is black for a moment. Frame 21: the whirl. Frames 36 to 56: two sparks a frame
+ *      screen turns white for a moment. Frame 21: the whirl. Frames 36 to 56: two sparks a frame
  *      round the target. Frames 50 to 64: on every second one a coloured streak. Frame 60: four
- *      ghosts with trails of eight places. The target shows the hit on frame 65; the task ends
- *      at 85.
+ *      ghosts with trails of eight places. The target shows the hit on frame 65; the task ends at
+ *      85.
  * Entry: the task slot that is running.
  * Exit: nothing. */
 /* @implements 0x00461D3F ff7 RunNightmare */

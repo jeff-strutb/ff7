@@ -4,7 +4,7 @@
  * HOW: Hand-written assembly in the original (rep stosb).
  * Entry: value, count of bytes, destination.
  * Exit: returns the address after the last byte written. */
-/* @draft 0x0069A290 ff7 FillBytes */
+/* @behaves 0x0069A290 ff7 FillBytes */
 int FillBytes(int fillValue, int byteTotal, int target)
 {
     u8 *dest;
@@ -23,7 +23,7 @@ int FillBytes(int fillValue, int byteTotal, int target)
  *      a time, then the last word if one is left.
  * Entry: value, size in bytes, destination.
  * Exit: returns the address after the last word written. */
-/* @draft 0x0069A2AF ff7 FillWords */
+/* @behaves 0x0069A2AF ff7 FillWords */
 int FillWords(int fillValue, int byteTotal, int target)
 {
     u16 *dest;
@@ -61,7 +61,7 @@ int FillWords(int fillValue, int byteTotal, int target)
  * Entry: value, count of bytes, destination.
  * Exit: returns the address after the last byte written. Nothing is written if the low 16 bits
  *        of the count are 0. */
-/* @draft 0x0069A304 ff7 FillBytesByPairs */
+/* @behaves 0x0069A304 ff7 FillBytesByPairs */
 int FillBytesByPairs(int fillValue, int byteTotal, int target)
 {
     u8 *dest;
@@ -96,7 +96,7 @@ int FillBytesByPairs(int fillValue, int byteTotal, int target)
  *      one is written.
  * Entry: the three bytes in memory order, count of pixels, destination.
  * Exit: returns the address after the last pixel. */
-/* @draft 0x0069A347 ff7 FillPixels24 */
+/* @behaves 0x0069A347 ff7 FillPixels24 */
 int FillPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelTotal, int target)
 {
     u8 *dest;
@@ -115,7 +115,7 @@ int FillPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelTotal, int 
  * HOW: Hand-written assembly in the original (rep stosd).
  * Entry: value, size in bytes, destination.
  * Exit: returns the address after the last value written. Up to three odd bytes are left alone. */
-/* @draft 0x0069A378 ff7 FillLongs */
+/* @behaves 0x0069A378 ff7 FillLongs */
 int FillLongs(int fillValue, int byteTotal, int target)
 {
     int *dest;
@@ -134,7 +134,7 @@ int FillLongs(int fillValue, int byteTotal, int target)
  *      then the rest.
  * Entry: size in bytes, destination, source.
  * Exit: the bytes are copied, first to last. */
-/* @draft 0x0069A39A ff7 CopyBytes */
+/* @behaves 0x0069A39A ff7 CopyBytes */
 void CopyBytes(int byteTotal, int copyTo, int copyFrom)
 {
     u8 *dest;
@@ -172,7 +172,7 @@ void CopyBytes(int byteTotal, int copyTo, int copyFrom)
  *      time, then the last word if one is left.
  * Entry: size in bytes, destination, source.
  * Exit: the words are copied, first to last. */
-/* @draft 0x0069A3D7 ff7 CopyShortWords */
+/* @behaves 0x0069A3D7 ff7 CopyShortWords */
 void CopyShortWords(int byteTotal, int copyTo, int copyFrom)
 {
     u16 *dest;
@@ -207,7 +207,7 @@ void CopyShortWords(int byteTotal, int copyTo, int copyFrom)
  * HOW: Hand-written assembly in the original (rep movsd).
  * Entry: size in bytes, destination, source.
  * Exit: the values are copied, first to last. */
-/* @draft 0x0069A413 ff7 CopyLongs */
+/* @behaves 0x0069A413 ff7 CopyLongs */
 void CopyLongs(int byteTotal, int copyTo, int copyFrom)
 {
     int *dest;
@@ -225,7 +225,7 @@ void CopyLongs(int byteTotal, int copyTo, int copyFrom)
  * HOW: Hand-written assembly in the original (rep movsd).
  * Entry: count of values, destination, source.
  * Exit: the values are copied, first to last. */
-/* @draft 0x0069A42C ff7 CopyLongsByCount */
+/* @behaves 0x0069A42C ff7 CopyLongsByCount */
 void CopyLongsByCount(int valueTotal, int copyTo, int copyFrom)
 {
     int *dest;
@@ -245,7 +245,7 @@ void CopyLongsByCount(int valueTotal, int copyTo, int copyFrom)
  * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
  *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A442 ff7 FillRectBytes */
+/* @behaves 0x0069A442 ff7 FillRectBytes */
 int FillRectBytes(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     u8 *dest;
@@ -267,7 +267,7 @@ int FillRectBytes(int fillValue, int rowBytes, int rowTotal, int rowGap, int tar
  * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
  *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A46E ff7 FillRectWords */
+/* @behaves 0x0069A46E ff7 FillRectWords */
 int FillRectWords(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     u16 *dest;
@@ -289,7 +289,7 @@ int FillRectWords(int fillValue, int rowBytes, int rowTotal, int rowGap, int tar
  * Entry: the three bytes in memory order, width in pixels, rows, bytes from the end of one row
  *        to the start of the next, destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A49D ff7 FillRectPixels24 */
+/* @behaves 0x0069A49D ff7 FillRectPixels24 */
 int FillRectPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelsPerRow, int rowTotal, int rowGap, int target)
 {
     u8 *dest;
@@ -315,7 +315,7 @@ int FillRectPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelsPerRow
  * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
  *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A4DF ff7 FillRectLongs */
+/* @behaves 0x0069A4DF ff7 FillRectLongs */
 int FillRectLongs(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     int *dest;
@@ -337,7 +337,7 @@ int FillRectLongs(int fillValue, int rowBytes, int rowTotal, int rowGap, int tar
  * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
  *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A50E ff7 CopyRectBytes */
+/* @behaves 0x0069A50E ff7 CopyRectBytes */
 int CopyRectBytes(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     u8 *source;
@@ -362,7 +362,7 @@ int CopyRectBytes(int rowBytes, int rowTotal, int sourceGap, int targetGap, int 
  * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
  *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A543 ff7 CopyRectWords */
+/* @behaves 0x0069A543 ff7 CopyRectWords */
 int CopyRectWords(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     u16 *source;
@@ -387,7 +387,7 @@ int CopyRectWords(int rowBytes, int rowTotal, int sourceGap, int targetGap, int 
  * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
  *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A57B ff7 CopyRectLongs */
+/* @behaves 0x0069A57B ff7 CopyRectLongs */
 int CopyRectLongs(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     int *source;
@@ -410,7 +410,7 @@ int CopyRectLongs(int rowBytes, int rowTotal, int sourceGap, int targetGap, int 
  * HOW: Hand-written assembly in the original (one lea).
  * Entry: the number.
  * Exit: returns the product. */
-/* @draft 0x0069A5B3 ff7 MultiplyByThree */
+/* @behaves 0x0069A5B3 ff7 MultiplyByThree */
 int MultiplyByThree(int number)
 {
     int product;
@@ -425,7 +425,7 @@ int MultiplyByThree(int number)
  * Entry: the value, meant to be 0 to 255.
  * Exit: returns four copies of the byte. Bits 16 and up of the value, if any, stay in the high
  *        half. */
-/* @draft 0x0069A5CD ff7 SpreadByteToLong */
+/* @behaves 0x0069A5CD ff7 SpreadByteToLong */
 int SpreadByteToLong(int byteValue)
 {
     int value;
@@ -439,7 +439,7 @@ int SpreadByteToLong(int byteValue)
  * Entry: the value, meant to be 0 to 0xffff.
  * Exit: returns two copies of the word. Bits 16 and up of the value, if any, stay in the high
  *        half. */
-/* @draft 0x0069A5ED ff7 SpreadWordToLong */
+/* @behaves 0x0069A5ED ff7 SpreadWordToLong */
 int SpreadWordToLong(int wordValue)
 {
     int pair;

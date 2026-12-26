@@ -70,9 +70,9 @@ void StartBraverOnTarget(s16 target, s16 actor)
 /* WHAT IT DOES: Runs Braver frame by frame: the shine on the sword, the trail of the stroke and
  *      the blow.
  * HOW: Loads its sound in frame 0, starts the shine on the sword in frame 10 and the trail in
- *      frame 17. In frame 26 the flash of the blow is started on the target, the sound is
- *      played, the battle is told of the hit and the screen turns dark; in frame 27 it gets
- *      light again and the task ends.
+ *      frame 17. In frame 26 the flash of the blow is started on the target, the sound is played,
+ *      the battle is told of the hit and the screen turns white; in frame 27 the white goes again
+ *      and the task ends.
  * Entry: the task slot of the running effect (currentEffectTask); x is the target, y the actor.
  * Exit: nothing. */
 /* @implements 0x005AECC5 ff7 RunBraver */

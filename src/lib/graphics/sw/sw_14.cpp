@@ -3,15 +3,18 @@
 /* WHAT IT DOES: Rounds a float to the nearest integer, and to the even one when it lies in the
  *      middle.
  * HOW: Hand-written assembly in the original: the processor stores the number as an integer in
- *      its own rounding.
+ *      its own rounding. What does not fit gives 0x80000000, as from the processor.
  * Entry: the number.
  * Exit: the integer. */
-/* @draft 0x006B2510 ff7 RoundFloatToInt */
+/* @behaves 0x006B2510 ff7 RoundFloatToInt */
 int RoundFloatToInt(float value)
 {
     int whole;
     double rest;
 
+    if (!(value >= -2147483648.0f) || !(value < 2147483648.0f)) {
+        return 0x80000000;
+    }
     whole = (int)value;
     rest = value - whole;
     if (rest > 0.5 || (rest == 0.5 && (whole & 1))) {
@@ -30,7 +33,7 @@ int RoundFloatToInt(float value)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2527 ff7 DrawKeyTexelSprite */
+/* @behaves 0x006B2527 ff7 DrawKeyTexelSprite */
 void DrawKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -70,7 +73,7 @@ void DrawKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B25CC ff7 DrawWholeTexelSprite */
+/* @behaves 0x006B25CC ff7 DrawWholeTexelSprite */
 void DrawWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -109,7 +112,7 @@ void DrawWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B266C ff7 DrawKeyDepthSprite */
+/* @behaves 0x006B266C ff7 DrawKeyDepthSprite */
 void DrawKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -156,7 +159,7 @@ void DrawKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B2746 ff7 DrawWholeDepthSprite */
+/* @behaves 0x006B2746 ff7 DrawWholeDepthSprite */
 void DrawWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -203,7 +206,7 @@ void DrawWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B281B ff7 MixKeyTexelSprite */
+/* @behaves 0x006B281B ff7 MixKeyTexelSprite */
 void MixKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -244,7 +247,7 @@ void MixKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B28DC ff7 MixWholeTexelSprite */
+/* @behaves 0x006B28DC ff7 MixWholeTexelSprite */
 void MixWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -285,7 +288,7 @@ void MixWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2998 ff7 MixKeyDepthSprite */
+/* @behaves 0x006B2998 ff7 MixKeyDepthSprite */
 void MixKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -333,7 +336,7 @@ void MixKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2A8F ff7 MixWholeDepthSprite */
+/* @behaves 0x006B2A8F ff7 MixWholeDepthSprite */
 void MixWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -381,7 +384,7 @@ void MixWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2B7D ff7 AddKeyTexelSprite */
+/* @behaves 0x006B2B7D ff7 AddKeyTexelSprite */
 void AddKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -424,7 +427,7 @@ void AddKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2C48 ff7 AddWholeTexelSprite */
+/* @behaves 0x006B2C48 ff7 AddWholeTexelSprite */
 void AddWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -466,7 +469,7 @@ void AddWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2D0E ff7 AddKeyDepthSprite */
+/* @behaves 0x006B2D0E ff7 AddKeyDepthSprite */
 void AddKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -515,7 +518,7 @@ void AddKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2E0F ff7 AddWholeDepthSprite */
+/* @behaves 0x006B2E0F ff7 AddWholeDepthSprite */
 void AddWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -560,7 +563,7 @@ void AddWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2F0B ff7 DrawDoubleKeyTexelSprite */
+/* @behaves 0x006B2F0B ff7 DrawDoubleKeyTexelSprite */
 void DrawDoubleKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -608,7 +611,7 @@ void DrawDoubleKeyTexelSprite(int width, int height, int sourcePitch, SpanState 
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B2FE4 ff7 DrawDoubleWholeTexelSprite */
+/* @behaves 0x006B2FE4 ff7 DrawDoubleWholeTexelSprite */
 void DrawDoubleWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -657,7 +660,7 @@ void DrawDoubleWholeTexelSprite(int width, int height, int sourcePitch, SpanStat
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B30B8 ff7 DrawDoubleKeyDepthSprite */
+/* @behaves 0x006B30B8 ff7 DrawDoubleKeyDepthSprite */
 void DrawDoubleKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -716,7 +719,7 @@ void DrawDoubleKeyDepthSprite(int width, int height, int sourcePitch, SpanState 
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B31DD ff7 DrawDoubleWholeDepthSprite */
+/* @behaves 0x006B31DD ff7 DrawDoubleWholeDepthSprite */
 void DrawDoubleWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -778,7 +781,7 @@ void DrawDoubleWholeDepthSprite(int width, int height, int sourcePitch, SpanStat
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B32FD ff7 AddDoubleKeyTexelSprite */
+/* @behaves 0x006B32FD ff7 AddDoubleKeyTexelSprite */
 void AddDoubleKeyTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -831,7 +834,7 @@ void AddDoubleKeyTexelSprite(int width, int height, int sourcePitch, SpanState *
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B33FC ff7 AddDoubleWholeTexelSprite */
+/* @behaves 0x006B33FC ff7 AddDoubleWholeTexelSprite */
 void AddDoubleWholeTexelSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -884,7 +887,7 @@ void AddDoubleWholeTexelSprite(int width, int height, int sourcePitch, SpanState
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B34F6 ff7 AddDoubleKeyDepthSprite */
+/* @behaves 0x006B34F6 ff7 AddDoubleKeyDepthSprite */
 void AddDoubleKeyDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -943,7 +946,7 @@ void AddDoubleKeyDepthSprite(int width, int height, int sourcePitch, SpanState *
  * Entry: size in pixels, bytes from one row of texels to the next, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B362F ff7 AddDoubleWholeDepthSprite */
+/* @behaves 0x006B362F ff7 AddDoubleWholeDepthSprite */
 void AddDoubleWholeDepthSprite(int width, int height, int sourcePitch, SpanState *s)
 {
     u16 *pixel;
@@ -994,7 +997,7 @@ void AddDoubleWholeDepthSprite(int width, int height, int sourcePitch, SpanState
  * Entry: number of columns and rows, the tables for them, the span record with the start and
  *        the steps.
  * Exit: nothing; the tables are filled. */
-/* @draft 0x006B3766 ff7 FillScaledSpriteOffsets */
+/* @behaves 0x006B3766 ff7 FillScaledSpriteOffsets */
 void FillScaledSpriteOffsets(int columns, int rows, int uTable, int vTable, int state)
 {
     SpanState *s;
@@ -1028,7 +1031,7 @@ void FillScaledSpriteOffsets(int columns, int rows, int uTable, int vTable, int 
  * Entry: size in pixels, the offsets of the columns and of the rows, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B37BD ff7 DrawScaledKeyTexelSprite */
+/* @behaves 0x006B37BD ff7 DrawScaledKeyTexelSprite */
 void DrawScaledKeyTexelSprite(int width, int height, int *uTable, int *vTable, SpanState *s)
 {
     u16 *pixel;
@@ -1068,7 +1071,7 @@ void DrawScaledKeyTexelSprite(int width, int height, int *uTable, int *vTable, S
  * Entry: size in pixels, the offsets of the columns and of the rows, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B385A ff7 DrawScaledWholeTexelSprite */
+/* @behaves 0x006B385A ff7 DrawScaledWholeTexelSprite */
 void DrawScaledWholeTexelSprite(int width, int height, int *uTable, int *vTable, SpanState *s)
 {
     u16 *pixel;
@@ -1107,7 +1110,7 @@ void DrawScaledWholeTexelSprite(int width, int height, int *uTable, int *vTable,
  * Entry: size in pixels, the offsets of the columns and of the rows, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B38F2 ff7 DrawScaledKeyDepthSprite */
+/* @behaves 0x006B38F2 ff7 DrawScaledKeyDepthSprite */
 void DrawScaledKeyDepthSprite(int width, int height, int *uTable, int *vTable, SpanState *s)
 {
     u16 *pixel;
@@ -1154,7 +1157,7 @@ void DrawScaledKeyDepthSprite(int width, int height, int *uTable, int *vTable, S
  * Entry: size in pixels, the offsets of the columns and of the rows, the span record. Reached
  *        through a table of sprite routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B39BC ff7 DrawScaledWholeDepthSprite */
+/* @behaves 0x006B39BC ff7 DrawScaledWholeDepthSprite */
 void DrawScaledWholeDepthSprite(int width, int height, int *uTable, int *vTable, SpanState *s)
 {
     u16 *pixel;

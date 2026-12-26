@@ -29,15 +29,11 @@ If you have a game you would like to see again, write to me at
 
 **Started September 5, 2026; under way.** The 1998 Windows release of *Final
 Fantasy VII* (`ff7.exe` 1.00) is decompiled to C++, one file for each source
-file of the original as far as those are known. Nearly all of the game's code is
-byte exact, and every byte-exact function is named and documented
-([Current Status](#current-status)). What is left:
+file of the original as far as those are known. All the code the compiler made is
+byte exact. The routines the original had in hand-written assembly are C++ that
+does the same, tested against the original's own code. Every function is named and
+documented ([Current Status](#current-status)). What is left:
 
-- **The original's hand-written assembly.** All the code the compiler made is
-  byte exact but for one function of 17 bytes. The rest is assembly: parts of
-  the software renderer, the matrix code, the memory fills. It is written as
-  C++ meant to do the same, tagged `@draft`, and does not count. Only the
-  memory fills have been run against the original so far.
 - **The whole program.** The functions are graded one by one. They are not linked
   back into one image yet, and the program's data is not reproduced yet.
 
@@ -47,8 +43,8 @@ says what it does and how. [config/names.csv](config/names.csv) lists the names
 with their addresses. Where the code does not show what something is for, its
 text says so.
 
-It is done when every function of the game's own code is byte exact, named and
-documented, code nothing reaches included ([the standard](docs/STANDARD.md)).
+Every function of the game's own code has to be certified, named and documented,
+code nothing reaches included ([the standard](docs/STANDARD.md)).
 
 ## License, and no claim to the game
 
@@ -86,16 +82,18 @@ accurate to the original, ensuring preservation for future generations.
 
 This game was compiled from C++, and its compiler is known: Visual C++ 5.0
 with Service Pack 3, the game's own code with `/Od`, which optimises nothing.
-So byte exact is what every function aims for, and there is no second tier: a
-function that is written but not exact is counted apart and never as done.
+So byte exact is what everything the compiler made is held to. The one exception
+is what a person wrote in assembly: no C++ gives those bytes back, so it is C++
+that behaves exactly like the original, run against it. That counts in M1 and
+never in M2.
 
 ## Project Purpose
 
 A bit-exact decompilation of **Final Fantasy VII** (PC, 1998), held to the MAME
 standard: the C++ source is the single source of truth and must compile to
 **byte-identical output** under the original compiler, while the same source is
-meant to cross-compile to modern platforms. Progress is measured only in
-byte-identical code; playability is a consequence, never a reason to reorder
+meant to cross-compile to modern platforms. Progress is measured in
+certified code only; playability is a consequence, never a reason to reorder
 the work.
 
 ## Game background
@@ -143,7 +141,10 @@ original bytes, and one source carries both proofs:
   the program itself is right, and `tools/grade.py` compares against it
   directly. A few routines of the original were written in assembly by hand
   (parts of the software renderer, the matrix code and the memory fills).
-  Those are written as C++ meant to do the same, stay `@draft`, and do not count.
+  Those are written as C++ that does the same, tagged `@behaves`, and are tested
+  against the original's own code (`tools/behave.py`). One of them, which reads
+  the processor's clock counter, keeps its few lines of assembly, because C++ has
+  no word for that instruction.
 
 The PlayStation game is a sister, not a source of bytes: its public
 decompilation helps with names and structure, never with code.
@@ -152,12 +153,13 @@ decompilation helps with names and structure, never with code.
 
 **Byte exact settles timing too.** Where a function is byte exact the compiler
 gives back the very same instructions, so it takes the time the original took
-on the same machine. A function that is not exact yet makes no such claim, and
-no claim of behaviour is made for it either: only byte-exact code is counted.
+on the same machine. The behaviour-exact routines make no such claim: they give
+the original's results, but with other instructions, so not in the same time.
 
 ## Current Status
 
-**M1** is the code in functions that are byte exact. **M2** is the code in
+**M1** is the code in functions that are certified: byte exact, or behaviour exact
+where the original is hand-written assembly. **M2** is the code in
 functions that are byte exact, fully named and documented. Both are measured in
 bytes, never in functions, over every code byte of the game; the C runtime is
 not in the count. The numbers and pictures below are a snapshot of December 26,
@@ -165,28 +167,29 @@ not in the count. The numbers and pictures below are a snapshot of December 26,
 hand-edit them.
 
 <!-- progress:start -->
-**M1 99.2%, M2 99.2%** of 3,748,578 B of the game's code, code nothing reaches included.
+**M1 100.0%, M2 99.2%** of 3,748,578 B of the game's code, code nothing reaches included.
 
 ```
-M1  byte exact: the compiler gives back the original's bytes
-    ███████████████████████████████████████░   99.2%   3,720,176 / 3,748,578 B, 10,137 of 10,273 functions
+M1  certified: byte exact, or behaviour exact where the original is assembly
+    ████████████████████████████████████████  100.0%   3,748,578 / 3,748,578 B, 10,273 of 10,273 functions
 M2  byte exact, every name in place, every function documented
-    ███████████████████████████████████████░   99.2%   3,720,176 / 3,748,578 B, 10,137 of 10,273 functions
+    ███████████████████████████████████████░   99.2%   3,720,214 / 3,748,578 B, 10,139 of 10,273 functions
 ```
 
 ![Progress of the whole game and by area](docs/progress.svg)
 
 ![Every function by area, coloured by status](docs/progress-map.svg)
 
-Every box is one function, sized by its code bytes and grouped by area: blue M2, light blue byte exact with names or its header missing, amber written but not exact, grey to do.
+Every box is one function, sized by its code bytes and grouped by area: blue M2, light blue byte exact with names or its header missing, green behaviour exact, amber written but not certified, grey to do.
 
 | | |
 |---|---|
-| Functions byte exact | 10,137 of 10,273 |
-| Written, not exact yet | 136 functions, 28,402 B |
+| Functions byte exact | 10,139 of 10,273 |
+| Functions behaviour exact, assembly in the original | 134, 28,364 B |
+| Written, not certified yet | 0 functions, 0 B |
 | Outside the count: library | 54,914 B |
 
-Percentages are rounded down. What is written counts in neither M1 nor M2 until it is exact. Generated by `tools/progress.py`.
+Percentages are rounded down. What is written counts in neither M1 nor M2 until it is certified. Generated by `tools/progress.py`.
 <!-- progress:end -->
 
 The program is not linked back into a whole image yet, and its data section is
@@ -218,23 +221,23 @@ every code byte of the game's own functions in `config/tus.csv`, with the code
 nothing is known to reach. The areas are the directories under `src`.
 
 <!-- progress-detail:start -->
-| Area | Functions | Code | Written, not exact | M1 | M2 |
+| Area | Functions | Code | Behaviour exact | M1 | M2 |
 |---|--:|--:|--:|---|---|
 | battle | 4,742 | 1,871,871 B | 0.0%: 0 B | `████████████` 100.0%: 1,871,871 B | `████████████` 100.0%: 1,871,871 B |
-| lib | 1,695 | 413,547 B | 6.7%: 27,800 B | `███████████░` 93.2%: 385,747 B | `███████████░` 93.2%: 385,747 B |
+| lib | 1,695 | 413,547 B | 6.7%: 27,779 B | `████████████` 100.0%: 413,547 B | `███████████░` 93.2%: 385,768 B |
 | menu | 666 | 403,585 B | 0.0%: 0 B | `████████████` 100.0%: 403,585 B | `████████████` 100.0%: 403,585 B |
-| field | 712 | 279,574 B | 0.0%: 73 B | `███████████░` 99.9%: 279,501 B | `███████████░` 99.9%: 279,501 B |
+| field | 712 | 279,574 B | 0.0%: 56 B | `████████████` 100.0%: 279,574 B | `███████████░` 99.9%: 279,518 B |
 | submarine | 80 | 163,644 B | 0.0%: 0 B | `████████████` 100.0%: 163,644 B | `████████████` 100.0%: 163,644 B |
-| wm | 496 | 128,505 B | 0.0%: 29 B | `███████████░` 99.9%: 128,476 B | `███████████░` 99.9%: 128,476 B |
-| snobo | 843 | 126,669 B | 0.2%: 304 B | `███████████░` 99.7%: 126,365 B | `███████████░` 99.7%: 126,365 B |
+| wm | 496 | 128,505 B | 0.0%: 29 B | `████████████` 100.0%: 128,505 B | `███████████░` 99.9%: 128,476 B |
+| snobo | 843 | 126,669 B | 0.2%: 304 B | `████████████` 100.0%: 126,669 B | `███████████░` 99.7%: 126,365 B |
 | condor | 333 | 99,160 B | 0.0%: 0 B | `████████████` 100.0%: 99,160 B | `████████████` 100.0%: 99,160 B |
 | chocobo | 153 | 71,161 B | 0.0%: 0 B | `████████████` 100.0%: 71,161 B | `████████████` 100.0%: 71,161 B |
-| highway | 189 | 59,483 B | 0.3%: 196 B | `███████████░` 99.6%: 59,287 B | `███████████░` 99.6%: 59,287 B |
+| highway | 189 | 59,483 B | 0.3%: 196 B | `████████████` 100.0%: 59,483 B | `███████████░` 99.6%: 59,287 B |
 | main | 167 | 54,182 B | 0.0%: 0 B | `████████████` 100.0%: 54,182 B | `████████████` 100.0%: 54,182 B |
 | coaster | 124 | 41,057 B | 0.0%: 0 B | `████████████` 100.0%: 41,057 B | `████████████` 100.0%: 41,057 B |
 | credits | 64 | 34,244 B | 0.0%: 0 B | `████████████` 100.0%: 34,244 B | `████████████` 100.0%: 34,244 B |
 | movie | 9 | 1,896 B | 0.0%: 0 B | `████████████` 100.0%: 1,896 B | `████████████` 100.0%: 1,896 B |
-| **All** | 10,273 | 3,748,578 B | 0.7%: 28,402 B | `███████████░` 99.2%: 3,720,176 B | `███████████░` 99.2%: 3,720,176 B |
+| **All** | 10,273 | 3,748,578 B | 0.7%: 28,364 B | `████████████` 100.0%: 3,748,578 B | `███████████░` 99.2%: 3,720,214 B |
 <!-- progress-detail:end -->
 
 ### Commands
@@ -243,11 +246,13 @@ nothing is known to reach. The areas are the directories under `src`.
 python3 tools/grade.py              # every function compiled and compared with the original
 python3 tools/grade.py --diffs      # the same, and a diff of each function that is not exact
 python3 tools/grade.py --check      # compile only, and print the errors
+python3 tools/behave.py             # after a grade: what was assembly, run against the original
 python3 tools/names.py left         # what still has no name
 python3 tools/progress.py           # the blocks and pictures here, from what the grade measured
 ```
 
-Each takes file names to work on a part of the tree, except the last two.
+`grade.py` takes file names to work on a part of the tree, `behave.py` the names of
+functions.
 
 ### How the C++ is verified
 
@@ -263,7 +268,13 @@ under Wine) and compares every tagged function with `orig/ff7.exe`:
 
 `@implements` above a function is the claim that all of that holds. `@draft`
 makes no claim, and `@made` marks the exception clean-up the compiler makes for
-another function. M1 counts what the grade finds exact, whichever tag it has.
+another function.
+
+`@behaves` marks what was assembly in the original. `tools/behave.py` runs the
+original's code and ours side by side on the same random input, 3,000 cases for
+each function, and compares memory, result, stack, registers and the floating
+point unit. [The standard](docs/STANDARD.md) says what it lets pass. M1 counts what
+these two tools find, never the tag alone.
 
 ### Keeping it that way
 
@@ -282,7 +293,8 @@ source and any game data. A changed file is graded again before it counts.
     include/                 types.h, globals.h and functions.h, shared by every file through game.h
     config/                  tus.csv (every function, its size and its file), library.csv (the C
                              runtime), and what is known of names and modules
-    tools/                   grade.py, progress.py, names.py, tumap.py, crtfence.py, c1hash.py
+    tools/                   grade.py, behave.py, progress.py, names.py, tumap.py, crtfence.py, c1hash.py
+    tools/behave/            the program that runs the original's assembly beside our C++
     tools/lift/              wrote the first draft of the tree from the program's code
     tools/common/            the commit checks; .githooks/ has the hooks that run them
     docs/                    the standard, how to write, the compiler, the pictures

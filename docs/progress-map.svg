@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="812" viewBox="0 0 1200 812" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <rect width="1200" height="812" fill="#ffffff"/>
-<text x="16" y="22" font-size="16" fill="#24292f" font-weight="600">Final Fantasy VII: M1 99.2%, M2 99.2%. Every function, sized by its code bytes</text>
+<text x="16" y="22" font-size="16" fill="#24292f" font-weight="600">Final Fantasy VII: M1 100.0%, M2 99.2%. Every function, sized by its code bytes</text>
 <rect x="16" y="32" width="12" height="12" fill="#1f6feb"/>
 <text x="32" y="42" font-size="11" fill="#57606a">M2: byte exact, named and documented</text>
 <rect x="260" y="32" width="12" height="12" fill="#8cb4f5"/>
 <text x="276" y="42" font-size="11" fill="#57606a">M1: byte exact, names or header missing</text>
-<rect x="522" y="32" width="12" height="12" fill="#e3b341"/>
-<text x="538" y="42" font-size="11" fill="#57606a">written, not exact yet</text>
-<rect x="682" y="32" width="12" height="12" fill="#d0d7de"/>
-<text x="698" y="42" font-size="11" fill="#57606a">to do</text>
+<rect x="522" y="32" width="12" height="12" fill="#2da44e"/>
+<text x="538" y="42" font-size="11" fill="#57606a">M1: behaviour exact</text>
+<rect x="664" y="32" width="12" height="12" fill="#e3b341"/>
+<text x="680" y="42" font-size="11" fill="#57606a">written, not certified yet</text>
+<rect x="848" y="32" width="12" height="12" fill="#d0d7de"/>
+<text x="864" y="42" font-size="11" fill="#57606a">to do</text>
 <rect x="0.0" y="52.0" width="599.2" height="760.0" fill="#f6f8fa" stroke="#ffffff"/>
 <text x="3" y="63" font-size="10" fill="#24292f">battle</text>
 <rect x="1.5" y="67.5" width="101.9" height="45.0" fill="#1f6feb"><title>RunActorScript 0041FB14, 19,686 B, M2</title></rect>
@@ -3325,7 +3327,7 @@
 <rect x="569.8" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>StartEsunaOnTarget 005A18E7, 131 B, M2</title></rect>
 <rect x="575.4" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>CopyBoneParentMatrices 004301D6, 130 B, M2</title></rect>
 <rect x="581.0" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>ClearSatanSlamTrails 0045DF24, 130 B, M2</title></rect>
-<rect x="586.6" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>DarkenCatastropheScreen 0046B4E1, 130 B, M2</title></rect>
+<rect x="586.6" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>WhitenCatastropheScreen 0046B4E1, 130 B, M2</title></rect>
 <rect x="592.1" y="663.4" width="5.1" height="5.0" fill="#1f6feb"><title>ClearSpiritLanceTrails 004D02DA, 130 B, M2</title></rect>
 <rect x="450.7" y="668.9" width="5.1" height="5.0" fill="#1f6feb"><title>ClearFangTrails 004EAB52, 130 B, M2</title></rect>
 <rect x="450.7" y="674.4" width="5.1" height="5.0" fill="#1f6feb"><title>StartHasteEffect 00587C90, 130 B, M2</title></rect>
@@ -4860,8 +4862,8 @@
 <rect x="712.1" y="140.8" width="12.6" height="11.9" fill="#1f6feb"><title>AddPaletteQuad 00672BFC, 709 B, M2</title></rect>
 <rect x="725.2" y="140.8" width="12.4" height="11.9" fill="#1f6feb"><title>CreateDirect3dDriver 006A2F40, 700 B, M2</title></rect>
 <rect x="738.1" y="140.8" width="12.4" height="11.9" fill="#1f6feb"><title>FindBestSoundFontDevice 0074117A, 699 B, M2</title></rect>
-<rect x="750.9" y="140.8" width="12.3" height="11.9" fill="#e3b341"><title>MultiplyByTransposedMatrix 0066C13D, 695 B, written</title></rect>
-<rect x="763.8" y="140.8" width="12.3" height="11.9" fill="#e3b341"><title>MultiplyMatrix 0066C3F4, 695 B, written</title></rect>
+<rect x="750.9" y="140.8" width="12.3" height="11.9" fill="#2da44e"><title>MultiplyByTransposedMatrix 0066C13D, 695 B, behaviour exact</title></rect>
+<rect x="763.8" y="140.8" width="12.3" height="11.9" fill="#2da44e"><title>MultiplyMatrix 0066C3F4, 695 B, behaviour exact</title></rect>
 <rect x="776.6" y="140.8" width="12.3" height="11.9" fill="#1f6feb"><title>LoadPlainDrawingSet 006638A3, 694 B, M2</title></rect>
 <rect x="789.3" y="140.8" width="12.2" height="11.9" fill="#1f6feb"><title>CutSpriteToViewport 006B53E0, 691 B, M2</title></rect>
 <rect x="802.1" y="140.8" width="12.2" height="11.9" fill="#1f6feb"><title>MakeGraphicsPools 006774B1, 688 B, M2</title></rect>
@@ -4892,18 +4894,18 @@
 <rect x="672.8" y="358.3" width="11.4" height="11.1" fill="#1f6feb"><title>ShowSoftwarePicture 00682133, 602 B, M2</title></rect>
 <rect x="672.8" y="369.9" width="11.4" height="11.0" fill="#1f6feb"><title>DrawSoftwareEffectPart 006AB324, 598 B, M2</title></rect>
 <rect x="684.7" y="153.2" width="11.6" height="10.7" fill="#1f6feb"><title>SelectModelAnimation 006945BB, 594 B, M2</title></rect>
-<rect x="696.7" y="153.2" width="11.6" height="10.7" fill="#e3b341"><title>AddSmoothDepthSpans 006AFD36, 594 B, written</title></rect>
+<rect x="696.7" y="153.2" width="11.6" height="10.7" fill="#2da44e"><title>AddSmoothDepthSpans 006AFD36, 594 B, behaviour exact</title></rect>
 <rect x="708.8" y="153.2" width="11.4" height="10.7" fill="#1f6feb"><title>DrawSoftwareEffectTriangle 006A462F, 586 B, M2</title></rect>
-<rect x="720.8" y="153.2" width="11.4" height="10.7" fill="#e3b341"><title>MixSmoothDepthSpans 006AFAEE, 584 B, written</title></rect>
+<rect x="720.8" y="153.2" width="11.4" height="10.7" fill="#2da44e"><title>MixSmoothDepthSpans 006AFAEE, 584 B, behaviour exact</title></rect>
 <rect x="732.7" y="153.2" width="11.3" height="10.7" fill="#1f6feb"><title>LoadModelTexture 00692E04, 577 B, M2</title></rect>
 <rect x="744.4" y="153.2" width="11.0" height="10.7" fill="#1f6feb"><title>MultiplyMoveMatrixPlain 00679DEB, 567 B, M2</title></rect>
 <rect x="756.0" y="153.2" width="11.0" height="10.7" fill="#1f6feb"><title>MultiplyColumnMoveMatrix 0067A022, 567 B, M2</title></rect>
 <rect x="767.5" y="153.2" width="11.0" height="10.7" fill="#1f6feb"><title>CopyPicturePixels 006736A0, 566 B, M2</title></rect>
-<rect x="779.0" y="153.2" width="11.0" height="10.7" fill="#e3b341"><title>FillSmoothDepthSpans 006AF8B8, 566 B, written</title></rect>
+<rect x="779.0" y="153.2" width="11.0" height="10.7" fill="#2da44e"><title>FillSmoothDepthSpans 006AF8B8, 566 B, behaviour exact</title></rect>
 <rect x="790.6" y="153.2" width="10.9" height="10.7" fill="#1f6feb"><title>FreeGraphicsPools 00678CDA, 561 B, M2</title></rect>
 <rect x="802.0" y="153.2" width="10.9" height="10.7" fill="#1f6feb"><title>PlayWaveMusic 0073DA7D, 560 B, M2</title></rect>
 <rect x="813.4" y="153.2" width="10.8" height="10.7" fill="#1f6feb"><title>LoadScreenVertices 006A5251, 553 B, M2</title></rect>
-<rect x="824.7" y="153.2" width="10.7" height="10.7" fill="#e3b341"><title>FillSoftwareTables 0067FFDB, 552 B, written</title></rect>
+<rect x="824.7" y="153.2" width="10.7" height="10.7" fill="#2da44e"><title>FillSoftwareTables 0067FFDB, 552 B, behaviour exact</title></rect>
 <rect x="835.9" y="153.2" width="10.7" height="10.7" fill="#1f6feb"><title>PlaySoundEffectAt 0073EF29, 550 B, M2</title></rect>
 <rect x="847.1" y="153.2" width="10.6" height="10.7" fill="#1f6feb"><title>StoreFrameMatrices 006840A0, 546 B, M2</title></rect>
 <rect x="858.2" y="153.2" width="10.5" height="10.7" fill="#1f6feb"><title>LoadResourceParts 00693045, 540 B, M2</title></rect>
@@ -4921,42 +4923,42 @@
 <rect x="684.7" y="254.0" width="10.0" height="10.6" fill="#1f6feb"><title>PsxRotMatrixZYX 00662792, 506 B, M2</title></rect>
 <rect x="684.7" y="265.1" width="10.0" height="10.4" fill="#1f6feb"><title>LoadShapeTable 0069E45C, 498 B, M2</title></rect>
 <rect x="684.7" y="275.9" width="10.0" height="10.2" fill="#1f6feb"><title>DrawSoftwareTriangle 006A4444, 491 B, M2</title></rect>
-<rect x="684.7" y="286.7" width="10.0" height="10.2" fill="#e3b341"><title>MakeTriangleColours 0069853F, 489 B, written</title></rect>
+<rect x="684.7" y="286.7" width="10.0" height="10.2" fill="#2da44e"><title>MakeTriangleColours 0069853F, 489 B, behaviour exact</title></rect>
 <rect x="684.7" y="297.3" width="10.0" height="10.1" fill="#1f6feb"><title>StartSmoothDepthTriangle 006A6F01, 485 B, M2</title></rect>
-<rect x="684.7" y="307.9" width="10.0" height="10.1" fill="#e3b341"><title>AddPaletteKeyDepthSpans 006B07CA, 485 B, written</title></rect>
+<rect x="684.7" y="307.9" width="10.0" height="10.1" fill="#2da44e"><title>AddPaletteKeyDepthSpans 006B07CA, 485 B, behaviour exact</title></rect>
 <rect x="684.7" y="318.5" width="10.0" height="10.1" fill="#1f6feb"><title>PackPolygonLists 00698356, 484 B, M2</title></rect>
-<rect x="684.7" y="329.1" width="10.0" height="10.0" fill="#e3b341"><title>AddPixelKeyDepthSpans 006B1666, 482 B, written</title></rect>
-<rect x="684.7" y="339.6" width="10.0" height="10.0" fill="#e3b341"><title>AddPaletteDepthSpans 006B09AF, 480 B, written</title></rect>
-<rect x="684.7" y="350.1" width="10.0" height="10.0" fill="#e3b341"><title>MixQuarterPixelKeyDepthSpans 006B1BB1, 479 B, written</title></rect>
+<rect x="684.7" y="329.1" width="10.0" height="10.0" fill="#2da44e"><title>AddPixelKeyDepthSpans 006B1666, 482 B, behaviour exact</title></rect>
+<rect x="684.7" y="339.6" width="10.0" height="10.0" fill="#2da44e"><title>AddPaletteDepthSpans 006B09AF, 480 B, behaviour exact</title></rect>
+<rect x="684.7" y="350.1" width="10.0" height="10.0" fill="#2da44e"><title>MixQuarterPixelKeyDepthSpans 006B1BB1, 479 B, behaviour exact</title></rect>
 <rect x="684.7" y="360.6" width="10.0" height="9.9" fill="#1f6feb"><title>FreePolygonSet 0069B617, 478 B, M2</title></rect>
 <rect x="684.7" y="371.0" width="10.0" height="9.9" fill="#1f6feb"><title>LoadSoftwareTexture 00680CF2, 476 B, M2</title></rect>
-<rect x="695.1" y="164.4" width="10.1" height="9.8" fill="#e3b341"><title>MixPaletteKeyDepthSpans 006B0F0E, 475 B, written</title></rect>
+<rect x="695.1" y="164.4" width="10.1" height="9.8" fill="#2da44e"><title>MixPaletteKeyDepthSpans 006B0F0E, 475 B, behaviour exact</title></rect>
 <rect x="705.7" y="164.4" width="10.0" height="9.8" fill="#1f6feb"><title>AddProjectedFlatQuad 00668202, 473 B, M2</title></rect>
 <rect x="716.2" y="164.4" width="10.0" height="9.8" fill="#1f6feb"><title>AddProjectedShadedQuad 00668707, 473 B, M2</title></rect>
-<rect x="726.8" y="164.4" width="10.0" height="9.8" fill="#e3b341"><title>AddPixelDepthSpans 006B1848, 473 B, written</title></rect>
+<rect x="726.8" y="164.4" width="10.0" height="9.8" fill="#2da44e"><title>AddPixelDepthSpans 006B1848, 473 B, behaviour exact</title></rect>
 <rect x="737.3" y="164.4" width="10.0" height="9.8" fill="#1f6feb"><title>AddProjectedTexturedTriangle 00668EBE, 472 B, M2</title></rect>
 <rect x="747.8" y="164.4" width="10.0" height="9.8" fill="#1f6feb"><title>AddProjectedShadedTexturedTriangle 00669630, 472 B, M2</title></rect>
-<rect x="758.4" y="164.4" width="10.0" height="9.8" fill="#e3b341"><title>MixPixelKeyDepthSpans 006B12BF, 472 B, written</title></rect>
-<rect x="768.9" y="164.4" width="10.0" height="9.8" fill="#e3b341"><title>MixPaletteDepthSpans 006B10E9, 470 B, written</title></rect>
+<rect x="758.4" y="164.4" width="10.0" height="9.8" fill="#2da44e"><title>MixPixelKeyDepthSpans 006B12BF, 472 B, behaviour exact</title></rect>
+<rect x="768.9" y="164.4" width="10.0" height="9.8" fill="#2da44e"><title>MixPaletteDepthSpans 006B10E9, 470 B, behaviour exact</title></rect>
 <rect x="779.4" y="164.4" width="9.8" height="9.8" fill="#1f6feb"><title>TransformGteQuad 006672BF, 463 B, M2</title></rect>
 <rect x="789.7" y="164.4" width="9.8" height="9.8" fill="#1f6feb"><title>MakeLitVertices 0069AA9F, 463 B, M2</title></rect>
-<rect x="800.0" y="164.4" width="9.8" height="9.8" fill="#e3b341"><title>MixPixelDepthSpans 006B1497, 463 B, written</title></rect>
+<rect x="800.0" y="164.4" width="9.8" height="9.8" fill="#2da44e"><title>MixPixelDepthSpans 006B1497, 463 B, behaviour exact</title></rect>
 <rect x="810.3" y="164.4" width="9.8" height="9.8" fill="#1f6feb"><title>ResumeAllSoundEffects 0073BB55, 463 B, M2</title></rect>
 <rect x="820.6" y="164.4" width="9.8" height="9.8" fill="#1f6feb"><title>ClearDirect3dScreen 006A2842, 461 B, M2</title></rect>
-<rect x="830.9" y="164.4" width="9.7" height="9.8" fill="#e3b341"><title>FillPaletteKeyDepthSpans 006B010B, 457 B, written</title></rect>
+<rect x="830.9" y="164.4" width="9.7" height="9.8" fill="#2da44e"><title>FillPaletteKeyDepthSpans 006B010B, 457 B, behaviour exact</title></rect>
 <rect x="841.1" y="164.4" width="9.7" height="9.8" fill="#1f6feb"><title>IsDirectTextureFormat 00685F72, 456 B, M2</title></rect>
 <rect x="851.3" y="164.4" width="9.6" height="9.8" fill="#1f6feb"><title>DrawSortedMesh 00664AD8, 455 B, M2</title></rect>
 <rect x="861.4" y="164.4" width="9.6" height="9.8" fill="#1f6feb"><title>ReadJoystickState 0041F748, 454 B, M2</title></rect>
 <rect x="871.5" y="164.4" width="9.6" height="9.8" fill="#1f6feb"><title>AddFlatTexturedRect 00669D29, 453 B, M2</title></rect>
 <rect x="881.6" y="164.4" width="9.6" height="9.8" fill="#1f6feb"><title>MakeProjectionMatrix 0067BA4E, 453 B, M2</title></rect>
-<rect x="891.7" y="164.4" width="9.6" height="9.8" fill="#e3b341"><title>FillPaletteDepthSpans 006B02D4, 452 B, written</title></rect>
-<rect x="695.1" y="174.7" width="9.8" height="9.5" fill="#e3b341"><title>FillPixelKeyDepthSpans 006B0B8F, 452 B, written</title></rect>
+<rect x="891.7" y="164.4" width="9.6" height="9.8" fill="#2da44e"><title>FillPaletteDepthSpans 006B02D4, 452 B, behaviour exact</title></rect>
+<rect x="695.1" y="174.7" width="9.8" height="9.5" fill="#2da44e"><title>FillPixelKeyDepthSpans 006B0B8F, 452 B, behaviour exact</title></rect>
 <rect x="705.4" y="174.7" width="9.7" height="9.5" fill="#1f6feb"><title>AddProjectedShadedLinePair 00667DD9, 450 B, M2</title></rect>
 <rect x="715.6" y="174.7" width="9.7" height="9.5" fill="#1f6feb"><title>AddSortTableEntry 006A0B01, 449 B, M2</title></rect>
 <rect x="725.9" y="174.7" width="9.6" height="9.5" fill="#1f6feb"><title>FillShapeIndices 0066D87B, 445 B, M2</title></rect>
 <rect x="736.0" y="174.7" width="9.6" height="9.5" fill="#1f6feb"><title>SaveTextureImage 00687798, 444 B, M2</title></rect>
-<rect x="746.1" y="174.7" width="9.6" height="9.5" fill="#e3b341"><title>FillPixelDepthSpans 006B0D53, 443 B, written</title></rect>
-<rect x="756.2" y="174.7" width="9.5" height="9.5" fill="#e3b341"><title>FillPaletteOffsetDepthSpans 006B0612, 440 B, written</title></rect>
+<rect x="746.1" y="174.7" width="9.6" height="9.5" fill="#2da44e"><title>FillPixelDepthSpans 006B0D53, 443 B, behaviour exact</title></rect>
+<rect x="756.2" y="174.7" width="9.5" height="9.5" fill="#2da44e"><title>FillPaletteOffsetDepthSpans 006B0612, 440 B, behaviour exact</title></rect>
 <rect x="766.2" y="174.7" width="9.5" height="9.5" fill="#1f6feb"><title>FillCofactorRow 0067CB7E, 438 B, M2</title></rect>
 <rect x="776.1" y="174.7" width="9.4" height="9.5" fill="#1f6feb"><title>LogMovieSurface 004187A0, 435 B, M2</title></rect>
 <rect x="786.0" y="174.7" width="9.4" height="9.5" fill="#1f6feb"><title>UpdateMidiFade 00739E17, 433 B, M2</title></rect>
@@ -4973,7 +4975,7 @@
 <rect x="892.3" y="174.7" width="9.0" height="9.5" fill="#1f6feb"><title>AddDepthQuad 00672EC1, 416 B, M2</title></rect>
 <rect x="695.1" y="184.7" width="9.3" height="9.1" fill="#1f6feb"><title>DrawCutLine 006B50A9, 413 B, M2</title></rect>
 <rect x="695.1" y="194.3" width="9.3" height="9.1" fill="#1f6feb"><title>MultiplyByTransposedRotation 00679C4F, 412 B, M2</title></rect>
-<rect x="695.1" y="203.9" width="9.3" height="9.1" fill="#e3b341"><title>MultiplyMoveMatrix 0066C6AB, 411 B, written</title></rect>
+<rect x="695.1" y="203.9" width="9.3" height="9.1" fill="#2da44e"><title>MultiplyMoveMatrix 0066C6AB, 411 B, behaviour exact</title></rect>
 <rect x="695.1" y="213.5" width="9.3" height="9.0" fill="#1f6feb"><title>AllocateClearedMemory 0065FA29, 409 B, M2</title></rect>
 <rect x="695.1" y="223.0" width="9.3" height="9.0" fill="#1f6feb"><title>MakeBlockPoolWithSetup 006A0DD8, 408 B, M2</title></rect>
 <rect x="695.1" y="232.5" width="9.3" height="8.9" fill="#1f6feb"><title>ClipTriangleToDepth 006A5E34, 404 B, M2</title></rect>
@@ -4984,10 +4986,10 @@
 <rect x="695.1" y="279.4" width="9.3" height="8.9" fill="#1f6feb"><title>IsScreenTextureFormat 0068613A, 402 B, M2</title></rect>
 <rect x="695.1" y="288.8" width="9.3" height="8.8" fill="#1f6feb"><title>AddTexturedTriangle 0067244B, 400 B, M2</title></rect>
 <rect x="695.1" y="298.1" width="9.3" height="8.8" fill="#1f6feb"><title>ReadMaterialUvForImage 0068EB68, 400 B, M2</title></rect>
-<rect x="695.1" y="307.4" width="9.3" height="8.8" fill="#e3b341"><title>MixOpacityDepthSpans 006B1A21, 400 B, written</title></rect>
+<rect x="695.1" y="307.4" width="9.3" height="8.8" fill="#2da44e"><title>MixOpacityDepthSpans 006B1A21, 400 B, behaviour exact</title></rect>
 <rect x="695.1" y="316.7" width="9.3" height="8.8" fill="#1f6feb"><title>StopAllSoundEffects 0073BD24, 399 B, M2</title></rect>
 <rect x="695.1" y="326.0" width="9.3" height="8.8" fill="#1f6feb"><title>SetSoundChannelVolume 0073DE0B, 399 B, M2</title></rect>
-<rect x="695.1" y="335.3" width="9.3" height="8.8" fill="#e3b341"><title>MultiplyRotationPlain 00679AC1, 398 B, written</title></rect>
+<rect x="695.1" y="335.3" width="9.3" height="8.8" fill="#2da44e"><title>MultiplyRotationPlain 00679AC1, 398 B, behaviour exact</title></rect>
 <rect x="695.1" y="344.5" width="9.3" height="8.8" fill="#1f6feb"><title>SetPixelFormatMasks 006854F2, 398 B, M2</title></rect>
 <rect x="695.1" y="353.8" width="9.3" height="8.7" fill="#1f6feb"><title>CrossFadeMidi 00738DAE, 397 B, M2</title></rect>
 <rect x="695.1" y="363.0" width="9.3" height="8.7" fill="#1f6feb"><title>LogSurfaceCaps 0067E3A4, 395 B, M2</title></rect>
@@ -4997,21 +4999,21 @@
 <rect x="704.9" y="203.9" width="8.8" height="9.1" fill="#1f6feb"><title>StartTexturedDepthTriangle 006A6A52, 393 B, M2</title></rect>
 <rect x="704.9" y="213.6" width="8.8" height="9.1" fill="#1f6feb"><title>WriteSoundBuffer 0073D517, 393 B, M2</title></rect>
 <rect x="704.9" y="223.2" width="8.8" height="9.1" fill="#1f6feb"><title>AddTexturePlaceDepthQuad 006731C5, 392 B, M2</title></rect>
-<rect x="704.9" y="232.8" width="8.8" height="9.1" fill="#e3b341"><title>FillRowShadedDepthSpans 006AF731, 391 B, written</title></rect>
+<rect x="704.9" y="232.8" width="8.8" height="9.1" fill="#2da44e"><title>FillRowShadedDepthSpans 006AF731, 391 B, behaviour exact</title></rect>
 <rect x="704.9" y="242.3" width="8.8" height="9.0" fill="#1f6feb"><title>CreateFeatureStates 00689374, 390 B, M2</title></rect>
 <rect x="704.9" y="251.9" width="8.8" height="9.0" fill="#1f6feb"><title>DrawSoftwarePartInSpace 006AAF34, 389 B, M2</title></rect>
 <rect x="704.9" y="261.4" width="8.8" height="9.0" fill="#1f6feb"><title>ReadTextureImage 0068748A, 387 B, M2</title></rect>
-<rect x="704.9" y="270.9" width="8.8" height="9.0" fill="#e3b341"><title>FillPaletteKeySpans 006AFF88, 387 B, written</title></rect>
+<rect x="704.9" y="270.9" width="8.8" height="9.0" fill="#2da44e"><title>FillPaletteKeySpans 006AFF88, 387 B, behaviour exact</title></rect>
 <rect x="704.9" y="280.4" width="8.8" height="8.9" fill="#1f6feb"><title>FillColourTables 00685A26, 382 B, M2</title></rect>
 <rect x="704.9" y="289.7" width="8.8" height="8.8" fill="#1f6feb"><title>StartSmoothTriangle 006A6D84, 381 B, M2</title></rect>
 <rect x="704.9" y="299.1" width="8.8" height="8.8" fill="#1f6feb"><title>DrawTriangleOutline 0067FB25, 378 B, M2</title></rect>
-<rect x="704.9" y="308.3" width="8.8" height="8.8" fill="#e3b341"><title>FillPaletteSpans 006B0498, 378 B, written</title></rect>
+<rect x="704.9" y="308.3" width="8.8" height="8.8" fill="#2da44e"><title>FillPaletteSpans 006B0498, 378 B, behaviour exact</title></rect>
 <rect x="704.9" y="317.6" width="8.8" height="8.7" fill="#1f6feb"><title>AllocateMemory 0065F871, 376 B, M2</title></rect>
 <rect x="704.9" y="326.8" width="8.8" height="8.7" fill="#1f6feb"><title>LoadAnimation 006908CE, 376 B, M2</title></rect>
 <rect x="704.9" y="336.0" width="8.8" height="8.6" fill="#1f6feb"><title>SetStateBlendMode 00693383, 373 B, M2</title></rect>
 <rect x="704.9" y="345.1" width="8.8" height="8.6" fill="#1f6feb"><title>StartUpperSmoothDepthPart 006A799C, 372 B, M2</title></rect>
 <rect x="704.9" y="354.2" width="8.8" height="8.6" fill="#1f6feb"><title>NewGraphicsStateWithLog 006763FE, 371 B, M2</title></rect>
-<rect x="704.9" y="363.3" width="8.8" height="8.6" fill="#e3b341"><title>LightColouredVertexAboveAmbient 0068C5A5, 371 B, written</title></rect>
+<rect x="704.9" y="363.3" width="8.8" height="8.6" fill="#2da44e"><title>LightColouredVertexAboveAmbient 0068C5A5, 371 B, behaviour exact</title></rect>
 <rect x="704.9" y="372.4" width="8.8" height="8.5" fill="#1f6feb"><title>DrawDeferredByBuffer 0068B402, 369 B, M2</title></rect>
 <rect x="714.3" y="184.7" width="8.8" height="8.5" fill="#1f6feb"><title>InitSoftwareRenderer 00680618, 367 B, M2</title></rect>
 <rect x="723.5" y="184.7" width="8.8" height="8.5" fill="#1f6feb"><title>CreateSpriteIndexTables 0066DACD, 366 B, M2</title></rect>
@@ -5019,11 +5021,11 @@
 <rect x="742.0" y="184.7" width="8.7" height="8.5" fill="#1f6feb"><title>AddProjectedFlatTriangle 00668098, 362 B, M2</title></rect>
 <rect x="751.2" y="184.7" width="8.7" height="8.5" fill="#1f6feb"><title>AddProjectedShadedTriangle 0066859D, 362 B, M2</title></rect>
 <rect x="760.3" y="184.7" width="8.6" height="8.5" fill="#1f6feb"><title>HandleMidiStreamMessage 00739CAE, 361 B, M2</title></rect>
-<rect x="769.5" y="184.7" width="8.6" height="8.5" fill="#e3b341"><title>TransformModelVertices 006A50EB, 358 B, written</title></rect>
+<rect x="769.5" y="184.7" width="8.6" height="8.5" fill="#2da44e"><title>TransformModelVertices 006A50EB, 358 B, behaviour exact</title></rect>
 <rect x="778.5" y="184.7" width="8.5" height="8.5" fill="#1f6feb"><title>CreatePrimitiveSprites 0066B9FE, 357 B, M2</title></rect>
 <rect x="787.5" y="184.7" width="8.5" height="8.5" fill="#1f6feb"><title>AddTexturePlaceQuad 00673061, 356 B, M2</title></rect>
 <rect x="796.5" y="184.7" width="8.5" height="8.5" fill="#1f6feb"><title>TransformGteTriangle 0066715C, 355 B, M2</title></rect>
-<rect x="805.5" y="184.7" width="8.4" height="8.5" fill="#e3b341"><title>MultiplyRotation 0066BFDE, 351 B, written</title></rect>
+<rect x="805.5" y="184.7" width="8.4" height="8.5" fill="#2da44e"><title>MultiplyRotation 0066BFDE, 351 B, behaviour exact</title></rect>
 <rect x="814.4" y="184.7" width="8.3" height="8.5" fill="#1f6feb"><title>LoadHexTable 006AC9FE, 348 B, M2</title></rect>
 <rect x="823.2" y="184.7" width="8.3" height="8.5" fill="#1f6feb"><title>ContinueSoundSetLoading 0073FC71, 348 B, M2</title></rect>
 <rect x="832.0" y="184.7" width="8.3" height="8.5" fill="#1f6feb"><title>SetDirect3dMatrix 0067BF03, 347 B, M2</title></rect>
@@ -5049,7 +5051,7 @@
 <rect x="822.3" y="193.7" width="8.4" height="8.1" fill="#1f6feb"><title>ClipTriangleToPicture 006A5CE6, 334 B, M2</title></rect>
 <rect x="831.2" y="193.7" width="8.4" height="8.1" fill="#1f6feb"><title>ForEachVertexPair 0067345D, 333 B, M2</title></rect>
 <rect x="840.1" y="193.7" width="8.4" height="8.1" fill="#1f6feb"><title>NoteDirect3dDevice 00676D48, 333 B, M2</title></rect>
-<rect x="849.0" y="193.7" width="8.3" height="8.1" fill="#e3b341"><title>LightVertexAboveAmbient 0068C45A, 331 B, written</title></rect>
+<rect x="849.0" y="193.7" width="8.3" height="8.1" fill="#2da44e"><title>LightVertexAboveAmbient 0068C45A, 331 B, behaviour exact</title></rect>
 <rect x="857.8" y="193.7" width="8.3" height="8.1" fill="#1f6feb"><title>DrawSoftwarePartOnScreen 006AB0B9, 331 B, M2</title></rect>
 <rect x="866.6" y="193.7" width="8.3" height="8.1" fill="#1f6feb"><title>AddFacesToDepthList 0066641C, 330 B, M2</title></rect>
 <rect x="875.4" y="193.7" width="8.3" height="8.1" fill="#1f6feb"><title>StartLowerSmoothPart 006A7406, 330 B, M2</title></rect>
@@ -5074,11 +5076,11 @@
 <rect x="714.3" y="339.6" width="8.1" height="7.9" fill="#1f6feb"><title>SaveSoundFontBanks 00741435, 314 B, M2</title></rect>
 <rect x="714.3" y="348.0" width="8.1" height="7.9" fill="#1f6feb"><title>MixPartOrPalette 0068DB2C, 313 B, M2</title></rect>
 <rect x="714.3" y="356.4" width="8.1" height="7.9" fill="#1f6feb"><title>SetDepthFog 0069AF9A, 313 B, M2</title></rect>
-<rect x="714.3" y="364.7" width="8.1" height="7.9" fill="#e3b341"><title>AddDoubleKeyDepthSprite 006B34F6, 313 B, written</title></rect>
+<rect x="714.3" y="364.7" width="8.1" height="7.9" fill="#2da44e"><title>AddDoubleKeyDepthSprite 006B34F6, 313 B, behaviour exact</title></rect>
 <rect x="714.3" y="373.1" width="8.1" height="7.8" fill="#1f6feb"><title>StartUpperTexturedPart 006A7550, 312 B, M2</title></rect>
-<rect x="722.8" y="202.3" width="8.2" height="7.7" fill="#e3b341"><title>AddDoubleWholeDepthSprite 006B362F, 311 B, written</title></rect>
+<rect x="722.8" y="202.3" width="8.2" height="7.7" fill="#2da44e"><title>AddDoubleWholeDepthSprite 006B362F, 311 B, behaviour exact</title></rect>
 <rect x="731.5" y="202.3" width="8.2" height="7.7" fill="#1f6feb"><title>ShowChosenModelText 00694E6F, 310 B, M2</title></rect>
-<rect x="740.2" y="202.3" width="8.2" height="7.7" fill="#e3b341"><title>AddSmoothLinePixels 006B4789, 310 B, written</title></rect>
+<rect x="740.2" y="202.3" width="8.2" height="7.7" fill="#2da44e"><title>AddSmoothLinePixels 006B4789, 310 B, behaviour exact</title></rect>
 <rect x="748.8" y="202.3" width="8.1" height="7.7" fill="#1f6feb"><title>DrawSortedListItem 00664DB5, 309 B, M2</title></rect>
 <rect x="757.5" y="202.3" width="8.1" height="7.7" fill="#1f6feb"><title>CreateMovieDirectDraw 00418953, 308 B, M2</title></rect>
 <rect x="766.1" y="202.3" width="8.1" height="7.7" fill="#1f6feb"><title>DrawSortedTriangles 006649A4, 308 B, M2</title></rect>
@@ -5099,7 +5101,7 @@
 <rect x="893.5" y="202.3" width="7.8" height="7.7" fill="#1f6feb"><title>SendMidiBuffer 00738B90, 297 B, M2</title></rect>
 <rect x="722.8" y="210.5" width="7.6" height="7.8" fill="#1f6feb"><title>AddFlatScreenRect 00668D97, 295 B, M2</title></rect>
 <rect x="722.8" y="218.8" width="7.6" height="7.8" fill="#1f6feb"><title>NewGraphicsState 00675B36, 294 B, M2</title></rect>
-<rect x="722.8" y="227.1" width="7.6" height="7.8" fill="#e3b341"><title>DrawDoubleKeyDepthSprite 006B30B8, 293 B, written</title></rect>
+<rect x="722.8" y="227.1" width="7.6" height="7.8" fill="#2da44e"><title>DrawDoubleKeyDepthSprite 006B30B8, 293 B, behaviour exact</title></rect>
 <rect x="722.8" y="235.4" width="7.6" height="7.7" fill="#1f6feb"><title>DrawTriangleSides 0067FC9F, 292 B, M2</title></rect>
 <rect x="722.8" y="243.6" width="7.6" height="7.7" fill="#1f6feb"><title>PsxScaleMatrix 00662E50, 291 B, M2</title></rect>
 <rect x="722.8" y="251.9" width="7.6" height="7.7" fill="#1f6feb"><title>PsxScaleMatrixL 00662F73, 291 B, M2</title></rect>
@@ -5108,13 +5110,13 @@
 <rect x="722.8" y="276.5" width="7.6" height="7.7" fill="#1f6feb"><title>PauseAllSoundEffects 0073BA33, 290 B, M2</title></rect>
 <rect x="722.8" y="284.7" width="7.6" height="7.7" fill="#1f6feb"><title>StartTexturedTriangle 006A6931, 289 B, M2</title></rect>
 <rect x="722.8" y="292.8" width="7.6" height="7.6" fill="#1f6feb"><title>DrawSoftwareEffectFace 006AB204, 288 B, M2</title></rect>
-<rect x="722.8" y="301.0" width="7.6" height="7.6" fill="#e3b341"><title>DrawDoubleWholeDepthSprite 006B31DD, 288 B, written</title></rect>
+<rect x="722.8" y="301.0" width="7.6" height="7.6" fill="#2da44e"><title>DrawDoubleWholeDepthSprite 006B31DD, 288 B, behaviour exact</title></rect>
 <rect x="722.8" y="309.1" width="7.6" height="7.6" fill="#1f6feb"><title>MultiplySetMatrix 0067C173, 286 B, M2</title></rect>
-<rect x="722.8" y="317.2" width="7.6" height="7.6" fill="#e3b341"><title>LightColouredVertex 0068C33C, 286 B, written</title></rect>
+<rect x="722.8" y="317.2" width="7.6" height="7.6" fill="#2da44e"><title>LightColouredVertex 0068C33C, 286 B, behaviour exact</title></rect>
 <rect x="722.8" y="325.2" width="7.6" height="7.6" fill="#1f6feb"><title>TakePoolBlocks 006A128D, 286 B, M2</title></rect>
 <rect x="722.8" y="333.3" width="7.6" height="7.5" fill="#1f6feb"><title>CreateAnimation 00690603, 285 B, M2</title></rect>
 <rect x="722.8" y="341.4" width="7.6" height="7.5" fill="#1f6feb"><title>FinishExactClipCorner 006AE5C4, 284 B, M2</title></rect>
-<rect x="722.8" y="349.4" width="7.6" height="7.5" fill="#e3b341"><title>DrawSmoothLinePixels 006B4668, 284 B, written</title></rect>
+<rect x="722.8" y="349.4" width="7.6" height="7.5" fill="#2da44e"><title>DrawSmoothLinePixels 006B4668, 284 B, behaviour exact</title></rect>
 <rect x="722.8" y="357.4" width="7.6" height="7.5" fill="#1f6feb"><title>TakeSoundFontDevice 0073FE10, 284 B, M2</title></rect>
 <rect x="722.8" y="365.4" width="7.6" height="7.5" fill="#1f6feb"><title>AddProjectedDot 00668B9F, 283 B, M2</title></rect>
 <rect x="722.8" y="373.4" width="7.6" height="7.5" fill="#1f6feb"><title>FreeSoftwareRenderer 00680203, 283 B, M2</title></rect>
@@ -5124,10 +5126,10 @@
 <rect x="754.7" y="210.5" width="7.4" height="7.6" fill="#1f6feb"><title>TransposedFloatMatrixToPsx 0066118F, 282 B, M2</title></rect>
 <rect x="762.6" y="210.5" width="7.4" height="7.6" fill="#1f6feb"><title>StartUpperFlatDepthPart 006A7796, 282 B, M2</title></rect>
 <rect x="770.5" y="210.5" width="7.4" height="7.6" fill="#1f6feb"><title>FindSoundFontMidiDevice 00741906, 282 B, M2</title></rect>
-<rect x="778.4" y="210.5" width="7.3" height="7.6" fill="#e3b341"><title>DrawSteeperLinePixels 006A3AA1, 279 B, written</title></rect>
+<rect x="778.4" y="210.5" width="7.3" height="7.6" fill="#2da44e"><title>DrawSteeperLinePixels 006A3AA1, 279 B, behaviour exact</title></rect>
 <rect x="786.2" y="210.5" width="7.3" height="7.6" fill="#1f6feb"><title>DrawSortedMeshTriangle 00664C9F, 278 B, M2</title></rect>
-<rect x="794.0" y="210.5" width="7.3" height="7.6" fill="#e3b341"><title>AddColoursToBytes 0068BF19, 277 B, written</title></rect>
-<rect x="801.8" y="210.5" width="7.3" height="7.6" fill="#e3b341"><title>LightVertexFullColour 0068C120, 277 B, written</title></rect>
+<rect x="794.0" y="210.5" width="7.3" height="7.6" fill="#2da44e"><title>AddColoursToBytes 0068BF19, 277 B, behaviour exact</title></rect>
+<rect x="801.8" y="210.5" width="7.3" height="7.6" fill="#2da44e"><title>LightVertexFullColour 0068C120, 277 B, behaviour exact</title></rect>
 <rect x="809.6" y="210.5" width="7.3" height="7.6" fill="#1f6feb"><title>SetMidiVolume 007390F7, 277 B, M2</title></rect>
 <rect x="817.3" y="210.5" width="7.2" height="7.6" fill="#1f6feb"><title>FreePalette 006A19DA, 276 B, M2</title></rect>
 <rect x="825.1" y="210.5" width="7.2" height="7.6" fill="#1f6feb"><title>DrawSoftwareTextured2d 006ACE00, 275 B, M2</title></rect>
@@ -5148,7 +5150,7 @@
 <rect x="730.9" y="258.5" width="7.2" height="7.3" fill="#1f6feb"><title>PsxMulRotMatrix 00661CF3, 266 B, M2</title></rect>
 <rect x="730.9" y="266.3" width="7.2" height="7.3" fill="#1f6feb"><title>PsxMulRotMatrix0 00661DFD, 266 B, M2</title></rect>
 <rect x="730.9" y="274.2" width="7.2" height="7.3" fill="#1f6feb"><title>AddPolygonVertex 00698072, 264 B, M2</title></rect>
-<rect x="730.9" y="281.9" width="7.2" height="7.3" fill="#e3b341"><title>LightVertex 0068C235, 263 B, written</title></rect>
+<rect x="730.9" y="281.9" width="7.2" height="7.3" fill="#2da44e"><title>LightVertex 0068C235, 263 B, behaviour exact</title></rect>
 <rect x="730.9" y="289.7" width="7.2" height="7.2" fill="#1f6feb"><title>NoteDisplayDevice 00676A34, 261 B, M2</title></rect>
 <rect x="730.9" y="297.4" width="7.2" height="7.2" fill="#1f6feb"><title>BeginDirect3dScene 0068B247, 261 B, M2</title></rect>
 <rect x="730.9" y="305.1" width="7.2" height="7.2" fill="#1f6feb"><title>SetSoundChannelPan 0073E159, 261 B, M2</title></rect>
@@ -5158,11 +5160,11 @@
 <rect x="730.9" y="335.8" width="7.2" height="7.1" fill="#1f6feb"><title>SaveLoopingSounds 0073F96C, 259 B, M2</title></rect>
 <rect x="730.9" y="343.4" width="7.2" height="7.1" fill="#1f6feb"><title>StartMovie 00417B85, 258 B, M2</title></rect>
 <rect x="730.9" y="351.0" width="7.2" height="7.1" fill="#1f6feb"><title>WriteExecuteTriangles 0069D275, 258 B, M2</title></rect>
-<rect x="730.9" y="358.6" width="7.2" height="7.1" fill="#e3b341"><title>AddFlatDepthSpans 006AF62F, 258 B, written</title></rect>
+<rect x="730.9" y="358.6" width="7.2" height="7.1" fill="#2da44e"><title>AddFlatDepthSpans 006AF62F, 258 B, behaviour exact</title></rect>
 <rect x="730.9" y="366.2" width="7.2" height="7.1" fill="#1f6feb"><title>DrawSoftwareLineList 006B52DA, 258 B, M2</title></rect>
 <rect x="730.9" y="373.8" width="7.2" height="7.1" fill="#1f6feb"><title>ScrollTexturePlaces 0068B7DE, 257 B, M2</title></rect>
-<rect x="738.7" y="218.6" width="7.0" height="7.3" fill="#e3b341"><title>DrawShallowLinePixels 006A39A0, 257 B, written</title></rect>
-<rect x="738.7" y="226.5" width="7.0" height="7.3" fill="#e3b341"><title>AddKeyDepthSprite 006B2D0E, 257 B, written</title></rect>
+<rect x="738.7" y="218.6" width="7.0" height="7.3" fill="#2da44e"><title>DrawShallowLinePixels 006A39A0, 257 B, behaviour exact</title></rect>
+<rect x="738.7" y="226.5" width="7.0" height="7.3" fill="#2da44e"><title>AddKeyDepthSprite 006B2D0E, 257 B, behaviour exact</title></rect>
 <rect x="738.7" y="234.3" width="7.0" height="7.3" fill="#1f6feb"><title>OpenEffectStream 0073CF83, 257 B, M2</title></rect>
 <rect x="738.7" y="242.2" width="7.0" height="7.3" fill="#1f6feb"><title>PsxMulMatrix 006619F6, 255 B, M2</title></rect>
 <rect x="738.7" y="249.9" width="7.0" height="7.3" fill="#1f6feb"><title>PsxMulMatrix0 00661AF5, 255 B, M2</title></rect>
@@ -5170,7 +5172,7 @@
 <rect x="738.7" y="265.5" width="7.0" height="7.3" fill="#1f6feb"><title>FreePlainDrawingSet 0066377A, 255 B, M2</title></rect>
 <rect x="738.7" y="273.3" width="7.0" height="7.3" fill="#1f6feb"><title>ReadPixelFormat 00685680, 255 B, M2</title></rect>
 <rect x="738.7" y="281.1" width="7.0" height="7.3" fill="#1f6feb"><title>CreateTestLightSet 0069B146, 255 B, M2</title></rect>
-<rect x="738.7" y="288.8" width="7.0" height="7.3" fill="#e3b341"><title>AddDoubleKeyTexelSprite 006B32FD, 255 B, written</title></rect>
+<rect x="738.7" y="288.8" width="7.0" height="7.3" fill="#2da44e"><title>AddDoubleKeyTexelSprite 006B32FD, 255 B, behaviour exact</title></rect>
 <rect x="738.7" y="296.6" width="7.0" height="7.2" fill="#1f6feb"><title>RestartSoundEffect 0073F14F, 254 B, M2</title></rect>
 <rect x="738.7" y="304.4" width="7.0" height="7.2" fill="#1f6feb"><title>MakeSoundLoopBuffer 0073F816, 254 B, M2</title></rect>
 <rect x="738.7" y="312.1" width="7.0" height="7.2" fill="#1f6feb"><title>AddShadedScreenLinePair 00667F9B, 253 B, M2</title></rect>
@@ -5179,21 +5181,21 @@
 <rect x="738.7" y="335.3" width="7.0" height="7.2" fill="#1f6feb"><title>AddShadedDepthScreenQuad 00668AA2, 253 B, M2</title></rect>
 <rect x="738.7" y="343.0" width="7.0" height="7.2" fill="#1f6feb"><title>SetRasterTables 006A6364, 253 B, M2</title></rect>
 <rect x="738.7" y="350.7" width="7.0" height="7.2" fill="#1f6feb"><title>StartUpperFlatPart 006A70E6, 252 B, M2</title></rect>
-<rect x="738.7" y="358.4" width="7.0" height="7.2" fill="#e3b341"><title>AddWholeDepthSprite 006B2E0F, 252 B, written</title></rect>
+<rect x="738.7" y="358.4" width="7.0" height="7.2" fill="#2da44e"><title>AddWholeDepthSprite 006B2E0F, 252 B, behaviour exact</title></rect>
 <rect x="738.7" y="366.1" width="7.0" height="7.2" fill="#1f6feb"><title>AddProjectedFlatLine 00667AD1, 251 B, M2</title></rect>
 <rect x="738.7" y="373.8" width="7.0" height="7.2" fill="#1f6feb"><title>AddProjectedShadedLine 00667C55, 251 B, M2</title></rect>
 <rect x="746.2" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>PsxRotAverage4ToScreen 006677B9, 250 B, M2</title></rect>
 <rect x="753.7" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>PsxRotAverage4ToScreenAgain 006679D7, 250 B, M2</title></rect>
 <rect x="761.2" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>IsCornerInsideSide 006A57A7, 250 B, M2</title></rect>
-<rect x="768.7" y="218.6" width="7.0" height="7.1" fill="#e3b341"><title>AddDoubleWholeTexelSprite 006B33FC, 250 B, written</title></rect>
+<rect x="768.7" y="218.6" width="7.0" height="7.1" fill="#2da44e"><title>AddDoubleWholeTexelSprite 006B33FC, 250 B, behaviour exact</title></rect>
 <rect x="776.2" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>SendGeneralMidiReset 0073A25A, 249 B, M2</title></rect>
 <rect x="783.7" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>LockVertexBuffer 0066FB56, 248 B, M2</title></rect>
 <rect x="791.2" y="218.6" width="7.0" height="7.1" fill="#1f6feb"><title>PrepareSoftwareTriangles 006ACBD0, 248 B, M2</title></rect>
-<rect x="798.6" y="218.6" width="7.0" height="7.1" fill="#e3b341"><title>MixFlatDepthSpans 006AF537, 248 B, written</title></rect>
-<rect x="806.1" y="218.6" width="7.0" height="7.1" fill="#e3b341"><title>FloatToFixed64Unused 006B1E5C, 248 B, written</title></rect>
+<rect x="798.6" y="218.6" width="7.0" height="7.1" fill="#2da44e"><title>MixFlatDepthSpans 006AF537, 248 B, behaviour exact</title></rect>
+<rect x="806.1" y="218.6" width="7.0" height="7.1" fill="#2da44e"><title>FloatToFixed64Unused 006B1E5C, 248 B, behaviour exact</title></rect>
 <rect x="813.5" y="218.6" width="6.9" height="7.1" fill="#1f6feb"><title>SetProjection 0067C37E, 247 B, M2</title></rect>
 <rect x="820.9" y="218.6" width="6.9" height="7.1" fill="#1f6feb"><title>CreatePolygonLists 00697F38, 247 B, M2</title></rect>
-<rect x="828.4" y="218.6" width="6.9" height="7.1" fill="#e3b341"><title>MixKeyDepthSprite 006B2998, 247 B, written</title></rect>
+<rect x="828.4" y="218.6" width="6.9" height="7.1" fill="#2da44e"><title>MixKeyDepthSprite 006B2998, 247 B, behaviour exact</title></rect>
 <rect x="835.8" y="218.6" width="6.9" height="7.1" fill="#1f6feb"><title>ForEachVertexWithNormal 006735AA, 246 B, M2</title></rect>
 <rect x="843.2" y="218.6" width="6.9" height="7.1" fill="#1f6feb"><title>MultiplyPolygonSetColour 0068CC89, 246 B, M2</title></rect>
 <rect x="850.6" y="218.6" width="6.9" height="7.1" fill="#1f6feb"><title>ApplyRasterOpacity 006A647E, 246 B, M2</title></rect>
@@ -5207,7 +5209,7 @@
 <rect x="746.2" y="233.9" width="6.7" height="7.1" fill="#1f6feb"><title>TransformFourByColumns 0067ABF5, 239 B, M2</title></rect>
 <rect x="746.2" y="241.4" width="6.7" height="7.1" fill="#1f6feb"><title>TransformFourByRows 0067AF11, 239 B, M2</title></rect>
 <rect x="746.2" y="249.0" width="6.7" height="7.0" fill="#1f6feb"><title>UnpackPalettePixel 00685C80, 238 B, M2</title></rect>
-<rect x="746.2" y="256.6" width="6.7" height="7.0" fill="#e3b341"><title>MixWholeDepthSprite 006B2A8F, 238 B, written</title></rect>
+<rect x="746.2" y="256.6" width="6.7" height="7.0" fill="#2da44e"><title>MixWholeDepthSprite 006B2A8F, 238 B, behaviour exact</title></rect>
 <rect x="746.2" y="264.1" width="6.7" height="7.0" fill="#1f6feb"><title>MakeWorldToScreenMatrix 0067C5A3, 237 B, M2</title></rect>
 <rect x="746.2" y="271.6" width="6.7" height="7.0" fill="#1f6feb"><title>FreeSoundDeviceList 007402E9, 237 B, M2</title></rect>
 <rect x="746.2" y="279.1" width="6.7" height="7.0" fill="#1f6feb"><title>ClearDepthBuffer 006A4A26, 236 B, M2</title></rect>
@@ -5229,24 +5231,24 @@
 <rect x="767.8" y="226.2" width="6.7" height="6.5" fill="#1f6feb"><title>FinishSmoothClipCorner 006AE7E4, 222 B, M2</title></rect>
 <rect x="775.0" y="226.2" width="6.7" height="6.5" fill="#1f6feb"><title>AddScreenDot 00668CBA, 221 B, M2</title></rect>
 <rect x="782.2" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>UnpackColour 00685BA4, 220 B, M2</title></rect>
-<rect x="789.3" y="226.2" width="6.6" height="6.5" fill="#e3b341"><title>FillFlatDepthSpans 006AF45B, 220 B, written</title></rect>
+<rect x="789.3" y="226.2" width="6.6" height="6.5" fill="#2da44e"><title>FillFlatDepthSpans 006AF45B, 220 B, behaviour exact</title></rect>
 <rect x="796.4" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>SplitTexturePageWords 00666EF2, 219 B, M2</title></rect>
 <rect x="803.5" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>FreePolygonLists 00697B70, 219 B, M2</title></rect>
 <rect x="810.6" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>PsxRotTransSV 00662A63, 218 B, M2</title></rect>
 <rect x="817.7" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>AddPolygonSetColour 0068CD7F, 218 B, M2</title></rect>
 <rect x="824.8" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>InsertListItemSorted 00699C6D, 218 B, M2</title></rect>
 <rect x="831.9" y="226.2" width="6.6" height="6.5" fill="#1f6feb"><title>StartSeeThroughTriangle 006A6655, 218 B, M2</title></rect>
-<rect x="838.9" y="226.2" width="6.6" height="6.5" fill="#e3b341"><title>DrawKeyDepthSprite 006B266C, 218 B, written</title></rect>
+<rect x="838.9" y="226.2" width="6.6" height="6.5" fill="#2da44e"><title>DrawKeyDepthSprite 006B266C, 218 B, behaviour exact</title></rect>
 <rect x="846.0" y="226.2" width="6.5" height="6.5" fill="#1f6feb"><title>DrawPrimitiveSprites 0066BC0E, 217 B, M2</title></rect>
-<rect x="853.1" y="226.2" width="6.5" height="6.5" fill="#e3b341"><title>DrawDoubleKeyTexelSprite 006B2F0B, 217 B, written</title></rect>
+<rect x="853.1" y="226.2" width="6.5" height="6.5" fill="#2da44e"><title>DrawDoubleKeyTexelSprite 006B2F0B, 217 B, behaviour exact</title></rect>
 <rect x="860.1" y="226.2" width="6.5" height="6.5" fill="#1f6feb"><title>NewMatrixSet 0067BE1C, 216 B, M2</title></rect>
 <rect x="867.1" y="226.2" width="6.5" height="6.5" fill="#1f6feb"><title>PsxRotTrans 0066298C, 215 B, M2</title></rect>
 <rect x="874.1" y="226.2" width="6.4" height="6.5" fill="#1f6feb"><title>FreeMatrixSet 0067BD46, 214 B, M2</title></rect>
 <rect x="881.0" y="226.2" width="6.4" height="6.5" fill="#1f6feb"><title>PsxSetGeomScreen 006614DC, 213 B, M2</title></rect>
 <rect x="887.9" y="226.2" width="6.4" height="6.5" fill="#1f6feb"><title>PsxVectorNormalS 00663433, 213 B, M2</title></rect>
-<rect x="894.9" y="226.2" width="6.4" height="6.5" fill="#e3b341"><title>DrawWholeDepthSprite 006B2746, 213 B, written</title></rect>
+<rect x="894.9" y="226.2" width="6.4" height="6.5" fill="#2da44e"><title>DrawWholeDepthSprite 006B2746, 213 B, behaviour exact</title></rect>
 <rect x="753.4" y="233.3" width="6.5" height="6.4" fill="#1f6feb"><title>DrawDeferredList 00660866, 212 B, M2</title></rect>
-<rect x="753.4" y="240.2" width="6.5" height="6.4" fill="#e3b341"><title>DrawDoubleWholeTexelSprite 006B2FE4, 212 B, written</title></rect>
+<rect x="753.4" y="240.2" width="6.5" height="6.4" fill="#2da44e"><title>DrawDoubleWholeTexelSprite 006B2FE4, 212 B, behaviour exact</title></rect>
 <rect x="753.4" y="247.1" width="6.5" height="6.4" fill="#1f6feb"><title>ConvertCutTableText 0069E64E, 211 B, M2</title></rect>
 <rect x="753.4" y="254.0" width="6.5" height="6.4" fill="#1f6feb"><title>StoreFloatColours 006A1858, 211 B, M2</title></rect>
 <rect x="753.4" y="260.8" width="6.5" height="6.3" fill="#1f6feb"><title>GetTextureOfImage 006871DB, 209 B, M2</title></rect>
@@ -5261,9 +5263,9 @@
 <rect x="753.4" y="321.9" width="6.5" height="6.2" fill="#1f6feb"><title>DrawDeferredSoftwareGroup 00682065, 206 B, M2</title></rect>
 <rect x="753.4" y="328.6" width="6.5" height="6.2" fill="#1f6feb"><title>StartLowerFlatPart 006A71E2, 206 B, M2</title></rect>
 <rect x="753.4" y="335.3" width="6.5" height="6.2" fill="#1f6feb"><title>MakePrimarySoundBuffer 00740632, 206 B, M2</title></rect>
-<rect x="753.4" y="342.0" width="6.5" height="6.1" fill="#e3b341"><title>AddKeyTexelSprite 006B2B7D, 203 B, written</title></rect>
+<rect x="753.4" y="342.0" width="6.5" height="6.1" fill="#2da44e"><title>AddKeyTexelSprite 006B2B7D, 203 B, behaviour exact</title></rect>
 <rect x="753.4" y="348.6" width="6.5" height="6.1" fill="#1f6feb"><title>ReadWaveMusicSetting 0073F6D2, 203 B, M2</title></rect>
-<rect x="753.4" y="355.2" width="6.5" height="6.1" fill="#e3b341"><title>DrawScaledKeyDepthSprite 006B38F2, 202 B, written</title></rect>
+<rect x="753.4" y="355.2" width="6.5" height="6.1" fill="#2da44e"><title>DrawScaledKeyDepthSprite 006B38F2, 202 B, behaviour exact</title></rect>
 <rect x="753.4" y="361.8" width="6.5" height="6.0" fill="#1f6feb"><title>LoadFilePart 00414E90, 201 B, M2</title></rect>
 <rect x="753.4" y="368.3" width="6.5" height="6.0" fill="#1f6feb"><title>DrawSpriteBlocks 0066E00A, 201 B, M2</title></rect>
 <rect x="753.4" y="374.9" width="6.5" height="6.0" fill="#1f6feb"><title>FreeThreadSystem 00687DB9, 201 B, M2</title></rect>
@@ -5274,11 +5276,11 @@
 <rect x="787.7" y="233.3" width="6.3" height="6.2" fill="#1f6feb"><title>FinishFullOutsideVertex 006AE8C2, 199 B, M2</title></rect>
 <rect x="794.5" y="233.3" width="6.3" height="6.2" fill="#1f6feb"><title>FadeWaveMusicVolumeBetween 0073EA21, 199 B, M2</title></rect>
 <rect x="801.3" y="233.3" width="6.3" height="6.2" fill="#1f6feb"><title>NewSolidPassState 0069DB49, 198 B, M2</title></rect>
-<rect x="808.1" y="233.3" width="6.3" height="6.2" fill="#e3b341"><title>AddWholeTexelSprite 006B2C48, 198 B, written</title></rect>
+<rect x="808.1" y="233.3" width="6.3" height="6.2" fill="#2da44e"><title>AddWholeTexelSprite 006B2C48, 198 B, behaviour exact</title></rect>
 <rect x="814.8" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>AddFlatScreenTriangle 006683DB, 197 B, M2</title></rect>
 <rect x="821.5" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>AddShadedScreenTriangle 006688E0, 197 B, M2</title></rect>
 <rect x="828.3" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>ConvertPlyModel 00690499, 197 B, M2</title></rect>
-<rect x="835.0" y="233.3" width="6.2" height="6.2" fill="#e3b341"><title>DrawScaledWholeDepthSprite 006B39BC, 197 B, written</title></rect>
+<rect x="835.0" y="233.3" width="6.2" height="6.2" fill="#2da44e"><title>DrawScaledWholeDepthSprite 006B39BC, 197 B, behaviour exact</title></rect>
 <rect x="841.7" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>PsxRotAverage3ToScreen 006676F5, 196 B, M2</title></rect>
 <rect x="848.4" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>PsxRotAverage3ToScreenAgain 006678E1, 196 B, M2</title></rect>
 <rect x="855.1" y="233.3" width="6.2" height="6.2" fill="#1f6feb"><title>MakeViewToScreenMatrix 0067C89B, 196 B, M2</title></rect>
@@ -5290,7 +5292,7 @@
 <rect x="895.2" y="233.3" width="6.1" height="6.2" fill="#1f6feb"><title>SendMidiEvents 0073A487, 194 B, M2</title></rect>
 <rect x="760.4" y="240.0" width="6.1" height="6.2" fill="#1f6feb"><title>CloseArchive 0067563D, 193 B, M2</title></rect>
 <rect x="767.0" y="240.0" width="6.1" height="6.2" fill="#1f6feb"><title>StartMeanTriangle 006A672F, 193 B, M2</title></rect>
-<rect x="773.6" y="240.0" width="6.1" height="6.2" fill="#e3b341"><title>MixKeyTexelSprite 006B281B, 193 B, written</title></rect>
+<rect x="773.6" y="240.0" width="6.1" height="6.2" fill="#2da44e"><title>MixKeyTexelSprite 006B281B, 193 B, behaviour exact</title></rect>
 <rect x="780.1" y="240.0" width="6.1" height="6.2" fill="#1f6feb"><title>CreateDevicePalette 006A16C0, 192 B, M2</title></rect>
 <rect x="786.7" y="240.0" width="6.1" height="6.2" fill="#1f6feb"><title>SetRasterPaletteTexture 006A7F5E, 192 B, M2</title></rect>
 <rect x="793.2" y="240.0" width="6.1" height="6.2" fill="#1f6feb"><title>LockSoundBuffer 007407F0, 192 B, M2</title></rect>
@@ -5300,7 +5302,7 @@
 <rect x="819.3" y="240.0" width="6.0" height="6.2" fill="#1f6feb"><title>BeginSoftwareScene 00681545, 190 B, M2</title></rect>
 <rect x="825.8" y="240.0" width="6.0" height="6.2" fill="#1f6feb"><title>SetMidiTempo 0073937D, 189 B, M2</title></rect>
 <rect x="832.3" y="240.0" width="5.9" height="6.2" fill="#1f6feb"><title>SetUpJoystick 0041F90E, 188 B, M2</title></rect>
-<rect x="838.7" y="240.0" width="5.9" height="6.2" fill="#e3b341"><title>MixWholeTexelSprite 006B28DC, 188 B, written</title></rect>
+<rect x="838.7" y="240.0" width="5.9" height="6.2" fill="#2da44e"><title>MixWholeTexelSprite 006B28DC, 188 B, behaviour exact</title></rect>
 <rect x="845.1" y="240.0" width="5.9" height="6.2" fill="#1f6feb"><title>AddInstance 0068DF60, 187 B, M2</title></rect>
 <rect x="851.5" y="240.0" width="5.8" height="6.2" fill="#1f6feb"><title>ParseHexNumber 006AC54B, 186 B, M2</title></rect>
 <rect x="857.8" y="240.0" width="5.8" height="6.2" fill="#1f6feb"><title>AddSpriteInstance 006715EB, 185 B, M2</title></rect>
@@ -5347,7 +5349,7 @@
 <rect x="766.8" y="330.5" width="5.7" height="5.9" fill="#1f6feb"><title>DrawSkeletonParts 00684356, 173 B, M2</title></rect>
 <rect x="766.8" y="336.9" width="5.7" height="5.9" fill="#1f6feb"><title>MultiplySkeletonColour 00684403, 173 B, M2</title></rect>
 <rect x="766.8" y="343.2" width="5.7" height="5.9" fill="#1f6feb"><title>AddSkeletonColour 006844B0, 173 B, M2</title></rect>
-<rect x="766.8" y="349.6" width="5.7" height="5.9" fill="#e3b341"><title>UpdateFogColour 0068CFA4, 173 B, written</title></rect>
+<rect x="766.8" y="349.6" width="5.7" height="5.9" fill="#2da44e"><title>UpdateFogColour 0068CFA4, 173 B, behaviour exact</title></rect>
 <rect x="766.8" y="356.0" width="5.7" height="5.9" fill="#1f6feb"><title>FreeSortTable 006A099E, 173 B, M2</title></rect>
 <rect x="766.8" y="362.4" width="5.7" height="5.8" fill="#1f6feb"><title>StartDirect3dPass 0068B19B, 172 B, M2</title></rect>
 <rect x="766.8" y="368.8" width="5.7" height="5.8" fill="#1f6feb"><title>CreateDepthBuffer 006A48BD, 172 B, M2</title></rect>
@@ -5369,7 +5371,7 @@
 <rect x="859.3" y="246.7" width="5.6" height="5.7" fill="#1f6feb"><title>ScalePartFloatColours 0068D81C, 166 B, M2</title></rect>
 <rect x="865.5" y="246.7" width="5.6" height="5.7" fill="#1f6feb"><title>FindModelKeyword 00690BA6, 166 B, M2</title></rect>
 <rect x="871.6" y="246.7" width="5.6" height="5.7" fill="#1f6feb"><title>MakePolygonTextures 00691F5D, 165 B, M2</title></rect>
-<rect x="877.6" y="246.7" width="5.6" height="5.7" fill="#e3b341"><title>DrawKeyTexelSprite 006B2527, 165 B, written</title></rect>
+<rect x="877.6" y="246.7" width="5.6" height="5.7" fill="#2da44e"><title>DrawKeyTexelSprite 006B2527, 165 B, behaviour exact</title></rect>
 <rect x="883.7" y="246.7" width="5.5" height="5.7" fill="#1f6feb"><title>MakeIdentityMatrixPlain 0067B1CC, 164 B, M2</title></rect>
 <rect x="889.7" y="246.7" width="5.5" height="5.7" fill="#1f6feb"><title>CallPartLitVertexHook 0068CA1D, 164 B, M2</title></rect>
 <rect x="895.7" y="246.7" width="5.5" height="5.7" fill="#1f6feb"><title>SaveAnimation 00690A6E, 164 B, M2</title></rect>
@@ -5380,7 +5382,7 @@
 <rect x="773.0" y="278.0" width="5.5" height="5.7" fill="#1f6feb"><title>ReleaseTexture 00686C65, 162 B, M2</title></rect>
 <rect x="773.0" y="284.2" width="5.5" height="5.7" fill="#1f6feb"><title>ReleaseTextureImage 00687398, 162 B, M2</title></rect>
 <rect x="773.0" y="290.4" width="5.5" height="5.6" fill="#1f6feb"><title>SetSoftwareMatrix 00680C4D, 160 B, M2</title></rect>
-<rect x="773.0" y="296.6" width="5.5" height="5.6" fill="#e3b341"><title>DrawWholeTexelSprite 006B25CC, 160 B, written</title></rect>
+<rect x="773.0" y="296.6" width="5.5" height="5.6" fill="#2da44e"><title>DrawWholeTexelSprite 006B25CC, 160 B, behaviour exact</title></rect>
 <rect x="773.0" y="302.7" width="5.5" height="5.6" fill="#1f6feb"><title>PsxApplyMatrixSV 006617FF, 159 B, M2</title></rect>
 <rect x="773.0" y="308.8" width="5.5" height="5.6" fill="#1f6feb"><title>SeekArchiveTo 00675948, 159 B, M2</title></rect>
 <rect x="773.0" y="314.9" width="5.5" height="5.6" fill="#1f6feb"><title>UnloadDirect3dTexture 00686B78, 159 B, M2</title></rect>
@@ -5392,7 +5394,7 @@
 <rect x="773.0" y="351.3" width="5.5" height="5.5" fill="#1f6feb"><title>PsxTransposeMatrixKeepMove 006632D3, 157 B, M2</title></rect>
 <rect x="773.0" y="357.3" width="5.5" height="5.5" fill="#1f6feb"><title>WriteLogFile 00664853, 157 B, M2</title></rect>
 <rect x="773.0" y="363.3" width="5.5" height="5.5" fill="#1f6feb"><title>FreeAllArchiveNameGroups 00675892, 157 B, M2</title></rect>
-<rect x="773.0" y="369.4" width="5.5" height="5.5" fill="#e3b341"><title>DrawScaledKeyTexelSprite 006B37BD, 157 B, written</title></rect>
+<rect x="773.0" y="369.4" width="5.5" height="5.5" fill="#2da44e"><title>DrawScaledKeyTexelSprite 006B37BD, 157 B, behaviour exact</title></rect>
 <rect x="773.0" y="375.4" width="5.5" height="5.5" fill="#1f6feb"><title>PickNextMidiTrack 00738CB9, 157 B, M2</title></rect>
 <rect x="778.9" y="252.9" width="5.5" height="5.5" fill="#1f6feb"><title>PsxApplyMatrix 006616C7, 156 B, M2</title></rect>
 <rect x="784.9" y="252.9" width="5.5" height="5.5" fill="#1f6feb"><title>PsxApplyMatrixLV 00661763, 156 B, M2</title></rect>
@@ -5404,18 +5406,18 @@
 <rect x="820.6" y="252.9" width="5.4" height="5.5" fill="#1f6feb"><title>MultiplyPaletteColours 006A1622, 155 B, M2</title></rect>
 <rect x="826.6" y="252.9" width="5.4" height="5.5" fill="#1f6feb"><title>GetSpriteTextureSize 0067260F, 153 B, M2</title></rect>
 <rect x="832.4" y="252.9" width="5.4" height="5.5" fill="#1f6feb"><title>CreateSkeleton 00691548, 153 B, M2</title></rect>
-<rect x="838.3" y="252.9" width="5.3" height="5.5" fill="#e3b341"><title>TransformPointToClip 0066C8B0, 152 B, written</title></rect>
+<rect x="838.3" y="252.9" width="5.3" height="5.5" fill="#2da44e"><title>TransformPointToClip 0066C8B0, 152 B, behaviour exact</title></rect>
 <rect x="844.1" y="252.9" width="5.3" height="5.5" fill="#1f6feb"><title>RestorePartColours 0068CAC1, 152 B, M2</title></rect>
-<rect x="849.9" y="252.9" width="5.3" height="5.5" fill="#e3b341"><title>DrawScaledWholeTexelSprite 006B385A, 152 B, written</title></rect>
-<rect x="855.7" y="252.9" width="5.3" height="5.5" fill="#e3b341"><title>AddFlatLinePixels 006B45D0, 152 B, written</title></rect>
+<rect x="849.9" y="252.9" width="5.3" height="5.5" fill="#2da44e"><title>DrawScaledWholeTexelSprite 006B385A, 152 B, behaviour exact</title></rect>
+<rect x="855.7" y="252.9" width="5.3" height="5.5" fill="#2da44e"><title>AddFlatLinePixels 006B45D0, 152 B, behaviour exact</title></rect>
 <rect x="861.5" y="252.9" width="5.3" height="5.5" fill="#1f6feb"><title>ReadKeyboardState 0041F4CE, 151 B, M2</title></rect>
 <rect x="867.3" y="252.9" width="5.3" height="5.5" fill="#1f6feb"><title>FinishFlatClipCorner 006ADDB3, 151 B, M2</title></rect>
 <rect x="873.1" y="252.9" width="5.3" height="5.5" fill="#1f6feb"><title>MakeSoundFontErrorText 00741A95, 151 B, M2</title></rect>
 <rect x="878.9" y="252.9" width="5.2" height="5.5" fill="#1f6feb"><title>ReadGameFile 0067DB71, 150 B, M2</title></rect>
-<rect x="884.6" y="252.9" width="5.2" height="5.5" fill="#e3b341"><title>FillFlatSpans 006AF3C5, 150 B, written</title></rect>
+<rect x="884.6" y="252.9" width="5.2" height="5.5" fill="#2da44e"><title>FillFlatSpans 006AF3C5, 150 B, behaviour exact</title></rect>
 <rect x="890.3" y="252.9" width="5.2" height="5.5" fill="#1f6feb"><title>SendMidiPitchReset 0073A3F1, 150 B, M2</title></rect>
-<rect x="896.1" y="252.9" width="5.2" height="5.5" fill="#e3b341"><title>SortEntryByDepth 006651BE, 149 B, written</title></rect>
-<rect x="778.9" y="258.9" width="5.2" height="5.5" fill="#e3b341"><title>SetVertexDepthFog 0068CF0A, 149 B, written</title></rect>
+<rect x="896.1" y="252.9" width="5.2" height="5.5" fill="#2da44e"><title>SortEntryByDepth 006651BE, 149 B, behaviour exact</title></rect>
+<rect x="778.9" y="258.9" width="5.2" height="5.5" fill="#2da44e"><title>SetVertexDepthFog 0068CF0A, 149 B, behaviour exact</title></rect>
 <rect x="778.9" y="264.8" width="5.2" height="5.4" fill="#1f6feb"><title>PsxSetRotMatrix 00663133, 148 B, M2</title></rect>
 <rect x="778.9" y="270.8" width="5.2" height="5.4" fill="#1f6feb"><title>StoreAnimationMatrices 006842C2, 148 B, M2</title></rect>
 <rect x="778.9" y="276.7" width="5.2" height="5.4" fill="#1f6feb"><title>ScaleAnimation 00690B12, 148 B, M2</title></rect>
@@ -5499,7 +5501,7 @@
 <rect x="890.8" y="264.6" width="5.0" height="4.9" fill="#1f6feb"><title>UpdateLightMatrices 0069AC6E, 129 B, M2</title></rect>
 <rect x="896.3" y="264.6" width="5.0" height="4.9" fill="#1f6feb"><title>NewRenderState 00679874, 128 B, M2</title></rect>
 <rect x="790.2" y="269.9" width="4.9" height="5.0" fill="#1f6feb"><title>FadeMidiVolumeBetween 007392FD, 128 B, M2</title></rect>
-<rect x="790.2" y="275.4" width="4.9" height="4.9" fill="#e3b341"><title>MixColours 0068D79D, 127 B, written</title></rect>
+<rect x="790.2" y="275.4" width="4.9" height="4.9" fill="#2da44e"><title>MixColours 0068D79D, 127 B, behaviour exact</title></rect>
 <rect x="790.2" y="280.8" width="4.9" height="4.9" fill="#1f6feb"><title>FreeTextureTiles 00697624, 127 B, M2</title></rect>
 <rect x="790.2" y="286.3" width="4.9" height="4.9" fill="#1f6feb"><title>CloseMidiStream 0073A1A1, 127 B, M2</title></rect>
 <rect x="790.2" y="291.7" width="4.9" height="4.9" fill="#1f6feb"><title>PsxSetScreenCentre 00661628, 126 B, M2</title></rect>
@@ -5509,11 +5511,11 @@
 <rect x="790.2" y="313.1" width="4.9" height="4.8" fill="#1f6feb"><title>SetupExactTriangleEdge 006B1F80, 125 B, M2</title></rect>
 <rect x="790.2" y="318.4" width="4.9" height="4.8" fill="#1f6feb"><title>SetSoftwareRendererSettings 0067FF5F, 124 B, M2</title></rect>
 <rect x="790.2" y="323.7" width="4.9" height="4.8" fill="#1f6feb"><title>FinishTexturedDepthOutsideVertex 006AEA27, 124 B, M2</title></rect>
-<rect x="790.2" y="329.0" width="4.9" height="4.8" fill="#e3b341"><title>DrawFlatLinePixels 006B454F, 124 B, written</title></rect>
+<rect x="790.2" y="329.0" width="4.9" height="4.8" fill="#2da44e"><title>DrawFlatLinePixels 006B454F, 124 B, behaviour exact</title></rect>
 <rect x="790.2" y="334.3" width="4.9" height="4.8" fill="#1f6feb"><title>RestoreSoundFontBanks 007415F8, 124 B, M2</title></rect>
 <rect x="790.2" y="339.6" width="4.9" height="4.8" fill="#1f6feb"><title>StopDirectInput 0041EE7E, 123 B, M2</title></rect>
 <rect x="790.2" y="344.9" width="4.9" height="4.8" fill="#1f6feb"><title>UnlockDirect3dSurface 00679603, 123 B, M2</title></rect>
-<rect x="790.2" y="350.1" width="4.9" height="4.8" fill="#e3b341"><title>CopyPixelRectDoubled 0067FE29, 123 B, written</title></rect>
+<rect x="790.2" y="350.1" width="4.9" height="4.8" fill="#2da44e"><title>CopyPixelRectDoubled 0067FE29, 123 B, behaviour exact</title></rect>
 <rect x="790.2" y="355.4" width="4.9" height="4.7" fill="#1f6feb"><title>DrawSortedDirect3dItem 00664EEA, 122 B, M2</title></rect>
 <rect x="790.2" y="360.6" width="4.9" height="4.7" fill="#1f6feb"><title>SwitchGameMode 00666738, 122 B, M2</title></rect>
 <rect x="790.2" y="365.8" width="4.9" height="4.7" fill="#1f6feb"><title>FreePrimitiveSpriteSet 0066B7BB, 122 B, M2</title></rect>
@@ -5524,13 +5526,13 @@
 <rect x="806.3" y="269.9" width="4.9" height="4.7" fill="#1f6feb"><title>DrawDepthSortList 006650EB, 121 B, M2</title></rect>
 <rect x="811.7" y="269.9" width="4.9" height="4.7" fill="#1f6feb"><title>WriteProjectedTexturedCorner 00669096, 121 B, M2</title></rect>
 <rect x="817.0" y="269.9" width="4.9" height="4.7" fill="#1f6feb"><title>ReadGameFileWithSpareRoom 0067DD17, 121 B, M2</title></rect>
-<rect x="822.4" y="269.9" width="4.9" height="4.7" fill="#e3b341"><title>MultiplyColoursToBytes 0068C02E, 121 B, written</title></rect>
-<rect x="827.7" y="269.9" width="4.9" height="4.7" fill="#e3b341"><title>MultiplyByteRangeColours 0068C0A7, 121 B, written</title></rect>
+<rect x="822.4" y="269.9" width="4.9" height="4.7" fill="#2da44e"><title>MultiplyColoursToBytes 0068C02E, 121 B, behaviour exact</title></rect>
+<rect x="827.7" y="269.9" width="4.9" height="4.7" fill="#2da44e"><title>MultiplyByteRangeColours 0068C0A7, 121 B, behaviour exact</title></rect>
 <rect x="833.1" y="269.9" width="4.9" height="4.7" fill="#1f6feb"><title>FinishSpareFlatDepthVertex 006A4D95, 121 B, M2</title></rect>
 <rect x="838.4" y="269.9" width="4.9" height="4.7" fill="#1f6feb"><title>IsAnyChannelPlaying 0073F79D, 121 B, M2</title></rect>
 <rect x="843.8" y="269.9" width="4.8" height="4.7" fill="#1f6feb"><title>ProjectPointKeepW 0067B154, 120 B, M2</title></rect>
 <rect x="849.1" y="269.9" width="4.8" height="4.7" fill="#1f6feb"><title>StartGameThread 00687BFE, 120 B, M2</title></rect>
-<rect x="854.4" y="269.9" width="4.8" height="4.7" fill="#e3b341"><title>FloatToFixed64 006B1DE4, 120 B, written</title></rect>
+<rect x="854.4" y="269.9" width="4.8" height="4.7" fill="#2da44e"><title>FloatToFixed64 006B1DE4, 120 B, behaviour exact</title></rect>
 <rect x="859.7" y="269.9" width="4.8" height="4.7" fill="#1f6feb"><title>OpenSoundConverter 00740BBE, 120 B, M2</title></rect>
 <rect x="865.0" y="269.9" width="4.8" height="4.7" fill="#1f6feb"><title>PlayListedModels 00695039, 119 B, M2</title></rect>
 <rect x="870.3" y="269.9" width="4.8" height="4.7" fill="#1f6feb"><title>FinishSpareTexturedVertex 006A4EFE, 119 B, M2</title></rect>
@@ -5539,13 +5541,13 @@
 <rect x="886.1" y="269.9" width="4.7" height="4.7" fill="#1f6feb"><title>CreateTexturePalette 00686451, 118 B, M2</title></rect>
 <rect x="891.3" y="269.9" width="4.7" height="4.7" fill="#1f6feb"><title>ChooseLineRoutine 006B44C5, 118 B, M2</title></rect>
 <rect x="896.6" y="269.9" width="4.7" height="4.7" fill="#1f6feb"><title>SetSoundEffectPan 0073F417, 118 B, M2</title></rect>
-<rect x="795.6" y="275.1" width="4.6" height="4.7" fill="#e3b341"><title>TransformPoint 0066C948, 117 B, written</title></rect>
-<rect x="800.7" y="275.1" width="4.6" height="4.7" fill="#e3b341"><title>MultiplyByRows 0066CA58, 117 B, written</title></rect>
+<rect x="795.6" y="275.1" width="4.6" height="4.7" fill="#2da44e"><title>TransformPoint 0066C948, 117 B, behaviour exact</title></rect>
+<rect x="800.7" y="275.1" width="4.6" height="4.7" fill="#2da44e"><title>MultiplyByRows 0066CA58, 117 B, behaviour exact</title></rect>
 <rect x="805.8" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>GetArchiveLookupLetter 0067507D, 117 B, M2</title></rect>
 <rect x="811.0" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>CompareTextureFormats 0067718F, 117 B, M2</title></rect>
 <rect x="816.1" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>ProjectMatrixOrigin 0067C6F6, 117 B, M2</title></rect>
 <rect x="821.3" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>FreeAnimation 0069058E, 117 B, M2</title></rect>
-<rect x="826.4" y="275.1" width="4.6" height="4.7" fill="#e3b341"><title>FinishFullVisibleVertex 006A547A, 117 B, written</title></rect>
+<rect x="826.4" y="275.1" width="4.6" height="4.7" fill="#2da44e"><title>FinishFullVisibleVertex 006A547A, 117 B, behaviour exact</title></rect>
 <rect x="831.5" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>GetSoundFontBankPath 00741839, 117 B, M2</title></rect>
 <rect x="836.7" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>TakeSceneShotSlot 0068287F, 116 B, M2</title></rect>
 <rect x="841.8" y="275.1" width="4.6" height="4.7" fill="#1f6feb"><title>InitBlendLoadOptions 00673D06, 115 B, M2</title></rect>
@@ -5580,10 +5582,10 @@
 <rect x="795.6" y="366.6" width="4.4" height="4.5" fill="#1f6feb"><title>PlaySoundBuffer 00740955, 107 B, M2</title></rect>
 <rect x="795.6" y="371.6" width="4.4" height="4.4" fill="#1f6feb"><title>PrintTrackedUsage 0065FCF6, 106 B, M2</title></rect>
 <rect x="795.6" y="376.5" width="4.4" height="4.4" fill="#1f6feb"><title>CompareClockTimes 0065FE93, 106 B, M2</title></rect>
-<rect x="800.5" y="280.3" width="4.5" height="4.4" fill="#e3b341"><title>RotateVector 0066C846, 106 B, written</title></rect>
-<rect x="800.5" y="285.2" width="4.5" height="4.4" fill="#e3b341"><title>RotateVectorBack 0066C9EE, 106 B, written</title></rect>
+<rect x="800.5" y="280.3" width="4.5" height="4.4" fill="#2da44e"><title>RotateVector 0066C846, 106 B, behaviour exact</title></rect>
+<rect x="800.5" y="285.2" width="4.5" height="4.4" fill="#2da44e"><title>RotateVectorBack 0066C9EE, 106 B, behaviour exact</title></rect>
 <rect x="800.5" y="290.1" width="4.5" height="4.4" fill="#1f6feb"><title>LogTextureFormat 006772CB, 106 B, M2</title></rect>
-<rect x="800.5" y="294.9" width="4.5" height="4.4" fill="#e3b341"><title>MixThirdChannel 0068D733, 106 B, written</title></rect>
+<rect x="800.5" y="294.9" width="4.5" height="4.4" fill="#2da44e"><title>MixThirdChannel 0068D733, 106 B, behaviour exact</title></rect>
 <rect x="800.5" y="299.8" width="4.5" height="4.4" fill="#1f6feb"><title>SetDevicePaletteEntries 006A1E00, 106 B, M2</title></rect>
 <rect x="800.5" y="304.7" width="4.5" height="4.4" fill="#1f6feb"><title>SetSoftwareFlatLineState 006AD77C, 106 B, M2</title></rect>
 <rect x="800.5" y="309.6" width="4.5" height="4.4" fill="#1f6feb"><title>SetSoftwareShadedLineState 006AD7E6, 106 B, M2</title></rect>
@@ -5602,7 +5604,7 @@
 <rect x="800.5" y="372.0" width="4.5" height="4.2" fill="#1f6feb"><title>FreeModel 00673D8D, 102 B, M2</title></rect>
 <rect x="800.5" y="376.7" width="4.5" height="4.2" fill="#1f6feb"><title>ProjectPointToScreen 0067C53D, 102 B, M2</title></rect>
 <rect x="805.5" y="280.3" width="4.4" height="4.3" fill="#1f6feb"><title>ProjectWorldPointToScreen 0067C690, 102 B, M2</title></rect>
-<rect x="810.3" y="280.3" width="4.4" height="4.3" fill="#e3b341"><title>CopyPixelRect 0067FDC3, 102 B, written</title></rect>
+<rect x="810.3" y="280.3" width="4.4" height="4.3" fill="#2da44e"><title>CopyPixelRect 0067FDC3, 102 B, behaviour exact</title></rect>
 <rect x="815.2" y="280.3" width="4.4" height="4.3" fill="#1f6feb"><title>CreateLight 0069A874, 102 B, M2</title></rect>
 <rect x="820.1" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>TakeRequestedModeHandlers 006666D3, 101 B, M2</title></rect>
 <rect x="824.9" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>HasWantedColourModel 00676EC4, 101 B, M2</title></rect>
@@ -5610,7 +5612,7 @@
 <rect x="834.6" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>BuildDrawBatch 0069F60B, 101 B, M2</title></rect>
 <rect x="839.4" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>FreeViewport2 006A25F1, 101 B, M2</title></rect>
 <rect x="844.2" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>SetVertexViewArea 006A4BD9, 101 B, M2</title></rect>
-<rect x="849.0" y="280.3" width="4.3" height="4.3" fill="#e3b341"><title>FillTexelOffsetRow 006B24A0, 101 B, written</title></rect>
+<rect x="849.0" y="280.3" width="4.3" height="4.3" fill="#2da44e"><title>FillTexelOffsetRow 006B24A0, 101 B, behaviour exact</title></rect>
 <rect x="853.9" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>SetMidiDeviceVolume 00739FC8, 101 B, M2</title></rect>
 <rect x="858.7" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>CheckDirectSoundResult 00740F2D, 101 B, M2</title></rect>
 <rect x="863.5" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>RestoreMovieSurface 00417B21, 100 B, M2</title></rect>
@@ -5618,7 +5620,7 @@
 <rect x="873.1" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>RestoreMovieScreen 00418D8C, 100 B, M2</title></rect>
 <rect x="877.9" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>PsxPushMatrix 00661F59, 100 B, M2</title></rect>
 <rect x="882.7" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>FreeLockedParts 0066FAA0, 100 B, M2</title></rect>
-<rect x="887.4" y="280.3" width="4.3" height="4.3" fill="#e3b341"><title>GetPixelAddress 0067FA10, 100 B, written</title></rect>
+<rect x="887.4" y="280.3" width="4.3" height="4.3" fill="#2da44e"><title>GetPixelAddress 0067FA10, 100 B, behaviour exact</title></rect>
 <rect x="892.2" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>ReadMaterialUv 0068EB04, 100 B, M2</title></rect>
 <rect x="897.0" y="280.3" width="4.3" height="4.3" fill="#1f6feb"><title>StartLeftEdgeRed 006B214D, 100 B, M2</title></rect>
 <rect x="805.5" y="285.1" width="4.2" height="4.4" fill="#1f6feb"><title>StartLeftEdgeGreen 006B21B1, 100 B, M2</title></rect>
@@ -5626,7 +5628,7 @@
 <rect x="805.5" y="294.9" width="4.2" height="4.4" fill="#1f6feb"><title>OpenMidiStream 0073A099, 100 B, M2</title></rect>
 <rect x="805.5" y="299.8" width="4.2" height="4.4" fill="#1f6feb"><title>ResetSoundChannel 0073E607, 100 B, M2</title></rect>
 <rect x="805.5" y="304.7" width="4.2" height="4.3" fill="#1f6feb"><title>InitVertexEffect 0068B6D5, 99 B, M2</title></rect>
-<rect x="805.5" y="309.5" width="4.2" height="4.3" fill="#e3b341"><title>FinishSmoothDepthVisibleVertex 006A5661, 99 B, written</title></rect>
+<rect x="805.5" y="309.5" width="4.2" height="4.3" fill="#2da44e"><title>FinishSmoothDepthVisibleVertex 006A5661, 99 B, behaviour exact</title></rect>
 <rect x="805.5" y="314.4" width="4.2" height="4.3" fill="#1f6feb"><title>RunEffectStreamTimer 0073C63F, 99 B, M2</title></rect>
 <rect x="805.5" y="319.2" width="4.2" height="4.3" fill="#1f6feb"><title>RunWaveMusicTimer 0073C72C, 99 B, M2</title></rect>
 <rect x="805.5" y="324.1" width="4.2" height="4.3" fill="#1f6feb"><title>PlaySoundSet 0073F5C4, 99 B, M2</title></rect>
@@ -5681,7 +5683,7 @@
 <rect x="810.1" y="368.0" width="4.1" height="4.0" fill="#1f6feb"><title>GetViewAspect 0066009C, 90 B, M2</title></rect>
 <rect x="810.1" y="372.4" width="4.1" height="4.0" fill="#1f6feb"><title>CreateTextureFromImage 006872AC, 90 B, M2</title></rect>
 <rect x="810.1" y="376.9" width="4.1" height="4.0" fill="#1f6feb"><title>ApplyPolygonSetEffect 0068BDEF, 90 B, M2</title></rect>
-<rect x="814.7" y="289.8" width="4.0" height="4.1" fill="#e3b341"><title>FinishSmoothVisibleVertex 006A56C4, 90 B, written</title></rect>
+<rect x="814.7" y="289.8" width="4.0" height="4.1" fill="#2da44e"><title>FinishSmoothVisibleVertex 006A56C4, 90 B, behaviour exact</title></rect>
 <rect x="819.2" y="289.8" width="3.9" height="4.1" fill="#1f6feb"><title>LogTextureFiles 006879E6, 89 B, M2</title></rect>
 <rect x="823.6" y="289.8" width="3.9" height="4.1" fill="#1f6feb"><title>FindInRegistryByKeys 006A2282, 89 B, M2</title></rect>
 <rect x="828.1" y="289.8" width="3.9" height="4.1" fill="#1f6feb"><title>FreeBlockPool 006A0D80, 88 B, M2</title></rect>
@@ -5694,7 +5696,7 @@
 <rect x="858.7" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>NextPowerOfTwo 0068E970, 87 B, M2</title></rect>
 <rect x="863.1" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>FreeAnimatedModel 006940D7, 87 B, M2</title></rect>
 <rect x="867.4" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>GetTimPixelWidth 00695C80, 87 B, M2</title></rect>
-<rect x="871.7" y="289.8" width="3.8" height="4.1" fill="#e3b341"><title>FillScaledSpriteOffsets 006B3766, 87 B, written</title></rect>
+<rect x="871.7" y="289.8" width="3.8" height="4.1" fill="#2da44e"><title>FillScaledSpriteOffsets 006B3766, 87 B, behaviour exact</title></rect>
 <rect x="876.1" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>GetGameFileSize 0067DDAB, 86 B, M2</title></rect>
 <rect x="880.4" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>SaveWholeFile 0067DFA0, 86 B, M2</title></rect>
 <rect x="884.6" y="289.8" width="3.8" height="4.1" fill="#1f6feb"><title>LoadSoftwarePolygonGroup 00680BF7, 86 B, M2</title></rect>
@@ -5705,14 +5707,14 @@
 <rect x="814.7" y="298.8" width="3.9" height="3.9" fill="#1f6feb"><title>RequestGameMode 006667B2, 85 B, M2</title></rect>
 <rect x="814.7" y="303.3" width="3.9" height="3.9" fill="#1f6feb"><title>RemoveDrawingSetFromPool 0068900C, 85 B, M2</title></rect>
 <rect x="814.7" y="307.7" width="3.9" height="3.9" fill="#1f6feb"><title>ChangeFileDirectory 0068E8DD, 85 B, M2</title></rect>
-<rect x="814.7" y="312.1" width="3.9" height="3.9" fill="#e3b341"><title>FillWords 0069A2AF, 85 B, written</title></rect>
+<rect x="814.7" y="312.1" width="3.9" height="3.9" fill="#2da44e"><title>FillWords 0069A2AF, 85 B, behaviour exact</title></rect>
 <rect x="814.7" y="316.5" width="3.9" height="3.9" fill="#1f6feb"><title>LogText 006648F0, 84 B, M2</title></rect>
 <rect x="814.7" y="320.8" width="3.9" height="3.9" fill="#1f6feb"><title>IsScreenTriangleVisible 00664950, 84 B, M2</title></rect>
 <rect x="814.7" y="325.2" width="3.9" height="3.9" fill="#1f6feb"><title>GetArchiveFileSize 00675A0A, 84 B, M2</title></rect>
 <rect x="814.7" y="329.6" width="3.9" height="3.9" fill="#1f6feb"><title>SetMatrixSetEntry 0067C0DE, 84 B, M2</title></rect>
 <rect x="814.7" y="333.9" width="3.9" height="3.9" fill="#1f6feb"><title>SetPixelFormatFromRequest 0068577F, 84 B, M2</title></rect>
-<rect x="814.7" y="338.3" width="3.9" height="3.9" fill="#e3b341"><title>FinishTexturedDepthVertexAgain 006A560D, 84 B, written</title></rect>
-<rect x="814.7" y="342.6" width="3.9" height="3.9" fill="#e3b341"><title>FloatToFixedByRounding 006B1D90, 84 B, written</title></rect>
+<rect x="814.7" y="338.3" width="3.9" height="3.9" fill="#2da44e"><title>FinishTexturedDepthVertexAgain 006A560D, 84 B, behaviour exact</title></rect>
+<rect x="814.7" y="342.6" width="3.9" height="3.9" fill="#2da44e"><title>FloatToFixedByRounding 006B1D90, 84 B, behaviour exact</title></rect>
 <rect x="814.7" y="347.0" width="3.9" height="3.8" fill="#1f6feb"><title>FreeDisplayDeviceEntry 006769A7, 83 B, M2</title></rect>
 <rect x="814.7" y="351.3" width="3.9" height="3.8" fill="#1f6feb"><title>CreateDeviceMatrix 00679968, 83 B, M2</title></rect>
 <rect x="814.7" y="355.6" width="3.9" height="3.8" fill="#1f6feb"><title>GetMatrixOfKind 0067C05E, 83 B, M2</title></rect>
@@ -5723,7 +5725,7 @@
 <rect x="814.7" y="377.2" width="3.9" height="3.8" fill="#1f6feb"><title>PsxPopMatrix 00661F07, 82 B, M2</title></rect>
 <rect x="819.1" y="294.4" width="3.9" height="3.7" fill="#1f6feb"><title>UnlockVertexBuffer 0066FB04, 82 B, M2</title></rect>
 <rect x="823.5" y="294.4" width="3.9" height="3.7" fill="#1f6feb"><title>WriteSpritePalette 0067334D, 82 B, M2</title></rect>
-<rect x="827.9" y="294.4" width="3.9" height="3.7" fill="#e3b341"><title>FinishTexturedDepthVisibleVertex 006A5572, 82 B, written</title></rect>
+<rect x="827.9" y="294.4" width="3.9" height="3.7" fill="#2da44e"><title>FinishTexturedDepthVisibleVertex 006A5572, 82 B, behaviour exact</title></rect>
 <rect x="832.4" y="294.4" width="3.9" height="3.7" fill="#1f6feb"><title>BlankCommasAndEquals 006AC9AC, 82 B, M2</title></rect>
 <rect x="836.8" y="294.4" width="3.9" height="3.7" fill="#1f6feb"><title>NewMatrix 00679A70, 81 B, M2</title></rect>
 <rect x="841.1" y="294.4" width="3.9" height="3.7" fill="#1f6feb"><title>MakeThreadRecord 00687AFC, 81 B, M2</title></rect>
@@ -5763,7 +5765,7 @@
 <rect x="819.1" y="303.0" width="3.7" height="3.7" fill="#1f6feb"><title>StartEffectStreamTimer 0073C5C4, 77 B, M2</title></rect>
 <rect x="819.1" y="307.2" width="3.7" height="3.7" fill="#1f6feb"><title>GetPitchFrequency 0073E5BA, 77 B, M2</title></rect>
 <rect x="819.1" y="311.4" width="3.7" height="3.7" fill="#1f6feb"><title>PauseSoundEffect 0073F2AF, 77 B, M2</title></rect>
-<rect x="819.1" y="315.6" width="3.7" height="3.6" fill="#e3b341"><title>MakeIdentityMatrix 0066BF60, 76 B, written</title></rect>
+<rect x="819.1" y="315.6" width="3.7" height="3.6" fill="#2da44e"><title>MakeIdentityMatrix 0066BF60, 76 B, behaviour exact</title></rect>
 <rect x="819.1" y="319.7" width="3.7" height="3.6" fill="#1f6feb"><title>StartOnePaletteSprites 0066CB24, 76 B, M2</title></rect>
 <rect x="819.1" y="323.9" width="3.7" height="3.6" fill="#1f6feb"><title>ResetSpriteKit 00670912, 76 B, M2</title></rect>
 <rect x="819.1" y="328.0" width="3.7" height="3.6" fill="#1f6feb"><title>DeleteDeviceMatrix 0067991C, 76 B, M2</title></rect>
@@ -5792,7 +5794,7 @@
 <rect x="823.3" y="344.6" width="3.5" height="3.6" fill="#1f6feb"><title>AreTexturePlacesEqual 00698D28, 73 B, M2</title></rect>
 <rect x="823.3" y="348.7" width="3.5" height="3.6" fill="#1f6feb"><title>GetVertexKindSize 0069F579, 73 B, M2</title></rect>
 <rect x="823.3" y="352.8" width="3.5" height="3.6" fill="#1f6feb"><title>AllocateDrawBatches 0069F5C2, 73 B, M2</title></rect>
-<rect x="823.3" y="356.9" width="3.5" height="3.6" fill="#e3b341"><title>FinishTexturedVisibleVertex 006A55C4, 73 B, written</title></rect>
+<rect x="823.3" y="356.9" width="3.5" height="3.6" fill="#2da44e"><title>FinishTexturedVisibleVertex 006A55C4, 73 B, behaviour exact</title></rect>
 <rect x="823.3" y="361.0" width="3.5" height="3.6" fill="#1f6feb"><title>ResumeWaveMusic 0073DD5A, 73 B, M2</title></rect>
 <rect x="823.3" y="365.2" width="3.5" height="3.6" fill="#1f6feb"><title>FloatVectorToPsxFixed 00660C1C, 72 B, M2</title></rect>
 <rect x="823.3" y="369.2" width="3.5" height="3.6" fill="#1f6feb"><title>FreeGraphicsState 00675CD0, 72 B, M2</title></rect>
@@ -5816,7 +5818,7 @@
 <rect x="886.3" y="303.0" width="3.4" height="3.6" fill="#1f6feb"><title>FindZBufferDepth 006773F2, 70 B, M2</title></rect>
 <rect x="890.2" y="303.0" width="3.4" height="3.6" fill="#1f6feb"><title>FreeListNodes 0069972E, 70 B, M2</title></rect>
 <rect x="894.0" y="303.0" width="3.4" height="3.6" fill="#1f6feb"><title>SetViewport2Data 006A27FC, 70 B, M2</title></rect>
-<rect x="897.9" y="303.0" width="3.4" height="3.6" fill="#e3b341"><title>FinishFlatDepthVisibleVertex 006A54EF, 70 B, written</title></rect>
+<rect x="897.9" y="303.0" width="3.4" height="3.6" fill="#2da44e"><title>FinishFlatDepthVisibleVertex 006A54EF, 70 B, behaviour exact</title></rect>
 <rect x="827.3" y="307.1" width="3.5" height="3.5" fill="#1f6feb"><title>FinishFlatOutsideVertex 006AE9E1, 70 B, M2</title></rect>
 <rect x="827.3" y="311.1" width="3.5" height="3.4" fill="#1f6feb"><title>AcquireKeyboard 0041F460, 69 B, M2</title></rect>
 <rect x="827.3" y="315.0" width="3.5" height="3.4" fill="#1f6feb"><title>DuplicateMemory 0065FDCF, 69 B, M2</title></rect>
@@ -5845,14 +5847,14 @@
 <rect x="855.1" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>SetSoftwareClearColour 00680B85, 67 B, M2</title></rect>
 <rect x="859.0" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>ReturnInstance 0068E01B, 67 B, M2</title></rect>
 <rect x="862.9" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>CopyPolygonItem 0069802F, 67 B, M2</title></rect>
-<rect x="866.8" y="307.1" width="3.4" height="3.4" fill="#e3b341"><title>FillBytesByPairs 0069A304, 67 B, written</title></rect>
+<rect x="866.8" y="307.1" width="3.4" height="3.4" fill="#2da44e"><title>FillBytesByPairs 0069A304, 67 B, behaviour exact</title></rect>
 <rect x="870.8" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>SetViewportData 006A2573, 67 B, M2</title></rect>
 <rect x="874.7" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>AcquireMouse 0041F03E, 66 B, M2</title></rect>
 <rect x="878.6" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>LongVectorToFloat 00660BA1, 66 B, M2</title></rect>
 <rect x="882.4" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>SetSpriteMatrix 0066E0D3, 66 B, M2</title></rect>
 <rect x="886.3" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>GiveModelCameraMatrix 00674164, 66 B, M2</title></rect>
 <rect x="890.2" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>AddTextureFormat 00677204, 66 B, M2</title></rect>
-<rect x="894.0" y="307.1" width="3.4" height="3.4" fill="#e3b341"><title>FillRectPixels24 0069A49D, 66 B, written</title></rect>
+<rect x="894.0" y="307.1" width="3.4" height="3.4" fill="#2da44e"><title>FillRectPixels24 0069A49D, 66 B, behaviour exact</title></rect>
 <rect x="897.9" y="307.1" width="3.4" height="3.4" fill="#1f6feb"><title>NewDeferredList 0069E163, 66 B, M2</title></rect>
 <rect x="831.4" y="311.0" width="3.5" height="3.3" fill="#1f6feb"><title>LoadSoundFontBank 00741674, 66 B, M2</title></rect>
 <rect x="835.4" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>PsxShortVectorToFloat 00660B58, 65 B, M2</title></rect>
@@ -5862,7 +5864,7 @@
 <rect x="851.1" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>MakeNumberedFileName 0067E26A, 65 B, M2</title></rect>
 <rect x="855.0" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>SetPolygonSetColour 0068CC07, 65 B, M2</title></rect>
 <rect x="859.0" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>SetPolygonSetOpacity 0068CC48, 65 B, M2</title></rect>
-<rect x="862.9" y="311.0" width="3.4" height="3.3" fill="#e3b341"><title>ScaleColourToBytes 0068D6F2, 65 B, written</title></rect>
+<rect x="862.9" y="311.0" width="3.4" height="3.3" fill="#2da44e"><title>ScaleColourToBytes 0068D6F2, 65 B, behaviour exact</title></rect>
 <rect x="866.8" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>ScaleSetFloatColours 0068D970, 65 B, M2</title></rect>
 <rect x="870.7" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>ResetBlockPool 006A0FC6, 65 B, M2</title></rect>
 <rect x="874.7" y="311.0" width="3.4" height="3.3" fill="#1f6feb"><title>LogMemoryShortage 0065F9E9, 64 B, M2</title></rect>
@@ -5895,11 +5897,11 @@
 <rect x="842.6" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>RestorePolygonSetColours 0068CE59, 61 B, M2</title></rect>
 <rect x="846.3" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>KeepPolygonSetColours 0068CE96, 61 B, M2</title></rect>
 <rect x="850.0" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>PauseChosenModel 006950B0, 61 B, M2</title></rect>
-<rect x="853.7" y="314.8" width="3.2" height="3.3" fill="#e3b341"><title>CopyBytes 0069A39A, 61 B, written</title></rect>
+<rect x="853.7" y="314.8" width="3.2" height="3.3" fill="#2da44e"><title>CopyBytes 0069A39A, 61 B, behaviour exact</title></rect>
 <rect x="857.5" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>FloatsToOpaqueColour 0069A762, 61 B, M2</title></rect>
 <rect x="861.2" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>FindInRegistry 006A2245, 61 B, M2</title></rect>
 <rect x="864.9" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>FreeDepthBuffer 006A4880, 61 B, M2</title></rect>
-<rect x="868.6" y="314.8" width="3.2" height="3.3" fill="#e3b341"><title>FinishFlatVisibleVertex 006A5535, 61 B, written</title></rect>
+<rect x="868.6" y="314.8" width="3.2" height="3.3" fill="#2da44e"><title>FinishFlatVisibleVertex 006A5535, 61 B, behaviour exact</title></rect>
 <rect x="872.3" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>SetMidiDataDirectory 007381D8, 61 B, M2</title></rect>
 <rect x="876.0" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>SetSoundDirectory 0073E66B, 61 B, M2</title></rect>
 <rect x="879.7" y="314.8" width="3.2" height="3.3" fill="#1f6feb"><title>SetMusicDirectory 0073E6A8, 61 B, M2</title></rect>
@@ -5909,7 +5911,7 @@
 <rect x="894.5" y="314.8" width="3.1" height="3.3" fill="#1f6feb"><title>ReplaceFileExtension 0067E2AB, 60 B, M2</title></rect>
 <rect x="898.1" y="314.8" width="3.1" height="3.3" fill="#1f6feb"><title>SetPolygonSetGreyNoise 0068DE5F, 60 B, M2</title></rect>
 <rect x="835.2" y="318.5" width="3.1" height="3.3" fill="#1f6feb"><title>MakeSystemLinkedList 00699774, 60 B, M2</title></rect>
-<rect x="835.2" y="322.3" width="3.1" height="3.3" fill="#e3b341"><title>CopyShortWords 0069A3D7, 60 B, written</title></rect>
+<rect x="835.2" y="322.3" width="3.1" height="3.3" fill="#2da44e"><title>CopyShortWords 0069A3D7, 60 B, behaviour exact</title></rect>
 <rect x="835.2" y="326.1" width="3.1" height="3.2" fill="#1f6feb"><title>AddTimeM3 006852FF, 59 B, M2</title></rect>
 <rect x="835.2" y="329.8" width="3.1" height="3.2" fill="#1f6feb"><title>AddTimeM43 0068533A, 59 B, M2</title></rect>
 <rect x="835.2" y="333.5" width="3.1" height="3.2" fill="#1f6feb"><title>AddTimeM4 00685375, 59 B, M2</title></rect>
@@ -5947,8 +5949,8 @@
 <rect x="849.5" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>TransformPointDepthPlain 0067ACE4, 56 B, M2</title></rect>
 <rect x="853.0" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>TransformPointDepthTwin 0067B000, 56 B, M2</title></rect>
 <rect x="856.6" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>InitThreadRecord 00687B4D, 56 B, M2</title></rect>
-<rect x="860.1" y="318.5" width="3.0" height="3.1" fill="#e3b341"><title>CopyRectWords 0069A543, 56 B, written</title></rect>
-<rect x="863.7" y="318.5" width="3.0" height="3.1" fill="#e3b341"><title>CopyRectLongs 0069A57B, 56 B, written</title></rect>
+<rect x="860.1" y="318.5" width="3.0" height="3.1" fill="#2da44e"><title>CopyRectWords 0069A543, 56 B, behaviour exact</title></rect>
+<rect x="863.7" y="318.5" width="3.0" height="3.1" fill="#2da44e"><title>CopyRectLongs 0069A57B, 56 B, behaviour exact</title></rect>
 <rect x="867.2" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>GetMatrixCofactor 0067CB47, 55 B, M2</title></rect>
 <rect x="870.7" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>FreeModelTexture 00692DCD, 55 B, M2</title></rect>
 <rect x="874.2" y="318.5" width="3.0" height="3.1" fill="#1f6feb"><title>SetExecuteVertexAlpha 0069B5E0, 55 B, M2</title></rect>
@@ -5969,7 +5971,7 @@
 <rect x="842.4" y="346.9" width="3.0" height="3.0" fill="#1f6feb"><title>GetPlainSoundSize 00740B52, 54 B, M2</title></rect>
 <rect x="842.4" y="350.4" width="3.0" height="3.0" fill="#1f6feb"><title>GetPackedSoundSize 00740B88, 54 B, M2</title></rect>
 <rect x="842.4" y="354.0" width="3.0" height="3.0" fill="#1f6feb"><title>InitThreadSettings 00687AA0, 53 B, M2</title></rect>
-<rect x="842.4" y="357.4" width="3.0" height="3.0" fill="#e3b341"><title>CopyRectBytes 0069A50E, 53 B, written</title></rect>
+<rect x="842.4" y="357.4" width="3.0" height="3.0" fill="#2da44e"><title>CopyRectBytes 0069A50E, 53 B, behaviour exact</title></rect>
 <rect x="842.4" y="360.9" width="3.0" height="3.0" fill="#1f6feb"><title>ClearSoundFontPreset 00741A3F, 53 B, M2</title></rect>
 <rect x="842.4" y="364.4" width="3.0" height="2.9" fill="#1f6feb"><title>UseFlatRenderState 00660736, 52 B, M2</title></rect>
 <rect x="842.4" y="367.8" width="3.0" height="2.9" fill="#1f6feb"><title>UseSmoothRenderState 0066076A, 52 B, M2</title></rect>
@@ -5999,7 +6001,7 @@
 <rect x="859.1" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>GetSoftwareDrawCount 00666997, 50 B, M2</title></rect>
 <rect x="862.4" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>PsxRotAverage4 0066767F, 50 B, M2</title></rect>
 <rect x="865.7" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>PsxRotAverage4Again 006679A5, 50 B, M2</title></rect>
-<rect x="868.9" y="325.5" width="2.8" height="3.0" fill="#e3b341"><title>KeepMatrixRotation 0066BFAC, 50 B, written</title></rect>
+<rect x="868.9" y="325.5" width="2.8" height="3.0" fill="#2da44e"><title>KeepMatrixRotation 0066BFAC, 50 B, behaviour exact</title></rect>
 <rect x="872.2" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>NewPlainRenderState 0066FD10, 50 B, M2</title></rect>
 <rect x="875.5" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>SetModelMatrix 006741A6, 50 B, M2</title></rect>
 <rect x="878.8" y="325.5" width="2.8" height="3.0" fill="#1f6feb"><title>ClearSceneShotRequest 00682410, 50 B, M2</title></rect>
@@ -6015,9 +6017,9 @@
 <rect x="845.9" y="339.0" width="2.9" height="2.8" fill="#1f6feb"><title>PsxSetFarColour 00662E1F, 49 B, M2</title></rect>
 <rect x="845.9" y="342.2" width="2.9" height="2.8" fill="#1f6feb"><title>GetPlainSetSprite 00663B89, 49 B, M2</title></rect>
 <rect x="845.9" y="345.5" width="2.9" height="2.8" fill="#1f6feb"><title>GetPlainSetSecondModel 00663BEA, 49 B, M2</title></rect>
-<rect x="845.9" y="348.8" width="2.9" height="2.8" fill="#e3b341"><title>TransformPointDepth 0066C9BD, 49 B, written</title></rect>
+<rect x="845.9" y="348.8" width="2.9" height="2.8" fill="#2da44e"><title>TransformPointDepth 0066C9BD, 49 B, behaviour exact</title></rect>
 <rect x="845.9" y="352.1" width="2.9" height="2.8" fill="#1f6feb"><title>ForEachListItemNested 006999F7, 49 B, M2</title></rect>
-<rect x="845.9" y="355.4" width="2.9" height="2.8" fill="#e3b341"><title>FillPixels24 0069A347, 49 B, written</title></rect>
+<rect x="845.9" y="355.4" width="2.9" height="2.8" fill="#2da44e"><title>FillPixels24 0069A347, 49 B, behaviour exact</title></rect>
 <rect x="845.9" y="358.7" width="2.9" height="2.8" fill="#1f6feb"><title>FillWholeDepthBuffer 006A49F5, 49 B, M2</title></rect>
 <rect x="845.9" y="362.0" width="2.9" height="2.7" fill="#1f6feb"><title>MakeMemoryTracker 0065F5B6, 48 B, M2</title></rect>
 <rect x="845.9" y="365.3" width="2.9" height="2.7" fill="#1f6feb"><title>FlipScreen 0066006C, 48 B, M2</title></rect>
@@ -6043,8 +6045,8 @@
 <rect x="849.3" y="378.2" width="2.8" height="2.7" fill="#1f6feb"><title>MultiplyMatrixInPlace 0067A615, 47 B, M2</title></rect>
 <rect x="852.6" y="329.0" width="2.8" height="2.7" fill="#1f6feb"><title>PrepareSoftwarePolygonSet 00680BC8, 47 B, M2</title></rect>
 <rect x="855.9" y="329.0" width="2.8" height="2.7" fill="#1f6feb"><title>SetTextureBlend 00691F2E, 47 B, M2</title></rect>
-<rect x="859.3" y="329.0" width="2.8" height="2.7" fill="#e3b341"><title>FillRectWords 0069A46E, 47 B, written</title></rect>
-<rect x="862.6" y="329.0" width="2.8" height="2.7" fill="#e3b341"><title>FillRectLongs 0069A4DF, 47 B, written</title></rect>
+<rect x="859.3" y="329.0" width="2.8" height="2.7" fill="#2da44e"><title>FillRectWords 0069A46E, 47 B, behaviour exact</title></rect>
+<rect x="862.6" y="329.0" width="2.8" height="2.7" fill="#2da44e"><title>FillRectLongs 0069A4DF, 47 B, behaviour exact</title></rect>
 <rect x="865.9" y="329.0" width="2.8" height="2.7" fill="#1f6feb"><title>FreeDeferredList 0069E134, 47 B, M2</title></rect>
 <rect x="869.2" y="329.0" width="2.8" height="2.7" fill="#1f6feb"><title>LockSurface 00660010, 46 B, M2</title></rect>
 <rect x="872.5" y="329.0" width="2.8" height="2.7" fill="#1f6feb"><title>UnlockSurface 0066003E, 46 B, M2</title></rect>
@@ -6066,7 +6068,7 @@
 <rect x="875.7" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>ClearMatrixMove 0067B2CE, 45 B, M2</title></rect>
 <rect x="879.0" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>ClearMatrixLastColumn 0067B2FB, 45 B, M2</title></rect>
 <rect x="882.2" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>MarkMatrixSetEntry 0067C0B1, 45 B, M2</title></rect>
-<rect x="885.5" y="332.2" width="2.8" height="2.7" fill="#e3b341"><title>SetPixel 0067FA74, 45 B, written</title></rect>
+<rect x="885.5" y="332.2" width="2.8" height="2.7" fill="#2da44e"><title>SetPixel 0067FA74, 45 B, behaviour exact</title></rect>
 <rect x="888.7" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>FreeSceneShot 0068280E, 45 B, M2</title></rect>
 <rect x="892.0" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>JoinPixelPair 00686AA0, 45 B, M2</title></rect>
 <rect x="895.3" y="332.2" width="2.8" height="2.7" fill="#1f6feb"><title>FreeInstancePool 0068DEBD, 45 B, M2</title></rect>
@@ -6080,7 +6082,7 @@
 <rect x="852.6" y="355.4" width="2.6" height="2.8" fill="#1f6feb"><title>NextPalettedPrimitive 0066DFC9, 44 B, M2</title></rect>
 <rect x="852.6" y="358.6" width="2.6" height="2.8" fill="#1f6feb"><title>ClearDrawStats 006847EB, 44 B, M2</title></rect>
 <rect x="852.6" y="361.9" width="2.6" height="2.8" fill="#1f6feb"><title>LoadSkeletonByName 00691BF5, 44 B, M2</title></rect>
-<rect x="852.6" y="365.2" width="2.6" height="2.8" fill="#e3b341"><title>FillRectBytes 0069A442, 44 B, written</title></rect>
+<rect x="852.6" y="365.2" width="2.6" height="2.8" fill="#2da44e"><title>FillRectBytes 0069A442, 44 B, behaviour exact</title></rect>
 <rect x="852.6" y="368.4" width="2.6" height="2.8" fill="#1f6feb"><title>FreeObjectRegistry 006A21B0, 44 B, M2</title></rect>
 <rect x="852.6" y="371.7" width="2.6" height="2.8" fill="#1f6feb"><title>LoadTokenFile 006AC88E, 44 B, M2</title></rect>
 <rect x="852.6" y="375.0" width="2.6" height="2.8" fill="#1f6feb"><title>StopWaveMusicTimer 0073C700, 44 B, M2</title></rect>
@@ -6172,7 +6174,7 @@
 <rect x="870.6" y="344.3" width="2.4" height="2.3" fill="#1f6feb"><title>LightModel 0069AE74, 36 B, M2</title></rect>
 <rect x="873.5" y="344.3" width="2.4" height="2.3" fill="#1f6feb"><title>SetFixedFog 0069AF1F, 36 B, M2</title></rect>
 <rect x="876.4" y="344.3" width="2.4" height="2.3" fill="#1f6feb"><title>NewDriverTable 006A201E, 36 B, M2</title></rect>
-<rect x="879.3" y="344.3" width="2.3" height="2.3" fill="#e3b341"><title>SubtractClockTime 0065FE70, 35 B, written</title></rect>
+<rect x="879.3" y="344.3" width="2.3" height="2.3" fill="#2da44e"><title>SubtractClockTime 0065FE70, 35 B, behaviour exact</title></rect>
 <rect x="882.1" y="344.3" width="2.3" height="2.3" fill="#1f6feb"><title>SetLogEnabled 006666B0, 35 B, M2</title></rect>
 <rect x="884.9" y="344.3" width="2.3" height="2.3" fill="#1f6feb"><title>SkipArchiveBytes 006759E7, 35 B, M2</title></rect>
 <rect x="887.7" y="344.3" width="2.3" height="2.3" fill="#1f6feb"><title>ShutdownSoftwareRenderer 006805F5, 35 B, M2</title></rect>
@@ -6186,7 +6188,7 @@
 <rect x="864.8" y="355.8" width="2.2" height="2.4" fill="#1f6feb"><title>MakeUnusedGraphicsState 00675C5C, 34 B, M2</title></rect>
 <rect x="864.8" y="358.7" width="2.2" height="2.4" fill="#1f6feb"><title>NewDefaultGraphicsState 00676571, 34 B, M2</title></rect>
 <rect x="864.8" y="361.5" width="2.2" height="2.4" fill="#1f6feb"><title>GetChosenListEntry 00694FA5, 34 B, M2</title></rect>
-<rect x="864.8" y="364.4" width="2.2" height="2.4" fill="#e3b341"><title>FillLongs 0069A378, 34 B, written</title></rect>
+<rect x="864.8" y="364.4" width="2.2" height="2.4" fill="#2da44e"><title>FillLongs 0069A378, 34 B, behaviour exact</title></rect>
 <rect x="864.8" y="367.2" width="2.2" height="2.4" fill="#1f6feb"><title>FreeShapeTableAt 0069E43A, 34 B, M2</title></rect>
 <rect x="864.8" y="370.1" width="2.2" height="2.4" fill="#1f6feb"><title>FreeCutTableAt 0069E774, 34 B, M2</title></rect>
 <rect x="864.8" y="372.9" width="2.2" height="2.4" fill="#1f6feb"><title>StartFlatTriangle 006A6574, 34 B, M2</title></rect>
@@ -6206,20 +6208,20 @@
 <rect x="898.9" y="347.2" width="2.4" height="2.1" fill="#1f6feb"><title>CountListItems 0069984D, 33 B, M2</title></rect>
 <rect x="867.5" y="349.8" width="2.3" height="2.2" fill="#1f6feb"><title>NewLight 0069A853, 33 B, M2</title></rect>
 <rect x="867.5" y="352.5" width="2.3" height="2.2" fill="#1f6feb"><title>ForEachInRegistry 006A2315, 33 B, M2</title></rect>
-<rect x="867.5" y="355.2" width="2.3" height="2.2" fill="#e3b341"><title>MultiplyDivide 006A3200, 33 B, written</title></rect>
+<rect x="867.5" y="355.2" width="2.3" height="2.2" fill="#2da44e"><title>MultiplyDivide 006A3200, 33 B, behaviour exact</title></rect>
 <rect x="867.5" y="357.9" width="2.3" height="2.1" fill="#1f6feb"><title>DuplicateString 0065FE14, 32 B, M2</title></rect>
 <rect x="867.5" y="360.6" width="2.3" height="2.1" fill="#1f6feb"><title>SetPrimitiveDepth 006669F7, 32 B, M2</title></rect>
 <rect x="867.5" y="363.2" width="2.3" height="2.1" fill="#1f6feb"><title>MaskPolygonSetFlags 0066BE40, 32 B, M2</title></rect>
 <rect x="867.5" y="365.8" width="2.3" height="2.1" fill="#1f6feb"><title>SetPolygonSetFlags 0066BE60, 32 B, M2</title></rect>
 <rect x="867.5" y="368.4" width="2.3" height="2.1" fill="#1f6feb"><title>SetSpriteClipping 00671051, 32 B, M2</title></rect>
 <rect x="867.5" y="371.1" width="2.3" height="2.1" fill="#1f6feb"><title>MakePointToScreenMatrix 0067C95F, 32 B, M2</title></rect>
-<rect x="867.5" y="373.7" width="2.3" height="2.1" fill="#e3b341"><title>SpreadByteToLong 0069A5CD, 32 B, written</title></rect>
+<rect x="867.5" y="373.7" width="2.3" height="2.1" fill="#2da44e"><title>SpreadByteToLong 0069A5CD, 32 B, behaviour exact</title></rect>
 <rect x="867.5" y="376.3" width="2.3" height="2.0" fill="#1f6feb"><title>GteLoadVertices 0066749B, 31 B, M2</title></rect>
 <rect x="867.5" y="378.9" width="2.3" height="2.0" fill="#1f6feb"><title>SetSpriteShown 00671071, 31 B, M2</title></rect>
 <rect x="870.3" y="349.8" width="2.2" height="2.2" fill="#1f6feb"><title>ShowModel 00674145, 31 B, M2</title></rect>
-<rect x="873.0" y="349.8" width="2.2" height="2.2" fill="#e3b341"><title>FillBytes 0069A290, 31 B, written</title></rect>
-<rect x="875.7" y="349.8" width="2.2" height="2.2" fill="#e3b341"><title>DrawStraightLinePixels 006A3BB8, 31 B, written</title></rect>
-<rect x="878.3" y="349.8" width="2.2" height="2.2" fill="#e3b341"><title>NegateFixed64 006B1F54, 31 B, written</title></rect>
+<rect x="873.0" y="349.8" width="2.2" height="2.2" fill="#2da44e"><title>FillBytes 0069A290, 31 B, behaviour exact</title></rect>
+<rect x="875.7" y="349.8" width="2.2" height="2.2" fill="#2da44e"><title>DrawStraightLinePixels 006A3BB8, 31 B, behaviour exact</title></rect>
+<rect x="878.3" y="349.8" width="2.2" height="2.2" fill="#2da44e"><title>NegateFixed64 006B1F54, 31 B, behaviour exact</title></rect>
 <rect x="881.0" y="349.8" width="2.2" height="2.2" fill="#1f6feb"><title>CalcGradientPerX 006B245C, 31 B, M2</title></rect>
 <rect x="883.6" y="349.8" width="2.2" height="2.2" fill="#1f6feb"><title>CountSoundFontDevices 00741A20, 31 B, M2</title></rect>
 <rect x="886.3" y="349.8" width="2.1" height="2.2" fill="#1f6feb"><title>PsxSquareRoot12 00663208, 30 B, M2</title></rect>
@@ -6237,7 +6239,7 @@
 <rect x="870.3" y="368.2" width="2.1" height="2.1" fill="#1f6feb"><title>DrawHeldSoftwarePolygonSet 00681495, 30 B, M2</title></rect>
 <rect x="870.3" y="370.9" width="2.1" height="2.1" fill="#1f6feb"><title>DrawSpriteInScene 0068B117, 30 B, M2</title></rect>
 <rect x="870.3" y="373.5" width="2.1" height="2.1" fill="#1f6feb"><title>DrawModelPolygonSet 0068B135, 30 B, M2</title></rect>
-<rect x="870.3" y="376.1" width="2.1" height="2.1" fill="#e3b341"><title>SpreadWordToLong 0069A5ED, 30 B, written</title></rect>
+<rect x="870.3" y="376.1" width="2.1" height="2.1" fill="#2da44e"><title>SpreadWordToLong 0069A5ED, 30 B, behaviour exact</title></rect>
 <rect x="870.3" y="378.8" width="2.1" height="2.1" fill="#1f6feb"><title>FreeLight 0069A835, 30 B, M2</title></rect>
 <rect x="872.9" y="352.5" width="2.2" height="2.1" fill="#1f6feb"><title>FreeDriverTable 006A2000, 30 B, M2</title></rect>
 <rect x="875.6" y="352.5" width="2.2" height="2.1" fill="#1f6feb"><title>WriteOffsetDefine 006A8020, 30 B, M2</title></rect>
@@ -6257,7 +6259,7 @@
 <rect x="872.9" y="365.9" width="1.9" height="2.1" fill="#1f6feb"><title>ReleaseMaterialAt 00679707, 28 B, M2</title></rect>
 <rect x="872.9" y="368.5" width="1.9" height="2.1" fill="#1f6feb"><title>FreeLinkedListAt 00699831, 28 B, M2</title></rect>
 <rect x="872.9" y="371.2" width="1.9" height="2.1" fill="#1f6feb"><title>SetWaveMusicMasterVolume 0073F50A, 28 B, M2</title></rect>
-<rect x="872.9" y="373.8" width="1.9" height="2.0" fill="#e3b341"><title>AddClockTime 0065FE55, 27 B, written</title></rect>
+<rect x="872.9" y="373.8" width="1.9" height="2.0" fill="#2da44e"><title>AddClockTime 0065FE55, 27 B, behaviour exact</title></rect>
 <rect x="872.9" y="376.3" width="1.9" height="2.0" fill="#1f6feb"><title>DrawDeferredDrawings 006668B4, 27 B, M2</title></rect>
 <rect x="872.9" y="378.9" width="1.9" height="2.0" fill="#1f6feb"><title>LoadModel 0067412A, 27 B, M2</title></rect>
 <rect x="875.4" y="355.0" width="2.0" height="2.0" fill="#1f6feb"><title>InitFileSettings 0067D5E6, 27 B, M2</title></rect>
@@ -6269,9 +6271,9 @@
 <rect x="875.4" y="369.6" width="2.0" height="1.9" fill="#1f6feb"><title>MaskSkeletonDrawFlags 0066BF2C, 26 B, M2</title></rect>
 <rect x="875.4" y="372.0" width="2.0" height="1.9" fill="#1f6feb"><title>SetSkeletonDrawFlags 0066BF46, 26 B, M2</title></rect>
 <rect x="875.4" y="374.4" width="2.0" height="1.9" fill="#1f6feb"><title>GetPointToScreenMatrix 0067C523, 26 B, M2</title></rect>
-<rect x="875.4" y="376.8" width="2.0" height="1.9" fill="#e3b341"><title>MultiplyByThree 0069A5B3, 26 B, written</title></rect>
+<rect x="875.4" y="376.8" width="2.0" height="1.9" fill="#2da44e"><title>MultiplyByThree 0069A5B3, 26 B, behaviour exact</title></rect>
 <rect x="875.4" y="379.1" width="2.0" height="1.8" fill="#1f6feb"><title>GetArchiveHandle 0067592F, 25 B, M2</title></rect>
-<rect x="877.9" y="355.0" width="2.0" height="1.8" fill="#e3b341"><title>CopyLongs 0069A413, 25 B, written</title></rect>
+<rect x="877.9" y="355.0" width="2.0" height="1.8" fill="#2da44e"><title>CopyLongs 0069A413, 25 B, behaviour exact</title></rect>
 <rect x="880.3" y="355.0" width="2.0" height="1.8" fill="#1f6feb"><title>JoinLightMatrices 0069A9F6, 25 B, M2</title></rect>
 <rect x="882.8" y="355.0" width="2.0" height="1.8" fill="#1f6feb"><title>GetMusicFileName 00740290, 25 B, M2</title></rect>
 <rect x="885.2" y="355.0" width="1.9" height="1.8" fill="#1f6feb"><title>SetMemoryTracking 0065FD91, 24 B, M2</title></rect>
@@ -6296,16 +6298,16 @@
 <rect x="877.9" y="362.2" width="1.7" height="1.9" fill="#1f6feb"><title>SetVertexMatrices 006A4C5A, 23 B, M2</title></rect>
 <rect x="877.9" y="364.6" width="1.7" height="1.9" fill="#1f6feb"><title>SetVertexTextureSize 006A4C96, 23 B, M2</title></rect>
 <rect x="877.9" y="367.0" width="1.7" height="1.9" fill="#1f6feb"><title>ParseFloatNumber 006AC605, 23 B, M2</title></rect>
-<rect x="877.9" y="369.5" width="1.7" height="1.9" fill="#e3b341"><title>RoundFloatToInt 006B2510, 23 B, written</title></rect>
+<rect x="877.9" y="369.5" width="1.7" height="1.9" fill="#2da44e"><title>RoundFloatToInt 006B2510, 23 B, behaviour exact</title></rect>
 <rect x="877.9" y="371.9" width="1.7" height="1.9" fill="#1f6feb"><title>GetMidiArchivePath 0073A5A7, 23 B, M2</title></rect>
 <rect x="877.9" y="374.3" width="1.7" height="1.9" fill="#1f6feb"><title>IsWaveMusicPlaying 0073DCFC, 23 B, M2</title></rect>
 <rect x="877.9" y="376.8" width="1.7" height="1.8" fill="#1f6feb"><title>PsxSetViewSize 0066146A, 22 B, M2</title></rect>
 <rect x="877.9" y="379.1" width="1.7" height="1.8" fill="#1f6feb"><title>ClearPictureRequest 00673B65, 22 B, M2</title></rect>
-<rect x="880.0" y="359.8" width="1.8" height="1.7" fill="#e3b341"><title>CopyLongsByCount 0069A42C, 22 B, written</title></rect>
+<rect x="880.0" y="359.8" width="1.8" height="1.7" fill="#2da44e"><title>CopyLongsByCount 0069A42C, 22 B, behaviour exact</title></rect>
 <rect x="880.0" y="362.0" width="1.8" height="1.7" fill="#1f6feb"><title>ClearTriangleClipper 006A5720, 22 B, M2</title></rect>
 <rect x="880.0" y="364.2" width="1.8" height="1.7" fill="#1f6feb"><title>OpenSoundFontDevice 0074113D, 22 B, M2</title></rect>
 <rect x="880.0" y="366.4" width="1.8" height="1.7" fill="#1f6feb"><title>CloseSoundFontDevice 00741153, 22 B, M2</title></rect>
-<rect x="880.0" y="368.7" width="1.8" height="1.6" fill="#e3b341"><title>ReadClockCounter 0065FE40, 21 B, written</title></rect>
+<rect x="880.0" y="368.7" width="1.8" height="1.6" fill="#1f6feb"><title>ReadClockCounter 0065FE40, 21 B, M2</title></rect>
 <rect x="880.0" y="370.8" width="1.8" height="1.6" fill="#1f6feb"><title>ForgetSpriteBlocks 0066DFF5, 21 B, M2</title></rect>
 <rect x="880.0" y="372.9" width="1.8" height="1.6" fill="#1f6feb"><title>MatchFileEntries 0067E1BE, 21 B, M2</title></rect>
 <rect x="880.0" y="375.0" width="1.8" height="1.6" fill="#1f6feb"><title>ApplySoftwareUntexturedState 00680F0A, 21 B, M2</title></rect>
@@ -7682,7 +7684,7 @@
 <rect x="816.8" y="619.6" width="3.2" height="3.0" fill="#1f6feb"><title>FindFieldTexts 0063091A, 58 B, M2</title></rect>
 <rect x="820.6" y="619.6" width="3.2" height="3.0" fill="#1f6feb"><title>SetAxisSwapMatrix 00639045, 57 B, M2</title></rect>
 <rect x="824.2" y="619.6" width="3.2" height="3.0" fill="#1f6feb"><title>IsControlF2Held 0064930D, 57 B, M2</title></rect>
-<rect x="827.9" y="619.6" width="3.1" height="3.0" fill="#e3b341"><title>AddToColourBytes 0064B1B1, 56 B, written</title></rect>
+<rect x="827.9" y="619.6" width="3.1" height="3.0" fill="#2da44e"><title>AddToColourBytes 0064B1B1, 56 B, behaviour exact</title></rect>
 <rect x="831.5" y="619.6" width="3.0" height="3.0" fill="#1f6feb"><title>RaiseFadeAmount 0063B29C, 55 B, M2</title></rect>
 <rect x="835.0" y="619.6" width="3.0" height="3.0" fill="#1f6feb"><title>GetFadeStepValue 0063B2D3, 55 B, M2</title></rect>
 <rect x="838.6" y="619.6" width="3.0" height="3.0" fill="#1f6feb"><title>OpenFieldGraphics 0064144F, 55 B, M2</title></rect>
@@ -7793,7 +7795,7 @@
 <rect x="845.2" y="640.1" width="1.4" height="1.6" fill="#1f6feb"><title>ReadTriangleCountStub 00633FA2, 18 B, M2</title></rect>
 <rect x="847.1" y="640.1" width="1.4" height="1.6" fill="#1f6feb"><title>StartFieldEvents 0063BA97, 18 B, M2</title></rect>
 <rect x="838.9" y="642.2" width="1.4" height="1.5" fill="#1f6feb"><title>FieldTestStub 0060ECE9, 17 B, M2</title></rect>
-<rect x="838.9" y="644.2" width="1.4" height="1.5" fill="#e3b341"><title>FieldFrameStub 0060EE11, 17 B, written</title></rect>
+<rect x="838.9" y="644.2" width="1.4" height="1.5" fill="#1f6feb"><title>FieldFrameStub 0060EE11, 17 B, M2</title></rect>
 <rect x="838.9" y="646.2" width="1.4" height="1.5" fill="#1f6feb"><title>GetFilePlace 006204DE, 17 B, M2</title></rect>
 <rect x="838.9" y="648.1" width="1.4" height="1.5" fill="#1f6feb"><title>SkipBackgroundBytes 0062B63E, 17 B, M2</title></rect>
 <rect x="838.9" y="650.1" width="1.4" height="1.5" fill="#1f6feb"><title>SetFieldGraphics 00638420, 17 B, M2</title></rect>
@@ -8289,7 +8291,7 @@
 <rect x="1003.2" y="539.6" width="2.1" height="2.0" fill="#1f6feb"><title>SetWorldViewAngle 00743479, 30 B, M2</title></rect>
 <rect x="1003.2" y="542.2" width="2.1" height="2.0" fill="#1f6feb"><title>StartWorldCountdown 0075D35D, 30 B, M2</title></rect>
 <rect x="1003.2" y="544.7" width="2.1" height="2.0" fill="#1f6feb"><title>StartMidgarZolom 0074C2CD, 29 B, M2</title></rect>
-<rect x="1003.2" y="547.2" width="2.1" height="2.0" fill="#e3b341"><title>RoundToNearest 00755240, 29 B, written</title></rect>
+<rect x="1003.2" y="547.2" width="2.1" height="2.0" fill="#2da44e"><title>RoundToNearest 00755240, 29 B, behaviour exact</title></rect>
 <rect x="1003.2" y="549.6" width="2.1" height="1.9" fill="#1f6feb"><title>SetWorldWalkAngle 00743680, 28 B, M2</title></rect>
 <rect x="1003.2" y="552.0" width="2.1" height="1.9" fill="#1f6feb"><title>RemovePlayerEntity 007576FF, 28 B, M2</title></rect>
 <rect x="1003.2" y="554.4" width="2.1" height="1.9" fill="#1f6feb"><title>RemoveActiveWorldEntity 0075776A, 28 B, M2</title></rect>
@@ -8646,7 +8648,7 @@
 <rect x="1114.1" y="470.3" width="5.0" height="5.0" fill="#1f6feb"><title>PsxMakeTurnZ 0065F0CA, 141 B, M2</title></rect>
 <rect x="1119.6" y="470.3" width="5.0" height="5.0" fill="#1f6feb"><title>AddStoryCrystalShard 00732512, 141 B, M2</title></rect>
 <rect x="1125.1" y="470.3" width="4.9" height="5.0" fill="#1f6feb"><title>KeepRideAsGhost 0071BB97, 138 B, M2</title></rect>
-<rect x="1130.5" y="470.3" width="4.9" height="5.0" fill="#e3b341"><title>TransformSlopePoint 0072969A, 138 B, written</title></rect>
+<rect x="1130.5" y="470.3" width="4.9" height="5.0" fill="#2da44e"><title>TransformSlopePoint 0072969A, 138 B, behaviour exact</title></rect>
 <rect x="1135.8" y="470.3" width="4.9" height="5.0" fill="#1f6feb"><title>HopSignMoogle 0072DD2E, 138 B, M2</title></rect>
 <rect x="1141.2" y="470.3" width="4.8" height="5.0" fill="#1f6feb"><title>MoveFloatingCube 0072E73C, 137 B, M2</title></rect>
 <rect x="1146.6" y="470.3" width="4.8" height="5.0" fill="#1f6feb"><title>PlaceStoryRunner 00735209, 137 B, M2</title></rect>
@@ -8731,7 +8733,7 @@
 <rect x="1124.5" y="518.1" width="4.3" height="4.1" fill="#1f6feb"><title>FreeGhostRides 0071BB31, 102 B, M2</title></rect>
 <rect x="1124.5" y="522.7" width="4.3" height="4.1" fill="#1f6feb"><title>KnockOffSlopeBoarder 0072BAA4, 102 B, M2</title></rect>
 <rect x="1124.5" y="527.2" width="4.3" height="4.1" fill="#1f6feb"><title>PlaceStoryCrystalGroup 00735543, 102 B, M2</title></rect>
-<rect x="1124.5" y="531.8" width="4.3" height="4.0" fill="#e3b341"><title>PsxShiftWideRight 0065ECC2, 101 B, written</title></rect>
+<rect x="1124.5" y="531.8" width="4.3" height="4.0" fill="#2da44e"><title>PsxShiftWideRight 0065ECC2, 101 B, behaviour exact</title></rect>
 <rect x="1124.5" y="536.4" width="4.3" height="4.0" fill="#1f6feb"><title>UpdatePieceActors 0071D796, 101 B, M2</title></rect>
 <rect x="1124.5" y="540.9" width="4.3" height="4.0" fill="#1f6feb"><title>Object::FreeTmdPictures 007282B4, 101 B, M2</title></rect>
 <rect x="1124.5" y="545.4" width="4.3" height="4.0" fill="#1f6feb"><title>UpdateSlopeBigSnowman 0072B753, 101 B, M2</title></rect>
@@ -8840,7 +8842,7 @@
 <rect x="1137.9" y="536.7" width="3.3" height="3.3" fill="#1f6feb"><title>PlaceStoryIceRock 00734A8E, 66 B, M2</title></rect>
 <rect x="1137.9" y="540.5" width="3.3" height="3.2" fill="#1f6feb"><title>Object::DrawPanelWhiteVeil 00723F13, 65 B, M2</title></rect>
 <rect x="1137.9" y="544.2" width="3.3" height="3.2" fill="#1f6feb"><title>Object::DrawPanelBlackVeil 00723F54, 65 B, M2</title></rect>
-<rect x="1137.9" y="547.9" width="3.3" height="3.2" fill="#e3b341"><title>Object::DivideByDepth 0072974B, 65 B, written</title></rect>
+<rect x="1137.9" y="547.9" width="3.3" height="3.2" fill="#2da44e"><title>Object::DivideByDepth 0072974B, 65 B, behaviour exact</title></rect>
 <rect x="1137.9" y="551.6" width="3.3" height="3.2" fill="#1f6feb"><title>PlaceCourse1Piece113Snowmen 0072EC78, 65 B, M2</title></rect>
 <rect x="1137.9" y="555.3" width="3.3" height="3.2" fill="#1f6feb"><title>PlaceRockSpire 0072F58E, 65 B, M2</title></rect>
 <rect x="1141.7" y="502.1" width="3.4" height="3.1" fill="#1f6feb"><title>PlaceCourse2Piece301CirclingCubes 0072FDBB, 65 B, M2</title></rect>
@@ -9842,7 +9844,7 @@
 <rect x="1084.4" y="670.9" width="4.8" height="5.1" fill="#1f6feb"><title>Object::LoadHighwaySkeleton 0065B7B0, 143 B, M2</title></rect>
 <rect x="1089.8" y="670.9" width="4.8" height="5.1" fill="#1f6feb"><title>Object::MakeHighwayFadeSprite 006581D0, 142 B, M2</title></rect>
 <rect x="1095.1" y="670.9" width="4.7" height="5.1" fill="#1f6feb"><title>StartHighwayActors 0065281F, 139 B, M2</title></rect>
-<rect x="1100.2" y="670.9" width="4.6" height="5.1" fill="#e3b341"><title>MultiplyHighwayPoint 0065D492, 138 B, written</title></rect>
+<rect x="1100.2" y="670.9" width="4.6" height="5.1" fill="#2da44e"><title>MultiplyHighwayPoint 0065D492, 138 B, behaviour exact</title></rect>
 <rect x="1105.4" y="670.9" width="4.6" height="5.1" fill="#1f6feb"><title>SetHighwaySoundVolume 0065193D, 137 B, M2</title></rect>
 <rect x="1073.4" y="676.5" width="4.5" height="5.2" fill="#1f6feb"><title>SetHighwaySoundSide 006519C6, 137 B, M2</title></rect>
 <rect x="1073.4" y="682.2" width="4.5" height="5.1" fill="#1f6feb"><title>RemoveHighwayActor 0065389F, 135 B, M2</title></rect>
@@ -9892,7 +9894,7 @@
 <rect x="1091.5" y="693.2" width="2.7" height="3.5" fill="#1f6feb"><title>RunHighwayActors 006528AA, 62 B, M2</title></rect>
 <rect x="1091.5" y="697.1" width="2.7" height="3.5" fill="#1f6feb"><title>Object::TakeHighwayNodePlace 0065985C, 62 B, M2</title></rect>
 <rect x="1091.5" y="701.1" width="2.7" height="3.4" fill="#1f6feb"><title>LeaveHighway 0064FE10, 61 B, M2</title></rect>
-<rect x="1091.5" y="705.1" width="2.7" height="3.2" fill="#e3b341"><title>DivideHighwayPoint 0065D51C, 58 B, written</title></rect>
+<rect x="1091.5" y="705.1" width="2.7" height="3.2" fill="#2da44e"><title>DivideHighwayPoint 0065D51C, 58 B, behaviour exact</title></rect>
 <rect x="1094.7" y="693.2" width="3.1" height="2.8" fill="#1f6feb"><title>Object::SetHighwayNodeModel 00659361, 57 B, M2</title></rect>
 <rect x="1094.7" y="696.5" width="3.1" height="2.7" fill="#1f6feb"><title>ClearHighwayInput 00651B90, 55 B, M2</title></rect>
 <rect x="1094.7" y="699.7" width="3.1" height="2.6" fill="#1f6feb"><title>Object::FindHighwayBlock 0065DFF0, 53 B, M2</title></rect>

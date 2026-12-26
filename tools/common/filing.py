@@ -8,6 +8,7 @@ Every finished function carries one header, directly above its definition:
     Entry:  Exit:                     its inputs and its outputs
     @implements 0x0041FB14 ff7 Name   where it lies in ff7.exe 1.00
 
+A function tagged @behaves was assembly in the original; its C++ does the same.
 A function tagged @draft is still being written, and only its tag is checked.
 A function is filed by responsibility (src/<area>/), never in a file named for
 an address, a lot or a range, and it is tagged once in the tree.
@@ -33,7 +34,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TAG = re.compile(r'@(implements|draft)\b[ \t]*(\S*)[ \t]*(\S*)[ \t]*(\S*)')
+TAG = re.compile(r'@(implements|behaves|draft)\b[ \t]*(\S*)[ \t]*(\S*)[ \t]*(\S*)')
 NEED = ('WHAT IT DOES:', 'HOW:', 'Entry:', 'Exit:')
 ADDR_NAME = re.compile(r'(?i)(^|[^0-9a-f])(0x)?00[4-9ab][0-9a-f]{5}([^0-9a-f]|$)|^(func|fun|sub|fn)_[0-9a-f]{4,}|'
                        r'^(slice|batch|bank|chunk|lot|part|object|segment|file|misc)_?\d+\.\w+$')
@@ -103,7 +104,7 @@ def check(rel, data, added):
         if va in seen:
             bad.append('%s: %s is also tagged at line %d' % (where, va, seen[va]))
         seen[va] = line(m.start())
-        if tag == 'implements':
+        if tag in ('implements', 'behaves'):
             bad += ['%s: %s %s has no %s' % (where, va, name, need) for need in NEED if need not in block]
     return bad
 

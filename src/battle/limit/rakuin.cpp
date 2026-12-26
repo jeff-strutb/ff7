@@ -74,7 +74,7 @@ void StartFuryBrandOnTarget(int target)
 /* WHAT IT DOES: Runs Fury Brand on one target: three marks, sparks, and light that rises from
  *      the ground.
  * HOW: The marks start in frames 55, 57 and 59, the first two leaning to opposite sides, the
- *      third upright with another picture; the screen goes dark for a frame with each. From
+ *      third upright with another picture; the screen turns white for a frame with each. From
  *      frame 65 to 69 three sparks per frame start on a circle of 400 units round the target.
  *      Frame 75 starts the rings and the wave on the ground; in frame 85 the battle is told of
  *      the effect and the task ends.

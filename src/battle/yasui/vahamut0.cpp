@@ -461,14 +461,14 @@ void GetBahamutZeroScenePlace(int actor, int bone, BahamutZeroSceneMatrix *scene
 
 /* WHAT IT DOES: Task that leads the summon Bahamut ZERO: it starts every part of the scene at
  *      its time.
- * HOW: Frame 0 loads the four files of the sky. From 5 the screen darkens; at 34 the stage and
- *      actors 4 to 9 are hidden. 35: earth, stars and nebulae. 55 to 234: the view rolls round
- *      once. 235: the sun with its lens flares. 395: light gathers for the breath. 440: rings,
- *      ball and streaks at the mouth, at 515 the breath. 545: the breath hits the earth. 585:
- *      the sky over the stage, which bursts open. 655: the stage is seen again for a moment.
- *      665: the breath hits the ground and explodes. 755: the targets show their hits, the
- *      stage comes back and files and sounds are freed. It stands still while the battle is
- *      paused, but works out the matrix to the camera each frame.
+ * HOW: Frame 0 loads the four files of the sky. From 5 the screen turns white; at 34 the stage
+ *      and actors 4 to 9 are hidden. 35: earth, stars and nebulae. 55 to 234: the view rolls
+ *      round once. 235: the sun with its lens flares. 395: light gathers for the breath. 440:
+ *      rings, ball and streaks at the mouth, at 515 the breath. 545: the breath hits the earth.
+ *      585: the sky over the stage, which bursts open. 655: the stage is seen again for a moment.
+ *      665: the breath hits the ground and explodes. 755: the targets show their hits, the stage
+ *      comes back and files and sounds are freed. It stands still while the battle is paused, but
+ *      works out the matrix to the camera each frame.
  * Entry: none; reads the running effect task.
  * Exit: nothing; the parts of the scene are started. */
 /* @implements 0x00484986 ff7 LeadBahamutZeroSummon */

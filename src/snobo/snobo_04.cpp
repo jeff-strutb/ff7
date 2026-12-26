@@ -55,20 +55,28 @@ void Object::SetSlopeMatrix(int matrix)
  *      added. Hand-written assembly in the original.
  * Entry: the matrix, four rows of four; the point x, y, z; where the result goes.
  * Exit: the result holds x, y, z, w. */
-/* @draft 0x0072969A ff7 TransformSlopePoint */
+/* @behaves 0x0072969A ff7 TransformSlopePoint */
 void TransformSlopePoint(int matrix, int pointIn, int result)
 {
     float *target;
     float *source;
     float *cells;
+    double x;
+    double y;
+    double z;
+    double w;
 
     cells = (float *)matrix;
     source = (float *)pointIn;
     target = (float *)result;
-    target[0] = source[0] * cells[0] + source[1] * cells[4] + source[2] * cells[8] + cells[12];
-    target[1] = source[0] * cells[1] + source[1] * cells[5] + source[2] * cells[9] + cells[13];
-    target[2] = source[0] * cells[2] + source[1] * cells[6] + source[2] * cells[10] + cells[14];
-    target[3] = source[0] * cells[3] + source[1] * cells[7] + source[2] * cells[11] + cells[15];
+    x = source[0] * cells[0] + source[1] * cells[4] + source[2] * cells[8] + cells[12];
+    y = source[0] * cells[1] + source[1] * cells[5] + source[2] * cells[9] + cells[13];
+    z = source[0] * cells[2] + source[1] * cells[6] + source[2] * cells[10] + cells[14];
+    w = source[0] * cells[3] + source[1] * cells[7] + source[2] * cells[11] + cells[15];
+    target[3] = (float)w;
+    target[2] = (float)z;
+    target[1] = (float)y;
+    target[0] = (float)x;
 }
 
 /* WHAT IT DOES: Takes a point of the slope into the view.
@@ -85,20 +93,26 @@ void Object::ProjectSlopePoint(int point, int result)
  * HOW: Works out 1 / w once and multiplies by it. Hand-written assembly in the original.
  * Entry: x, y, z, w; where the result goes.
  * Exit: the result holds x / w, y / w, z / w, 1 / w. */
-/* @draft 0x0072974B ff7 Object::DivideByDepth */
+/* @behaves 0x0072974B ff7 Object::DivideByDepth */
 void Object::DivideByDepth(int point, int result)
 {
-    float perDepth;
+    double perDepth;
     float *out;
     float *corner;
+    float x;
+    float y;
+    float z;
 
     corner = (float *)point;
     out = (float *)result;
     perDepth = 1.0f / corner[3];
-    out[0] = corner[0] * perDepth;
-    out[1] = corner[1] * perDepth;
-    out[2] = corner[2] * perDepth;
-    out[3] = perDepth;
+    x = corner[0];
+    y = corner[1];
+    z = corner[2];
+    out[0] = (float)(x * perDepth);
+    out[1] = (float)(y * perDepth);
+    out[2] = (float)(z * perDepth);
+    out[3] = (float)perDepth;
 }
 
 /* WHAT IT DOES: Takes a point of the slope to its place on the screen.

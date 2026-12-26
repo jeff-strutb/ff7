@@ -370,7 +370,7 @@ void UnpackPolygonTables(int polygonData)
  * Entry: the model.
  * Exit: the model has a new table with one colour for each triangle. Nothing is done if there
  *        is no memory. */
-/* @draft 0x0069853F ff7 MakeTriangleColours */
+/* @behaves 0x0069853F ff7 MakeTriangleColours */
 void MakeTriangleColours(int polygonData)
 {
     PolygonData *poly;

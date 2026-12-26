@@ -2,21 +2,30 @@
 
 /* WHAT IT DOES: Rounds a float to the nearest whole number.
  * HOW: A half goes to the even neighbour. Written out here as plain C++; hand-written assembly
- *      in the original, which lets the floating point unit do it in one step.
+ *      in the original, which lets the floating point unit do it in one step. What does not fit
+ *      in 64 bits gives 0. The original stores the eight bytes where it has room for four and
+ *      so loses two registers of its caller, which keeps nothing in them.
  * Entry: the float.
  * Exit: the whole number. */
-/* @draft 0x00755240 ff7 RoundToNearest */
+/* @behaves 0x00755240 ff7 RoundToNearest */
 int RoundToNearest(float number)
 {
-    __int64 whole = (__int64)number;
-    double rest = number - (double)whole;
+    __int64 whole;
+    float part;
+    float rest;
 
-    if (rest < 1.0 && (rest > 0.5 || (rest == 0.5 && whole & 1))) {
+    if (!(number >= -9223372036854775808.0f) || !(number < 9223372036854775808.0f)) {
+        return 0;
+    }
+    whole = (__int64)number;
+    part = (float)whole;
+    rest = number - part;
+    if (rest > 0.5f || (rest == 0.5f && (whole & 1))) {
         whole++;
-    } else if (rest > -1.0 && (rest < -0.5 || (rest == -0.5 && whole & 1))) {
+    } else if (rest < -0.5f || (rest == -0.5f && (whole & 1))) {
         whole--;
     }
-    return whole;
+    return (int)whole;
 }
 
 /* WHAT IT DOES: Turns the corner points of one ground mesh to the view and lets the far ground

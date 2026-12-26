@@ -9,7 +9,7 @@
  *        the first and of the last pixel. Two increments, a limit, the number of double steps
  *        and the number of pixels left over stand in globals.
  * Exit: nothing; the pixels are written. */
-/* @draft 0x006A39A0 ff7 DrawShallowLinePixels */
+/* @behaves 0x006A39A0 ff7 DrawShallowLinePixels */
 void DrawShallowLinePixels(int error, int sideStep, int step, int color, int first, int last)
 {
     int count;
@@ -99,7 +99,7 @@ void DrawShallowLinePixels(int error, int sideStep, int step, int color, int fir
  *        the first and of the last pixel. Two increments, a limit, the number of double steps
  *        and the number of pixels left over stand in globals.
  * Exit: nothing; the pixels are written. */
-/* @draft 0x006A3AA1 ff7 DrawSteeperLinePixels */
+/* @behaves 0x006A3AA1 ff7 DrawSteeperLinePixels */
 void DrawSteeperLinePixels(int error, int sideStep, int step, int color, int first, int last)
 {
     int count;
@@ -187,7 +187,7 @@ void DrawSteeperLinePixels(int error, int sideStep, int step, int color, int fir
  * HOW: Hand-written assembly in the original. At least one pixel is set.
  * Entry: number of pixels, bytes from one to the next, the colour, the address of the first.
  * Exit: nothing; the pixels are written. */
-/* @draft 0x006A3BB8 ff7 DrawStraightLinePixels */
+/* @behaves 0x006A3BB8 ff7 DrawStraightLinePixels */
 void DrawStraightLinePixels(int count, int step, int color, int address)
 {
     do {

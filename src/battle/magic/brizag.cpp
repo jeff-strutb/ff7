@@ -289,11 +289,11 @@ Ice3BurstFace *SetUpIce3BurstPieces(EffectScratchWork *work, int points, int *fa
 /* WHAT IT DOES: Task that lets six groups of six shards fly in on the target, then flashes the
  *      screen and starts the block of ice.
  * HOW: The groups start on frames 1, 2, 3, 7, 9 and 10; tables give their angles and the length
- *      of the flight. Each shard starts 4000 to 5999 units out. The first three groups fade
- *      after they arrive, the others stay until frame 24. On frame 24 the screen gets dark in
- *      one frame, from frame 26 it gets light again, and the block starts: one that bursts for
- *      several targets, one that melts for a single one. For a single target the stage gets
- *      half dark in the first 10 frames. It stops while the battle is paused.
+ *      of the flight. Each shard starts 4000 to 5999 units out. The first three groups fade after
+ *      they arrive, the others stay until frame 24. On frame 24 the screen turns white in one
+ *      frame, from frame 26 the white goes again, and the block starts: one that bursts for
+ *      several targets, one that melts for a single one. For a single target the stage gets half
+ *      dark in the first 10 frames. It stops while the battle is paused.
  * Entry: the task slot that is running.
  * Exit: nothing. */
 /* @implements 0x0057BE3D ff7 RunIce3Shards */

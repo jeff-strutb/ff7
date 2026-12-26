@@ -421,40 +421,54 @@ void HighwayPointToScreen(int matrix, int point, int result)
  * Entry: matrix = the matrix, four rows of four; point = x, y, z; result = where the result
  *        goes
  * Exit: result holds x, y, z, w */
-/* @draft 0x0065D492 ff7 MultiplyHighwayPoint */
+/* @behaves 0x0065D492 ff7 MultiplyHighwayPoint */
 void MultiplyHighwayPoint(int matrix, int point, int result)
 {
     float *product;
     float *source;
     float *rows;
+    double x;
+    double y;
+    double z;
+    double w;
 
     rows = (float *)matrix;
     source = (float *)point;
     product = (float *)result;
-    product[0] = source[0] * rows[0] + source[1] * rows[4] + source[2] * rows[8] + rows[12];
-    product[1] = source[0] * rows[1] + source[1] * rows[5] + source[2] * rows[9] + rows[13];
-    product[2] = source[0] * rows[2] + source[1] * rows[6] + source[2] * rows[10] + rows[14];
-    product[3] = source[0] * rows[3] + source[1] * rows[7] + source[2] * rows[11] + rows[15];
+    x = source[0] * rows[0] + source[1] * rows[4] + source[2] * rows[8] + rows[12];
+    y = source[0] * rows[1] + source[1] * rows[5] + source[2] * rows[9] + rows[13];
+    z = source[0] * rows[2] + source[1] * rows[6] + source[2] * rows[10] + rows[14];
+    w = source[0] * rows[3] + source[1] * rows[7] + source[2] * rows[11] + rows[15];
+    product[3] = (float)w;
+    product[2] = (float)z;
+    product[1] = (float)y;
+    product[0] = (float)x;
 }
 
 /* WHAT IT DOES: Divides a point by its depth.
  * HOW: Works out 1 / w once and multiplies by it. Hand-written assembly in the original.
  * Entry: point = x, y, z, w; result = where the result goes
  * Exit: result holds x / w, y / w, z / w, 1 / w */
-/* @draft 0x0065D51C ff7 DivideHighwayPoint */
+/* @behaves 0x0065D51C ff7 DivideHighwayPoint */
 void DivideHighwayPoint(int point, int result)
 {
-    float oneInverse;
+    double oneInverse;
     float *quotient;
     float *source;
+    float x;
+    float y;
+    float z;
 
     source = (float *)point;
     quotient = (float *)result;
     oneInverse = 1.0f / source[3];
-    quotient[0] = source[0] * oneInverse;
-    quotient[1] = source[1] * oneInverse;
-    quotient[2] = source[2] * oneInverse;
-    quotient[3] = oneInverse;
+    x = source[0];
+    y = source[1];
+    z = source[2];
+    quotient[0] = (float)(x * oneInverse);
+    quotient[1] = (float)(y * oneInverse);
+    quotient[2] = (float)(z * oneInverse);
+    quotient[3] = (float)oneInverse;
 }
 
 /* WHAT IT DOES: Draws the pictures of the road that were filled in this frame.

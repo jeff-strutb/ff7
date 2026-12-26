@@ -505,12 +505,12 @@ void StartCatastropheDust(void)
 
 /* WHAT IT DOES: Runs Catastrophe frame by frame: the charge at the gun, the beam with its hits,
  *      and the end.
- * HOW: Each frame works out where the mouth of the gun is. Frame 0 fades the stage towards a
- *      dark red, frame 30 starts the smoke of the charge, frame 64 a ground task that draws
- *      nothing. Frame 83 starts the beam with a flash; 15 frames later the camera shakes, and
- *      from then on the battle is told of a hit every ninth frame, ten in all, taken from the
- *      list of the hits. At frame 198 the screen goes dark and light again, at 208 the landing
- *      is heard, and at 218 the stage is whole again and the sounds are freed.
+ * HOW: Each frame works out where the mouth of the gun is. Frame 0 fades the stage towards a dark
+ *      red, frame 30 starts the smoke of the charge, frame 64 a ground task that draws nothing.
+ *      Frame 83 starts the beam with a flash; 15 frames later the camera shakes, and from then on
+ *      the battle is told of a hit every ninth frame, ten in all, taken from the list of the
+ *      hits. At frame 198 the screen turns white for a moment, at 208 the landing is heard, and
+ *      at 218 the stage is whole again and the sounds are freed.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
 /* @implements 0x00469B55 ff7 RunCatastrophe */
@@ -580,7 +580,7 @@ void RunCatastrophe(void)
                         frames -= 115;
                         if (frames < 10) {
                             if (!frames) {
-                                StartEffectTask((int)DarkenCatastropheScreen);
+                                StartEffectTask((int)WhitenCatastropheScreen);
                             }
                         } else {
                             frames -= 10;
@@ -1214,14 +1214,14 @@ void DrawCatastropheSmoke(void)
     }
 }
 
-/* WHAT IT DOES: Darkens the screen for a moment after the beam, so that the stage can get its
+/* WHAT IT DOES: Turns the screen white for a moment after the beam, so that the stage can get its
  *      light back unseen.
- * HOW: The screen gets dark in 4 frames, then the fade of the stage is taken away, and in 5
- *      more frames the screen gets light again.
+ * HOW: The screen turns white in 4 frames, then the fade of the stage is taken away, and the
+ *      white goes again in 5 more frames.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x0046B4E1 ff7 DarkenCatastropheScreen */
-void DarkenCatastropheScreen(void)
+/* @implements 0x0046B4E1 ff7 WhitenCatastropheScreen */
+void WhitenCatastropheScreen(void)
 {
     EffectTask *task;
 

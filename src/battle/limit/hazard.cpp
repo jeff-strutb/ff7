@@ -57,10 +57,10 @@ void StartClimhazzard(int targetMask, int actor)
 
 /* WHAT IT DOES: Runs Climhazzard frame by frame: a flash at the sword, the trail of the sword
  *      and the hit.
- * HOW: Frame 36 darkens the screen. Frame 37 shows a flash at a point 500 units along the sword
- *      and plays the first sound while the screen gets light again. Frame 56 starts the trail
- *      of the sword, frame 59 the second sound. In frame 79 the battle is told of the hit of
- *      every target, and the sounds are freed.
+ * HOW: Frame 36 turns the screen white. Frame 37 shows a flash at a point 500 units along the
+ *      sword and plays the first sound while the white goes again. Frame 56 starts the trail of
+ *      the sword, frame 59 the second sound. In frame 79 the battle is told of the hit of every
+ *      target, and the sounds are freed.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
 /* @implements 0x004669EA ff7 RunClimhazzard */

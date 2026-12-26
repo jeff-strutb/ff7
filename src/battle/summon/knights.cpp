@@ -2173,8 +2173,8 @@ void ShowKnightDamage(void)
     }
 }
 
-/* WHAT IT DOES: Makes the screen dark for a moment at a knight's blow.
- * HOW: Dark in one frame, then light again in seven.
+/* WHAT IT DOES: Turns the screen white for a moment at a knight's blow.
+ * HOW: White in one frame, then the white goes again in seven.
  * Entry: none; reads the running effect task.
  * Exit: nothing. */
 /* @implements 0x0047BE3B ff7 FlashKnightHit */
@@ -4252,8 +4252,8 @@ void RunKnight13(void)
 }
 
 /* WHAT IT DOES: Draws the flash of the last knight's stroke in the middle of the screen.
- * HOW: The model HIT3 grows for four frames, stays for four and gets twelve times as wide in
- *      15. The screen gets dark over four frames near the end and light again over five.
+ * HOW: The model HIT3 grows for four frames, stays for four and gets twelve times as wide in 15.
+ *      The screen turns white over four frames near the end, and the white goes again over five.
  * Entry: none; reads the running effect task.
  * Exit: nothing. */
 /* @implements 0x004808B6 ff7 RunKnight13Flash */

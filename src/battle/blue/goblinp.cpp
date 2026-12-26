@@ -192,7 +192,7 @@ void RunGoblinPunch(void)
 
 /* WHAT IT DOES: Draws one spark of Goblin Punch and lets the screen flicker with some of them.
  * HOW: The spark lasts two frames, the second time at half the size. The second and the fifth
- *      spark darken the screen in their first frame and lighten it in the next.
+ *      spark turn the screen white in their first frame and let the white go in the next.
  * Entry: the running task, with the size and the number of the spark.
  * Exit: nothing; the packets are added to the effects' packets. */
 /* @implements 0x00573201 ff7 DrawGoblinPunchSpark */

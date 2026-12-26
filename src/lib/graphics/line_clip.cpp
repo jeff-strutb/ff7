@@ -5,7 +5,7 @@
  *      over.
  * Entry: the two factors and the divisor.
  * Exit: the quotient without its remainder. */
-/* @draft 0x006A3200 ff7 MultiplyDivide */
+/* @behaves 0x006A3200 ff7 MultiplyDivide */
 int MultiplyDivide(int value, int factor, int divisor)
 {
     return (__int64)value * factor / divisor;

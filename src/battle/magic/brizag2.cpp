@@ -1395,10 +1395,10 @@ void RunIce3AllWave(void)
 /* WHAT IT DOES: Task that lets six groups of six shards fly in on the middle of the targets and
  *      flashes the screen.
  * HOW: The groups start on frames 1, 2, 3, 7, 9 and 10; tables give their angles and the length
- *      of the flight. Each shard starts 4000 to 5999 units out. The first three groups fade
- *      after they arrive, the others stay until frame 24. On frame 24 the screen gets dark in
- *      one frame, on frame 26 it begins to get light again and the task ends. It stops while
- *      the battle is paused.
+ *      of the flight. Each shard starts 4000 to 5999 units out. The first three groups fade after
+ *      they arrive, the others stay until frame 24. On frame 24 the screen turns white in one
+ *      frame, on frame 26 the white begins to go and the task ends. It stops while the battle is
+ *      paused.
  * Entry: the task slot that is running.
  * Exit: nothing. */
 /* @implements 0x0049E663 ff7 RunIce3AllShards */

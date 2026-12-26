@@ -82,15 +82,15 @@ void PrepareAireTam(void)
 
 /* WHAT IT DOES: Runs Aire Tam Storm: smoke and sparks, the light, the blast, the thrown targets
  *      and the sounds.
- * HOW: On the first frame the smoke and the sparks on both sides of the attacker start. On
- *      frame 92 three rows of strips of light, white, blue and green, are laid side by side
- *      across 6000, 5600 and 5200 units at the attacker, each strip with a random width. On
- *      frame 126 the blast starts: one pillar at each target and the rest of six around the
- *      attacker. For the targets it takes the places of the first actors of the battle, not of
- *      those in the list. From frame 128 to 132 ten rocks a frame fly up, and on frame 128 the
- *      targets are thrown into the air. The screen goes dark on frame 124 and light again from
- *      frame 125. On frame 160 the camera is given back and the task ends. Halts while the
- *      battle is paused.
+ * HOW: On the first frame the smoke and the sparks on both sides of the attacker start. On frame
+ *      92 three rows of strips of light, white, blue and green, are laid side by side across
+ *      6000, 5600 and 5200 units at the attacker, each strip with a random width. On frame 126
+ *      the blast starts: one pillar at each target and the rest of six around the attacker. For
+ *      the targets it takes the places of the first actors of the battle, not of those in the
+ *      list. From frame 128 to 132 ten rocks a frame fly up, and on frame 128 the targets are
+ *      thrown into the air. The screen turns white on frame 124 and the white goes again from
+ *      frame 125. On frame 160 the camera is given back and the task ends. Halts while the battle
+ *      is paused.
  * Entry: none; reads the running effect task.
  * Exit: nothing. */
 /* @implements 0x00444846 ff7 RunAireTam */

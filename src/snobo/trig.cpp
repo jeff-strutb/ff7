@@ -152,7 +152,7 @@ int PsxTurnShortToShort(PsxTurnMatrix *matrix, PsxShortVector *vector, int resul
  *      above 32 the upper half alone is moved. Hand-written assembly in the original.
  * Entry: lowHalf = the lower half; highHalf = the upper half; places = how many places
  * Exit: returns the result; lowHalf itself for 0 places */
-/* @draft 0x0065ECC2 ff7 PsxShiftWideRight */
+/* @behaves 0x0065ECC2 ff7 PsxShiftWideRight */
 int PsxShiftWideRight(int lowHalf, int highHalf, u32 places)
 {
     int leftPlaces;

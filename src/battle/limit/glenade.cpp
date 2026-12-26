@@ -55,10 +55,10 @@ void StartGrenadeBomb(int targetMask, int actor)
 }
 
 /* WHAT IT DOES: Runs Grenade Bomb frame by frame: one great explosion that hits all targets.
- * HOW: Frame 40 makes the screen dark, plays the sound and starts the wave; the screen gets
- *      light again from the next frame on. Frame 43 starts the fireball, the glow round it, the
- *      splinters and the ring of smoke. In frame 65 the battle is told of the hit of every
- *      target, whose animations are stopped, and the task ends.
+ * HOW: Frame 40 turns the screen white, plays the sound and starts the wave; the white goes again
+ *      from the next frame on. Frame 43 starts the fireball, the glow round it, the splinters and
+ *      the ring of smoke. In frame 65 the battle is told of the hit of every target, whose
+ *      animations are stopped, and the task ends.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
 /* @implements 0x0047203F ff7 RunGrenadeBomb */

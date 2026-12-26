@@ -16,7 +16,7 @@ void DrawNoSpans(void)
  *      The case: no texture, one colour, no blending, no depth test.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AF3C5 ff7 FillFlatSpans */
+/* @behaves 0x006AF3C5 ff7 FillFlatSpans */
 void FillFlatSpans(SpanState *s)
 {
     u16 *pixel;
@@ -55,7 +55,7 @@ void FillFlatSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006AF45B ff7 FillFlatDepthSpans */
+/* @behaves 0x006AF45B ff7 FillFlatDepthSpans */
 void FillFlatDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -108,7 +108,7 @@ void FillFlatDepthSpans(SpanState *s)
  *      is the mean of both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AF537 ff7 MixFlatDepthSpans */
+/* @behaves 0x006AF537 ff7 MixFlatDepthSpans */
 void MixFlatDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -160,7 +160,7 @@ void MixFlatDepthSpans(SpanState *s)
  *      brightest; so both colours are added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AF62F ff7 AddFlatDepthSpans */
+/* @behaves 0x006AF62F ff7 AddFlatDepthSpans */
 void AddFlatDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -210,7 +210,7 @@ void AddFlatDepthSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006AF731 ff7 FillRowShadedDepthSpans */
+/* @behaves 0x006AF731 ff7 FillRowShadedDepthSpans */
 void FillRowShadedDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -269,7 +269,7 @@ void FillRowShadedDepthSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006AF8B8 ff7 FillSmoothDepthSpans */
+/* @behaves 0x006AF8B8 ff7 FillSmoothDepthSpans */
 void FillSmoothDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -331,7 +331,7 @@ void FillSmoothDepthSpans(SpanState *s)
  *      colour at half its light, so the plain sum is the mean of both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AFAEE ff7 MixSmoothDepthSpans */
+/* @behaves 0x006AFAEE ff7 MixSmoothDepthSpans */
 void MixSmoothDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -395,7 +395,7 @@ void MixSmoothDepthSpans(SpanState *s)
  *      added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AFD36 ff7 AddSmoothDepthSpans */
+/* @behaves 0x006AFD36 ff7 AddSmoothDepthSpans */
 void AddSmoothDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -455,7 +455,7 @@ void AddSmoothDepthSpans(SpanState *s)
  *      corners are not used, a textured face has no shading.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006AFF88 ff7 FillPaletteKeySpans */
+/* @behaves 0x006AFF88 ff7 FillPaletteKeySpans */
 void FillPaletteKeySpans(SpanState *s)
 {
     u16 *pixel;
@@ -507,7 +507,7 @@ void FillPaletteKeySpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006B010B ff7 FillPaletteKeyDepthSpans */
+/* @behaves 0x006B010B ff7 FillPaletteKeyDepthSpans */
 void FillPaletteKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -567,7 +567,7 @@ void FillPaletteKeyDepthSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006B02D4 ff7 FillPaletteDepthSpans */
+/* @behaves 0x006B02D4 ff7 FillPaletteDepthSpans */
 void FillPaletteDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -625,7 +625,7 @@ void FillPaletteDepthSpans(SpanState *s)
  *      a textured face has no shading.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B0498 ff7 FillPaletteSpans */
+/* @behaves 0x006B0498 ff7 FillPaletteSpans */
 void FillPaletteSpans(SpanState *s)
 {
     u16 *pixel;
@@ -676,7 +676,7 @@ void FillPaletteSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006B0612 ff7 FillPaletteOffsetDepthSpans */
+/* @behaves 0x006B0612 ff7 FillPaletteOffsetDepthSpans */
 void FillPaletteOffsetDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -742,7 +742,7 @@ void FillPaletteOffsetDepthSpans(SpanState *s)
  *      at the brightest; so both colours are added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B07CA ff7 AddPaletteKeyDepthSpans */
+/* @behaves 0x006B07CA ff7 AddPaletteKeyDepthSpans */
 void AddPaletteKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -803,7 +803,7 @@ void AddPaletteKeyDepthSpans(SpanState *s)
  *      both colours are added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B09AF ff7 AddPaletteDepthSpans */
+/* @behaves 0x006B09AF ff7 AddPaletteDepthSpans */
 void AddPaletteDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -863,7 +863,7 @@ void AddPaletteDepthSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006B0B8F ff7 FillPixelKeyDepthSpans */
+/* @behaves 0x006B0B8F ff7 FillPixelKeyDepthSpans */
 void FillPixelKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -923,7 +923,7 @@ void FillPixelKeyDepthSpans(SpanState *s)
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the depth buffer and the running values of the record
  *        are changed. */
-/* @draft 0x006B0D53 ff7 FillPixelDepthSpans */
+/* @behaves 0x006B0D53 ff7 FillPixelDepthSpans */
 void FillPixelDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -985,7 +985,7 @@ void FillPixelDepthSpans(SpanState *s)
  *      mean of both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B0F0E ff7 MixPaletteKeyDepthSpans */
+/* @behaves 0x006B0F0E ff7 MixPaletteKeyDepthSpans */
 void MixPaletteKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1046,7 +1046,7 @@ void MixPaletteKeyDepthSpans(SpanState *s)
  *      both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B10E9 ff7 MixPaletteDepthSpans */
+/* @behaves 0x006B10E9 ff7 MixPaletteDepthSpans */
 void MixPaletteDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1107,7 +1107,7 @@ void MixPaletteDepthSpans(SpanState *s)
  *      the plain sum is the mean of both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B12BF ff7 MixPixelKeyDepthSpans */
+/* @behaves 0x006B12BF ff7 MixPixelKeyDepthSpans */
 void MixPixelKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1168,7 +1168,7 @@ void MixPixelKeyDepthSpans(SpanState *s)
  *      both.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B1497 ff7 MixPixelDepthSpans */
+/* @behaves 0x006B1497 ff7 MixPixelDepthSpans */
 void MixPixelDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1230,7 +1230,7 @@ void MixPixelDepthSpans(SpanState *s)
  *      light, held at the brightest; so both colours are added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B1666 ff7 AddPixelKeyDepthSpans */
+/* @behaves 0x006B1666 ff7 AddPixelKeyDepthSpans */
 void AddPixelKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1291,7 +1291,7 @@ void AddPixelKeyDepthSpans(SpanState *s)
  *      both colours are added.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B1848 ff7 AddPixelDepthSpans */
+/* @behaves 0x006B1848 ff7 AddPixelDepthSpans */
 void AddPixelDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1349,7 +1349,7 @@ void AddPixelDepthSpans(SpanState *s)
  *      the opacity of the colour, depth test.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B1A21 ff7 MixOpacityDepthSpans */
+/* @behaves 0x006B1A21 ff7 MixOpacityDepthSpans */
 void MixOpacityDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1414,7 +1414,7 @@ void MixOpacityDepthSpans(SpanState *s)
  *      textured face has no shading.
  * Entry: the span record, set up by the caller. Reached through a table of span routines.
  * Exit: nothing; the colour buffer and the running values of the record are changed. */
-/* @draft 0x006B1BB1 ff7 MixQuarterPixelKeyDepthSpans */
+/* @behaves 0x006B1BB1 ff7 MixQuarterPixelKeyDepthSpans */
 void MixQuarterPixelKeyDepthSpans(SpanState *s)
 {
     u16 *pixel;
@@ -1470,7 +1470,7 @@ void MixQuarterPixelKeyDepthSpans(SpanState *s)
  *      the upper half.
  * Entry: the number and the address of the two words of the result.
  * Exit: nothing; the result is stored. */
-/* @draft 0x006B1D90 ff7 FloatToFixedByRounding */
+/* @behaves 0x006B1D90 ff7 FloatToFixedByRounding */
 void FloatToFixedByRounding(float value, int *result)
 {
     int fixed;
@@ -1490,7 +1490,7 @@ void FloatToFixedByRounding(float value, int *result)
  *      or to the right, and changes the sign at the end. What does not fit is 0.
  * Entry: the bits of the float and the address of the 64 bit result.
  * Exit: nothing; the result is stored. */
-/* @draft 0x006B1DE4 ff7 FloatToFixed64 */
+/* @behaves 0x006B1DE4 ff7 FloatToFixed64 */
 void FloatToFixed64(int bits, int result)
 {
     __int64 fixed;
@@ -1513,7 +1513,7 @@ void FloatToFixed64(int bits, int result)
     if (bits & 0x80000000) {
         fixed = -fixed;
     }
-    *(long long *)result = fixed;
+    *(__int64 *)result = fixed;
 }
 
 /* WHAT IT DOES: Turns a float into a 32.32 fixed point number, the same as FloatToFixed64.
@@ -1522,7 +1522,7 @@ void FloatToFixed64(int bits, int result)
  *      mantissa by the exponent, to the left or to the right. What does not fit is 0.
  * Entry: the float and the address of the 64 bit result.
  * Exit: nothing; the result is stored. */
-/* @draft 0x006B1E5C ff7 FloatToFixed64Unused */
+/* @behaves 0x006B1E5C ff7 FloatToFixed64Unused */
 void FloatToFixed64Unused(float value, __int64 *result)
 {
     int bits;
@@ -1559,8 +1559,8 @@ void FloatToFixed64Unused(float value, __int64 *result)
  * HOW: Hand-written assembly in the original.
  * Entry: the address of the number.
  * Exit: nothing; the number is changed. */
-/* @draft 0x006B1F54 ff7 NegateFixed64 */
+/* @behaves 0x006B1F54 ff7 NegateFixed64 */
 void NegateFixed64(int number)
 {
-    *(long long *)number = -*(long long *)number;
+    *(__int64 *)number = -*(__int64 *)number;
 }

@@ -60,12 +60,31 @@ void WalkSetVertices(int polygonSet)
     }
 }
 
+/* The nearest whole number to a product, the even one of two that are as near, and 0x80000000 for what does not
+   fit: what the processor's own rounding gives, which the original's assembly uses in the functions below. */
+static int RoundProduct(double product)
+{
+    int whole;
+
+    if (!(product >= -2147483648.5) || !(product < 2147483647.5)) {
+        return 0x80000000;
+    }
+    whole = (int)product;
+    product -= whole;
+    if (product > 0.5 || (product == 0.5 && (whole & 1))) {
+        whole++;
+    } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
+        whole--;
+    }
+    return whole;
+}
+
 /* WHAT IT DOES: Adds two colours and stores the sum as bytes.
  * HOW: The rounding is hand-written assembly in the original. Every sum is kept between 0 and
  *      1, then multiplied by 255 and rounded.
  * Entry: two colours of three floats, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068BF19 ff7 AddColoursToBytes */
+/* @behaves 0x0068BF19 ff7 AddColoursToBytes */
 void AddColoursToBytes(int first, int second, int result)
 {
     float sum;
@@ -89,7 +108,7 @@ void AddColoursToBytes(int first, int second, int result)
  *      255 and rounded.
  * Entry: two colours of three floats, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C02E ff7 MultiplyColoursToBytes */
+/* @behaves 0x0068C02E ff7 MultiplyColoursToBytes */
 void MultiplyColoursToBytes(int first, int second, int result)
 {
     float product;
@@ -106,7 +125,7 @@ void MultiplyColoursToBytes(int first, int second, int result)
  *      every product is multiplied by 1 / 255 and rounded.
  * Entry: two colours of three floats, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C0A7 ff7 MultiplyByteRangeColours */
+/* @behaves 0x0068C0A7 ff7 MultiplyByteRangeColours */
 void MultiplyByteRangeColours(int first, int second, int result)
 {
     float product;
@@ -119,53 +138,59 @@ void MultiplyByteRangeColours(int first, int second, int result)
 }
 
 /* WHAT IT DOES: Lights a vertex and stores its colour as bytes. Nothing is known to reach it.
- * HOW: The rounding is hand-written assembly in the original. The products of the normal with
- *      the rows of the light matrix give the strength of the three channels: below 0 the byte
- *      is 0, from 1 on it is the byte of the colour itself, in between it is the rounded
- *      product with the scale.
+ * HOW: The lights count red, green, blue and the bytes blue, green, red, so the two run against
+ *      each other. The rounding is hand-written assembly in the original. The products of the
+ *      normal with the rows of the light matrix give the strength of the three channels: below
+ *      0 the byte is 0, from 1 on it is the byte of the colour itself, in between it is the
+ *      rounded product with the scale.
  * Entry: light matrix, normal, scale of the three channels, the full colour as bytes, the place
  *        for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C120 ff7 LightVertexFullColour */
+/* @behaves 0x0068C120 ff7 LightVertexFullColour */
 void LightVertexFullColour(int lights, int normal, float *scale, u8 *full, u8 *result)
 {
     float light[3];
     float value;
+    float lit;
     int i;
 
     MultiplyByRows(lights, normal, (int)light);
     for (i = 2; i >= 0; i--) {
-        if (light[i] < 0.0f) {
+        lit = light[2 - i];
+        if (lit < 0.0f) {
             result[i] = 0;
-        } else if (!(light[i] < 1.0f)) {
+        } else if (!(lit < 1.0f)) {
             result[i] = full[i];
         } else {
-            value = scale[i] * light[i];
+            value = scale[i] * lit;
             result[i] = (u8)RoundFloatToInt(value);
         }
     }
 }
 
 /* WHAT IT DOES: Lights a vertex and stores its colour as bytes.
- * HOW: The rounding is hand-written assembly in the original. The products of the normal with
- *      the rows of the light matrix give the strength of the three channels: below 0 the byte
- *      is 0, otherwise it is the product with the scale, rounded and at most 255.
+ * HOW: The lights count red, green, blue and the bytes blue, green, red, so the two run against
+ *      each other. The rounding is hand-written assembly in the original. The products of the
+ *      normal with the rows of the light matrix give the strength of the three channels: below
+ *      0 the byte is 0, otherwise it is the product with the scale, rounded and at most 255.
  * Entry: light matrix, normal, scale of the three channels, a value that is not used, the place
  *        for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C235 ff7 LightVertex */
+/* @behaves 0x0068C235 ff7 LightVertex */
 void LightVertex(int lights, int normal, int scale, int unused, int result)
 {
     float light[3];
     float value;
+    float lit;
     int i;
 
     MultiplyByRows(lights, normal, (int)light);
     for (i = 2; i >= 0; i--) {
-        if (light[i] < 0.0f) {
+        lit = light[2 - i];
+        if (lit < 0.0f) {
             ((u8 *)result)[i] = 0;
         } else {
-            value = ((float *)scale)[i] * light[i];
+            value = ((float *)scale)[i] * lit;
             if (!(value < 255.0f)) {
                 ((u8 *)result)[i] = 255;
             } else {
@@ -176,67 +201,65 @@ void LightVertex(int lights, int normal, int scale, int unused, int result)
 }
 
 /* WHAT IT DOES: Lights a vertex that has a colour of its own and stores the result as bytes.
- * HOW: The rounding is hand-written assembly in the original. The products of the normal with
- *      the rows of the light matrix give the strength of the three channels: below 0 the byte
- *      is 0. The product with the scale is compared with 255: from there on the byte is the one
- *      of the colour itself, below it is rounded after the factor of the channel.
+ * HOW: The lights count red, green, blue and the bytes blue, green, red, so the two run against
+ *      each other. The rounding is hand-written assembly in the original. The products of the
+ *      normal with the rows of the light matrix give the strength of the three channels: below
+ *      0 the byte is 0. The product with the scale is compared with 255: from there on the byte
+ *      is the one of the colour itself, below it is rounded after the factor of the channel.
  * Entry: the colour as bytes in a word, its factors, light matrix, normal, scale of the three
  *        channels, a value that is not used, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C33C ff7 LightColouredVertex */
+/* @behaves 0x0068C33C ff7 LightColouredVertex */
 void LightColouredVertex(int color, int factors, int lights, int normal, int scale, int unused, int result)
 {
     float light[3];
     float value;
-    double product;
-    int whole;
+    float lit;
     int i;
 
     MultiplyByRows(lights, normal, (int)light);
     for (i = 2; i >= 0; i--) {
-        if (light[i] < 0.0f) {
+        lit = light[2 - i];
+        if (lit < 0.0f) {
             ((u8 *)result)[i] = 0;
         } else {
-            value = ((float *)scale)[i] * light[i];
+            value = ((float *)scale)[i] * lit;
             if (!(value < 255.0f)) {
                 ((u8 *)result)[i] = ((u8 *)&color)[i];
             } else {
-                product = (double)value * ((float *)factors)[i];
-                whole = (int)product;
-                product -= whole;
-                if (product > 0.5 || (product == 0.5 && (whole & 1))) {
-                    whole++;
-                } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
-                    whole--;
-                }
-                ((u8 *)result)[i] = (u8)whole;
+                ((u8 *)result)[i] = (u8)RoundProduct(value * ((float *)factors)[i]);
             }
         }
     }
 }
 
 /* WHAT IT DOES: Lights a vertex, not below the ambient light, and stores its colour as bytes.
- * HOW: The rounding is hand-written assembly in the original. The products of the normal with
- *      the rows of the light matrix give the strength of the three channels. Below the fourth
- *      number of the row that number stands in its place. The product with the scale is rounded
- *      and at most 255; the check is left out for the fourth number.
+ * HOW: The lights count red, green, blue and the bytes blue, green, red, so the two run against
+ *      each other. The rounding is hand-written assembly in the original. The products of the
+ *      normal with the rows of the light matrix give the strength of the three channels. Below
+ *      the fourth number of the row that number stands in its place. The product with the scale
+ *      is rounded and at most 255; the check is left out for the fourth number.
  * Entry: light matrix, normal, scale of the three channels, a value that is not used, the place
  *        for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C45A ff7 LightVertexAboveAmbient */
+/* @behaves 0x0068C45A ff7 LightVertexAboveAmbient */
 void LightVertexAboveAmbient(int lights, int normal, int scale, int unused, int result)
 {
     float light[3];
     float value;
+    float lit;
+    float ambient;
     int i;
 
     MultiplyByRows(lights, normal, (int)light);
     for (i = 2; i >= 0; i--) {
-        if (light[i] < ((float (*)[4])lights)[i][3]) {
-            value = ((float *)scale)[i] * ((float (*)[4])lights)[i][3];
+        lit = light[2 - i];
+        ambient = ((float (*)[4])lights)[2 - i][3];
+        if (lit < ambient) {
+            value = ((float *)scale)[i] * ambient;
             ((u8 *)result)[i] = (u8)RoundFloatToInt(value);
         } else {
-            value = ((float *)scale)[i] * light[i];
+            value = ((float *)scale)[i] * lit;
             if (!(value < 255.0f)) {
                 ((u8 *)result)[i] = 255;
             } else {
@@ -248,50 +271,37 @@ void LightVertexAboveAmbient(int lights, int normal, int scale, int unused, int 
 
 /* WHAT IT DOES: Lights a vertex that has a colour of its own, not below the ambient light, and
  *      stores the result as bytes.
- * HOW: The rounding is hand-written assembly in the original. The products of the normal with
- *      the rows of the light matrix give the strength of the three channels. Below the fourth
- *      number of the row that number stands in its place. The product with the scale is rounded
- *      after the factor of the channel; from 255 on the byte is the one of the colour itself.
- *      The check is left out for the fourth number.
+ * HOW: The lights count red, green, blue and the bytes blue, green, red, so the two run against
+ *      each other. The rounding is hand-written assembly in the original. The products of the
+ *      normal with the rows of the light matrix give the strength of the three channels. Below
+ *      the fourth number of the row that number stands in its place. The product with the scale
+ *      is rounded after the factor of the channel; from 255 on the byte is the one of the
+ *      colour itself. The check is left out for the fourth number.
  * Entry: the colour as bytes in a word, its factors, light matrix, normal, scale of the three
  *        channels, a value that is not used, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068C5A5 ff7 LightColouredVertexAboveAmbient */
+/* @behaves 0x0068C5A5 ff7 LightColouredVertexAboveAmbient */
 void LightColouredVertexAboveAmbient(int color, int factors, int lights, int normal, int scale, int unused, int result)
 {
     float light[3];
     float value;
-    double product;
-    int whole;
+    float lit;
+    float ambient;
     int i;
 
     MultiplyByRows(lights, normal, (int)light);
     for (i = 2; i >= 0; i--) {
-        if (light[i] < ((float (*)[4])lights)[i][3]) {
-            value = ((float *)scale)[i] * ((float (*)[4])lights)[i][3];
-            product = (double)value * ((float *)factors)[i];
-            whole = (int)product;
-            product -= whole;
-            if (product > 0.5 || (product == 0.5 && (whole & 1))) {
-                whole++;
-            } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
-                whole--;
-            }
-            ((u8 *)result)[i] = (u8)whole;
+        lit = light[2 - i];
+        ambient = ((float (*)[4])lights)[2 - i][3];
+        if (lit < ambient) {
+            value = ((float *)scale)[i] * ambient;
+            ((u8 *)result)[i] = (u8)RoundProduct(value * ((float *)factors)[i]);
         } else {
-            value = ((float *)scale)[i] * light[i];
+            value = ((float *)scale)[i] * lit;
             if (!(value < 255.0f)) {
                 ((u8 *)result)[i] = ((u8 *)&color)[i];
             } else {
-                product = (double)value * ((float *)factors)[i];
-                whole = (int)product;
-                product -= whole;
-                if (product > 0.5 || (product == 0.5 && (whole & 1))) {
-                    whole++;
-                } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
-                    whole--;
-                }
-                ((u8 *)result)[i] = (u8)whole;
+                ((u8 *)result)[i] = (u8)RoundProduct(value * ((float *)factors)[i]);
             }
         }
     }
@@ -693,7 +703,7 @@ void SetVertexHeldFog(HeldFogVertex *vertex, HeldFogLights *lights)
  *      one, and in between an entry of a table.
  * Entry: the vertex and the light record with the fog. Reached only through a table.
  * Exit: nothing; the fog value of the vertex is changed. */
-/* @draft 0x0068CF0A ff7 SetVertexDepthFog */
+/* @behaves 0x0068CF0A ff7 SetVertexDepthFog */
 void SetVertexDepthFog(int *vertex, FogState *fog)
 {
     float view[3];
@@ -726,7 +736,7 @@ void EmptyFogRoutine(void)
  *      one, and in between an entry of a table.
  * Entry: the light record with the fog.
  * Exit: nothing; the fog value in the record is changed. */
-/* @draft 0x0068CFA4 ff7 UpdateFogColour */
+/* @behaves 0x0068CFA4 ff7 UpdateFogColour */
 void UpdateFogColour(int light)
 {
     FogState *fog;
@@ -906,26 +916,21 @@ void LightVertexColours(DrawnPolygonSet *polygonSet, ModelLights *lights)
  * HOW: Hand-written assembly in the original. Every product is rounded.
  * Entry: the number as a float, a colour of three floats, the place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068D6F2 ff7 ScaleColourToBytes */
+/* @behaves 0x0068D6F2 ff7 ScaleColourToBytes */
 void ScaleColourToBytes(int factorBits, int color, int result)
 {
     float factor;
-    double product;
-    int whole;
-    int i;
+    int blue;
+    int green;
+    int red;
 
     factor = *(float *)&factorBits;
-    for (i = 0; i < 3; i++) {
-        product = (double)factor * ((float *)color)[i];
-        whole = (int)product;
-        product -= whole;
-        if (product > 0.5 || (product == 0.5 && (whole & 1))) {
-            whole++;
-        } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
-            whole--;
-        }
-        ((u8 *)result)[i] = (u8)whole;
-    }
+    blue = RoundProduct(factor * ((float *)color)[0]);
+    green = RoundProduct(factor * ((float *)color)[1]);
+    red = RoundProduct(factor * ((float *)color)[2]);
+    ((u8 *)result)[0] = (u8)blue;
+    ((u8 *)result)[1] = (u8)green;
+    ((u8 *)result)[2] = (u8)red;
 }
 
 /* WHAT IT DOES: Mixes two colours in the third channel only and stores the result as bytes.
@@ -935,7 +940,7 @@ void ScaleColourToBytes(int factorBits, int color, int result)
  * Entry: the factor of the second and of the first colour, the two colours of three floats, the
  *        place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068D733 ff7 MixThirdChannel */
+/* @behaves 0x0068D733 ff7 MixThirdChannel */
 void MixThirdChannel(float secondFactor, float firstFactor, float *first, float *second, u8 *result)
 {
     float value;
@@ -954,7 +959,7 @@ void MixThirdChannel(float secondFactor, float firstFactor, float *first, float 
  * Entry: the factor of the second and of the first colour, the two colours of three floats, the
  *        place for three bytes.
  * Exit: nothing; three bytes are written. */
-/* @draft 0x0068D79D ff7 MixColours */
+/* @behaves 0x0068D79D ff7 MixColours */
 void MixColours(float secondFactor, float firstFactor, int first, int second, int result)
 {
     float value;

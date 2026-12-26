@@ -141,7 +141,7 @@ def by_hand():
         if '@lifted' in t[:400]:
             continue
         files.add(os.path.relpath(p, os.path.join(ROOT, 'src')))
-        for m in re.finditer(r'@(?:implements|draft)\s+(0x[0-9A-Fa-f]+)\s+ff7\s+(\w+)', t):
+        for m in re.finditer(r'@(?:implements|behaves|draft)\s+(0x[0-9A-Fa-f]+)\s+ff7\s+(\w+)', t):
             out[int(m.group(1), 16)] = m.group(2)
     return out, files
 

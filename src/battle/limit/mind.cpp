@@ -66,10 +66,10 @@ void StartMindblowOnTarget(s16 target, s16 actor)
 
 /* WHAT IT DOES: Runs Mindblow frame by frame: the ball that grows at the gun, and the burst on
  *      the target.
- * HOW: Frame 0 starts the ball and plays the sound. For 14 frames two sparks per frame start
- *      1000 to 1999 units before the gun and reach the ball in 8 frames. In frame 22 the screen
- *      gets light again and the battle is told of the hit; for 3 frames 20 sparks per frame
- *      then fly on from the target, away from the shooter. The task ends after 44 frames.
+ * HOW: Frame 0 starts the ball and plays the sound. For 14 frames two sparks per frame start 1000
+ *      to 1999 units before the gun and reach the ball in 8 frames. In frame 22 the white over
+ *      the screen begins to go and the battle is told of the hit; for 3 frames 20 sparks per
+ *      frame then fly on from the target, away from the shooter. The task ends after 44 frames.
  * Entry: the task slot of the running effect (currentEffectTask); x is the target, y the actor.
  * Exit: nothing. */
 /* @implements 0x004AC461 ff7 RunMindblow */
@@ -176,7 +176,7 @@ void RunMindblow(void)
 /* WHAT IT DOES: Draws the ball of energy that grows at the mouth of the gun.
  * HOW: Two models hang on the weapon and turn opposite ways about the z axis; the second one is
  *      drawn with another flag, at another depth, and has a size of its own. They grow evenly
- *      from 64 to 512 of 4096 in 22 frames. In the last frame the screen goes dark and the task
+ *      from 64 to 512 of 4096 in 22 frames. In the last frame the screen turns white and the task
  *      ends.
  * Entry: the task slot of the running effect (currentEffectTask); y is the actor.
  * Exit: nothing. */

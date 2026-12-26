@@ -1,37 +1,41 @@
 #include "game.h"
 
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64 *);
-
 /* WHAT IT DOES: Reads the running 64-bit clock counter.
- * HOW: Hand-written assembly in the original, which stores the processor's own cycle counter
- *      (rdtsc). C++ has no word for it, so the system's 64-bit counter stands in.
- *      MeasureClockRate measures the rate with this same function, so the two stay in step.
+ * HOW: Stores the processor's own cycle counter. The instruction for it, rdtsc, has no word in
+ *      C++, and this compiler does not know its name either, so its two bytes are written out in
+ *      a piece of assembly, as in the original.
  * Entry: address of the 64-bit result.
  * Exit: the counter is stored there, low word first. */
-/* @draft 0x0065FE40 ff7 ReadClockCounter */
+/* @implements 0x0065FE40 ff7 ReadClockCounter */
 void ReadClockCounter(int result)
 {
-    QueryPerformanceCounter((long long *)result);
+    __asm {
+        mov ebx, result
+        _emit 0x0f
+        _emit 0x31
+        mov [ebx], eax
+        mov [ebx + 4], edx
+    }
 }
 
 /* WHAT IT DOES: Adds one 64-bit clock time to another.
  * HOW: Hand-written assembly in the original: add for the low word, adc for the high word.
  * Entry: address of the time to add, address of the sum.
  * Exit: the second time is the sum of both. */
-/* @draft 0x0065FE55 ff7 AddClockTime */
+/* @behaves 0x0065FE55 ff7 AddClockTime */
 void AddClockTime(int addend, int sum)
 {
-    *(long long *)sum += *(long long *)addend;
+    *(__int64 *)sum += *(__int64 *)addend;
 }
 
 /* WHAT IT DOES: Takes one 64-bit clock time from another.
  * HOW: Hand-written assembly in the original: sub for the low word, sbb for the high word.
  * Entry: address of the first time, address of the one to take away, address of the result.
  * Exit: the result holds the first less the second. */
-/* @draft 0x0065FE70 ff7 SubtractClockTime */
+/* @behaves 0x0065FE70 ff7 SubtractClockTime */
 void SubtractClockTime(int later, int earlier, int difference)
 {
-    *(long long *)difference = *(long long *)later - *(long long *)earlier;
+    *(__int64 *)difference = *(__int64 *)later - *(__int64 *)earlier;
 }
 
 /* WHAT IT DOES: Tells which of two clock times is the later one.

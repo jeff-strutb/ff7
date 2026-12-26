@@ -258,14 +258,20 @@ Matrix4 *NewMatrix(void)
  * Entry: the left and the right matrix and the place for the product, each four rows of four
  *        floats.
  * Exit: nine numbers of the result are written, the fourth row and column stay. */
-/* @draft 0x00679AC1 ff7 MultiplyRotationPlain */
+/* @behaves 0x00679AC1 ff7 MultiplyRotationPlain */
 void MultiplyRotationPlain(float (*left)[4], float (*right)[4], float (*result)[4])
 {
+    double first;
+    double second;
+    double third;
     int i;
 
-    result[0][0] = left[0][0] * right[0][0] + left[0][1] * right[1][0] + left[0][2] * right[2][0];
-    result[0][1] = left[0][0] * right[0][1] + (left[0][1] * right[1][1] + left[0][2] * right[2][1]);
-    result[0][2] = left[0][2] * right[2][2] + left[0][0] * right[0][2] + left[0][1] * right[1][2];
+    first = left[0][0] * right[0][0] + left[0][1] * right[1][0] + left[0][2] * right[2][0];
+    second = left[0][0] * right[0][1] + (left[0][1] * right[1][1] + left[0][2] * right[2][1]);
+    result[0][0] = (float)first;
+    third = left[0][2] * right[2][2] + left[0][0] * right[0][2] + left[0][1] * right[1][2];
+    result[0][1] = (float)second;
+    result[0][2] = (float)third;
     for (i = 1; i < 3; i++) {
         result[i][0] = left[i][0] * right[0][0] + left[i][1] * right[1][0] + left[i][2] * right[2][0];
         result[i][1] = left[i][0] * right[0][1] + left[i][1] * right[1][1] + left[i][2] * right[2][1];

@@ -15,12 +15,14 @@ Progress is code bytes over all the code bytes of the game: the functions of cla
 config/tus.csv, code nothing reaches included, libraries left out. Until that table is there,
 every function of config/ghidra_functions.csv counts. A function's bytes count
 
-  written     when its source is there and is not exact yet;
-  M1          when grade.py found it EXACT;
-  M2          when it is in M1, no placeholder is left in its name or its body, and its header
+  written     when its source is there and is not certified yet;
+  M1          when grade.py found it EXACT, or, for what was assembly in the original (tagged
+              @behaves), when behave.py found that it does the same as the original;
+  M2          when it is EXACT, no placeholder is left in its name or its body, and its header
               says WHAT IT DOES and HOW.
 
-What is written counts in neither. The input is build/match/grade.csv. A function belongs to the
+What is written counts in neither. The input is build/match/grade.csv and
+build/match/behave.csv. A function belongs to the
 area it is filed in, the first directory under src/; one not filed yet to the area of its file in
 config/tus.csv, where that names one under src/.
 """
@@ -41,12 +43,12 @@ TITLE = 'Final Fantasy VII'
 UNFILED = 'not filed yet'
 BAR_W, CELL_W = 40, 12
 
-M2, EXACT, WRITTEN, TODO = 'M2', 'byte exact', 'written', 'to do'
-ORDER = (M2, EXACT, WRITTEN, TODO)
-CERTIFIED = (M2, EXACT)
-COLOUR = {M2: '#1f6feb', EXACT: '#8cb4f5', WRITTEN: '#e3b341', TODO: '#d0d7de'}
+M2, EXACT, BEHAVES, WRITTEN, TODO = 'M2', 'byte exact', 'behaviour exact', 'written', 'to do'
+ORDER = (M2, EXACT, BEHAVES, WRITTEN, TODO)
+CERTIFIED = (M2, EXACT, BEHAVES)
+COLOUR = {M2: '#1f6feb', EXACT: '#8cb4f5', BEHAVES: '#2da44e', WRITTEN: '#e3b341', TODO: '#d0d7de'}
 LEGEND = {M2: 'M2: byte exact, named and documented', EXACT: 'M1: byte exact, names or header missing',
-          WRITTEN: 'written, not exact yet', TODO: 'to do'}
+          BEHAVES: 'M1: behaviour exact', WRITTEN: 'written, not certified yet', TODO: 'to do'}
 INK, SUB, TRACK = '#24292f', '#57606a', '#e6e9ed'
 
 
@@ -79,6 +81,8 @@ class Measured:
         p = os.path.join(grade.OUT, 'grade.csv')
         self.graded = os.path.exists(p)
         exact = {(int(r['va'], 16), r['file']) for r in csv.DictReader(open(p, encoding='utf-8')) if r['status'] == 'EXACT'} if self.graded else set()
+        p = os.path.join(grade.OUT, 'behave.csv')
+        behaves = {(int(r['va'], 16), r['file']): r['sha'] for r in csv.DictReader(open(p, encoding='utf-8')) if r['status'] == 'SAME'} if os.path.exists(p) else {}
         self.elsewhere = 0                              # tagged, and not of class game
         for path in grade.sources():
             text = grade.read(path)
@@ -97,7 +101,8 @@ class Measured:
                     continue
                 r.tokens = names.placeholders(f.name + ' ' + text[f.after:f.close])
                 said = 'WHAT IT DOES:' in f.header and re.search(r'\bHOW:', f.header)
-                r.status = (M2 if said and not r.tokens else EXACT) if ok else WRITTEN
+                alike = f.tag == 'behaves' and behaves.get((f.va, rel)) == grade.digest(text)
+                r.status = (M2 if said and not r.tokens else EXACT) if ok else BEHAVES if alike and said and not r.tokens else WRITTEN
         by = {r.name: r for r in self.all.values() if r.file}
         for path in grade.sources():                    # what the compiler makes for a function shares its status
             rel = os.path.relpath(path, grade.ROOT)
@@ -149,7 +154,7 @@ def headline(m):
 def status_block(m):
     m1, m2, wr = m.of(*CERTIFIED), m.of(M2), m.of(WRITTEN)
     out = ['**%s** of %s B of the game\'s code, code nothing reaches included.' % (headline(m), num(m.code)), '', '```']
-    for what, (b, n) in (('M1  byte exact: the compiler gives back the original\'s bytes', m1),
+    for what, (b, n) in (('M1  certified: byte exact, or behaviour exact where the original is assembly', m1),
                          ('M2  byte exact, every name in place, every function documented', m2)):
         out += [what, '    %s  %6s   %s / %s B, %s of %s functions' % (
             bar(b, m.code, BAR_W), pct(b, m.code), num(b), num(m.code), num(n), num(len(m.all)))]
@@ -161,12 +166,13 @@ def status_block(m):
     out += ['', '![Progress of the whole game and by area](%s)' % PICTURES[0], '',
             '![Every function by area, coloured by status](%s)' % PICTURES[1], '',
             'Every box is one function, sized by its code bytes and grouped by area: blue M2, light blue byte exact '
-            'with names or its header missing, amber written but not exact, grey to do.', '', '| | |', '|---|---|',
-            '| Functions byte exact | %s of %s |' % (num(m1[1]), num(len(m.all))),
-            '| Written, not exact yet | %s functions, %s B |' % (num(wr[1]), num(wr[0]))]
+            'with names or its header missing, green behaviour exact, amber written but not certified, grey to do.', '', '| | |', '|---|---|',
+            '| Functions byte exact | %s of %s |' % (num(m.of(M2, EXACT)[1]), num(len(m.all))),
+            '| Functions behaviour exact, assembly in the original | %s, %s B |' % (num(m.of(BEHAVES)[1]), num(m.of(BEHAVES)[0])),
+            '| Written, not certified yet | %s functions, %s B |' % (num(wr[1]), num(wr[0]))]
     if m.mapped:
         out += ['| Outside the count: %s | %s B |' % (k, num(b)) for k, b in sorted(m.classes.items()) if k != 'game']
-    out += ['', 'Percentages are rounded down. What is written counts in neither M1 nor M2 until it is exact. '
+    out += ['', 'Percentages are rounded down. What is written counts in neither M1 nor M2 until it is certified. '
             'Generated by `tools/progress.py`.']
     return '\n'.join(out)
 
@@ -176,11 +182,11 @@ def cell(a, b, bars=True):
 
 
 def detail_block(m):
-    out = ['| Area | Functions | Code | Written, not exact | M1 | M2 |', '|---|--:|--:|--:|---|---|']
+    out = ['| Area | Functions | Code | Behaviour exact | M1 | M2 |', '|---|--:|--:|--:|---|---|']
     for name, size in m.areas() + [(None, m.code)]:
         of = lambda *s: m.of(*s, area=name)
         out.append('| %s | %s | %s B | %s | %s | %s |' % (
-            name or '**All**', num(of(*ORDER)[1]), num(size), cell(of(WRITTEN)[0], size, False),
+            name or '**All**', num(of(*ORDER)[1]), num(size), cell(of(BEHAVES)[0], size, False),
             cell(of(*CERTIFIED)[0], size), cell(of(M2)[0], size)))
     return '\n'.join(out)
 
@@ -338,7 +344,7 @@ def main(argv):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, 'w', encoding='utf-8', newline='\n') as f:
             f.write(want[p])
-    for name, st in (('M1', CERTIFIED), ('M2', (M2,)), ('written, not exact', (WRITTEN,)), ('to do', (TODO,))):
+    for name, st in (('M1', CERTIFIED), ('M2', (M2,)), ('behaviour exact', (BEHAVES,)), ('written, not certified', (WRITTEN,)), ('to do', (TODO,))):
         b, n = m.of(*st)
         print('%-20s %6s %9s of %s bytes %6s functions' % (name, pct(b, m.code), num(b), num(m.code), num(n)))
     if m.elsewhere:

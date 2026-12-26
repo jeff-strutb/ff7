@@ -331,9 +331,9 @@ void DrawSealEvilStreak(SealEvilStreak *streak)
     }
 }
 
-/* WHAT IT DOES: Plays the sounds of Seal Evil and lets the screen go dark twice.
- * HOW: Frame 0 plays the first sound. In frames 25 and 30 the screen goes dark with a second
- *      sound; one frame later it gets light again, in 5 and in 10 frames. The task ends after
+/* WHAT IT DOES: Plays the sounds of Seal Evil and turns the screen white twice.
+ * HOW: Frame 0 plays the first sound. In frames 25 and 30 the screen turns white with a second
+ *      sound; one frame later the white goes again, in 5 and in 10 frames. The task ends after
  *      frame 35.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */

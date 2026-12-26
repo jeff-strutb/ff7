@@ -280,7 +280,7 @@ void BrightenPolygonSet(int addedColour, DrawnPolygonSet *polygonSet)
  *      hand-written assembly in the original, which tests the carry of each addition.
  * Entry: address of the colour to add, address of the colour that is changed.
  * Exit: nothing. */
-/* @draft 0x0064B1B1 ff7 AddToColourBytes */
+/* @behaves 0x0064B1B1 ff7 AddToColourBytes */
 void AddToColourBytes(int addedColour, int changedColour)
 {
     u8 *add;

@@ -800,16 +800,24 @@ void ConfigureFieldRenderer(int unusedFirst, int unusedSecond)
     }
 }
 
+/* 212 bytes, the size of the local in FieldFrameStub; what they were is not known */
+struct SwitchedOffRecord {
+    int words[53];
+};
+
 /* WHAT IT DOES: Does nothing.
- * HOW: The body is empty but for a 212 byte local that is never used. The original also saves
- *      and restores ESI and EDI, so its source had a statement that used both and made no code.
- *      What it said cannot be told from the program, so it is not written here.
+ * HOW: It returns at once. The statement behind the return is never reached and made no code; it
+ *      only shows in the room for a 212 byte local and in the two registers a copy needs. That
+ *      it copied a record of this size follows from both; from where is a guess.
  * Entry: one value that is not used.
  * Exit: nothing. */
-/* @draft 0x0060EE11 ff7 FieldFrameStub */
+/* @implements 0x0060EE11 ff7 FieldFrameStub */
 void FieldFrameStub(int unusedValue)
 {
-    int unused[53];
+    SwitchedOffRecord record;
+
+    return;
+    record = *(SwitchedOffRecord *)unusedValue;
 }
 
 /* WHAT IT DOES: Fills the table of drawing settings for all 1200 field numbers.

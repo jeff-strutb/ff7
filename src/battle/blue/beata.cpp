@@ -129,11 +129,11 @@ void PlaceBetaEmbers(void)
     }
 }
 
-/* WHAT IT DOES: Runs Beta: darkens the screen, starts its two models and the embers, and shows
- *      the hits.
- * HOW: The screen darkens over 10 frames. Frame 14 lightens it again and starts the two models
- *      and the embers. The stage fades to black from there and back from frame 64. The hits are
- *      shown at frame 60 and the effect ends at 72.
+/* WHAT IT DOES: Runs Beta: turns the screen white, starts its two models and the embers, and
+ *      shows the hits.
+ * HOW: The screen turns white over 10 frames. Frame 14 lets the white go again and starts the two
+ *      models and the embers. The stage fades to black from there and back from frame 64. The
+ *      hits are shown at frame 60 and the effect ends at 72.
  * Entry: the running task.
  * Exit: nothing. */
 /* @implements 0x0057A9C5 ff7 RunBeta */

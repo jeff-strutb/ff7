@@ -81,6 +81,13 @@ else
   [ -f "$MSVC_DIR/bin/CL.EXE" ] && echo "   compiler staged: $(ls "$MSVC_DIR/bin" | wc -l | tr -d ' ') bin, $(ls "$MSVC_DIR/include" | wc -l | tr -d ' ') include, $(ls "$MSVC_DIR/lib" | wc -l | tr -d ' ') lib" || { echo "   FAIL: no CL.EXE in $MSVC_DIR/bin"; exit 1; }
 fi
 
+# The linker, which tools/behave.py builds its test program with, needs two more libraries from the disc.
+if [ -f "$MSVC_DIR/bin/LINK.EXE" ] && [ ! -f "$MSVC_DIR/bin/MSDIS100.DLL" ] && [ -f "$VC_ISO" ]; then
+  bsdtar -xOf "$VC_ISO" DEVSTUDIO/SHAREDIDE/BIN/MSDIS100.DLL > "$MSVC_DIR/bin/MSDIS100.DLL"
+  bsdtar -xOf "$VC_ISO" DEVSTUDIO/VC/REDIST/MSVCP50.DLL > "$MSVC_DIR/bin/MSVCP50.DLL"
+  echo "   MSDIS100.DLL and MSVCP50.DLL staged"
+fi
+
 echo "== msvc SP3 linker (optional)"
 # The SP3 compiler passes (CL/C1XX/C2) are byte-identical to base 5.0, so the compile-and-diff
 # sweep does not need SP3. Only the LINKER changed in SP3 (5.10, the linker that stamped

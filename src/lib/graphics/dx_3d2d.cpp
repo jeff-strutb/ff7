@@ -430,7 +430,7 @@ void DrawDepthSortedDrawings(GraphicsState *state)
  *      place is also stored in the entry.
  * Entry: the depth as a float, the entry and the list.
  * Exit: 1 when the row lies in the table; otherwise 0, and nothing is stored. */
-/* @draft 0x006651BE ff7 SortEntryByDepth */
+/* @behaves 0x006651BE ff7 SortEntryByDepth */
 int SortEntryByDepth(int depthBits, int entry, int table)
 {
     int found;

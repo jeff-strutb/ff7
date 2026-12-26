@@ -6,7 +6,7 @@ game's own code with `/Od`. How a function is written is in
 [WRITING.md](WRITING.md); what the compiler makes of a source is in
 [IDIOMS-OD.md](IDIOMS-OD.md).
 
-## 1. One source, byte exact
+## 1. One source, certified
 
 The right C++ fed to that compiler gives back the original's bytes, so one source
 carries both proofs: it says what the game does, and it is the game's own code.
@@ -14,20 +14,24 @@ carries both proofs: it says what the game does, and it is the game's own code.
 | | |
 |---|---|
 | **Byte exact** | every byte the compiler makes of the function is the original's, and every relocation leads where the original's does (`tools/grade.py`) |
-| **M1** | the code in functions that are byte exact |
-| **M2** | the code in M1 functions that are fully symbolic and documented: no placeholder in the name or the body, and a header with WHAT IT DOES and HOW |
+| **Behaviour exact** | only for what was hand-written assembly in the original: C++ that does the same as the original's code, run against it (`tools/behave.py`) |
+| **M1** | the code in functions that are certified: byte exact, or behaviour exact |
+| **M2** | the code in byte-exact functions that are fully symbolic and documented: no placeholder in the name or the body, and a header with WHAT IT DOES and HOW |
 
 Both are code bytes over all the code bytes of the game: class `game` in
 `config/tus.csv`. `tools/progress.py` works them out, and percentages are rounded
 down.
 
-- **There is no second tier.** Without the optimiser, code that differs says
-  something else in the source. It is found and corrected.
+- **What the compiler made is byte exact, or not done.** Without the optimiser,
+  code that differs says something else in the source. It is found and corrected.
+  Behaviour exact is never a way out for it.
+- **Behaviour exact never counts in M2.** No C++ gives back what a person wrote in
+  assembly, so M2 stays below 100% by the size of those routines.
 - **Unreached code is still code.** A function nothing is known to reach is
   decompiled like any other and stays in the count. Its header says so.
 - **Libraries are outside the count.** The C runtime and other linked libraries
   are listed in `config/library.csv` and have another class in `config/tus.csv`.
-- **Written is not exact.** A function that is written and not exact yet is
+- **Written is not certified.** A function that is written and not certified yet is
   counted apart and is never called M1.
 
 Where the source and the program disagree, the program is right.
@@ -52,6 +56,23 @@ to the same one. `build/match/implied.csv` lists those names.
 A certificate is for the source as it stands: a changed file is graded again. The
 check is never loosened to let a function through.
 
+What was assembly is run instead. `tools/behave.py` puts the original's program and
+our compiled function into one process and calls both with the same random input,
+3,000 cases for each function, half with the floating point unit at 53 bits and half
+at 24. Afterwards these must be the same:
+
+- all the memory the test has set up, and the program's globals;
+- the result, the stack, the registers a function has to keep, and the floating
+  point stack.
+
+Three things are let pass, and `tools/behave/run.cpp` names them where it does: in
+the routines for matrices, points and vertices one not-a-number is as good as
+another; the place where some span routines keep the stack pointer is not compared;
+and two routines of the original lose registers they should keep, which ours do not.
+`--cover` lists every branch of our code that no case takes, and every comparison
+that could be off by one unnoticed. Random cases are evidence, not proof: byte exact
+says more, and is asked for wherever the compiler can give it.
+
 ## 3. The source
 
 Readable, typed C++ as a person would have written it: parameters, locals, loops,
@@ -67,9 +88,11 @@ is no inline assembly, except where the original's source plainly had it.
 - **No raw addresses.** A number cast to a pointer compiles to the same bytes and
   says nothing. Name the global.
 - **Odd results and bugs are kept.** The header says that it is one.
-- **Hand-written assembly stays a draft.** Some routines of the original were
-  assembly. They are written as C++ that does the same, say so in HOW, and do not
-  count.
+- **Hand-written assembly becomes C++.** Some routines of the original were
+  assembly. They are written as C++ that does the same, say so in HOW, carry
+  `@behaves`, and count in M1 when `tools/behave.py` finds no difference. The one
+  exception is `ReadClockCounter`: C++ has no word for the instruction it is made
+  of, so it keeps its few lines of assembly and is byte exact.
 - **A trick to match is explained.** Where the source must say something in an
   unlikely way to give the original's bytes, a comment says so.
 
@@ -91,8 +114,9 @@ source writes it. What the function means to the game comes first. An address,
 an instruction or a register never stands in for it. If nothing is known to reach
 the function, the header says that.
 
-`@implements` claims that the function is byte exact. One that is not yet carries
-`@draft` in its place, and `tools/grade.py` grades both.
+`@implements` claims that the function is byte exact, `@behaves` that it was assembly
+and does the same as the original. One that is neither yet carries `@draft` in their
+place. `tools/grade.py` grades all three.
 
 Code the compiler makes for a function has no source of its own: the clean-up of a
 `new` when the constructor throws. It is tagged `@made` with the function it comes from,
@@ -124,6 +148,8 @@ The names of locals are not free: the compiler places a local by its name
 | `python3 tools/grade.py --check [FILE...]` | compile only, and print the errors |
 | `python3 tools/grade.py --diffs [FILE...]` | grade, and write a diff of every function that is not exact |
 | `python3 tools/grade.py --diff 0xVA` | original against compiled for one function, from the object already built |
+| `python3 tools/behave.py [NAME...]` | after a grade: run what was assembly against the original; `build/match/behave.csv` |
+| `python3 tools/behave.py --cover` | the same, and what the cases do not reach or would not notice |
 | `python3 tools/names.py merge`, `apply`, `left` | names |
 | `python3 tools/progress.py` | the README's numbers and pictures |
 

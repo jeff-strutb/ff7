@@ -6,7 +6,7 @@
  *      setup of textured triangles that is not used calls it.
  * Entry: number of pixels, the table, the span record.
  * Exit: nothing; the table is filled. */
-/* @draft 0x006B24A0 ff7 FillTexelOffsetRow */
+/* @behaves 0x006B24A0 ff7 FillTexelOffsetRow */
 void FillTexelOffsetRow(int count, int table, int state)
 {
     SpanState *s;

@@ -1728,11 +1728,11 @@ void CutOdinSwordTargets(void)
 
 /* WHAT IT DOES: Draws a target that is cut in two halves which slide apart.
  * HOW: In the first frame a picture of the target is asked for, the target gets its old display
- *      flags back, its special look is ended and the screen goes dark. Then the screen gets
- *      light in 3 frames and the two halves of the picture are drawn, the upper one going to
- *      the right and the lower one to the left, 8 pixels per frame and a little less each time.
- *      The line of the cut has a slope of 0. After 8 frames the task ends. A colour is made
- *      darker in the last two frames, but the packets do not use it.
+ *      flags back, its special look is ended and the screen turns white. Then the white goes in 3
+ *      frames and the two halves of the picture are drawn, the upper one going to the right and
+ *      the lower one to the left, 8 pixels per frame and a little less each time. The line of the
+ *      cut has a slope of 0. After 8 frames the task ends. A colour is made darker in the last
+ *      two frames, but the packets do not use it.
  * Entry: the task slot of the running effect (currentEffectTask); state is the target.
  * Exit: nothing. */
 /* @implements 0x004A9BA2 ff7 DrawOdinSwordCutTarget */

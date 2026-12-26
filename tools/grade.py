@@ -68,7 +68,7 @@ COLUMNS = 'va name file tag size status diff_bytes first_diff reason'.split()
 STATUSES = 'EXACT', 'DIFF', 'COMPILE-ERROR', 'MISSING'
 DIR32, REL32 = 0x06, 0x14
 
-TAG = re.compile(r'@(implements|draft)\s+0x([0-9A-Fa-f]{1,8})\s+ff7\s+([A-Za-z_~][\w:~]*)')
+TAG = re.compile(r'@(implements|behaves|draft)\s+0x([0-9A-Fa-f]{1,8})\s+ff7\s+([A-Za-z_~][\w:~]*)')
 # code the compiler makes for a function: the clean-up of a new when the constructor throws
 MADE = re.compile(r'@made\s+0x([0-9A-Fa-f]{1,8})\s+ff7\s+by\s+([A-Za-z_~][\w:~]*)')
 FLAGS = re.compile(r'@flags\s+([^*\n]+)')

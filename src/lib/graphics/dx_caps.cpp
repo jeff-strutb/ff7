@@ -410,7 +410,7 @@ void LogDirect3dCaps(int logged, TextureOrDeviceCaps *caps, FoundFeatureFlags *t
  *      graphics record.
  * Entry: column, row and the graphics record.
  * Exit: the address of the pixel. */
-/* @draft 0x0067FA10 ff7 GetPixelAddress */
+/* @behaves 0x0067FA10 ff7 GetPixelAddress */
 int GetPixelAddress(int x, int y, int graphics)
 {
     GraphicsState *g;
@@ -430,7 +430,7 @@ int GetPixelAddress(int x, int y, int graphics)
  *      record.
  * Entry: column, row, colour and the graphics record.
  * Exit: the pixel is written. */
-/* @draft 0x0067FA74 ff7 SetPixel */
+/* @behaves 0x0067FA74 ff7 SetPixel */
 void SetPixel(int x, int y, int color, int graphics)
 {
     GraphicsState *g;
@@ -532,7 +532,7 @@ void DrawTriangleSides(SplitTriangle *triangle, GraphicsState *state)
  * Entry: size in pixels, then column, row, row length in bytes and base of the source, then the
  *        same four of the target.
  * Exit: the target is written. */
-/* @draft 0x0067FDC3 ff7 CopyPixelRect */
+/* @behaves 0x0067FDC3 ff7 CopyPixelRect */
 void CopyPixelRect(int width, int height, int sourceX, int sourceY, int sourcePitch, int source, int x, int y, int pitch, int target)
 {
     int *from;
@@ -563,7 +563,7 @@ void CopyPixelRect(int width, int height, int sourceX, int sourceY, int sourcePi
  * Entry: size of the source in pixels, then column, row, row length in bytes and base of the
  *        source, then the same four of the target.
  * Exit: the target is written. */
-/* @draft 0x0067FE29 ff7 CopyPixelRectDoubled */
+/* @behaves 0x0067FE29 ff7 CopyPixelRectDoubled */
 void CopyPixelRectDoubled(int width, int height, int sourceX, int sourceY, int sourcePitch, int source, int x, int y, int pitch, int target)
 {
     u16 *from;

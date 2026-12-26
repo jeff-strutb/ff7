@@ -1246,7 +1246,7 @@ void DrawCatastropheStreak(void);
 int SweepCatastropheBeam(PsxShortVector *);
 void StartCatastropheSmoke(void);
 void DrawCatastropheSmoke(void);
-void DarkenCatastropheScreen(void);
+void WhitenCatastropheScreen(void);
 void WaitForCatastropheEnd(void);
 void ListCatastropheHits(void);
 void LoadOmnislashDrawings(void);

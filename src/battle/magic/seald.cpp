@@ -164,11 +164,11 @@ ShieldFaceCorners *PrepareShieldTriangles(EffectScratchWork *work, int corners, 
     return face;
 }
 
-/* WHAT IT DOES: Directs Shield: the shell comes together, the screen flashes dark, and a larger
+/* WHAT IT DOES: Directs Shield: the shell comes together, the screen flashes white, and a larger
  *      shell spins away.
- * HOW: Frame 1 starts the shell, frame 14 darkens the screen at once, frame 15 starts the
- *      larger shell with chance spins, frame 16 brings the light back over 3 frames, frame 32
- *      shows the hit. The task ends on frame 44. Halts while the battle is paused.
+ * HOW: Frame 1 starts the shell, frame 14 turns the screen white at once, frame 15 starts the
+ *      larger shell with chance spins, frame 16 lets the white go over 3 frames, frame 32 shows
+ *      the hit. The task ends on frame 44. Halts while the battle is paused.
  * Entry: none; reads the running effect task.
  * Exit: nothing. */
 /* @implements 0x00532F75 ff7 RunShield */

@@ -117,7 +117,7 @@ void SetSkeletonDrawFlags(int flags, int skeleton)
  *      places between are cleared.
  * Entry: the matrix.
  * Exit: the matrix is the identity. */
-/* @draft 0x0066BF60 ff7 MakeIdentityMatrix */
+/* @behaves 0x0066BF60 ff7 MakeIdentityMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void MakeIdentityMatrix(Matrix4 *matrix)
 {
@@ -139,7 +139,7 @@ void MakeIdentityMatrix(Matrix4 *matrix)
  *      The other nine values stay.
  * Entry: the matrix.
  * Exit: the fourth column and the fourth row are 0, with a 1 where they meet. */
-/* @draft 0x0066BFAC ff7 KeepMatrixRotation */
+/* @behaves 0x0066BFAC ff7 KeepMatrixRotation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void KeepMatrixRotation(Matrix4 *matrix)
 {
@@ -160,7 +160,7 @@ void KeepMatrixRotation(Matrix4 *matrix)
  * Entry: the left and the right matrix and the place for the product, each four rows of four
  *        floats.
  * Exit: nothing; nine numbers of the result are written, the fourth row and column stay. */
-/* @draft 0x0066BFDE ff7 MultiplyRotation */
+/* @behaves 0x0066BFDE ff7 MultiplyRotation */
 void MultiplyRotation(int left, int right, int result)
 {
     int start[2];
@@ -197,31 +197,35 @@ void MultiplyRotation(int left, int right, int result)
  * Entry: the left and the right matrix and the place for the product, each four rows of four
  *        floats.
  * Exit: nothing; the result is written. */
-/* @draft 0x0066C13D ff7 MultiplyByTransposedMatrix */
+/* @behaves 0x0066C13D ff7 MultiplyByTransposedMatrix */
 void MultiplyByTransposedMatrix(int left, int right, int result)
 {
     float (*a)[4];
     float (*b)[4];
-    float (*product)[4];
+    float *product;
+    float firstX;
     float x;
-    float y;
-    float z;
-    float w;
+    double cell;
+    double nextCell;
+    int row;
+    int column;
     int i;
-    int j;
 
     a = (float (*)[4])left;
     b = (float (*)[4])right;
-    product = (float (*)[4])result;
-    for (i = 0; i < 4; i++) {
-        x = a[i][0];
-        y = a[i][1];
-        z = a[i][2];
-        w = a[i][3];
-        for (j = 0; j < 4; j++) {
-            product[i][j] = x * b[j][0] + y * b[j][1] + z * b[j][2] + w * b[j][3];
-        }
+    product = (float *)result;
+    firstX = a[0][0];
+    cell = firstX * b[0][0] + a[0][1] * b[0][1] + a[0][2] * b[0][2] + a[0][3] * b[0][3];
+    /* each cell is stored after the next one is worked out, which tells when the result is one of the factors */
+    for (i = 1; i < 16; i++) {
+        row = i >> 2;
+        column = i & 3;
+        x = i == 2 ? firstX : a[row][0];
+        nextCell = x * b[column][0] + a[row][1] * b[column][1] + a[row][2] * b[column][2] + a[row][3] * b[column][3];
+        product[i - 1] = (float)cell;
+        cell = nextCell;
     }
+    product[15] = (float)cell;
 }
 
 /* WHAT IT DOES: Multiplies two 4 by 4 matrices.
@@ -230,31 +234,35 @@ void MultiplyByTransposedMatrix(int left, int right, int result)
  * Entry: the left and the right matrix and the place for the product, each four rows of four
  *        floats.
  * Exit: nothing; the result is written. */
-/* @draft 0x0066C3F4 ff7 MultiplyMatrix */
+/* @behaves 0x0066C3F4 ff7 MultiplyMatrix */
 void MultiplyMatrix(int left, int right, int result)
 {
     float (*a)[4];
     float (*b)[4];
-    float (*product)[4];
+    float *product;
+    float firstX;
     float x;
-    float y;
-    float z;
-    float w;
+    double cell;
+    double nextCell;
+    int row;
+    int column;
     int i;
-    int j;
 
     a = (float (*)[4])left;
     b = (float (*)[4])right;
-    product = (float (*)[4])result;
-    for (i = 0; i < 4; i++) {
-        x = a[i][0];
-        y = a[i][1];
-        z = a[i][2];
-        w = a[i][3];
-        for (j = 0; j < 4; j++) {
-            product[i][j] = x * b[0][j] + y * b[1][j] + z * b[2][j] + w * b[3][j];
-        }
+    product = (float *)result;
+    firstX = a[0][0];
+    cell = firstX * b[0][0] + a[0][1] * b[1][0] + a[0][2] * b[2][0] + a[0][3] * b[3][0];
+    /* each cell is stored after the next one is worked out, which tells when the result is one of the factors */
+    for (i = 1; i < 16; i++) {
+        row = i >> 2;
+        column = i & 3;
+        x = i == 2 ? firstX : a[row][0];
+        nextCell = x * b[0][column] + a[row][1] * b[1][column] + a[row][2] * b[2][column] + a[row][3] * b[3][column];
+        product[i - 1] = (float)cell;
+        cell = nextCell;
     }
+    product[15] = (float)cell;
 }
 
 /* WHAT IT DOES: Multiplies two matrices that hold a rotation and a displacement.
@@ -263,7 +271,7 @@ void MultiplyMatrix(int left, int right, int result)
  * Entry: the left and the right matrix and the place for the product, each four rows of four
  *        floats.
  * Exit: nothing; the first three columns of the result are written, the fourth stays. */
-/* @draft 0x0066C6AB ff7 MultiplyMoveMatrix */
+/* @behaves 0x0066C6AB ff7 MultiplyMoveMatrix */
 void MultiplyMoveMatrix(int left, int right, int result)
 {
     float (*a)[4];
@@ -296,7 +304,7 @@ void MultiplyMoveMatrix(int left, int right, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C846 ff7 RotateVector */
+/* @behaves 0x0066C846 ff7 RotateVector */
 void RotateVector(int matrix, int vector, int result)
 {
     float (*m)[4];
@@ -320,31 +328,36 @@ void RotateVector(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; four floats are written. */
-/* @draft 0x0066C8B0 ff7 TransformPointToClip */
+/* @behaves 0x0066C8B0 ff7 TransformPointToClip */
 void TransformPointToClip(int matrix, int vector, int result)
 {
     float (*m)[4];
+    float *from;
     float *out;
-    float x;
-    float y;
-    float z;
-    int i;
+    double first;
+    double second;
+    double third;
+    double fourth;
 
     m = (float (*)[4])matrix;
+    from = (float *)vector;
     out = (float *)result;
-    x = ((float *)vector)[0];
-    y = ((float *)vector)[1];
-    z = ((float *)vector)[2];
-    for (i = 0; i < 4; i++) {
-        out[i] = x * m[0][i] + y * m[1][i] + z * m[2][i] + m[3][i];
-    }
+    first = from[0] * m[0][0] + from[1] * m[1][0] + from[2] * m[2][0] + m[3][0];
+    second = from[0] * m[0][1] + from[1] * m[1][1] + from[2] * m[2][1] + m[3][1];
+    third = from[0] * m[0][2] + from[1] * m[1][2] + from[2] * m[2][2] + m[3][2];
+    out[0] = (float)first;
+    out[1] = (float)second;
+    /* when the result is the point itself, this takes the new x and y */
+    fourth = from[0] * m[0][3] + from[1] * m[1][3] + from[2] * m[2][3] + m[3][3];
+    out[2] = (float)third;
+    out[3] = (float)fourth;
 }
 
 /* WHAT IT DOES: Transforms a point by the rotation and the displacement of a matrix.
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C948 ff7 TransformPoint */
+/* @behaves 0x0066C948 ff7 TransformPoint */
 void TransformPoint(int matrix, int vector, int result)
 {
     float (*m)[4];
@@ -368,7 +381,7 @@ void TransformPoint(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; only the third float of the result is written. */
-/* @draft 0x0066C9BD ff7 TransformPointDepth */
+/* @behaves 0x0066C9BD ff7 TransformPointDepth */
 void TransformPointDepth(int matrix, int vector, int result)
 {
     float (*m)[4];
@@ -389,7 +402,7 @@ void TransformPointDepth(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C9EE ff7 RotateVectorBack */
+/* @behaves 0x0066C9EE ff7 RotateVectorBack */
 void RotateVectorBack(int matrix, int vector, int result)
 {
     float (*m)[4];
@@ -414,7 +427,7 @@ void RotateVectorBack(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066CA58 ff7 MultiplyByRows */
+/* @behaves 0x0066CA58 ff7 MultiplyByRows */
 void MultiplyByRows(int matrix, int vector, int result)
 {
     float (*m)[4];

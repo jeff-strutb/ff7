@@ -88,7 +88,7 @@ void ChooseLineRoutine(SoftwareRenderState *drawingState, TriangleRoutines *rout
  *      test.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B454F ff7 DrawFlatLinePixels */
+/* @behaves 0x006B454F ff7 DrawFlatLinePixels */
 void DrawFlatLinePixels(LineState *s)
 {
     int pixel;
@@ -136,7 +136,7 @@ void SkipMixedFlatLine(void)
  *      added.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B45D0 ff7 AddFlatLinePixels */
+/* @behaves 0x006B45D0 ff7 AddFlatLinePixels */
 void AddFlatLinePixels(LineState *s)
 {
     int pixel;
@@ -170,7 +170,7 @@ void AddFlatLinePixels(LineState *s)
  *      depth test.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B4668 ff7 DrawSmoothLinePixels */
+/* @behaves 0x006B4668 ff7 DrawSmoothLinePixels */
 void DrawSmoothLinePixels(LineState *s)
 {
     int pixel;
@@ -223,7 +223,7 @@ void SkipMixedSmoothLine(void)
  *      added.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B4789 ff7 AddSmoothLinePixels */
+/* @behaves 0x006B4789 ff7 AddSmoothLinePixels */
 void AddSmoothLinePixels(LineState *s)
 {
     int pixel;

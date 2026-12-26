@@ -363,13 +363,13 @@ s16 ReadRamuhCameraFrames(int *scriptPointer)
 /* WHAT IT DOES: Runs the summon Ramuh frame by frame: lightning breaks up the ground, a rock
  *      rises with Ramuh on it, and his staff sends lightning over the enemies.
  * HOW: The stage gets half dark in frames 0 to 3. Frame 4 sends a bolt of 15 frames with sparks
- *      every fourth frame, frame 24 starts the storm of bolts and frame 34 the rising rock with
- *      a shake of the camera of 50, then 30 and 10. At frame 103 the screen goes dark, and at
- *      104 it gets light again with Ramuh shown. From frame 154 on the tip of his staff is
+ *      every fourth frame, frame 24 starts the storm of bolts and frame 34 the rising rock with a
+ *      shake of the camera of 50, then 30 and 10. At frame 103 the screen turns white, and at 104
+ *      the white begins to go, with Ramuh shown. From frame 154 on the tip of his staff is
  *      followed. At 184 a burst and a glow start there, at 194 the lightning to the enemies and
  *      the sparks before the camera. At 209 Ramuh is taken away and the targets begin to shake.
- *      At 239 the shake ends, each target gets its hit and its old place, and at 259 the stage
- *      is whole again and the sounds are freed.
+ *      At 239 the shake ends, each target gets its hit and its old place, and at 259 the stage is
+ *      whole again and the sounds are freed.
  * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
 /* @implements 0x00598071 ff7 RunRamuhScene */

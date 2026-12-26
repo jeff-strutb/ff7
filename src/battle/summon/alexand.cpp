@@ -413,16 +413,16 @@ void RunAlexanderParticles(void)
 /* WHAT IT DOES: Leads the whole summon of Alexander from the breaking ground to the damage.
  * HOW: Works out the matrix of the scene as the camera sees it, then starts the parts by the
  *      frame. 0 takes the pictures of the ground. 5 bends the ground, with smoke, a shaking
- *      camera and sound. 43 asks for the creature, 44 raises it out of the ground, 75 lets
- *      pieces fall off it, 105 fades the stage and lets smoke stream, 155 plays the sound of
- *      its step, 179 shakes the camera and blows 40 puffs from two places beside it. 190 sprays
- *      sparks before its head, 215 draws two rays over the ground at random, 245 is the flash
- *      with beams, 250 the blast with 40 flying pieces and 100 dark triangles on the ground,
- *      270 the pictures of the explosion. 272 darkens the screen and 289 sends the creature
- *      away. At 291 the light comes back, the targets are hit, and the pictures of the ground
- *      and the sounds are given back. The random values have a fixed value beside them behind a
- *      test for 0 that never holds; the same is true of the first part, which would slide the
- *      pictures of the ground over the screen.
+ *      camera and sound. 43 asks for the creature, 44 raises it out of the ground, 75 lets pieces
+ *      fall off it, 105 fades the stage and lets smoke stream, 155 plays the sound of its step,
+ *      179 shakes the camera and blows 40 puffs from two places beside it. 190 sprays sparks
+ *      before its head, 215 draws two rays over the ground at random, 245 is the flash with
+ *      beams, 250 the blast with 40 flying pieces and 100 dark triangles on the ground, 270 the
+ *      pictures of the explosion. 272 turns the screen white and 289 sends the creature away. At
+ *      291 the white goes again, the targets are hit, and the pictures of the ground and the
+ *      sounds are given back. The random values have a fixed value beside them behind a test for
+ *      0 that never holds; the same is true of the first part, which would slide the pictures of
+ *      the ground over the screen.
  * Entry: none; reads the running effect task.
  * Exit: nothing. */
 /* @implements 0x005025CE ff7 RunAlexanderScene */

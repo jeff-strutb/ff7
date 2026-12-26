@@ -27,7 +27,9 @@ function in a loop, this rule takes its place.
    function, functions without a tag. Correct all of them.
 5. `python3 tools/grade.py --diffs FILE...`, once. Read every diff of the lot in
    `build/match/diff/`, correct them all, and grade the lot again. What is exact
-   gets `@implements`, the rest keeps `@draft`.
+   gets `@implements`, the rest keeps `@draft`. What was assembly in the original
+   gets a test in `tools/behave/tests.h`, and `@behaves` when `tools/behave.py`
+   finds no difference.
 6. Write `config/names.d/<lot>.csv`: the names you can prove.
 
 A finding about the compiler that is not in IDIOMS-OD.md goes in your report,

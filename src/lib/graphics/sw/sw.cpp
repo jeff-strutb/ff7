@@ -70,7 +70,7 @@ void SetSoftwareRendererSettings(SoftwareRendererSettings *settings, GraphicsSta
  *      transparency is worked out last, as the texel that is left out.
  * Entry: the drawing data and the graphics record.
  * Exit: nothing; the state is filled. */
-/* @draft 0x0067FFDB ff7 FillSoftwareTables */
+/* @behaves 0x0067FFDB ff7 FillSoftwareTables */
 void FillSoftwareTables(int state, int graphics)
 {
     union { u8 part[4]; int word; } black;

@@ -303,12 +303,14 @@ void FinishSpareSmoothVertex(SpareSmoothVertex *vertex, int *drawData)
  *      position is turned into fixed point and compared with the four sides of the picture, and
  *      a vertex inside is passed to the routine for its colour and texture. What is wrong with
  *      a vertex is kept as flags: left, right, above, below, nearer than 0, beyond 1, behind
- *      the eye. When there are more vertices than room only a message is printed.
+ *      the eye. When there are more vertices than room only a message is printed. The original
+ *      moves the stack the wrong way after each call and so loses three registers of its
+ *      caller, which keeps nothing in them.
  * Entry: number of vertices, the vertices, the vertex data with matrix and sides of the
  *        viewport, and the drawing data.
  * Exit: nothing; the buffer is filled, and it holds the flags that any vertex has and those
  *        that all have. */
-/* @draft 0x006A50EB ff7 TransformModelVertices */
+/* @behaves 0x006A50EB ff7 TransformModelVertices */
 void TransformModelVertices(int count, int source, int buffer, int graphics)
 {
     float transformed[4];
@@ -456,7 +458,7 @@ void LoadScreenVertices(int vertexCount, DrawVertex *vertices, VertexRenderData 
  *      blue become floats through the same table, and the colour is also kept as one word.
  * Entry: the vertex on the screen and the drawing data.
  * Exit: the vertex is changed. */
-/* @draft 0x006A547A ff7 FinishFullVisibleVertex */
+/* @behaves 0x006A547A ff7 FinishFullVisibleVertex */
 void FinishFullVisibleVertex(VisibleFullVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -480,7 +482,7 @@ void FinishFullVisibleVertex(VisibleFullVertex *vertex, int *drawData)
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A54EF ff7 FinishFlatDepthVisibleVertex */
+/* @behaves 0x006A54EF ff7 FinishFlatDepthVisibleVertex */
 void FinishFlatDepthVisibleVertex(VisibleFlatDepthVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -498,7 +500,7 @@ void FinishFlatDepthVisibleVertex(VisibleFlatDepthVertex *vertex, int *drawData)
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A5535 ff7 FinishFlatVisibleVertex */
+/* @behaves 0x006A5535 ff7 FinishFlatVisibleVertex */
 void FinishFlatVisibleVertex(VisibleFlatVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -516,7 +518,7 @@ void FinishFlatVisibleVertex(VisibleFlatVertex *vertex, int *drawData)
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A5572 ff7 FinishTexturedDepthVisibleVertex */
+/* @behaves 0x006A5572 ff7 FinishTexturedDepthVisibleVertex */
 void FinishTexturedDepthVisibleVertex(VisibleTexturedDepthVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -536,7 +538,7 @@ void FinishTexturedDepthVisibleVertex(VisibleTexturedDepthVertex *vertex, int *d
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A55C4 ff7 FinishTexturedVisibleVertex */
+/* @behaves 0x006A55C4 ff7 FinishTexturedVisibleVertex */
 void FinishTexturedVisibleVertex(VisibleTexturedVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -555,7 +557,7 @@ void FinishTexturedVisibleVertex(VisibleTexturedVertex *vertex, int *drawData)
  *      depth scale. The texture place is multiplied by the size of the texture.
  * Entry: the vertex on the screen and the drawing data.
  * Exit: the vertex is changed. */
-/* @draft 0x006A560D ff7 FinishTexturedDepthVertexAgain */
+/* @behaves 0x006A560D ff7 FinishTexturedDepthVertexAgain */
 void FinishTexturedDepthVertexAgain(VisibleTexturedDepthVertex *vertex, int *graphics)
 {
     if (!vertex->converted) {
@@ -576,7 +578,7 @@ void FinishTexturedDepthVertexAgain(VisibleTexturedDepthVertex *vertex, int *gra
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A5661 ff7 FinishSmoothDepthVisibleVertex */
+/* @behaves 0x006A5661 ff7 FinishSmoothDepthVisibleVertex */
 void FinishSmoothDepthVisibleVertex(VisibleSmoothDepthVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
@@ -598,7 +600,7 @@ void FinishSmoothDepthVisibleVertex(VisibleSmoothDepthVertex *vertex, int *drawD
  * Entry: the vertex on the screen and the drawing data. Reached through a table of vertex
  *        routines.
  * Exit: the vertex is changed. */
-/* @draft 0x006A56C4 ff7 FinishSmoothVisibleVertex */
+/* @behaves 0x006A56C4 ff7 FinishSmoothVisibleVertex */
 void FinishSmoothVisibleVertex(VisibleSmoothVertex *vertex, int *drawData)
 {
     if (!vertex->converted) {
