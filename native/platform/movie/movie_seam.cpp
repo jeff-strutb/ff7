@@ -155,6 +155,9 @@ static int find_film(const char *name, FilmRow *r)
     return found;
 }
 
+static int plain_films(void);
+static const uint8_t *grain_square(void);
+
 /* ---- opening and closing ---------------------------------------------------------------- */
 void CloseMovie(void)
 {
@@ -210,6 +213,8 @@ int OpenMovie(int path, int, int *, int *)
     isMovieRunning = 0;
     movieEnded = 0;
     chosen = begun = drawable = ended_at = music_waits = fades = 0;
+    if (!plain_films())
+        grain_square();
     if (find_film(name, &row) && find_file(row.file, file, sizeof file)) {
         film = mov_open_at(file, setup(), 0);
         /* the disc's sound comes up; one film starts silent and one soft, and the field's script does the rest */
@@ -327,25 +332,37 @@ static int plain_films(void)
     return plain;
 }
 
+/* the grain is made once, when the program opens its first film: the publishers' before the title */
+static const uint8_t *grain_square(void)
+{
+    static uint8_t *square;
+    if (!square) {
+        square = (uint8_t *)malloc(GRAIN_TILE * GRAIN_TILE * 4);
+        if (!square)
+            ff7_die("out of memory for a film's picture");
+        grain_make(square);
+    }
+    return square;
+}
+
 /* A picture has a square of grain below it in its texture, which stays there from picture to picture. */
 static uint32_t new_texture(uint32_t id, const uint8_t *rgba, int w, int h)
 {
     int wide = w > GRAIN_TILE ? w : GRAIN_TILE;
     size_t line = (size_t)wide * 4;
-    uint8_t *sheet, *square;
+    const uint8_t *square;
+    uint8_t *sheet;
     if (plain_films())
         return rdr_texture(id, rgba, w, h);
     sheet = (uint8_t *)calloc(line, (size_t)h + GRAIN_TILE);
-    square = (uint8_t *)malloc(GRAIN_TILE * GRAIN_TILE * 4);
-    if (!sheet || !square)
+    if (!sheet)
         ff7_die("out of memory for a film's picture");
     for (int y = 0; y < h; y++)
         memcpy(sheet + line * y, rgba + (size_t)w * 4 * y, (size_t)w * 4);
-    grain_make(square);
+    square = grain_square();
     for (int y = 0; y < GRAIN_TILE; y++)
         memcpy(sheet + line * (h + y), square + y * GRAIN_TILE * 4, GRAIN_TILE * 4);
     id = rdr_texture(id, sheet, wide, h + GRAIN_TILE);
-    free(square);
     free(sheet);
     return id;
 }
@@ -419,6 +436,18 @@ int IsMovieOpen(void)
 int film_waits(void)
 {
     return fieldState->request == 3 || fieldState->request == 4 || (film && !isMovieRunning);
+}
+
+/* A field's script has a film read, and goes on when its first picture is there */
+int IsFilmReady(void)
+{
+    return !film || mov_ready(film);
+}
+
+/* and plays it: 0 while the picture still changes from the field to the film */
+int IsFilmToBegin(void)
+{
+    return isMovieRunning || !film || !mov_from_disc(film) || fieldShownUnderMovie == 1 || moviesLocked == 1 || FilmMayBegin();
 }
 
 int film_from_disc(void)

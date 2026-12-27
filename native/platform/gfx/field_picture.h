@@ -7,6 +7,8 @@ void MoveFieldRows(int cut);
 void BeginFieldPicture(void);
 void EndFieldPicture(void);
 int LeaveFieldPicture(void);
+int FilmMayBegin(void);
+int IsFilmAwaited(void);
 int film_waits(void);                         /* a film is asked for or has been read, and does not play yet */
 int film_from_disc(void);                     /* platform/movie/movie_seam.cpp: one plays, and it is not one in memory */
 #endif

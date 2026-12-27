@@ -75,6 +75,7 @@ void     gfx_snapshot(uint32_t t);
 /* The step being recorded draws the picture of the one before it: that becomes texture t, which must have been
  * a snapshot once. No frame of the display is spent on it. */
 void     gfx_feed(uint32_t t);
+void     gfx_feed_room(uint32_t t);
 
 /* ---- the step being recorded ---- */
 void gfx_clear(int colour, int depth, const float rgba[4]);

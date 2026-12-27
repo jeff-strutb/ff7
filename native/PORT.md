@@ -75,13 +75,15 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   twice at most, with its models and effects; the message windows keep their size. The rows that are left follow the
   player, or go only as far as it takes to keep everybody in sight where a script leads the view, and never show more
   than the original did. Rooms that are painted on black stay on black, with all that was painted of them. A film that
-  covers the field stays whole. Where the field turns into one, its last picture fades out over the film while black
-  closes in from the window's edges, and where a film ends its last picture fades into the field while the black opens
-  again, both seen from the same place. That goes on over a change of fields and over the moment for which scripts blank
-  the field. The few films in memory are moving backdrops: such a one is shown larger as soon as a model stands before
-  it. Layers that the original repeats while they scroll go on past the 640, and those laid over the screen (flames,
-  driving snow) are drawn larger, in their shape, until they cover the window. In a window of the original's shape a
-  field looks as it did.
+  covers the field stays whole. Where the field turns into one, black closes in from the window's edges over the field
+  while that still goes on; half a second later the film begins, scripts wait until then, and it fades in through the
+  field's last picture. Where a film ends the same runs backwards at the same pace: its last picture fades into the
+  field while the black opens. The black is solid wherever it is, only what lies between it fades, and both are seen
+  from the same place. That goes on over a change of fields and over the moment for which scripts blank the field. A
+  film is opened and drawn on its own thread, so that the field never stands still for it. The few films in memory are
+  moving backdrops: such a one is shown larger as soon as a model stands before it. Layers that the original repeats
+  while they scroll go on past the 640, and those laid over the screen (flames, driving snow) are drawn larger, in their
+  shape, until they cover the window. In a window of the original's shape a field looks as it did.
 - Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), the submarine more of the sea's floor, and the chocobo
   race has no strips above and below. The backdrop of its betting and the picture behind the names of the opening are
   drawn larger until they cover the window; the names come in from the window's edges and arrive on the same frame.

@@ -1,8 +1,8 @@
 --- a/src/field/field_loop.cpp
 +++ b/src/field/field_loop.cpp
-@@ -1,4 +1,56 @@
+@@ -1,5 +1,59 @@
  #include "game.h"
-+
+ 
 +/* The port: the field is stepped 60 times a second, and two of these ticks are one frame of the
 + * original's 30. The first is the beat: only then do the scripts run and count, and what goes by frames
 + * is shown half way. The second makes the frame whole: everything stands where the original had it. */
@@ -24,6 +24,7 @@
 +extern void ForgetFieldView(void);
 +extern void KeepFieldWindows(void);           /* model_draw.cpp */
 +extern void StartLeaveFade(void);             /* fade.cpp */
++extern int IsFilmAwaited(void);               /* platform/gfx/field_picture.cpp */
 +
 +static KEPT int pressedSince;                      /* the buttons that went down since the scripts looked last */
 +static KEPT int scriptsHeld;                       /* what the scripts saw held then */
@@ -49,15 +50,17 @@
 +    set_field_keys(scriptsHeld, seen, pressedSince, scriptsHeld & ~seen);
 +    scriptsHeld = seen;
 +    pressedSince = 0;
-+    if (currentGameMode != 5) {
++    /* while the black closes before a film they wait, for what they do next goes with the film's pictures */
++    if (currentGameMode != 5 && !IsFilmAwaited()) {
 +        RunFieldEvents();
 +    }
 +    set_field_keys(before, held, pressed, released);
 +}
- 
++
  /* WHAT IT DOES: Sets what the program does after this frame of the field.
   * HOW: Stores the number.
-@@ -99,6 +151,10 @@
+  * Entry: 0 to go on, 1 to wait for the end of the fade, 2 to change to another module.
+@@ -99,6 +153,10 @@
      int triangles;
      int model;
  
@@ -68,7 +71,7 @@
      KeepEnteredField();
      fieldCameraReplaced = 0;
      movieCameraActive = 0;
-@@ -144,6 +200,8 @@
+@@ -144,6 +202,8 @@
          layer3ScrollSpeedY = 0;
          layer4ScrollSpeedX = 0;
          layer4ScrollSpeedY = 0;
@@ -77,7 +80,7 @@
          heldKeysBefore = 0;
          heldKeys = 0;
          newKeys = 0;
-@@ -161,7 +219,7 @@
+@@ -161,7 +221,7 @@
          ClearPaletteChange();
          FieldBackgroundStub();
          battlesLocked = 0;
@@ -86,7 +89,7 @@
          moviesLocked = 0;
          ClearFieldKeys();
          playerModelSlot = playerModel;
-@@ -217,9 +275,11 @@
+@@ -217,9 +277,11 @@
          SLOT ref<GraphicsState> oneGraphics;
      } L;
  
@@ -99,7 +102,7 @@
          StorePositionInSavemap();
          switch (fieldRequest) {
          case 15:
-@@ -253,25 +313,28 @@
+@@ -253,25 +315,28 @@
      UpdateSound();
      SetFieldExitMode(0);
      fieldDrawBuffer = fieldDrawBuffer & 1;
@@ -142,7 +145,16 @@
      if (fieldRequest == 13) {
          currentGameMode = 12;
          SetFieldExitMode(2);
-@@ -351,8 +414,12 @@
+@@ -295,7 +360,7 @@
+         SetFieldExitMode(2);
+         return 0;
+     }
+-    if (L.keys & 0x10 && (!fieldMenuLocked && !moviePlaying)) {
++    if (L.keys & 0x10 && (!fieldMenuLocked && !moviePlaying && !IsFilmAwaited())) {
+         previousModule = 1;
+         currentGameMode = 5;
+         fieldRequest = 9;
+@@ -351,8 +416,12 @@
          }
          SetFieldExitMode(2);
      }
@@ -156,7 +168,7 @@
      }
      UpdateFieldLines(&fieldModelStates[playerModelSlot], (FieldLine *)&fieldLines[0].startX);
      CheckTalkToModel();
-@@ -369,6 +436,7 @@
+@@ -369,6 +438,7 @@
                  fadeMode = 13;
                  leaveFadeMode = 13;
                  fadeAmount = 0;
@@ -164,7 +176,7 @@
                  screenChangeStep = 1;
                  fieldLeaveState = 1;
              } else if (!fadeMode) {
-@@ -446,6 +514,7 @@
+@@ -446,6 +516,7 @@
              fadeMode = 3;
              leaveFadeMode = 3;
              fadeAmount = 0;

@@ -29,6 +29,7 @@ enum {
     HEARD = 1 << 16,                     /* frames of sound; a power of two */
     LEAD = SOUND_RATE / 2,               /* how far the sound is pushed before it is heard */
     PIECE = 1024,
+    EVENED = 16,                         /* pictures over which the first one's early showing is made up for */
     TRY_EVERY = 15,                      /* pictures from one trial to the next */
     QUICK = 3, SLOW = 12                 /* so many quick trials bring it back, so many slow ones end it */
 };
@@ -67,6 +68,7 @@ struct mov {
     int64_t skip;                        /* pictures before this one are not drawn */
     int64_t last, over;                  /* the last picture, or -1 while it is not known, and the end */
     int done, told;
+    int64_t early;                       /* so much before its time the first picture shows */
     int waiting;                         /* picture made is in its slot, but its time is not known yet */
 
     /* sound: the thread's own, but for sound, pushed and sound_over */
@@ -193,8 +195,10 @@ static void go_on(mov *m)
             now += SOUND_RATE / 15;
         m->known = now;
         /* a picture shows when the next has come in, and the first at once */
-        if (m->waiting && n)
-            s->due = now;
+        if (m->waiting && !n)
+            m->early = now;
+        else if (m->waiting)
+            s->due = now - (n < EVENED ? m->early * (EVENED - n) / EVENED : 0);
         ready = m->waiting;
         if (more && p.number < m->how.frames) {
             if (p.w == m->w && p.h == m->h && p.size > CAMERA) {
@@ -339,16 +343,26 @@ static void drop(mov *m)
     free(m);
 }
 
-/* the size of a disc's pictures stands with each of them: the first says it for the film */
-static int first_size(const char *path, int *w, int *h)
+static void find_sound(void *user, const uint8_t *sector, int64_t at)
+{
+    mov *m = (mov *)user;
+    int16_t pcm[XA_FRAMES * 2];
+    (void)at;
+    if (xa_sector(&m->drive, sector, pcm))
+        m->has_sound = 1;
+}
+
+/* the size of a disc's pictures stands with each of them: the first says it for the film. Its first sector of sound, if
+ * it has any, comes before that picture is whole */
+static int first_look(mov *m, const char *path)
 {
     str *s = (str *)malloc(sizeof *s);
     str_picture p;
     int ok = 0;
     if (s && str_open(s, path)) {
-        ok = str_next(s, &p, 0, 0);
-        *w = p.w;
-        *h = p.h;
+        ok = str_next(s, &p, find_sound, m);
+        m->w = p.w;
+        m->h = p.h;
         str_close(s);
     }
     free(s);
@@ -375,7 +389,8 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
     m->last = -1;
     mdec_init();
     if (how->kind == MOV_FROM_DISC) {
-        ok = first_size(path, &m->w, &m->h) && str_open(&m->disc, path);
+        xa_init(&m->drive, how->left, how->right);
+        ok = first_look(m, path) && str_open(&m->disc, path);
         m->heard = (int16_t (*)[2])malloc(HEARD * sizeof *m->heard);
         ok = ok && m->heard;
         xa_init(&m->drive, how->left, how->right);
@@ -395,12 +410,12 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
     m->lock = host_mutex_new();
     m->turn = host_cond_new();
     if (ok && m->lock && m->turn) {
-        while (m->made <= at && m->last < 0) {
+        while (at && m->made <= at && m->last < 0) {
             go_on(m);
             if (m->known - HEARD / 2 > m->pushed)       /* sound that is passed over makes room */
                 m->pushed = m->known - HEARD / 2;
         }
-        ok = m->made > 0;
+        ok = !at || m->made > 0;
         if (ok && at) {
             m->shown = at < m->made ? at : m->made - 1;
             m->pushed = m->pic[m->shown % SLOTS].due;
@@ -483,9 +498,25 @@ void mov_go_on(mov *m)
     host_mutex_unlock(m->lock);
 }
 
+/* the lock is held */
+static int has_first(const mov *m) { return m->made > 0 || m->last >= 0 || m->dead; }
+
+int mov_ready(mov *m)
+{
+    int ready;
+    host_mutex_lock(m->lock);
+    while (check_on() && !has_first(m))      /* a check's clock does not wait for the thread, so the check does */
+        host_cond_wait(m->turn, m->lock, 100);
+    ready = has_first(m);
+    host_mutex_unlock(m->lock);
+    return ready;
+}
+
 void mov_start(mov *m)
 {
     host_mutex_lock(m->lock);
+    while (!has_first(m))
+        host_cond_wait(m->turn, m->lock, 100);
     if (!m->started) {
         m->last_ns = host_ticks_ns();
         m->started = 1;

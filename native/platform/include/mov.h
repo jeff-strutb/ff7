@@ -6,7 +6,8 @@
  *
  * A film from the disc goes at the disc's own pace, 150 sectors a second, whatever pictures it holds:
  * most are 15 a second, some a little quicker. As on the console a picture shows when the one after
- * it has come in. A few short films lie in memory as a whole, without sound; they have a rate.
+ * it has come in. Only the first does so at once, where the console showed the field a while longer, and
+ * the next few come a little early, so that the first does not stand still for that while. A few short films lie in memory as a whole, without sound; they have a rate.
  *
  * A thread stays a few pictures ahead. The sound goes to snd_stream_* as 44,100 stereo frames a
  * second, and the pictures follow what has been heard of it; a film without sound follows the host's
@@ -32,7 +33,8 @@ typedef struct mov_setup {
     int left, right;                             /* how loud the drive plays each side, 128 as it is */
 } mov_setup;
 
-/* The film's file of raw sectors. 0: not there, or not a film. The first picture is made here. */
+/* The film's file of raw sectors. 0: not there, or not a film. The film's thread makes the first picture; mov_start
+ * waits for it, and mov_ready says whether it is there. */
 mov  *mov_open(const char *path, const mov_setup *how);
 /* the same, with picture number at, counted from 0, as the first to show: for a quick save */
 mov  *mov_open_at(const char *path, const mov_setup *how, int64_t at);
@@ -42,6 +44,7 @@ void  mov_go_on(mov *m);                         /* the game stood still: that w
 void  mov_close(mov *m);
 void  mov_size(const mov *m, int *w, int *h);
 int   mov_from_disc(const mov *m);
+int   mov_ready(mov *m);
 void  mov_start(mov *m);                         /* the first picture shows, and the sound starts */
 void  mov_pause(mov *m, int paused);             /* picture and sound stand still */
 /* Goes on to the picture due now; once in a step of the game. It goes on by one at a time, so that a

@@ -36,6 +36,7 @@ typedef struct op {
     rdr_state st;
     int vx, vy, vw, vh;
     float border[4];                             /* a field's, when border[2] is not 0 */
+    float zoom, move[2];                         /* where it was seen */
     uint32_t v0, nv, i0, ni;
 } op;
 
@@ -202,6 +203,8 @@ static op *new_op(int kind)
         o->vh = 480;
     }
     memcpy(o->border, s_border, sizeof o->border);
+    o->zoom = s_zoom;
+    memcpy(o->move, s_move, sizeof o->move);
     return o;
 }
 
@@ -1144,16 +1147,25 @@ static void look(const shape *s)
     gfx_view.y1 = 240 + s->vh / 2;
 }
 
+/* A step is drawn once more, but only its field, and all of that which a film has room for, from where films are seen. */
+static int s_room;
+static float room_x(const op *o, float x, float w) { return (x - o->move[0] * w) / o->zoom; }
+static float room_y(const op *o, float y, float w) { return (y - o->move[1] * w) / o->zoom + 16 * w; }
+
 static void scissor(rdr_state *st, const op *o, const shape *s)
 {
     float k = (float)s->w / s->vw, ox = (float)s->w / 2 - 320 * k, oy = (float)s->h / 2 - 240 * k;
     int x0 = o->vx, y0 = o->vy, x1 = o->vx + o->vw, y1 = o->vy + o->vh;
     int box = o->space == GFX_SPACE_BOX;
     if (o->border[2] > 0) {
-        st->sx0 = (int32_t)floorf(fmaxf(0, ox + o->border[0] * k) + 0.5f);
-        st->sy0 = (int32_t)floorf(fmaxf(0, oy + o->border[1] * k) + 0.5f);
-        st->sx1 = (int32_t)floorf(fminf((float)s->w, ox + o->border[2] * k) + 0.5f);
-        st->sy1 = (int32_t)floorf(fminf((float)s->h, oy + o->border[3] * k) + 0.5f);
+        float b[4];
+        memcpy(b, o->border, sizeof b);
+        for (int i = 0; i < 4 && s_room; i++)
+            b[i] = i & 1 ? room_y(o, b[i], 1) : room_x(o, b[i], 1);
+        st->sx0 = (int32_t)floorf(fmaxf(0, ox + b[0] * k) + 0.5f);
+        st->sy0 = (int32_t)floorf(fmaxf(0, oy + b[1] * k) + 0.5f);
+        st->sx1 = (int32_t)floorf(fminf((float)s->w, ox + b[2] * k) + 0.5f);
+        st->sy1 = (int32_t)floorf(fminf((float)s->h, oy + b[3] * k) + 0.5f);
         return;
     }
     if (o->space == GFX_SPACE_STRETCH || o->noclip || o->vw <= 0 || o->vh <= 0) {
@@ -1193,7 +1205,7 @@ static void replay(const layer *l, int gap, const shape *s)
             rdr_clear(o->rgba, o->colour, o->depth, NULL);
             continue;
         }
-        if (!o->ni)
+        if (!o->ni || (s_room && o->border[2] <= 0))
             continue;
         if (o->nv > s_cout) {
             s_cout = o->nv * 2;
@@ -1226,6 +1238,10 @@ static void replay(const layer *l, int gap, const shape *s)
                 if (!(v->edge & GFX_PLACE) && memcmp(p->rgba, v->rgba, 4))
                     for (c = 0; c < 4; c++)
                         d->rgba[c] = (uint8_t)((float)p->rgba[c] + ((float)v->rgba[c] - (float)p->rgba[c]) * a + 0.5f);
+            }
+            if (s_room) {
+                x = room_x(o, x, w);
+                y = room_y(o, y, w);
             }
             if (o->space == GFX_SPACE_STRETCH) {
                 d->x = (x / 320 - w);
@@ -1411,8 +1427,23 @@ static float part_at(const layer *l, double t)
 
 /* The step before, whole, as the first thing of a frame: it becomes a texture that the present step draws. */
 static uint32_t s_feed;
+static int s_feed_room;
 
-void gfx_feed(uint32_t t) { s_feed = t; }
+/* what is drawn before the frame is made needs its name already */
+static void name_feed(uint32_t t, int room)
+{
+    static const uint8_t nothing[4] = { 0, 0, 0, 255 };
+    uint32_t *slot = gfx_texture_slot(t);
+    if (slot && !*slot)
+        *slot = rdr_texture(0, nothing, 1, 1);
+    s_feed = t;
+    s_feed_room = room;
+}
+
+void gfx_feed(uint32_t t) { name_feed(t, 0); }
+
+/* only the field in it, but the whole of that: what a film's window shows, gfx_field with no fill */
+void gfx_feed_room(uint32_t t) { name_feed(t, 1); }
 
 static void feed(const shape *s)
 {
@@ -1424,7 +1455,9 @@ static void feed(const shape *s)
     was.last = was.before;
     was.part = 1;
     rdr_clear(black, 1, 1, NULL);
+    s_room = s_feed_room;
     replay(&was, 0, s);
+    s_room = 0;
     *slot = rdr_grab(*slot);
 }
 

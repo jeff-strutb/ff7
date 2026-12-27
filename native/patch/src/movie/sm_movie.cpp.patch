@@ -1,0 +1,30 @@
+--- a/src/movie/sm_movie.cpp
++++ b/src/movie/sm_movie.cpp
+@@ -1,5 +1,8 @@
+ #include "game.h"
+ 
++extern int IsFilmReady(void);                 /* platform/movie/movie_seam.cpp */
++extern int IsFilmToBegin(void);
++
+ /* WHAT IT DOES: Tells how much of the camera data of a movie has been used.
+  * HOW: Returns the counter that grows by ten words for each frame. No other routine of the
+  *      program calls it by name.
+@@ -238,13 +241,15 @@
+             moviePlaying = 0;
+             fieldRequestState = 2;
+         }
+-        if (fieldRequest == 3) {
++        if (fieldRequest == 3 && IsFilmReady()) {
+             fieldRequestState = 2;
+         }
+         if (fieldRequest == 4) {
+             fieldRequestState = 1;
+-            StartFieldMovie();
+-            moviePlaying = 1;
++            if (IsFilmToBegin()) {
++                StartFieldMovie();
++                moviePlaying = 1;
++            }
+         }
+     }
+ }
