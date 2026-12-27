@@ -9,3 +9,13 @@
      CollideHighwayActors();
  }
  
+@@ -1517,7 +1517,8 @@
+                 L.secondActor = AT(HighwaySecondCollider *, (L.oneSecond * 424 + REF(&highwayActors[0].mode)));
+                 if (L.secondActor->mode != 5) {
+                     PlaceHighwayCircles(L.oneSecond, (PointWork *)L.thisSecondFront, (PointWork *)L.ownSecondRear, (s16 *)&L.secondSpare);
+-                    ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + L.secondActor->forward, L.secondActor->sideways, (HighwayEffect *)L.roadPlace, (EffectScratchVector *)L.theRoadAngles);
++                    /* the port: >> 8, as everywhere else; the raw numbers named another piece of road, or one before the first */
++                    ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (L.secondActor->forward >> 8), L.secondActor->sideways >> 8, (HighwayEffect *)L.roadPlace, (EffectScratchVector *)L.theRoadAngles);
+                     L.angleKept = 0xffff;
+                     L.radiusSum = L.firstActor->frontRadius + L.secondActor->frontRadius + L.firstActor->steerReach + L.secondActor->steerReach;
+                     L.thisSquareSum = (L.thisSecondFront[0] - L.firstFront[0]) * (L.thisSecondFront[0] - L.firstFront[0]) + (L.thisSecondFront[1] - L.firstFront[1]) * (L.thisSecondFront[1] - L.firstFront[1]) + (L.otherFrontZ - L.thisFirstFrontZ) * (L.otherFrontZ - L.thisFirstFrontZ);

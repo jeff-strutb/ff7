@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 128. Resolved: 122. Open: 6.** Open and harmless: 6.
+**Listed: 129. Resolved: 123. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -171,7 +171,7 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Opening | From the second battle on it fades in faster | Like the first | `patch/src/condor/condor_02.cpp.patch` | Resolved |
 | Hire wheel, map picture | An angle is compared with a number of places, and a picture is freed at the wrong address | Put right | `patch/src/condor/condor_08.cpp.patch`, `patch/src/condor/cd_tim.cpp.patch` | Resolved |
 
-## Submarine and snowboard
+## Submarine, snowboard and chase
 
 | Bug | Original | Now | Where | Status |
 |---|---|---|---|---|
@@ -180,6 +180,7 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Torpedo bursts | The colours made for them are never used | They are | `patch/src/submarine/submarine.cpp.patch` | Resolved |
 | Torpedo trails | Bands stray through the picture when a trail passes the camera | They do not | `patch/src/submarine/submarine_05.cpp.patch` | Resolved |
 | Broken dome on the slope | The second piece never gets its rise, the first gets it twice | Each its own | `patch/src/snobo/snobo_07.cpp.patch`, `patch/src/snobo/snobo_08.cpp.patch` | Resolved |
+| Bikes pushed the wrong way | When two touch in the chase, the turn of the road is looked up with a place 256 times too large. It is that of another piece of road, or of what lies in front of the first piece. The PlayStation does the same | The turn of the road where they are | `patch/src/highway/highway_03.cpp.patch` | Resolved |
 
 ## Files and films
 
