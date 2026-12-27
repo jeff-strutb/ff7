@@ -8,7 +8,7 @@
  *   movie_test wav FILE OUT.wav        its sound, as the drive puts it out at an even volume
  *   movie_test play DIR DISC NUMBER [SPEED] [OUT.wav]   through mov.h, with a made-up sound device
  *
- *   clang -O2 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov}.c \
+ *   clang -O2 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov,sharp}.c \
  *       platform/movie/tests/movie_test.c platform/host/posix/host_posix.c -lpthread      (in native/) */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -27,6 +27,8 @@ void ff7_log(const char *fmt, ...)
     vfprintf(stderr, fmt, a);
     va_end(a);
 }
+
+int check_on(void) { return 0; }
 
 /* ---- a sound device that only keeps time ------------------------------------------------ */
 static double speed = 1;
@@ -53,6 +55,7 @@ uint64_t snd_stream_tell(void)
     uint64_t t = given ? clock_frames() - starved : 0;
     return t < given ? t : given;
 }
+void snd_stream_from(uint64_t frames) { (void)frames; }          /* every film here begins at its beginning */
 void snd_stream_pause(int paused) { (void)paused; }
 void snd_stream_close(void) {}
 

@@ -10,6 +10,15 @@
  *   if (fog) colour.rgb = mix(fog_rgb, colour.rgb, vertex fog)
  *   out    = blend(colour, target)                   RDR_BLEND_*
  *
+ * film_w: the texture is a film's picture of film_w x film_h texels, with a square of grain below it, RDR_FILM_TILE
+ * each way, at its left; u and v go from 0 to 1 over the picture alone. Colour is then what film_shader.h makes of it,
+ * whatever the vertices' colours are: the picture enlarged along its edges and a little sharper, or evenly made smaller,
+ * and the grain of film over it. The grain is taken from the square twice: once as it is, and once turned and
+ * larger, for the looser clumps, which also hides that the square lies there side by side. A texel of it is a pixel, and
+ * RDR_FILM_ACROSS texels lie across the picture where it has more pixels than that. Real film's layers colour one
+ * another a little, so the three are partly alike. Dye takes light away, so the grain goes with how much of it there is:
+ * strongest in the middle tones, weak in shadows and lights, and none in black and white.
+ *
  * Positions are clip coordinates: x right, y up, z 0 near to w far. platform/gfx has already mapped
  * the game's 640 x 480 space to the window's shape, so a backend knows nothing of the game's size.
  * Everything is drawn at the drawable's own pixels; there is no intermediate low resolution.
@@ -45,6 +54,7 @@ enum {
     RDR_BLEND_NONE,          /* src */
     RDR_BLEND_ALPHA          /* src * a + dst * (1 - a) */
 };
+enum { RDR_FILM_TILE = 512, RDR_FILM_ACROSS = 2600 };    /* the shaders have them as numbers */
 enum { RDR_CULL_NONE, RDR_CULL_FRONT, RDR_CULL_BACK };   /* front: clockwise on the screen */
 
 typedef struct rdr_state {
@@ -57,6 +67,9 @@ typedef struct rdr_state {
     uint8_t  fog, fog_rgb[3];
     uint8_t  wireframe, pad[3];
     int32_t  sx0, sy0, sx1, sy1;         /* scissor, target pixels, y down */
+    uint16_t film_w, film_h;             /* 0: this is no film */
+    float    film;                       /* how strong the grain is, in parts of white; 0: none */
+    float    film_at[4];                 /* where in the square it is taken from, x y and x y, in texels */
 } rdr_state;
 
 /* window: host_window_handle(), or 0 to draw offscreen at w x h. vsync: present at the display's

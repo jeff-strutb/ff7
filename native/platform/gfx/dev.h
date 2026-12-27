@@ -83,6 +83,8 @@ void gfx_draw(const gfx_call *c);
 void gfx_line(float x0, float y0, float x1, float y1, uint32_t argb);
 /* a picture that rdr.h holds, opaque */
 void gfx_picture(uint32_t rdr_id, float x0, float y0, float x1, float y1, float u, float v);
+/* a film's picture of w x h, with a square of grain below it in the texture: rdr.h's film_w, film and film_at */
+void gfx_film(uint32_t rdr_id, int w, int h, float x0, float y0, float x1, float y1, float strength, const float at[4]);
 /* ends the step: shows it for as long as it lasts, then returns */
 void gfx_present(void);
 /* 1 when something was presented since the last call */

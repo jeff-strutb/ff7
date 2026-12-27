@@ -29,6 +29,7 @@
 #include <unistd.h>
 
 #include "../rdr.h"
+#include "../film_shader.h"
 #include "../../host/host.h"
 
 /* without a window host (offscreen tests) these answer; host/macos has the real ones */
@@ -57,10 +58,18 @@ static NSString *const k_src = @
 "constant bool k_alpha_test [[function_constant(0)]];\n"
 "constant bool k_fog [[function_constant(1)]];\n"
 "struct I { float4 pos [[position]]; float4 colour; float2 uv; float fog; };\n"
-/* u: the fog's colour, and the alpha a pixel must be above */
-"fragment float4 fs(I in [[stage_in]], constant float4 &u [[buffer(0)]],\n"
+"#define V2 float2\n#define V3 float3\n#define V4 float4\n#define I2 int2\n#define MIX mix\n#define FRACT fract\n"
+"#define T_P , texture2d<float> t\n#define T_A , t\n#define TEX(i) t.read(uint2(i)).rgb\n"
+FILM_SHADER
+/* u: the fog's colour, and the alpha a pixel must be above; film's strength and its picture's size; its places */
+"struct U { float4 u; float4 film; float4 at; };\n"
+"fragment float4 fs(I in [[stage_in]], constant U &k [[buffer(0)]],\n"
 "                   texture2d<float> t [[texture(0)]], sampler s [[sampler(0)]]) {\n"
-"  float4 c = t.sample(s, in.uv) * in.colour;\n"
+"  float4 u = k.u;\n"
+"  float2 apart = fwidth(in.uv);\n"
+"  float4 c;\n"
+"  if (k.film.y > 0.0) c = float4(film_colour(in.uv, apart, in.pos.xy, k.film.xyz, k.at, t), 1.0);\n"
+"  else c = t.sample(s, in.uv) * in.colour;\n"
 "  if (k_alpha_test && c.a <= u.w) discard_fragment();\n"
 "  if (k_fog) c.rgb = mix(u.rgb, c.rgb, in.fog);\n"
 "  return c;\n"
@@ -158,7 +167,7 @@ static struct {
 static struct {
     __unsafe_unretained id pipe, ds, tex, samp, vb;
     int cull, fill, sc[4], has_u;
-    float u[4];
+    float u[12];
 } s_bound;
 
 static Ff7RdrTexture *__strong *s_tex;        /* by id */
@@ -732,7 +741,7 @@ static void flush(void)
     id<MTLDepthStencilState> ds;
     id<MTLSamplerState> samp;
     int sc[4], cull;
-    float u[4];
+    float u[12] = { 0 };                      /* the shader's struct U */
     if (!s_b.count)
         return;
     pass_open();                              /* (open already whenever something was gathered) */
@@ -764,6 +773,10 @@ static void flush(void)
     u[2] = s->fog ? s->fog_rgb[2] / 255.0f : 0;
     /* a hair over, so that an alpha equal to it is not kept by a rounding in the last bit */
     u[3] = s->alpha_test ? s->alpha_ref / 255.0f + 1.0f / 65536 : 0;
+    u[4] = s->film;
+    u[5] = s->film_w;
+    u[6] = s->film_h;
+    memcpy(u + 8, s->film_at, sizeof s->film_at);
     if (!s_bound.has_u || memcmp(s_bound.u, u, sizeof u)) {
         memcpy(s_bound.u, u, sizeof u);
         s_bound.has_u = 1;

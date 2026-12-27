@@ -151,6 +151,10 @@ void rdrd_consts(const rdr_state *s, rdrd_const *c)
         for (i = 0; i < 3; i++)
             c->fog_rgb[i] = (float)s->fog_rgb[i] / 255.0f;
     }
+    c->film = s->film;
+    c->film_size[0] = s->film_w;
+    c->film_size[1] = s->film_h;
+    memcpy(c->film_at, s->film_at, sizeof c->film_at);
 }
 
 int rdrd_whole(int prim, int n)

@@ -47,7 +47,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
 | `platform/text/` | the two languages, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
-| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors | `include/mov.h` |
+| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size, and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
 ## The picture

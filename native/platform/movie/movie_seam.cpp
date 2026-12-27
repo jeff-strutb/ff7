@@ -17,6 +17,7 @@
  *   isMovieRunning   it plays
  *   movieEnded       its end has been reached, told at a draw */
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,7 @@
 #include "os.h"
 #include "rdr.h"
 #include "../gfx/dev.h"
+#include "grain.h"
 #include "../os/quick_io.h"
 
 enum { PAST_ALL = 0x7FFF, RING = 3, COMMON = 20, EXPLOSION = 19, ENDING = 29 };
@@ -303,15 +305,59 @@ int GetMovieFrameNumber(void)
     return row.number == EXPLOSION ? mov_frame(film) - 1 : 0;
 }
 
+/* How strong the film's grain is, in parts of white, on the average, where it is strongest: the one number to turn.
+ * It is what the FF6 port has. FF7_FILM_GRAIN is another, 0 for none. */
+static float grain_strength(void)
+{
+    static float strength = -1;
+    if (strength < 0) {
+        const char *env = getenv("FF7_FILM_GRAIN");
+        strength = env ? fabsf((float)atof(env)) : 0.0058f;
+    }
+    return strength;
+}
+
+/* FF7_PLAIN_FILMS=1: as on the disc, evenly enlarged */
+static int plain_films(void)
+{
+    static int plain = -1;
+    if (plain < 0)
+        plain = getenv("FF7_PLAIN_FILMS") != 0;
+    return plain;
+}
+
+/* A picture has a square of grain below it in its texture, which stays there from picture to picture. */
+static uint32_t new_texture(uint32_t id, const uint8_t *rgba, int w, int h)
+{
+    int wide = w > GRAIN_TILE ? w : GRAIN_TILE;
+    size_t line = (size_t)wide * 4;
+    uint8_t *sheet, *square;
+    if (plain_films())
+        return rdr_texture(id, rgba, w, h);
+    sheet = (uint8_t *)calloc(line, (size_t)h + GRAIN_TILE);
+    square = (uint8_t *)malloc(GRAIN_TILE * GRAIN_TILE * 4);
+    if (!sheet || !square)
+        ff7_die("out of memory for a film's picture");
+    for (int y = 0; y < h; y++)
+        memcpy(sheet + line * y, rgba + (size_t)w * 4 * y, (size_t)w * 4);
+    grain_make(square);
+    for (int y = 0; y < GRAIN_TILE; y++)
+        memcpy(sheet + line * (h + y), square + y * GRAIN_TILE * 4, GRAIN_TILE * 4);
+    id = rdr_texture(id, sheet, wide, h + GRAIN_TILE);
+    free(square);
+    free(sheet);
+    return id;
+}
+
 static void to_texture(const uint8_t *rgba)
 {
     int w, h;
-    mov_size(film, &w, &h);
+    mov_picture_size(film, &w, &h);
     ring_at = (ring_at + 1) % RING;
     if (ring[ring_at] && w == ring_w[ring_at] && h == ring_h[ring_at]) {
         rdr_texture_part(ring[ring_at], rgba, 0, 0, w, h, w * 4);
     } else {
-        ring[ring_at] = rdr_texture(ring[ring_at], rgba, w, h);
+        ring[ring_at] = new_texture(ring[ring_at], rgba, w, h);
         ring_w[ring_at] = w;
         ring_h[ring_at] = h;
     }
@@ -340,7 +386,12 @@ int DrawMovieFrame(int *)
     g = GetGraphicsState();
     SetRenderFeature(21, 0, g);
     SetRenderFeature(2, 0, g);
-    if (drawable)
+    if (drawable && !plain_films()) {
+        float at[4];
+        grain_places(mov_seconds(film), at);
+        gfx_film(ring[ring_at], ring_w[ring_at], ring_h[ring_at], place_x, place_y, place_x + place_w, place_y + place_h,
+                 grain_strength(), at);
+    } else if (drawable)
         gfx_picture(ring[ring_at], place_x, place_y, place_x + place_w, place_y + place_h, 1.0f, 1.0f);
     SetRenderFeature(21, 1, g);
     if (mov_done(film))

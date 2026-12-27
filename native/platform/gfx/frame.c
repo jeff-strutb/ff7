@@ -642,6 +642,20 @@ void gfx_picture(uint32_t rdr_id, float x0, float y0, float x1, float y1, float 
     record(&c, &g, rdr_id, 0, 0);
 }
 
+void gfx_film(uint32_t rdr_id, int w, int h, float x0, float y0, float x1, float y1, float strength,
+              const float at[4])
+{
+    step *s = &s_on->s[s_on->rec];
+    uint32_t n = s->nop;
+    gfx_picture(rdr_id, x0, y0, x1, y1, 1, 1);
+    if (s->nop > n) {
+        s->ops[s->nop - 1].st.film_w = (uint16_t)w;
+        s->ops[s->nop - 1].st.film_h = (uint16_t)h;
+        s->ops[s->nop - 1].st.film = strength;
+        memcpy(s->ops[s->nop - 1].st.film_at, at, sizeof s->ops->st.film_at);
+    }
+}
+
 /* ---- pairing ----------------------------------------------------------------------------- */
 
 typedef struct cell { uint64_t sig; int32_t first, last, was, now, all, head, mine, mine_last; } cell;

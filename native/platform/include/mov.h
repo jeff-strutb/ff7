@@ -52,7 +52,12 @@ int   mov_advance(mov *m);
  * endless film counts on, through every round. */
 int   mov_frame(const mov *m);
 int   mov_done(const mov *m);                    /* the last picture has been shown for its time */
-/* The picture shown as RGBA8, w x h, top row first, good until mov_advance; 0 when it is the same as
+/* The size mov_picture's picture has: mov_size, or four times that where sharp.c drew it anew. It can change
+ * within a film. FF7_PLAIN_FILMS=1 leaves every film at the size it has on the disc. */
+void  mov_picture_size(const mov *m, int *w, int *h);
+/* how long the film has run; it stands while the film does */
+double mov_seconds(mov *m);
+/* The picture shown as RGBA8, of mov_picture_size, top row first, good until mov_advance; 0 when it is the same as
  * last time. It is the caller's to read only. */
 const uint8_t *mov_picture(mov *m);
 /* the 40 bytes the picture shown brings along: the field's camera for it (nine 16-bit numbers of its

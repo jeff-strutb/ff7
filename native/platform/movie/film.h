@@ -2,7 +2,9 @@
  *
  *   str.c    the disc's sectors: which hold a picture's pieces, and which sound
  *   mdec.c   a picture: its codes unpacked, and the console's picture chip
- *   xa.c     a sector of sound, as the console's drive decoded it */
+ *   xa.c     a sector of sound, as the console's drive decoded it
+ *   sharp.c  a picture drawn anew at four times its size; sharp_tables.h has what it learnt of every film
+ *   grain.c  the grain of film that lies over such a picture */
 #ifndef FF7_MOV_FILM_H
 #define FF7_MOV_FILM_H
 #include <stddef.h>

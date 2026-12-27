@@ -6,10 +6,11 @@ set -e
 cd "$(dirname "$0")"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
+sed -n 's/^"\(.*\)\\n"[ \\]*$/\1/p' ../../film_shader.h > "$T/film.glsl"
 for s in draw.vert draw.frag; do
   n=k_$(echo $s | tr . _)
-  glslangValidator -V --target-env vulkan1.0 --vn $n -o "$T/$s.h" $s >/dev/null
-  glslangValidator -V --target-env vulkan1.0 -o "$T/$s.spv" $s >/dev/null
+  glslangValidator -I"$T" -V --target-env vulkan1.0 --vn $n -o "$T/$s.h" $s >/dev/null
+  glslangValidator -I"$T" -V --target-env vulkan1.0 -o "$T/$s.spv" $s >/dev/null
   if command -v spirv-val >/dev/null; then
     spirv-val --target-env vulkan1.0 "$T/$s.spv"
   fi

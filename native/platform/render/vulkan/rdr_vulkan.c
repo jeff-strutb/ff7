@@ -188,7 +188,7 @@ static int              s_nblocks;
 static vtex            *s_tex;                      /* id -> texture; [0]: white, for a draw with none */
 static int              s_ntex, s_captex;
 
-typedef struct push { float fog[4]; float ref; } push;
+typedef struct push { float fog[4]; float ref, film, film_size[2]; float film_at[4]; } push;      /* as in draw.frag */
 
 /* the draw being gathered: draws that follow one another with the same state are one */
 static struct {
@@ -1873,6 +1873,10 @@ void rdr_draw(const rdr_state *s, int prim, const rdr_vertex *v, int nv, const u
         }
         if (s->alpha_test)                          /* a hair over, so that an alpha equal to it fails for certain */
             s_b.pc.ref = (s->alpha_ref + 1.0f / 256) / 255.0f;
+        s_b.pc.film = s->film;
+        s_b.pc.film_size[0] = s->film_w;
+        s_b.pc.film_size[1] = s->film_h;
+        memcpy(s_b.pc.film_at, s->film_at, sizeof s_b.pc.film_at);
     }
 
     vc = arena_take(&s_fr->vtx, (VkDeviceSize)nv * sizeof *v, sizeof *v, &voff);
