@@ -543,8 +543,10 @@ void snd_stream_close(void)
 }
 
 /* ---- the quick save ----
- * The driver and the chip as they are, so that every note goes on. The player's volumes are not part of
- * it; the voices take the present ones at the next tick. A command that waits points at a song's file. */
+ * The driver and the chip as they are, so that every note goes on. The player's volumes stay as they are now;
+ * when they are others than at the save, the voices take them at the next tick. Only then: the driver leaves a
+ * voice's volume alone until its track changes it, so sending it early makes the sound a little different. A
+ * command that waits points at a song's file. */
 static void quick_command(quick_io *q, SoundCommand *c)
 {
     int k, i, n;
@@ -561,7 +563,7 @@ static void quick_command(quick_io *q, SoundCommand *c)
 
 void snd_quick(quick_io *q)
 {
-    int i, ready = quick_int(q, s_opens && s_ready);
+    int i, music, effects, ready = quick_int(q, s_opens && s_ready);
     if (!ready)
         return;
     if (!s_opens || !s_ready) {                  /* the sound was there then and is not now; it is the last part */
@@ -571,6 +573,8 @@ void snd_quick(quick_io *q)
     enter();
     s_clock = quick_int(q, s_clock);
     s_second_set = quick_int(q, s_second_set);
+    music = quick_int(q, ak_music_percent);
+    effects = quick_int(q, ak_effects_percent);
     ak_quick(q);
     for (i = 0; i < QUEUE; i++)
         quick_command(q, &ak_sound_queue[i]);
@@ -579,9 +583,10 @@ void snd_quick(quick_io *q)
     quick_ptr(q, &spu.irq);
     spu_lib_quick(q);
     if (!q->saving) {
-        for (i = 0; i < EFFECTS; i++)
+        for (i = 0; i < EFFECTS && music != ak_music_percent; i++)
             ak_sound_tracks[i].voice.mask |= VOICE_VOLUME;
-        ak_EffectsVolumeRenew();
+        if (effects != ak_effects_percent)
+            ak_EffectsVolumeRenew();
         s_gain = 0;
     }
     leave();

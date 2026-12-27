@@ -27,7 +27,7 @@ extern "C" void quick_loaded(void);              /* input.cpp: the player's keys
 
 extern u8 touch_texts[4][4096];                  /* messages with the controls' names: platform/touch/field.cpp */
 
-enum { VERSION = 2, BLOCK = 1 << 20 };
+enum { VERSION = 3, BLOCK = 1 << 20 };
 
 struct Head {
     char mark[8];
