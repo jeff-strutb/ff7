@@ -1,12 +1,13 @@
 --- a/src/battle/special/kahun.cpp
 +++ b/src/battle/special/kahun.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "scene_tick.h"
++#include "gfx.h"
  
  /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAHUN,
   *      pollen, unless they are there already.
-@@ -183,6 +184,7 @@
+@@ -183,6 +185,7 @@
      { static const Matrix matrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000}; ff7_copy(&L.matrix, &matrix, sizeof L.matrix); }
  
      L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
@@ -14,8 +15,12 @@
  
      kahunHazeSprite = GetSecondOfSet(2, kahunSet);
      kahunHazeTexture = GetSpriteOfSet(2, kahunSet);
-@@ -195,7 +197,7 @@
-     *(int *)((char *)&L.matrix + 26) = L.task->z;
+@@ -192,10 +195,10 @@
+     PsxScaleMatrix((PsxMatrix *)&L.matrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)&L.matrix + 18) = L.task->x;
+     *(int *)((char *)&L.matrix + 22) = L.task->y;
+-    *(int *)((char *)&L.matrix + 26) = L.task->z;
++    *(int *)((char *)&L.matrix + 26) = (int)(L.task->z / gfx_larger(640, 400));       /* the port: near enough to fill the window */
      PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
      PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
 -    kahunHazeBlue = L.task->stepC * 12;
@@ -23,7 +28,7 @@
      kahunHazeGreen = kahunHazeBlue;
      kahunHazeRed = kahunHazeGreen;
      kahunPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kahunHazeSprite, battleOrderingTable + 112, 12, kahunPacketPointer);
-@@ -231,6 +233,8 @@
+@@ -231,6 +234,8 @@
      MovingEffectTask *effect;
  
      effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
@@ -32,7 +37,7 @@
      DrawKahunGrains(effect);
      if (battlePaused) {
      } else {
-@@ -318,15 +322,15 @@
+@@ -318,15 +323,15 @@
      for (L.grainsInUse = 0; L.theI < 200; L.theI++) {
          if (kahunGrains[L.theI].inUse) {
              L.grainsInUse++;
@@ -53,7 +58,7 @@
              PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
              PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
              UpdateGteMatrices();
-@@ -336,8 +340,8 @@
+@@ -336,8 +341,8 @@
              L.dot->code = 106;
              L.depthHeld = PsxTransformCorner0((ScratchCorners *)L.offsetNow, REF(&L.depthCue), &L.depthFlagsNow);
              L.brightness = kahunGrains[L.theI].age < 17 ? 8 : 25 - kahunGrains[L.theI].age;
@@ -64,7 +69,7 @@
              L.dot->blue = 0 * L.depthCue >> 3;
              DrawPsxPrimitive(L.dot);
          }
-@@ -361,10 +365,12 @@
+@@ -361,10 +366,12 @@
          SLOT ref<MovingEffectTask> current;
          SLOT int screenMatrix[8];
      } L;
@@ -78,7 +83,7 @@
      PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.current) + 12)), (PsxMatrix *)L.turnMatrix);
      kahunConeLength = L.current->valueD;
      kahunConeScaleZ = (L.current->stepD + 256) * 0x1a00 >> 8;
-@@ -377,6 +383,10 @@
+@@ -377,6 +384,10 @@
      PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
      PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
      kahunConeFade = kahunConeBrightness * 16;

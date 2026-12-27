@@ -1,13 +1,37 @@
 --- a/src/menu/btlmenu/btlmenu.cpp
 +++ b/src/menu/btlmenu/btlmenu.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
++extern int battleFadeShown;                   /* battle_status_effect.cpp */
 +#include "language.h"
 +#include "darken.h"
  
  /* WHAT IT DOES: Does nothing. Nobody calls it.
   * HOW: Empty.
-@@ -86,7 +88,7 @@
+@@ -47,11 +50,11 @@
+         *(u8 *)L.oneCoverColour = 0;
+         *(u8 *)((char *)L.oneCoverColour + 1) = L.oneCoverColour[0];
+         *(u8 *)((char *)L.oneCoverColour + 2) = *(u8 *)((char *)L.oneCoverColour + 1);
+-        *(u8 *)((char *)L.oneCoverColour + 3) = screenFadeRed;
++        *(u8 *)((char *)L.oneCoverColour + 3) = (u8)battleFadeShown;
+         if (ReserveSpritePrimitives(1, fadeBoxes)) {
+             L.coverUpperLeft = fadeBoxes->currentVertices;
+             L.coverUpperLeft->x = 0.0f;
+-            L.coverUpperLeft->y = 332.0f;
++            L.coverUpperLeft->y = 0.0f;       /* the port: the scene goes on under the menu */
+             L.coverUpperLeft->z = 0;
+             L.coverUpperLeft->rhw = 0x3f800000;
+             L.coverUpperLeft->colour = L.oneCoverColour[0];
+@@ -65,7 +68,7 @@
+             L.coverLowerLeftAt->specular = -0x1000000;
+             L.coverUpperRight = fadeBoxes->currentVertices + 2;
+             *(int *)&L.coverUpperRight->x = 0x44200000;
+-            *(int *)&L.coverUpperRight->y = 0x43a60000;
++            *(int *)&L.coverUpperRight->y = 0;
+             L.coverUpperRight->z = 0;
+             L.coverUpperRight->rhw = 0x3f800000;
+             L.coverUpperRight->colour = L.oneCoverColour[0];
+@@ -86,7 +89,7 @@
          if (commandWindowState != 2) {
              return;
          }
@@ -16,7 +40,7 @@
          menuHandY = battleWindows->commandY + battleMenuCursors[commandMember].row * 24 + 14;
          break;
      case 24:
-@@ -1117,6 +1119,48 @@
+@@ -1117,6 +1120,48 @@
          count++;
      }
      return count;
@@ -65,7 +89,7 @@
  }
  
  /* WHAT IT DOES: Draws a window with one centred line of text: the name of an action, a message
-@@ -1322,7 +1366,12 @@
+@@ -1322,7 +1367,12 @@
          L.theText = battleTopText;
          L.longestText = 26;
      }
@@ -79,7 +103,7 @@
          L.count = 0;
          L.myTextStart = L.theText;
          L.theTextX = 0;
-@@ -2412,17 +2461,17 @@
+@@ -2412,17 +2462,17 @@
          theDigit = tensOfGil / thrownGilDivisors[i];
          if (!theDigit) {
              if (!theIsLeading) {
@@ -100,7 +124,7 @@
      length++;
      for (i = 0; i < 5; i++) {
          thrownGilText[length] = gilLabel[i];
-@@ -2495,12 +2544,26 @@
+@@ -2495,12 +2545,26 @@
              }
          }
      }
@@ -128,7 +152,7 @@
      }
      if (optionFlags & 0x4000) {
          battleTopText = (GameText *)emptyBattleHelp;
-@@ -3425,6 +3488,10 @@
+@@ -3425,6 +3489,10 @@
      cursor = &battleMenuCursors[commandMember];
      battleWindows->commandWidth = commandWindowWidths[columnCount - 1];
      battleWindows->commandRight = commandWindowWidths[columnCount - 1];
@@ -139,7 +163,7 @@
      if (!cursorRemembered) {
          cursor->column = 0;
          cursor->row = 0;
-@@ -4513,6 +4580,28 @@
+@@ -4513,6 +4581,28 @@
      }
  }
  
@@ -168,7 +192,7 @@
  /* WHAT IT DOES: Runs the windows of the battle menu for one frame, and the choice of a target
   *      while no window takes the input.
   * HOW: Closes all windows when the member of the command window has left the party. Button 16
-@@ -4522,7 +4611,7 @@
+@@ -4522,7 +4612,7 @@
   *      confirms: with menu kind 10, and with 3 or 5 when the command is not a double one, the
   *      entry's count goes down and the entry is emptied (0xFFFF) at 0. The first of two choices
   *      is put aside and its list comes back; after the second both are given. Button 64
@@ -177,7 +201,7 @@
   * Entry: nothing.
   * Exit: nothing; battleInputWindow is the window that has the input next, battleButtonUsed is
   *        set when a button was used. */
-@@ -4607,6 +4696,7 @@
+@@ -4607,6 +4697,7 @@
                              }
                          }
                          GiveDoubleBattleCommand();
@@ -185,7 +209,7 @@
                      } else {
                          if (commandMenuKind == 10) {
                              itemPlaces[itemCursor->row + itemCursor->firstRow].count--;
-@@ -4639,15 +4729,6 @@
+@@ -4639,15 +4730,6 @@
                  }
              } else {
                  if (IsMenuButtonRepeated(64)) {
@@ -201,7 +225,7 @@
                      PlaySoundEffect(4);
                      battleInputWindow = targetReturnWindow;
                      pointerNeedsErase = 1;
-@@ -4658,6 +4739,9 @@
+@@ -4658,6 +4740,9 @@
                  }
              }
          }
@@ -211,7 +235,7 @@
      }
  }
  
-@@ -4974,6 +5058,7 @@
+@@ -4974,6 +5059,7 @@
      DrawSpriteBlocks(blendedBoxes, graphics);
      DrawSpriteBlocks(glowBoxes, graphics);
      DrawSpriteBlocks(blendedShapes, graphics);
@@ -219,7 +243,7 @@
      DrawSpriteBlocks(glowShapes, graphics);
      DrawSpriteBlocks(windowTextureAHalf, graphics);
      DrawSpriteBlocks(fadeBoxes, graphics);
-@@ -4988,6 +5073,7 @@
+@@ -4988,6 +5074,7 @@
      ForgetSpriteBlocks(blendedBoxes);
      ForgetSpriteBlocks(glowBoxes);
      ForgetSpriteBlocks(blendedShapes);
@@ -227,7 +251,7 @@
      ForgetSpriteBlocks(glowShapes);
      ForgetSpriteBlocks(AT(DrawingList *, windowTextureA));
      ForgetSpriteBlocks(windowTextureB);
-@@ -5028,6 +5114,7 @@
+@@ -5028,6 +5115,7 @@
      DrawSpriteBlocks(blendedBoxes, graphics);
      DrawSpriteBlocks(glowBoxes, graphics);
      DrawSpriteBlocks(blendedShapes, graphics);
@@ -235,7 +259,7 @@
      DrawSpriteBlocks(glowShapes, graphics);
      DrawSpriteBlocks(windowTextureLowHalf, graphics);
      DrawSpriteBlocks(fadeBoxes, graphics);
-@@ -5038,6 +5125,7 @@
+@@ -5038,6 +5126,7 @@
      ForgetSpriteBlocks(blendedBoxes);
      ForgetSpriteBlocks(glowBoxes);
      ForgetSpriteBlocks(blendedShapes);

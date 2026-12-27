@@ -10,6 +10,7 @@
 static void step(int ticks, int boxed)
 {
     gfx_boxed = boxed;
+    gfx_floor = 0;
     gfx_step(ticks);
 }
 
@@ -17,6 +18,7 @@ static void step(int ticks, int boxed)
 void WaitForFrameTime(int arg0)
 {
     step(1, 0);
+    gfx_floor = battleViewY + battleViewHeight;
     frameWasLate = 0;
 }
 

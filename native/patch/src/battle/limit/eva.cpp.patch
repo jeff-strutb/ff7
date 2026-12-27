@@ -1,13 +1,14 @@
 --- a/src/battle/limit/eva.cpp
 +++ b/src/battle/limit/eva.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
 +#include "darken.h"
 +#include "scene_tick.h"
++#include "gfx.h"
  
  /* WHAT IT DOES: Loads the drawings of this limit break: 7 models and sprites from the folder
   *      LIMIT/EVA.
-@@ -69,14 +71,15 @@
+@@ -69,14 +72,15 @@
  void SetGreatGospelFigureVertex(int vertexIndex, int normal, refarg<FloatVector> vertex_in)
  {
      FloatVector * vertex = (FloatVector *)vertex_in;
@@ -27,7 +28,7 @@
  }
  
  /* WHAT IT DOES: Starts the tasks of Great Gospel: the watcher, the rain drops, the camera and
-@@ -467,6 +470,7 @@
+@@ -467,6 +471,7 @@
  
      L.task = &effectTasks[currentEffectTask];
      PsxCompMatrix((PsxMatrix *)battleCameraMatrix, gospelSceneMatrix, (PsxMatrixNode *)gospelSceneViewMatrix);
@@ -35,7 +36,7 @@
      if (battlePaused) {
          return;
      }
-@@ -761,6 +765,110 @@
+@@ -761,6 +766,110 @@
   *      Both are thrown away; only the frames are counted.
   * Entry: the task slot of the running effect (currentEffectTask).
   * Exit: nothing. */
@@ -75,8 +76,8 @@
 +static void DrawGreatGospelDarkRing(int colour, int size)
 +{
 +    enum { POINTS = 32 };
-+    int left = battleViewX, right = battleViewX + battleViewWidth;
-+    int top = battleViewY, bottom = battleViewY + battleViewHeight;
++    int left = (int)gfx_view.x0 - 1, right = (int)gfx_view.x1 + 1;      /* to the edges of the window */
++    int top = (int)gfx_view.y0 - 1, bottom = (int)gfx_view.y1 + 1;
 +    PsxMatrix matrix;
 +    ScaleWork scale;
 +    s16 corner[4][4];
@@ -146,7 +147,7 @@
  /* @implements 0x004755F7 ff7 RunGreatGospelUnusedLight */
  void RunGreatGospelUnusedLight(void)
  {
-@@ -775,7 +883,7 @@
+@@ -775,7 +884,7 @@
      light = &effectTasks[currentEffectTask];
      frames = light->frame;
      if (frames < 25) {
@@ -155,7 +156,7 @@
          oneColour = share * 255 >> 12;
          oneColour = oneColour | oneColour * 256 | oneColour << 16;
          size = 0xa00;
-@@ -787,7 +895,7 @@
+@@ -787,7 +896,7 @@
          } else {
              frames -= 10;
              if (frames < 30) {
@@ -164,7 +165,7 @@
                  oneColour = 0xffffff;
                  size = (share * 0x3e00 >> 12) + 0xa00;
              } else {
-@@ -796,6 +904,7 @@
+@@ -796,9 +905,23 @@
              }
          }
      }
@@ -172,7 +173,23 @@
      if (!battlePaused) {
          light->frame++;
      }
-@@ -821,7 +930,7 @@
++}
++
++/* The port: the two lights in the sky fill the original's view with little to spare. In a wider or higher one they
++ * are larger. Entry: the matrix of the light's place; exit: work holds it as the camera sees it. */
++static void PlaceGreatGospelLight(const void *place, PsxMatrixNode *work)
++{
++    PsxMatrix larger;
++    ScaleWork scale;
++
++    ff7_copy(&larger, place, sizeof larger);
++    scale.scaleX = scale.scaleY = scale.scaleZ = (int)(0x1000 * gfx_larger(760, 420));
++    PsxScaleMatrix(&larger, &scale);
++    PsxCompMatrix((PsxMatrix *)gospelSceneViewMatrix, (char *)&larger, work);
+ }
+ 
+ /* WHAT IT DOES: Draws the light that opens in the sky.
+@@ -821,13 +944,13 @@
      gospelSkyLightModel = GetDrawingOfSet(2, gospelDrawings);
      frames = task->frame;
      if (frames < 40) {
@@ -181,16 +198,24 @@
          gospelSkyLightTextureScroll = theProgress * 16 >> 12;
      } else {
          task->state = 0xffff;
-@@ -853,10 +962,16 @@
+         return;
+     }
+-    PsxCompMatrix((PsxMatrix *)gospelSceneViewMatrix, gospelSkyLightMatrix, (PsxMatrixNode *)gospelSkyLightWork);
++    PlaceGreatGospelLight(gospelSkyLightMatrix, (PsxMatrixNode *)gospelSkyLightWork);
+     PsxSetRotMatrix((PsxTurnMatrix *)gospelSkyLightWork);
+     PsxSetTransMatrix((PsxMatrixNode *)gospelSkyLightWork);
+     gospelPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&gospelSkyLightModel, battleOrderingTable + 0x406c, 0, (PsxTexturedPacket *)gospelPacketPointer);
+@@ -853,10 +976,16 @@
          gospelTurningLightWork = (EffectScratchWork *)GetScratchpad(0);
      }
      gospelTurningLightModel = GetDrawingOfSet(3, gospelDrawings);
+-    PsxCompMatrix((PsxMatrix *)gospelSceneViewMatrix, gospelTurningLightMatrix, (PsxMatrixNode *)gospelTurningLightWork);
 +    char kept[32];
 +    ff7_copy(kept, gospelTurningLightMatrix, sizeof kept);
 +    if (sceneQuarter) {                          /* it has made its next turn already, but for the last step */
 +        PsxRotMatrixY(task->frame < 29 ? SCENE_TICKS - sceneQuarter : -sceneQuarter, (PsxMatrix *)gospelTurningLightMatrix);
 +    }
-     PsxCompMatrix((PsxMatrix *)gospelSceneViewMatrix, gospelTurningLightMatrix, (PsxMatrixNode *)gospelTurningLightWork);
++    PlaceGreatGospelLight(gospelTurningLightMatrix, (PsxMatrixNode *)gospelTurningLightWork);
      PsxSetRotMatrix((PsxTurnMatrix *)gospelTurningLightWork);
      PsxSetTransMatrix((PsxMatrixNode *)gospelTurningLightWork);
      gospelPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&gospelTurningLightModel, battleOrderingTable + 0x406c, 0, (PsxTexturedPacket *)gospelPacketPointer);
@@ -198,7 +223,7 @@
      if (!battlePaused) {
          task->frame++;
          if (task->frame >= 30) {
-@@ -883,6 +998,8 @@
+@@ -883,6 +1012,8 @@
      ShownEffectTask *oneTask;
  
      oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
@@ -207,7 +232,7 @@
      unusedVector[0] = 0;
      unusedVector[1] = 0;
      s16 unusedVectorZ[2] = {0};
-@@ -974,13 +1091,13 @@
+@@ -974,13 +1105,13 @@
      gospelThinBeamWork->scaleY = 0x1000;
      frames = task->frame;
      if (frames < 5) {
@@ -223,7 +248,7 @@
              gospelThinBeamWork->scaleX = 0x1000;
              gospelThinBeamFade = theProgress;
          } else {
-@@ -1020,7 +1137,7 @@
+@@ -1020,7 +1151,7 @@
      gospelLensSpotModel = GetDrawingOfSet(4, gospelDrawings);
      frames = task->frame;
      if (frames < 10) {
@@ -232,7 +257,7 @@
          gospelLensSpotX = task->x + (task->stepX * theProgress >> 12);
          gospelLensSpotY = task->y + (task->stepY * theProgress >> 12);
          gospelLensSpotZ = task->z + (task->stepZ * theProgress >> 12);
-@@ -1028,7 +1145,7 @@
+@@ -1028,7 +1159,7 @@
      } else {
          frames -= 10;
          if (frames < 5) {
@@ -241,7 +266,7 @@
              gospelLensSpotX = task->x + task->stepX;
              gospelLensSpotY = task->y + task->stepY;
              gospelLensSpotZ = task->z + task->stepZ;
-@@ -1109,13 +1226,13 @@
+@@ -1109,13 +1240,13 @@
      gospelThickBeamWork->scaleY = 0x2000;
      frames = task->frame;
      if (frames < 5) {
@@ -257,7 +282,7 @@
              gospelThickBeamWork->scaleX = 0x3000;
              gospelThickBeamFade = theProgress;
          } else {
-@@ -1206,10 +1323,11 @@
+@@ -1206,10 +1337,11 @@
      ShownEffectTask *task;
  
      task = (ShownEffectTask *)&effectTasks[currentEffectTask];

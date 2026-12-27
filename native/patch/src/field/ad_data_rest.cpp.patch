@@ -1,6 +1,12 @@
 --- a/src/field/ad_data_rest.cpp
 +++ b/src/field/ad_data_rest.cpp
-@@ -1820,6 +1820,12 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void MeasureFieldPicture(void);        /* platform/gfx/field_picture.cpp */
+ 
+ /* WHAT IT DOES: Takes memory for the lists that a field's tile section is unpacked into.
+  * HOW: Takes room for 3000 small tiles, 3000 large tiles, 3000 pairs of state bytes and 2500
+@@ -1820,6 +1821,12 @@
              }
          }
          OrderTilesByPalette((int *)layer2Order, layer2TileCount, (BackgroundTile *)layer2Tiles, paletteCount);
@@ -13,3 +19,12 @@
      }
      if (fieldNumber == 204) {
          for (L.tile = 0; L.tile < 9; L.tile++) {
+@@ -1949,5 +1956,6 @@
+             *(int *)(AT(char *, tilePages[L.tile]) + 16) = 0;
+         }
+     }
+-    return 1;
+-}
++    MeasureFieldPicture();                    /* the port: how it fills a wide window */
++    return 1;
++}

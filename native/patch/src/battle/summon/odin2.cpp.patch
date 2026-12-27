@@ -114,11 +114,50 @@
      if (battlePaused) {
      } else {
          if (0) {
-@@ -1435,12 +1460,13 @@
+@@ -1414,6 +1439,35 @@
+     }
+ }
+ 
++/* The port: the picture goes on below the menu, further than the sky does. So the sky follows once more below its lower
++ * edge, half a turn round so that it still faces the camera. The sky's last row is a bright line, which would be seen
++ * between the two: it is cut off. */
++enum { SKY_CUT = 2 };                            /* rows of the picture; each is 8 units, and the matrix doubles them */
++
++static void cut_sky_edge(void)
++{
++    ref<SpriteAnimationFrame> frame = AT(SpriteAnimationFrame *, odinSwordSkyAnimation->contents);
++    for (int i = 0; i < frame->frameHeader->pieceCount; i++) {
++        SpriteAnimationPiece *piece = &frame->pieces[i];
++        if (piece->y + (piece->height & 0xff) == 0) {
++            piece->height -= SKY_CUT;
++        }
++    }
++}
++
++static void draw_sky_below(PsxMatrixNode *matrix)
++{
++    odinSwordBillboardMatrix = -odinSwordBillboardMatrix;
++    odinSwordBillboardSizeY = -odinSwordBillboardSizeY;
++    PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordBillboardMatrix);
++    matrix->transY -= SKY_CUT * 8 * 2 * 2;
++    for (int i = 0; i < 3; i++) {
++        PsxSetTransMatrix(matrix);
++        battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSkyAnimation, battleOrderingTable + 0x4068, 0, battlePacketPointer);
++        matrix->transX -= 0x1000;
++    }
++}
++
+ /* WHAT IT DOES: Draws the night sky behind Odin.
+  * HOW: The sprite is drawn three times side by side, 0x1000 apart, and slides 16 units per
+  *      frame. It gets light in 10 frames and stays for 125; then it is put at another place for
+@@ -1435,12 +1489,16 @@
      odinSwordSkyTexture = GetSpriteOfSet(1, odinSwordDrawings);
      spriteFlags = 0x10000;
      SetSpriteDrawFlags(spriteFlags, REF(odinSwordSkyTexture));
 -    if (!sky->frame) {
++    if (odinSwordSkyAnimation) {
++        cut_sky_edge();
++    }
 +    if (!sky->frame && !sceneBetween) {
          odinSwordSkySlide = 0x400;
      }
@@ -130,7 +169,15 @@
          odinSwordSkyBlue = share * 128 >> 12;
          odinSwordSkyGreen = odinSwordSkyBlue;
          *(u8 *)&odinSwordSkyRed = odinSwordSkyGreen;
-@@ -1604,7 +1630,7 @@
+@@ -1473,6 +1531,7 @@
+     matrix->transX += 0x2000;
+     PsxSetTransMatrix(matrix);
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSkyAnimation, battleOrderingTable + 0x4068, 0, battlePacketPointer);
++    draw_sky_below(matrix);
+     if (!battlePaused) {
+         sky->frame++;
+         odinSwordSkySlide -= 16;
+@@ -1604,7 +1663,7 @@
      } else {
          frames -= 35;
          if (frames < 10) {
@@ -139,17 +186,41 @@
              odinSwordMistRed = theProgress * 64 >> 12;
              odinSwordMistGreen = theProgress * 64 >> 12;
              odinSwordMistBlue = theProgress * 64 >> 12;
-@@ -1624,6 +1650,9 @@
-     PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordMistMatrix);
+@@ -1621,17 +1680,24 @@
+         }
+     }
+     PlaceOdinSwordMist(AT(EffectScratchVector *, (REF(task) + 4)), 0, (PsxTurnMatrix *)&odinSwordMistMatrix);
+-    PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordMistMatrix);
      middleX = odinSwordMistX;
      odinSwordMistX = middleX + odinSwordMistSlide;
+-    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+-    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+-    odinSwordMistX += 0x800;
+-    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+-    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+-    odinSwordMistX += 0x800;
+-    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+-    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
 +    if (sceneQuarter) {                          /* the slide is that of the next step, and may have started again */
 +        odinSwordMistX += PartNow(8) - 8 + (odinSwordMistSlide - 8 < -0xc00 ? 0x800 : 0);
 +    }
-     PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
-     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
-     odinSwordMistX += 0x800;
-@@ -1794,23 +1823,27 @@
++    for (theProgress = 0; theProgress < 6; theProgress++) {
++        if (theProgress == 3) {                  /* the port: below its lower edge, where the menu lies, it fades out again */
++            odinSwordMistX -= 0x1800;
++            odinSwordMistMatrix = -odinSwordMistMatrix;    /* half a turn, so that it still faces the camera */
++            odinSwordMistSizeY = -odinSwordMistSizeY;
++        }
++        PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordMistMatrix);
++        PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
++        battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
++        odinSwordMistX += 0x800;
++    }
++    odinSwordMistMatrix = -odinSwordMistMatrix;
++    odinSwordMistSizeY = -odinSwordMistSizeY;
+     if (!battlePaused) {
+         task->frame++;
+         odinSwordMistSlide += 8;
+@@ -1794,23 +1860,27 @@
      } else {
          frames--;
          if (frames < 6) {

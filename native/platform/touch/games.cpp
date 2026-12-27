@@ -8,6 +8,7 @@
 #include "game.h"
 #include "host.h"
 #include "touch.h"
+#include "../gfx/fort_map.h"
 
 /* ---- controls beside each other ----------------------------------------------------------------------------- */
 struct key { const char *text; unsigned bits; };
@@ -211,11 +212,17 @@ void touch_snowboard(void)
 
 /* ---- Fort Condor ------------------------------------------------------------------------------------------------ */
 /* The map's points are two of the picture's, and it begins 20 below the upper edge. */
-static float map_x(float x) { return (float)fortViewX + x / 2; }
-static float map_y(float y) { return (float)fortViewY + (y - 20) / 2; }
-static float seen_x(float x) { return (x - (float)fortViewX) * 2; }
-static float seen_y(float y) { return (y - (float)fortViewY) * 2 + 20; }
-static int on_map(float x, float y) { return x >= 0 && x <= 640 && y >= 20 && y <= 460; }
+static float map_x(float x) { return (float)fortViewX + 160 + (x - 320) / FortZoom() / 2; }
+static float map_y(float y) { return (float)fortViewY + 110 + (y - 240) / FortZoom() / 2; }
+static float seen_x(float x) { return 320 + (x - (float)fortViewX - 160) * 2 * FortZoom(); }
+static float seen_y(float y) { return 240 + (y - (float)fortViewY - 110) * 2 * FortZoom(); }
+static int on_map(float x, float y)
+{
+    const int left = -FortMargin(0), above = -FortMargin(1);
+    x = map_x(x) - (float)fortViewX;
+    y = map_y(y) - (float)fortViewY;
+    return x >= (float)left && x <= (float)(320 - left) && y >= (float)above && y <= (float)(220 - above);
+}
 
 static unsigned s_fort_next;                     /* pressed at the next look, when the game has seen the cursor's place */
 static float s_drag_x, s_drag_y;                 /* the part of a point that is over */
@@ -274,7 +281,7 @@ static int tapped_place(s16 *x, s16 *y)
     tx = map_x(tx);
     ty = map_y(ty);
     *x = (s16)tx;
-    *y = (s16)fminf(ty, (float)fortViewY + 204);
+    *y = (s16)fminf(ty, (float)(fortViewY + 204 + FortMargin(1)));
     for (i = 0; i < 40; i++) {
         const FortUnit *u = &fortUnits[i];
         float dx = (float)u->x - tx, dy = (float)u->y - ty;

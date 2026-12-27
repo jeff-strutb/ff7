@@ -1,20 +1,25 @@
 --- a/src/field/ad_tile.cpp
 +++ b/src/field/ad_tile.cpp
-@@ -1,4 +1,13 @@
+@@ -1,4 +1,18 @@
  #include "game.h"
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern float tilesWide, tilesHigh;           /* ad_list.cpp */
 +extern int tilesPlain[42];
 +static int is_over_screen(void);
 +extern int fieldViewRest[8];                  /* ad_bk.cpp: the pixels of a view between two points */
-+extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
-+/* how many of the field's points the window shows past each side of the 320 x 224 */
-+static int beyond_x() { return gfx_view.x0 < 0 ? (int)(-gfx_view.x0 / fieldPixelScale) + 1 : fieldViewRest[0]; }
-+static int beyond_y() { return (int)((16 - gfx_view.y0) / fieldPixelScale) + 1; }
++extern "C" gfx_view_t gfx_seen;             /* what the window shows of the field's 640 x 448: platform/include/gfx.h */
++/* how many of the field's points the window shows past the sides of the 320 x 224 */
++static int beyond(float before, float after)
++{
++    float most = -before > after ? -before : after;
++    return most > 0 ? (int)(most / fieldPixelScale) + 1 : fieldViewRest[0];
++}
++static int beyond_x() { return beyond(gfx_seen.x0, gfx_seen.x1 - 640); }
++static int beyond_y() { return beyond(gfx_seen.y0, gfx_seen.y1 - 448); }
  
  /* WHAT IT DOES: Turns a pixel with 6 bits of green into one with 5 bits of green.
   * HOW: Moves red and green down by a bit. The lowest bit of green is not cut off, so it falls
-@@ -483,14 +492,14 @@
+@@ -483,14 +497,14 @@
  
      textureWidth = 0x3d800000;
      textureHeightHere = 0x3d800000;
@@ -32,7 +37,7 @@
              *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
              theScreenX = *(s16 *)((char *)layer2Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
              oneScreenY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
-@@ -526,15 +535,15 @@
+@@ -526,15 +540,15 @@
  
      textureWidth = 0x3d800000;
      textureHeightHere = 0x3d800000;
@@ -51,7 +56,7 @@
              theScreenX = *(s16 *)((char *)layer1Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
              oneScreenY = *(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
              QueueTile((float)theScreenX, (float)oneScreenY, 0x3f7fec57, *(int *)((char *)layer1Tiles + tileNow * 4188 + 16), *(int *)((char *)layer1Tiles + tileNow * 4188 + 20), AT(void *, *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 48)), *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 0x1056));
-@@ -562,10 +571,14 @@
+@@ -562,10 +576,14 @@
  /* @implements 0x00640B62 ff7 ApplyFieldScreenShift */
  void ApplyFieldScreenShift(void)
  {
@@ -68,7 +73,7 @@
      }
  }
  
-@@ -584,9 +597,57 @@
+@@ -584,9 +602,57 @@
      if (layer2Loaded) {
          QueueLayer2Tiles(viewX, viewY);
      }
@@ -76,8 +81,8 @@
 +        for (int page = 0; page < 42; page++) {
 +            tilesPlain[page] = queuedTiles[page].tileCount;
 +        }
-+        tilesWide = (gfx_view.x1 - gfx_view.x0) / 640;
-+        tilesHigh = (gfx_view.y1 - gfx_view.y0) / 448;
++        tilesWide = (gfx_seen.x1 - gfx_seen.x0) / 640;
++        tilesHigh = (gfx_seen.y1 - gfx_seen.y0) / 448;
 +    }
      QueueLayer4Tiles(layer4ViewX, layer4ViewY);
      WriteQueuedTiles();
@@ -115,11 +120,11 @@
 +            }
 +            if (tilesWide != 1 || tilesHigh != 1) {
 +                if (!across && !down) {
-+                    QueueTile(gfx_view.x0 + x * tilesWide, gfx_view.y0 - 16 + y * tilesHigh, depth, u, v, palette, page);
++                    QueueTile(gfx_seen.x0 + x * tilesWide, gfx_seen.y0 + y * tilesHigh, depth, u, v, palette, page);
 +                }
 +                continue;
 +            }
-+            if (atX > gfx_view.x0 - 64 && atX < gfx_view.x1 && atY > gfx_view.y0 - 80 && atY < gfx_view.y1) {
++            if (atX > gfx_seen.x0 - 64 && atX < gfx_seen.x1 && atY > gfx_seen.y0 - 64 && atY < gfx_seen.y1) {
 +                QueueTile((float)atX, (float)atY, depth, u, v, palette, page);
 +            }
 +        }
@@ -127,7 +132,7 @@
  }
  
  /* WHAT IT DOES: Puts the tiles of the third layer, mostly a sky or another far background, on
-@@ -616,8 +677,8 @@
+@@ -616,8 +682,8 @@
      }
      L.textureWidth = 0x3e000000;
      L.textureHeightHere = 0x3e000000;
@@ -138,7 +143,7 @@
      if (layer3Depth >= 0xfff) {
          L.thisDepth = 0.9998f;
      } else {
-@@ -646,9 +707,9 @@
+@@ -646,9 +712,9 @@
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
              if (!layer3Tiles[L.ownTile].blends) {
@@ -151,7 +156,7 @@
              }
          }
      }
-@@ -683,8 +744,8 @@
+@@ -683,8 +749,8 @@
      }
      L.textureWidth = 0x3e000000;
      L.textureHeightHere = 0x3e000000;
@@ -162,7 +167,7 @@
      L.thisDepth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer4Depth, 0, 0);
      for (L.index = 0; L.index < layer4TileCount; L.index++) {
          L.ownTile = *(s16 *)((char *)layer4Order + L.index * 4);
-@@ -704,7 +765,7 @@
+@@ -704,7 +770,7 @@
                  L.theX -= fieldTriggers->layer4Width;
              }
          }
@@ -171,7 +176,7 @@
              layer4Tiles[L.ownTile].drawn = 1;
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
-@@ -712,9 +773,9 @@
+@@ -712,9 +778,9 @@
                  continue;
              }
              if (!layer4Tiles[L.ownTile].blends) {

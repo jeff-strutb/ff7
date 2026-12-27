@@ -1,7 +1,9 @@
 --- a/src/chocobo/ch_text.cpp
 +++ b/src/chocobo/ch_text.cpp
-@@ -1,4 +1,13 @@
+@@ -1,4 +1,15 @@
  #include "game.h"
++
++void DrawRaceBackground(void);                    /* ch_draw.cpp */
 +
 +/* The three prizes lie side by side and are filled as one list: they have to be one to the compiler, too. */
 +#define racePrize2 (racePrize1 + 1)
@@ -14,7 +16,7 @@
  
  /* WHAT IT DOES: Does nothing.
   * HOW: Empty.
-@@ -73,8 +82,8 @@
+@@ -73,8 +84,8 @@
          raceStage = 2;
      }
      if (raceStage == 1) {
@@ -25,7 +27,17 @@
          JoinRaceButtons();
          if (raceButtons != lastRaceButtons) {
              if (raceButtons & 0x800) {
-@@ -404,7 +413,7 @@
+@@ -183,8 +194,7 @@
+             RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
+             betSoundWanted = 0;
+         }
+-        DrawTexturedRacePicture((RaceTexturedPicture *)betBackgroundLeft);
+-        DrawTexturedRacePicture((RaceTexturedPicture *)betBackgroundRight);
++        DrawRaceBackground();
+         ShowPaddockRacer(watchedRacer);
+         for (picture = 0; picture < 10; picture++) {
+             if ((picture == 6 || picture == 7) && (raceClassLoaded == 1 || raceClassLoaded == 2)) {
+@@ -404,7 +414,7 @@
          if (myPadBits & 0x100) {
              ResetPaddockPlace();
          }
@@ -34,7 +46,7 @@
          paddockTurn++;
      }
      curChocoboModel->angleX = 256 - paddockAngleX;
-@@ -416,18 +425,30 @@
+@@ -416,18 +426,30 @@
      rider->y = curChocoboModel->y;
      rider->turnedAround = 0;
      curChocoboModel->turnedAround = 0;
@@ -70,7 +82,7 @@
  }
  
  /* WHAT IT DOES: Draws three prizes for the race and deals them to the fifteen betting cards.
-@@ -677,28 +698,28 @@
+@@ -677,28 +699,28 @@
              switch ((u32)*(s16 *)((char *)betCards + column * 24 + theRow * 8)) {
              case 3:
                  *(u8 *)((char *)betCards + column * 24 + theRow * 8 + 4) = 0;
@@ -103,7 +115,7 @@
                  if (*(s8 *)((char *)betCards + column * 24 + theRow * 8 + 2) >= 16) {
                      *(s16 *)((char *)betCards + column * 24 + theRow * 8) = 2;
                  }
-@@ -862,34 +883,34 @@
+@@ -862,34 +884,34 @@
              }
          }
      }
@@ -143,7 +155,7 @@
          for (row4Value = 0; row4Value < 3; row4Value++) {
              for (columnLastHere = 0; columnLastHere < 5; columnLastHere++) {
                  *(u8 *)((char *)betCards + columnLastHere * 24 + row4Value * 8 + 3) = 255;
-@@ -900,9 +921,9 @@
+@@ -900,9 +922,9 @@
          }
          racePlaceResult = chocoboRacers[0].place - 1;
      }
@@ -156,6 +168,16 @@
      JoinRaceButtons();
      if (raceButtons != lastRaceButtons && (raceButtons & 0x8f0 && resultFrames >= 160)) {
          raceFadeStep = 16;
+@@ -916,8 +938,7 @@
+         raceStage = 6;
+     }
+     if (raceStage == 5) {
+-        DrawTexturedRacePicture((RaceTexturedPicture *)betBackgroundLeft);
+-        DrawTexturedRacePicture((RaceTexturedPicture *)betBackgroundRight);
++        DrawRaceBackground();
+         for (place = 0; place < 9; place++) {
+             DrawRacePicture(AT(RacePicture *, (resultPanels + place * 72)));
+             raceDrawCount++;
 @@ -992,11 +1013,20 @@
  /* @implements 0x0076F61A ff7 FadeRaceScreen */
  void FadeRaceScreen(void)

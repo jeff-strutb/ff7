@@ -1,6 +1,12 @@
 --- a/src/condor/condor_11.cpp
 +++ b/src/condor/condor_11.cpp
-@@ -38,13 +38,16 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "../../platform/gfx/fort_map.h"
+ 
+ /* WHAT IT DOES: Does nothing.
+  * HOW: The body is empty. Nothing calls it.
+@@ -38,13 +39,16 @@
              } else {
                  fortPictures[place + 59].x = damageNumbers[place].x;
                  fortPictures[place + 59].y = damageNumbers[place].y - (age >> 1);
@@ -22,7 +28,7 @@
                      }
                  }
                  fortPictures[damageNumbers[place].ones + 59].x = damageNumbers[place].x + 8;
-@@ -83,7 +86,7 @@
+@@ -83,7 +87,7 @@
  /* @implements 0x00607AB2 ff7 SetDamageNumber */
  void SetDamageNumber(int place, int damage)
  {
@@ -31,7 +37,7 @@
      damageNumbers[place].ones = damage % 10;
      damageNumberAdded++;
  }
-@@ -624,9 +627,9 @@
+@@ -624,9 +628,9 @@
  /* @implements 0x006096B8 ff7 SetHireMoney */
  void SetHireMoney(HireKindValues *kindEntry)
  {
@@ -44,7 +50,7 @@
      int curDigit;
  
      numberToSplit = fortMoney;
-@@ -673,9 +676,9 @@
+@@ -673,9 +677,9 @@
  /* @implements 0x0060983D ff7 UpdateFortUnitHealth */
  void UpdateFortUnitHealth(void)
  {
@@ -57,3 +63,21 @@
      int curDigit;
  
      highDigits[0] = 0;
+@@ -993,6 +997,17 @@
+         SLOT int partWidth;
+     } L;
+ 
++    GraphicsPaletteOrRect map, screen;        /* the port: the window can show more of the map than the view */
++
++    if (FortMargin(0) || FortMargin(1)) {
++        map.options = map.colourCount = 0;
++        map.bitsPerPixel = 512;
++        map.paletteCount = 1024;
++        screen.options = screenRect->options - mapRect->options * condorScale;
++        screen.colourCount = screenRect->colourCount - mapRect->colourCount * condorScale;
++        mapRect = &map;
++        screenRect = &screen;
++    }
+     L.grey = brightness * 2;
+     if (L.grey > 255) {
+         L.grey = 255;

@@ -1,12 +1,13 @@
 --- a/src/battle/magic/thunder4.cpp
 +++ b/src/battle/magic/thunder4.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "scene_tick.h"
++#include "gfx.h"
  
  /* WHAT IT DOES: Loads the four sprites and three models of the spell Bolt3 on many targets.
   * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
-@@ -196,7 +197,7 @@
+@@ -196,7 +198,7 @@
                  L.time--;
                  if (L.time < 4) {
                      bolt3AllBoltMatrix = 0 * L.time / 4 + 0x2500;
@@ -15,7 +16,7 @@
                      L.colourHeld[1] = L.colourHeld[2];
                      L.colourHeld[0] = L.colourHeld[1];
                  } else {
-@@ -219,6 +220,15 @@
+@@ -219,6 +221,15 @@
          }
          L.task->frame++;
      }
@@ -31,7 +32,7 @@
  }
  
  /* WHAT IT DOES: Moves and draws a stone thrown up by a bolt, with its shadow on the ground.
-@@ -257,11 +267,12 @@
+@@ -257,11 +268,12 @@
      } else {
          bolt3AllStoneModel = GetDrawingOfSet(2, bolt3AllDrawings);
          bolt3AllStoneFlags = 136;
@@ -49,7 +50,7 @@
      PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.modelMatrix);
      *(int *)((char *)L.matrixShift + 2) = L.stone->x;
      *(int *)((char *)L.matrixShift + 6) = L.stone->y;
-@@ -340,7 +351,7 @@
+@@ -340,7 +352,7 @@
      bolt3AllScreenSparksFrame = picture & 1;
      time = sparks->frame;
      if (time < 4) {
@@ -58,7 +59,7 @@
          bolt3AllScreenSparksGreen = bolt3AllScreenSparksBlue;
          bolt3AllScreenSparksRed = bolt3AllScreenSparksGreen;
      } else {
-@@ -352,7 +363,7 @@
+@@ -352,7 +364,7 @@
          } else {
              time -= 15;
              if (time < 4) {
@@ -67,7 +68,16 @@
                  bolt3AllScreenSparksGreen = bolt3AllScreenSparksBlue;
                  bolt3AllScreenSparksRed = bolt3AllScreenSparksGreen;
              } else {
-@@ -418,13 +429,13 @@
+@@ -361,7 +373,7 @@
+             }
+         }
+     }
+-    bolt3AllScreenSparksDepth = PsxReadGeomScreen() * 8;
++    bolt3AllScreenSparksDepth = (int)(PsxReadGeomScreen() * 8 / gfx_larger(760, 480));     /* the port: near enough to fill the window */
+     PsxSetRotMatrix((PsxTurnMatrix *)&bolt3AllScreenSparksMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&bolt3AllScreenSparksMatrix);
+     bolt3AllPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bolt3AllScreenSparksAnimation, battleOrderingTable + 0x4084, 3, bolt3AllPacketPointer);
+@@ -418,13 +430,13 @@
      } else {
          L.time -= 8;
          if (L.time < 8) {

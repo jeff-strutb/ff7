@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "game.h"
+#include "gfx.h"
 #include "os.h"
 #include "touch.h"
 
@@ -223,7 +224,10 @@ static void place_of(int model, int height, float *x, float *y)
     ProjectFieldPoint((EffectScratchVector *)L.place, (EffectScratchVector *)L.seen);
     PsxPopMatrix();
     *x = (float)(L.seen[0] * fieldPixelScale + fieldHalfWidth + screenShiftX * fieldPixelScale + fieldViewRest[6]);
-    *y = (float)(L.seen[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale + fieldViewRest[7]) + 16;
+    *y = (float)(L.seen[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale + fieldViewRest[7]);
+    /* the window may show a part of the picture, larger */
+    *x = gfx_view.x0 + (*x - gfx_seen.x0) * (gfx_view.x1 - gfx_view.x0) / (gfx_seen.x1 - gfx_seen.x0);
+    *y = gfx_view.y0 + (*y - gfx_seen.y0) * (gfx_view.y1 - gfx_view.y0) / (gfx_seen.y1 - gfx_seen.y0);
 }
 
 /* The map of the Gold Saucer: the hand goes up and down a list of places. A place that is touched, or its name,

@@ -1,12 +1,26 @@
 --- a/src/condor/condor_07.cpp
 +++ b/src/condor/condor_07.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "../../platform/gfx/fort_map.h"
 +#include "darken.h"
  
  /* WHAT IT DOES: Tells whether a unit is one that fights man against man.
   * HOW: That is so for the roles 1, 2, 5, 6 and 7: fighters, archers, the healer, the worker and
-@@ -1623,7 +1624,8 @@
+@@ -1497,10 +1499,10 @@
+         if (!L.unit->flags) {
+             continue;
+         }
+-        if (L.unit->y > drawnFortViewY + 240 || L.unit->y < drawnFortViewY) {
++        if (L.unit->y > drawnFortViewY + 240 + FortMargin(1) || L.unit->y < drawnFortViewY - FortMargin(1)) {
+             continue;
+         }
+-        if (L.unit->x > drawnFortViewX + 320 || L.unit->x < fortViewX) {
++        if (L.unit->x > drawnFortViewX + 320 + FortMargin(0) || L.unit->x < fortViewX - FortMargin(0)) {
+             continue;
+         }
+         PsxPushMatrix();
+@@ -1623,7 +1625,8 @@
      top = condorOriginY + (fortListY - drawnFortViewY) * condorScale;
      screenWidth = (fortListWidth + 30) * condorScale;
      screenHeight = (fortListHeight + 15) * condorScale;
@@ -16,3 +30,14 @@
      fortListShadeUsed = 1;
  }
  
+@@ -1872,8 +1875,8 @@
+         fortLimitBlue = 0;
+         theScreenY = condorScale * (fortLimitLeftY - fortViewY);
+         redPart = fortLimitRed > 255 ? 255 : fortLimitRed;
+-        if (theScreenY > 0 && theScreenY < condorScale * 240) {
+-            line = AddPlainRect(condorOriginX, condorOriginY + theScreenY, condorViewWidth, condorScale, -0x5f010000, 0, 0x3e4ccccd, AT(DrawingList *, fortLimitLine));
++        if (theScreenY > condorScale * -FortMargin(1) && theScreenY < condorScale * (240 + FortMargin(1))) {
++            line = AddPlainRect(condorOriginX - condorScale * FortMargin(0), condorOriginY + theScreenY, condorViewWidth + 2 * condorScale * FortMargin(0), condorScale, -0x5f010000, 0, 0x3e4ccccd, AT(DrawingList *, fortLimitLine));
+             fortLimitLineUsed = 1;
+             if (!line) {
+             } else {

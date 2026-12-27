@@ -1,6 +1,12 @@
 --- a/src/condor/cd_app.cpp
 +++ b/src/condor/cd_app.cpp
-@@ -209,7 +209,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "../../platform/gfx/fort_map.h"
+ 
+ /* WHAT IT DOES: Takes the driver kind and the size of the screen and works out where the fort
+  *      battle is drawn.
+@@ -209,7 +210,10 @@
  
      ReadClockCounter(REF(condorFrameStart));
      isRunning = 1;
@@ -8,6 +14,7 @@
 +    /* the port: the original left the last picture, for the map goes over all of it. Here a step that clears nothing
 +     * is drawn over all those before it (gfx/frame.c) */
 +    ClearScreenParts(1, 1, 1, graphics);
++    KeepFortViewOnMap();
      theRequest = ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, REF(fortCameraMatrix));
      RunFortRequest(theRequest);
      if (fortRequest >= 4) {

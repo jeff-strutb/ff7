@@ -1,12 +1,61 @@
 --- a/src/field/event_init.cpp
 +++ b/src/field/event_init.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
++struct gfx_view_t { float x0, y0, x1, y1; };
++extern "C" gfx_view_t gfx_seen;               /* what the window shows of the field's 640 x 448: platform/include/gfx.h */
 +extern int fieldBeat;                         /* field_loop.cpp */
  
  /* WHAT IT DOES: Opens the file of a field and hands its script to the events.
   * HOW: Keeps the name, takes the drawing settings of the field and cuts the last four letters,
-@@ -735,7 +736,7 @@
+@@ -682,22 +685,23 @@
+     if (pointerScreenX == 0x7fff && pointerScreenY == 0x7fff) {
+         return;
+     }
+-    if (pointerScreenX < -100 || pointerScreenY < -100) {
++    if (pointerScreenX < (int)gfx_seen.x0 - 100 || pointerScreenY < (int)gfx_seen.y0 - 84) {
+         return;
+     }
+-    if (pointerScreenX > fieldPixelScale * 320 + fieldOriginX) {
+-        pointerScreenX = fieldPixelScale * 320 + fieldOriginX;
+-    }
+-    if (pointerScreenX < fieldOriginX) {
+-        pointerScreenX = fieldOriginX;
+-    }
+-    if (pointerScreenY > fieldPixelScale * 224 + fieldOriginX) {
+-        pointerScreenY = fieldPixelScale * 224 + fieldOriginX;
+-    }
+-    if (pointerScreenY < fieldOriginX - 32) {
+-        pointerScreenY = fieldOriginX - 32;
+-    }
+-    if (pointerScreenX > pointerFlipX) {
++    /* the port: it stays in the window, whatever that shows */
++    if (pointerScreenX > (int)gfx_seen.x1) {
++        pointerScreenX = (int)gfx_seen.x1;
++    }
++    if (pointerScreenX < (int)gfx_seen.x0) {
++        pointerScreenX = (int)gfx_seen.x0;
++    }
++    if (pointerScreenY > (int)gfx_seen.y1 - 16) {
++        pointerScreenY = (int)gfx_seen.y1 - 16;
++    }
++    if (pointerScreenY < (int)gfx_seen.y0 - 16) {
++        pointerScreenY = (int)gfx_seen.y0 - 16;
++    }
++    if (pointerScreenX > (int)gfx_seen.x1 - 640 + pointerFlipX) {
+         L.myTextureLeft = pointerTextureLeft + pointerTextureWidth;
+         L.theTextureLeftBelow = *(int *)&L.myTextureLeft;
+         L.textureRight = pointerTextureLeft;
+@@ -716,7 +720,7 @@
+         L.thisRight = L.left + pointerSize;
+         L.theRightBelow = *(int *)&L.thisRight;
+     }
+-    if (pointerScreenY < pointerFlipY) {
++    if (pointerScreenY < (int)gfx_seen.y0 + 16 + pointerFlipY) {
+         L.textureTop = pointerTextureTop + pointerTextureHeight;
+         L.textureBottom = pointerTextureTop;
+         L.ownTextureTopRight = *(int *)&L.textureTop;
+@@ -735,7 +739,7 @@
          L.thisTopRight = *(int *)&L.topVal;
          L.myBottomRight = *(int *)&L.bottom;
      }

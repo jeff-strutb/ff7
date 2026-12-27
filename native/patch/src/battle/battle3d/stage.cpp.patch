@@ -1,0 +1,134 @@
+--- a/src/battle/battle3d/stage.cpp
++++ b/src/battle/battle3d/stage.cpp
+@@ -1,4 +1,75 @@
+ #include "game.h"
++extern "C" int gfx_mirrored;                 /* the model comes as in a mirror: platform/include/gfx.h */
++
++/* The port: the picture reaches below the row where the original's ended, and a window may be wide. Where the floor of
++ * a stage ended just outside the original's picture, it goes on here as in mirrors that stand on its edges. This is
++ * drawn before all else and without depth, so whatever the stage has there covers it. Left out are the stages that
++ * have nothing beside their floor on purpose: bridges, trains, platforms over a pit, rocks in the void. */
++static int floor_goes_on(int stage)
++{
++    static const u8 stages[] = { 3, 14, 15, 16, 20, 22, 26, 30, 31, 35, 37, 43, 49, 51, 53, 72, 75, 83, 86 };
++    int i;
++    for (i = 0; i < (int)sizeof stages; i++) {
++        if (stages[i] == stage) {
++            return 1;
++        }
++    }
++    return 0;
++}
++
++/* Whether the edge towards which this axis of the stage points lies ahead: there the original's picture showed what is
++ * behind the floor, and that stays. */
++static int lies_ahead(const float *axis, int way)
++{
++    float length = __builtin_sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
++    return axis[2] * way > length * 0.5f;
++}
++
++static void draw_floor_around(int model, const float *world, GraphicsState *driver)
++{
++    static int measured;
++    static float low[3], high[3];
++    const PolygonData *data = AT(const PolygonData *, REF(AT(DrawnPolygonSet *, *(int *)(AT(char *, model) + 4))->polygonFile));
++    int i, k, across, along;
++
++    if (measured != REF(data)) {
++        const float *p = AT(const float *, data->vertices);
++        measured = REF(data);
++        for (k = 0; k < 3; k++) {
++            low[k] = high[k] = p[k];
++        }
++        for (i = 0; i < data->vertexCount; i++, p += 3) {
++            for (k = 0; k < 3; k++) {
++                low[k] = p[k] < low[k] ? p[k] : low[k];
++                high[k] = p[k] > high[k] ? p[k] : high[k];
++            }
++        }
++    }
++    for (along = -1; along <= 1; along++) {
++        for (across = -1; across <= 1; across++) {
++            float m[16];
++            if ((!across && !along) || lies_ahead(world, across) || lies_ahead(world + 8, along)) {
++                continue;
++            }
++            ff7_memcpy(m, world, 64);
++            for (k = 0; k < 3; k++) {
++                if (across) {                /* x becomes twice the edge less x */
++                    m[12 + k] += 2 * (across < 0 ? low[0] : high[0]) * world[k];
++                    m[k] = -world[k];
++                }
++                if (along) {
++                    m[12 + k] += 2 * (along < 0 ? low[2] : high[2]) * world[8 + k];
++                    m[8 + k] = -world[8 + k];
++                }
++            }
++            gfx_mirrored = !across != !along;
++            SetModelMatrix(REF(m), AT(int *, model), driver);
++            DrawModelPolygonSet(model, driver);
++        }
++    }
++    gfx_mirrored = 0;
++    SetModelMatrix(REF(world), AT(int *, model), driver);
++}
+ 
+ /* WHAT IT DOES: Frees a battle stage with its parts and its header data.
+  * HOW: Frees the list of models, the header data and the record.
+@@ -196,6 +267,38 @@
+  * Entry: the colour with the alpha in the top byte, the number of the part from 1, the stage or
+  *        0. One number, 0 throughout the game, is never drawn.
+  * Exit: the part is drawn. */
++/* The camera of some attacks dives under the floor. The original's menu hid that there is nothing below the hills around
++ * a stage; here they go on downward as in a mirror that lies on the ground. */
++static void draw_hills_below(int model, const float *world, GraphicsState *driver)
++{
++    const float *down = world + 4, *at = world + 12;
++    const PolygonData *data = AT(const PolygonData *, REF(AT(DrawnPolygonSet *, *(int *)(AT(char *, model) + 4))->polygonFile));
++    const float *p = AT(const float *, data->vertices);
++    float left = 0, right = 0, m[16];
++    int i, k;
++
++    if (at[0] * down[0] + at[1] * down[1] + at[2] * down[2] >= 0) {
++        return;                              /* the camera is above the ground */
++    }
++    for (i = 0; i < data->vertexCount; i++, p += 3) {
++        left = p[0] < left ? p[0] : left;
++        right = p[0] > right ? p[0] : right;
++    }
++    if (left > -29000 || right < 29000) {
++        return;                              /* it stands on the stage */
++    }
++    ff7_memcpy(m, world, 64);
++    for (k = 0; k < 3; k++) {
++        m[12 + k] += 2 * 75 * down[k];       /* their foot is that far under the floor */
++        m[4 + k] = -down[k];
++    }
++    gfx_mirrored = 1;
++    SetModelMatrix(REF(m), AT(int *, model), driver);
++    DrawModelPolygonSet(model, driver);
++    gfx_mirrored = 0;
++    SetModelMatrix(REF(world), AT(int *, model), driver);
++}
++
+ /* @implements 0x005E351B ff7 DrawStagePart */
+ void DrawStagePart(int colourArg_in, int part_in, LoadedBattleStage *stage_in)
+ {
+@@ -262,6 +365,16 @@
+                     PsxMatrixToTransposedFloat(L.psxMatrixNow, (Matrix4 *)L.worldMatrix);
+                     L.worldY += 10.0f;
+                     SetModelMatrix(REF(L.worldMatrix), AT(int *, L.partModel), L.driver);
++                    if (!A.part && floor_goes_on(A.stage->stageNumber)) {
++                        SetRenderFeature(15, 0, L.driver);
++                        SetRenderFeature(16, 0, L.driver);
++                        draw_floor_around(L.partModel, (const float *)L.worldMatrix, L.driver);
++                        SetRenderFeature(15, 1, L.driver);
++                        SetRenderFeature(16, 1, L.driver);
++                    }
++                    if (A.part) {
++                        draw_hills_below(L.partModel, (const float *)L.worldMatrix, L.driver);
++                    }
+                     if (!A.part && !IsStageFloorDepthTested(A.stage->stageNumber)) {
+                         SetRenderFeature(15, 0, L.driver);
+                         SetRenderFeature(16, 0, L.driver);

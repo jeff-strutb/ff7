@@ -1,12 +1,13 @@
 --- a/src/battle/blue/nanntoka.cpp
 +++ b/src/battle/blue/nanntoka.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "scene_tick.h"
++#include "gfx.h"
  
  /* WHAT IT DOES: Loads the drawings of the enemy skill Pandora's Box, unless they are loaded
   *      already.
-@@ -368,6 +369,8 @@
+@@ -368,6 +370,8 @@
      } L;
  
      L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
@@ -15,7 +16,7 @@
      L.turns[0] = 0x400;
      L.turns[1] = L.effect->valueC;
      L.angleZ = 0;
-@@ -429,6 +432,8 @@
+@@ -429,6 +433,8 @@
      } L;
  
      L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
@@ -24,7 +25,7 @@
      L.turns[0] = L.task->valueC;
      L.turns[1] = L.task->valueD;
      L.angleZ = 0;
-@@ -490,6 +495,7 @@
+@@ -490,6 +496,7 @@
      } L;
  
      L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
@@ -32,7 +33,7 @@
      L.turns[0] = 0;
      L.turns[1] = L.task->stepZ;
      L.angleZ = L.task->stepX;
-@@ -698,6 +704,7 @@
+@@ -698,6 +705,7 @@
      int column;
      int row;
      PsxShadedQuad *quad;
@@ -40,7 +41,7 @@
  
      work->corner0X = 0xfff0;
      work->corner0Y = 0xfff0;
-@@ -712,6 +719,7 @@
+@@ -712,6 +720,7 @@
      work->corner3Y = 16;
      work->corner3Z = 0;
      for (row = 0; row < 15; row++) {
@@ -48,7 +49,7 @@
          PsxRotMatrix(AT(EffectScratchVector *, (REF(&pandorasBoxAngles[0].x) + row * 8)), AT(PsxTurnMatrix *, (REF(work) + row * 30 + 78)));
          if (!battlePaused) {
              pandorasBoxAngles[row].x += pandorasBoxSpins[row].x;
-@@ -725,6 +733,11 @@
+@@ -725,6 +734,11 @@
              work->placeX = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24) * 4;
              work->placeY = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 2) * 4;
              work->placeZ = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 4);
@@ -60,7 +61,7 @@
              PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 6) * 30 + 78)));
              PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 48)));
              UpdateGteMatrices();
-@@ -791,6 +804,7 @@
+@@ -791,14 +805,15 @@
      } L;
  
      L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
@@ -68,7 +69,18 @@
      L.turns[0] = 0;
      L.turns[1] = 0;
      L.angleZ = 0;
-@@ -949,6 +963,7 @@
+     PsxRotMatrix((EffectScratchVector *)L.turns, (PsxTurnMatrix *)L.curMatrix);
+-    *(int *)((char *)L.placeXY + 2) = -170;
+-    *(int *)((char *)L.placeXY + 6) = -130;
++    *(int *)((char *)L.placeXY + 2) = -170 + (int)(gfx_view.x0 / 2);     /* the port: in the corner of the window */
++    *(int *)((char *)L.placeXY + 6) = -130 + (int)(gfx_view.y0 / 2);
+     *(int *)((char *)L.placeZ + 2) = 512;
+-    L.scaleZ = L.task->valueC;
++    L.scaleZ = (int)(L.task->valueC * gfx_larger(640, 400));
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.curMatrix, (ScaleWork *)&L.scaleX);
+@@ -949,6 +964,7 @@
      UpdateGteMatrices();
      L.myLine = (PsxTexturedPacket *)GetPrimitiveBuffer();
      for (L.streak = 0; L.streak < 300; L.streak++) {
@@ -76,7 +88,7 @@
          if (!pandorasBoxStreaks[L.streak].age) {
              continue;
          }
-@@ -961,6 +976,7 @@
+@@ -961,6 +977,7 @@
              }
              continue;
          }
@@ -84,7 +96,7 @@
          *(Block8 *)((char *)work + 16) = *(Block8 *)((char *)pandorasBoxStreaks + L.streak * 20);
          work->wayX = work->farX - work->headX;
          work->wayY = work->farY - work->headY;
-@@ -976,12 +992,16 @@
+@@ -976,12 +993,16 @@
          if (L.cornerW > 0.0f) {
              L.screenX = L.cornerX / L.cornerW;
              L.screenYValue = L.cornerY / L.cornerW;

@@ -58,10 +58,21 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   to the sides; a tall window keeps the horizontal angle and sees more above and below. No limit is
   put on the ratio. The game's own culling is widened to the same view.
 - 2D keeps its shape, 640 x 480 scaled to fit and centred. What the game draws over the whole
-  screen (fades, clears, the battle swirl) covers the whole window. Field backgrounds are pictures of
-  a fixed size: the view shows as much of one as the window has room for, up to its edges. Layers that repeat go on
-  past the 640, and those laid over the screen (flames, driving snow) are stretched over the window. The skies of the
-  world map, the snowboard and the motorcycle go on to its edges, too.
+  screen (fades, clears, the battle swirl) covers the whole window. The skies of the world map, the snowboard and the
+  motorcycle go on to its edges, too.
+- **A battle's scene goes on under the menu** to the lower edge, in every window. Its floors go on where the original's
+  picture ended, and an effect that filled the original's screen fills the window (`gfx_larger`). Where the camera dives
+  under the floor, the hills around it go on downward.
+- **A field fills a wide window** (`platform/gfx/field_picture.cpp`). Its background is a picture of a fixed size: the
+  view shows as much of its width as there is, up to its edges. One that is narrower than the window is shown larger,
+  twice at most, with its models and effects; the message windows keep their size. The rows that are left follow the
+  player, or go only as far as it takes to keep everybody in sight where a script leads the view, and never show more than
+  the original did. Rooms that are painted on black stay as they are. A film that covers the field stays whole until a
+  model stands before it. Layers that repeat go on past the 640, and those laid over the screen (flames, driving snow) are
+  stretched over the window. In a window of the original's shape a field looks as it did.
+- Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), the chocobo race has no strips above and below, and the
+  backdrop of its betting goes on to the edges.
+- Menus, the title and films outside of a field are whole at 4:3, on black.
 
 ## Time
 

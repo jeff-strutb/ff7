@@ -1,8 +1,10 @@
 --- a/src/chocobo/ch_draw.cpp
 +++ b/src/chocobo/ch_draw.cpp
-@@ -1,4 +1,62 @@
+@@ -1,4 +1,64 @@
  #include "game.h"
 +#include "darken.h"
++#include <math.h>
++#include "gfx.h"
 +
 +/* A step of the original's race is two of our ticks. Everything that moves does so in every tick (see
 + * ch_race.cpp and chocobo_05.cpp); the first tick is the one in which the racers think and roll, and in
@@ -63,7 +65,41 @@
  
  /* WHAT IT DOES: Sets the graphics record that the program uses.
   * HOW: Hands the record on.
-@@ -634,13 +692,7 @@
+@@ -334,6 +394,33 @@
+     AddTexturedRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, picture->sourceX, picture->sourceY, picture->width, picture->height, picture->palette, picture->depth, 0x3f800000, AT(DrawingList *, raceSprites[picture->sprite].drawings));
+     raceSprites[picture->sprite].used = 1;
+     raceSprites[picture->sprite].holdsRects = 1;
++}
++
++/* the port: the backdrop of the betting and the result screen, two pictures side by side. Where the window is wider or
++ * higher than the original's screen it goes on beside itself, each time as in a mirror, so that no seam is seen. */
++void DrawRaceBackground(void)
++{
++    const int wide = 320, high = 232;
++    const RaceTexturedPicture *parts[2] = { (const RaceTexturedPicture *)betBackgroundLeft, (const RaceTexturedPicture *)betBackgroundRight };
++    const float unit = (float)raceScreenScale;
++    int column, row, part, beside = 0, above = 0;
++
++    if (gfx_view.x0 < 0 || gfx_view.y0 < 0) {
++        beside = (int)ceilf(((float)raceScreenLeft - gfx_view.x0) / (wide * unit));
++        above = (int)ceilf(((float)(raceScreenTop + raceScreenMargin) - gfx_view.y0) / (high * unit));
++    }
++    for (row = -above; row <= above; row++) {
++        for (column = -beside; column <= beside; column++) {
++            for (part = 0; part < 2; part++) {
++                const RaceTexturedPicture *p = parts[part];
++                const int left = column & 1 ? wide - p->x0 - p->width : p->x0, top = row & 1 ? high - p->y0 - p->height : p->y0;
++                const int flags = p->palette | (column & 1 ? 0x10000 : 0) | (row & 1 ? 0x20000 : 0);
++                AddTexturedRect(raceScreenLeft + (column * wide + left) * raceScreenScale, raceScreenTop + (row * high + top) * raceScreenScale + raceScreenMargin, p->width * raceScreenScale, p->height * raceScreenScale, p->sourceX, p->sourceY, p->width, p->height, flags, p->depth, 0x3f800000, AT(DrawingList *, raceSprites[p->sprite].drawings));
++                raceSprites[p->sprite].used = 1;
++                raceSprites[p->sprite].holdsRects = 1;
++            }
++        }
++    }
+ }
+ 
+ /* WHAT IT DOES: Puts a picture into its sprite with its own place in the texture.
+@@ -634,13 +721,7 @@
          SLOT u8 colour[4];
      } L;
  
@@ -78,7 +114,17 @@
      AddPlainRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, *(int *)L.colour, 0, picture->depth, AT(DrawingList *, raceSprites[picture->sprite].drawings));
      raceSprites[picture->sprite].used = 1;
      raceSprites[picture->sprite].holdsRects = 1;
-@@ -709,7 +761,7 @@
+@@ -684,6 +765,9 @@
+     if (raceFrameLate) {
+     } else {
+         BeginScene(0, L.graphics);
++        if (gfx_view.x0 < 0 || gfx_view.y0 < 0) {
++            gfx_whole(1);                        /* the port: no strips above and below in a window of another shape */
++        }
+         StartDrawPass(0, L.graphics);
+         SetRenderFeature(2, 0, L.graphics);
+         for (L.indexNow = 0; L.indexNow < 40; L.indexNow++) {
+@@ -709,7 +793,7 @@
          SetRenderFeature(2, 1, L.graphics);
          for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
              if (raceModels[L.indexNow].shown && !raceModels[L.indexNow].blended) {
@@ -87,7 +133,7 @@
              }
          }
          StartDrawPass(1, L.graphics);
-@@ -736,7 +788,7 @@
+@@ -736,7 +820,7 @@
          SetRenderFeature(2, 1, L.graphics);
          for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
              if (raceModels[L.indexNow].shown && raceModels[L.indexNow].blended) {
@@ -96,7 +142,7 @@
              }
          }
          EndScene(L.graphics);
-@@ -1327,6 +1379,7 @@
+@@ -1327,6 +1411,7 @@
      while (!L.frameDoneCur) {
          switch (raceStage) {
          case 0:
@@ -104,7 +150,7 @@
              if (!raceSkipsBetting) {
                  StartBettingScreen();
                  raceStage = 1;
-@@ -1342,6 +1395,7 @@
+@@ -1342,6 +1427,7 @@
              break;
          case 2:
              L.frameDoneCur = 0;
@@ -112,7 +158,7 @@
              ResetRacerModelAngles();
              watchedRacer = 0;
              raceFadeLevel = 255;
-@@ -1364,7 +1418,7 @@
+@@ -1364,7 +1450,7 @@
              break;
          case 3:
              L.frameDoneCur = 1;
@@ -121,7 +167,7 @@
                  raceFadeStep = 16;
                  if (!raceMusicFades) {
                      raceSound->command = 193;
-@@ -1374,6 +1428,34 @@
+@@ -1374,6 +1460,34 @@
                      raceMusicFades = 1;
                  }
              }
@@ -156,7 +202,7 @@
              raceClearedDraw = 0;
              UpdateRaceCamera();
              watchedSegment = AT(CourseSegmentBackdrop *, (REF(courseSegments) + chocoboRacers[watchedRacer].segment * 24));
-@@ -1392,6 +1474,9 @@
+@@ -1392,6 +1506,9 @@
              MoveRacers();
              DrawCourseInView();
              DrawCourseModelsInView();
@@ -166,7 +212,7 @@
              for (L.racer = 0; L.racer < 6; L.racer++) {
                  if (racersInView[L.racer]) {
                      L.current = &chocoboRacers[L.racer];
-@@ -1407,10 +1492,14 @@
+@@ -1407,10 +1524,14 @@
                      L.rider->frame = L.animationFrameHeld;
                      PrepareRaceModel(L.theChocobo);
                      PrepareRaceModel(L.rider);
@@ -183,7 +229,7 @@
                  raceStarted = -1;
                  for (L.racer = 0; L.racer < 6; L.racer++) {
                      if (chocoboRacers[L.racer].quickStart) {
-@@ -1420,41 +1509,15 @@
+@@ -1420,41 +1541,15 @@
                      }
                  }
              }
@@ -229,7 +275,7 @@
                  DrawRaceStandings();
                  FadeRaceScreen();
              }
-@@ -1496,6 +1559,7 @@
+@@ -1496,6 +1591,7 @@
              raceSound->command = 228;
              raceSound->value1 = 64;
              RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
@@ -237,7 +283,7 @@
              if (!raceSkipsBetting) {
                  StartResultScreen();
                  raceStage = 5;
-@@ -1513,6 +1577,7 @@
+@@ -1513,6 +1609,7 @@
              L.frameDoneCur = 1;
          }
      }
@@ -245,7 +291,7 @@
  }
  
  /* WHAT IT DOES: Draws the models that stand in the part of the course that is seen.
-@@ -1569,6 +1634,12 @@
+@@ -1569,6 +1666,12 @@
              drawn->angleZ = courseModel->angleZ;
              drawn->frame = courseModel->frame;
              PrepareRaceModel(drawn);

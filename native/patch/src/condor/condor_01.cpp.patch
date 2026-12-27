@@ -1,0 +1,16 @@
+--- a/src/condor/condor_01.cpp
++++ b/src/condor/condor_01.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "../../platform/gfx/fort_map.h"
+ 
+ /* WHAT IT DOES: Sets the graphics record the program uses.
+  * HOW: A plain call. Nothing calls it.
+@@ -494,6 +495,7 @@
+         if (fortState == 14) {
+         } else {
+             BeginScene(0, graphics);
++            BeginFortPicture();
+             SetRenderFeature(2, 0, graphics);
+             SetRenderFeature(16, 0, graphics);
+             for (L.index = 0; L.index < 8; L.index++) {

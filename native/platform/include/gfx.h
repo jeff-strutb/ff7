@@ -14,12 +14,41 @@ typedef struct gfx_view_t {
     float x0, y0, x1, y1;                        /* x0 <= 0, x1 >= 640, y0 <= 0, y1 >= 480 */
 } gfx_view_t;
 extern gfx_view_t gfx_view;
+/* how much larger something must be to fill the window, that fills wide x high of the game's space; 1: it does */
+static inline float gfx_larger(float wide, float high)
+{
+    float across = (gfx_view.x1 - gfx_view.x0) / wide, down = (gfx_view.y1 - gfx_view.y0) / high;
+    float most = across > down ? across : down;
+    return most > 1 ? most : 1;
+}
 
 /* What is drawn now belongs to a field: its 448 rows stand in the middle of the 480, and what is drawn is seen
- * inside these borders of its picture only, never less than the 640 x 448 the game shows. */
-void gfx_field(float x0, float y0, float x1, float y1);
+ * inside these borders of its picture only, never less than the 640 x 448 the game shows.
+ * fill: how it fills a window wider than the original's, or NULL when it stays as it is. A picture as wide as the
+ * window is shown so that neither of its sides comes into sight, and a narrower one is shown larger. */
+typedef struct gfx_fill {
+    float x0, x1;                                /* the sides of the painted picture */
+    float most;                                  /* no more of its width is shown at once */
+    float share;                                 /* 0: not larger at all, 1: so large that it fills the window */
+    float down;                                  /* the middle of the rows that are left, below that of the 448 */
+} gfx_fill;
+void gfx_field(const gfx_view_t *borders, const gfx_fill *fill);
+/* how much larger a picture so wide is shown then: never more than twice, or too few rows would be left */
+float gfx_field_zoom(float wide);
+/* the part of the field's own space that the window shows, since the last gfx_field */
+extern gfx_view_t gfx_seen;
 /* its message windows come now: no borders any more */
 void gfx_field_windows(void);
+
+/* A battle's scene ends at this row of the game's space, and its menu stands below. Here the scene goes on to the
+ * window's edge under the menu, and so does what covers all of it. 0 when no battle is shown. */
+extern int gfx_floor;
+/* 1 while a model is drawn as in a mirror: its faces turn the other way round then */
+extern int gfx_mirrored;
+
+/* What is drawn from here to the end of the step is this much larger, about the middle, and fills all rows of the window,
+ * also those the viewport leaves out. */
+void gfx_whole(float zoom);
 
 /* The present step lasts this many ticks. Each mode's own frame limiter says so; 1 when none does. */
 void gfx_step(int ticks);

@@ -24,7 +24,7 @@
 
 gfx_state gfx_st;
 gfx_view_t gfx_view = { 0, 0, 640, 480 };
-int gfx_space = -1, gfx_boxed;
+int gfx_space = -1, gfx_boxed, gfx_floor, gfx_mirrored;
 
 enum { OP_CLEAR, OP_DRAW, OP_GAP };
 typedef struct op {
@@ -93,17 +93,72 @@ static uint32_t s_cout;
 
 static float s_down;                             /* how much lower a field's picture is shown than drawn */
 static float s_border[4];
+static float s_zoom = 1, s_move[2];              /* and how much larger, and where */
+static int s_whole;                              /* it reaches all rows, whatever the viewport says */
+gfx_view_t gfx_seen = { 0, 0, 640, 480 };
 
-void gfx_field(float x0, float y0, float x1, float y1)
+/* The window shows this part of the space the field is drawn in, from now on. */
+static void see(float x0, float y0, float zoom)
 {
-    s_down = 16;
-    s_border[0] = fminf(x0, 0);
-    s_border[1] = fminf(y0, 0) + s_down;
-    s_border[2] = fmaxf(x1, 640);
-    s_border[3] = fmaxf(y1, 448) + s_down;
+    s_zoom = zoom;
+    s_move[0] = gfx_view.x0 - x0 * zoom;
+    s_move[1] = gfx_view.y0 - y0 * zoom;
+    gfx_seen.x0 = x0;
+    gfx_seen.y0 = y0;
+    gfx_seen.x1 = x0 + (gfx_view.x1 - gfx_view.x0) / zoom;
+    gfx_seen.y1 = y0 + (gfx_view.y1 - gfx_view.y0) / zoom;
 }
 
-void gfx_field_windows(void) { memset(s_border, 0, sizeof s_border); }
+static void border(float x0, float y0, float x1, float y1)
+{
+    s_border[0] = x0 * s_zoom + s_move[0];
+    s_border[1] = y0 * s_zoom + s_move[1];
+    s_border[2] = x1 * s_zoom + s_move[0];
+    s_border[3] = y1 * s_zoom + s_move[1];
+}
+
+void gfx_field(const gfx_view_t *borders, const gfx_fill *fill)
+{
+    const float wide = gfx_view.x1 - gfx_view.x0, high = gfx_view.y1 - gfx_view.y0;
+    float x = gfx_view.x0, y = gfx_view.y0 - 16, zoom = 1;
+    s_down = 16;
+    if (fill && wide > 640) {                    /* a window of the original's shape shows what the original did */
+        float w, h, a, b;
+        zoom = 1 + (gfx_field_zoom(fill->most) - 1) * fill->share;
+        w = wide / zoom;
+        h = high / zoom;
+        a = fminf(fill->x0, fill->x1 - w);
+        b = fmaxf(fill->x0, fill->x1 - w);
+        x = fminf(fmaxf(320 - w / 2, a), b);
+        y = fminf(fmaxf(224 + fill->down - h / 2, y), y + high - h);
+    }
+    see(x, y, zoom);
+    border(fminf(borders->x0, 0), fminf(borders->y0, 0), fmaxf(borders->x1, 640), fmaxf(borders->y1, 448));
+}
+
+float gfx_field_zoom(float wide)
+{
+    float zoom = (gfx_view.x1 - gfx_view.x0) / wide;
+    return zoom < 1 ? 1 : zoom > 2 ? 2 : zoom;
+}
+
+void gfx_whole(float zoom)
+{
+    see(320 + (gfx_view.x0 - 320) / zoom, 240 + (gfx_view.y0 - 240) / zoom, zoom);
+    s_whole = 1;
+}
+
+/* what is drawn from now on has the size it has elsewhere */
+static void plain(void)
+{
+    s_zoom = 1;
+    s_whole = 0;
+    s_move[0] = 0;
+    s_move[1] = s_down;
+    memset(s_border, 0, sizeof s_border);
+}
+
+void gfx_field_windows(void) { plain(); }
 
 static void wipe(step *s) { s->nop = s->nv = s->ni = s->nt = 0; }
 
@@ -122,8 +177,14 @@ static op *new_op(int kind)
     o->vy = gfx_st.vy;
     o->vw = gfx_st.vw;
     o->vh = gfx_st.vh;
+    if (gfx_floor && o->vy + o->vh == gfx_floor)
+        o->vh = 480 - o->vy;
     if (o->vy > 0)
         o->vy += (int)s_down;
+    if (s_whole) {
+        o->vy = 0;
+        o->vh = 480;
+    }
     memcpy(o->border, s_border, sizeof o->border);
     return o;
 }
@@ -282,6 +343,10 @@ static tint to_rdr(rdr_state *r, const gfx_state *g, int own_alpha)
 
 static uint8_t mul(uint8_t a, uint8_t b) { return (uint8_t)((a * b + 127) / 255); }
 
+/* the row from which on a colour laid over the picture goes to the window's lower edge */
+static int in_scene(void) { return gfx_floor && gfx_st.vy + gfx_st.vh == gfx_floor; }      /* a battle's, not its menu */
+static float lowest(void) { return s_down > 0 ? 447 : in_scene() ? (float)gfx_floor - 1 : 479; }
+
 /* 1 for a rectangle over the game's whole picture: a fade, a flash, a colour laid over all.
  * v: its four corners; at: where it begins and ends, x0 y0 x1 y1. */
 static int covers(const gfx_rv *v, float at[4])
@@ -296,7 +361,8 @@ static int covers(const gfx_rv *v, float at[4])
         y0 = fminf(y0, v[i].y / v[i].w);
         y1 = fmaxf(y1, v[i].y / v[i].w);
     }
-    if (x0 > 1 || x1 < 639 || y1 - y0 < 300)
+    /* (a battle opens with bars that part, and one effect lays its colour in strips that end a pixel early) */
+    if (x0 > 1 || x1 < (in_scene() ? 638 : 639) || (y1 - y0 < 300 && !in_scene()))
         return 0;
     for (i = 0; i < 4; i++) {                    /* upright and with a corner at each end */
         float x = v[i].x / v[i].w, y = v[i].y / v[i].w;
@@ -323,11 +389,11 @@ static void cover_window(gfx_rv *v)
     y1 = at[3];
     for (i = 0; i < 4; i++) {
         float x = v[i].x / v[i].w, y = v[i].y / v[i].w;
-        x = x - x0 < 1 ? fminf(x0, gfx_view.x0 - 1) : fmaxf(x1, gfx_view.x1 + 1);
+        x = x - x0 < 1 ? fminf(x0, (gfx_view.x0 - s_move[0]) / s_zoom - 1) : fmaxf(x1, (gfx_view.x1 - s_move[0]) / s_zoom + 1);
         if (y - y0 < 1)
-            y = y0 <= 1 ? fminf(y0, gfx_view.y0 - 1 - s_down) : y0;
+            y = y0 <= 1 ? fminf(y0, (gfx_view.y0 - s_move[1]) / s_zoom - 1) : y0;
         else
-            y = y1 >= (s_down > 0 ? 447 : 479) ? fmaxf(y1, gfx_view.y1 + 1 - s_down) : y1;
+            y = y1 >= lowest() ? fmaxf(y1, (gfx_view.y1 - s_move[1]) / s_zoom + 1) : y1;
         v[i].x = x * v[i].w;
         v[i].y = y * v[i].w;
     }
@@ -356,6 +422,8 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
     t = to_rdr(&o->st, g, own_alpha);
     o->st.texture = rdr_id;
     o->prim = RDR_TRIANGLES;
+    if (gfx_mirrored && o->st.cull != RDR_CULL_NONE)
+        o->st.cull = o->st.cull == RDR_CULL_FRONT ? RDR_CULL_BACK : RDR_CULL_FRONT;
     o->noclip = (uint8_t)c->noclip;
     o->space = (uint8_t)(gfx_space >= 0 ? gfx_space : gfx_boxed ? GFX_SPACE_BOX : GFX_SPACE_OPEN);
 
@@ -444,7 +512,8 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
     for (i = (int)o->v0; i < (int)s->nv; i++) {
         v = &s->v[i];
         v->pair = -1;
-        v->y += s_down * v->w;
+        v->x = v->x * s_zoom + s_move[0] * v->w;
+        v->y = v->y * s_zoom + s_move[1] * v->w;
         /* flat pictures are never cut at the near or the far plane */
         if (c->noclip) {
             if (v->z < 0)
@@ -1379,7 +1448,7 @@ void gfx_present(void)
     }
     s_on = &s_under;
     s_down = 0;
-    gfx_field_windows();
+    plain();
     if (top == &s_under || s_under_len)          /* a scene that goes on being shown keeps its textures */
         gfx_textures_step(++gfx_step_no);
 
@@ -1525,6 +1594,7 @@ void gfx_frame_quick(quick_io *q)
     quick_bytes(q, &gfx_view, sizeof gfx_view);
     quick_bytes(q, &gfx_space, sizeof gfx_space);
     quick_bytes(q, &gfx_boxed, sizeof gfx_boxed);
+    quick_bytes(q, &gfx_floor, sizeof gfx_floor);
     if (q->saving)
         return;
     for (i = 0; i < 3; i++) {
