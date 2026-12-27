@@ -33,6 +33,8 @@ typedef struct gfx_fill {
     float down;                                  /* the middle of the rows that are left, below that of the 448 */
 } gfx_fill;
 void gfx_field(const gfx_view_t *borders, const gfx_fill *fill);
+/* The next gfx_field shows what lies between: 0 is this part of the field's space, 1 what it would show. */
+void gfx_field_from(const gfx_view_t *was, float part);
 /* how much larger a picture so wide is shown then: never more than twice, or too few rows would be left */
 float gfx_field_zoom(float wide);
 /* the part of the field's own space that the window shows, since the last gfx_field */

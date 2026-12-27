@@ -29,6 +29,7 @@
 #include "os.h"
 #include "rdr.h"
 #include "../gfx/dev.h"
+#include "../gfx/field_picture.h"
 #include "grain.h"
 #include "../os/quick_io.h"
 
@@ -413,6 +414,16 @@ int IsMovieFinished(void)
 int IsMovieOpen(void)
 {
     return movieOpened;
+}
+
+int film_waits(void)
+{
+    return fieldState->request == 3 || fieldState->request == 4 || (film && !isMovieRunning);
+}
+
+int film_from_disc(void)
+{
+    return film && isMovieRunning && mov_from_disc(film);
 }
 
 /* The field camera's record for the picture shown: 40 bytes, or all 0 without a film. Every picture on

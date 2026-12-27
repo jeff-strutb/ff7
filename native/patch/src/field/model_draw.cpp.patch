@@ -1,9 +1,10 @@
 --- a/src/field/model_draw.cpp
 +++ b/src/field/model_draw.cpp
-@@ -1,4 +1,163 @@
+@@ -1,4 +1,164 @@
  #include "game.h"
 +extern "C" void gfx_field_windows(void);      /* platform/include/gfx.h */
 +extern void BeginFieldPicture(void);          /* platform/gfx/field_picture.cpp */
++extern void EndFieldPicture(void);
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern "C" gfx_view_t gfx_seen;               /* what the window shows of the field's 640 x 448 */
 +
@@ -164,7 +165,7 @@
  
  /* WHAT IT DOES: Sets the graphics record that the whole program uses.
   * HOW: Hands the call on to SetGraphicsState. Nothing calls it.
-@@ -672,7 +831,7 @@
+@@ -672,7 +832,7 @@
      if (scriptScrolls) {
          return 1;
      }
@@ -173,7 +174,7 @@
          return 1;
      }
      return 0;
-@@ -746,6 +905,9 @@
+@@ -746,6 +906,9 @@
                      if (L.thisScene && L.thisScene->isShown) {
                          L.thisScene->isPaused = 1;
                          L.thisScene->frame = fieldModelStates[L.index].animFrame >> 4;
@@ -183,7 +184,7 @@
                          fieldModels[L.index].isDrawn = 1;
                          L.thisScene->holdsLastFrame = 1;
                      }
-@@ -779,6 +941,9 @@
+@@ -779,6 +942,9 @@
              if (fieldModelStates[L.curModel].effectState != 1) {
                  continue;
              }
@@ -193,7 +194,7 @@
              L.myPlace[0] = fieldModelStates[L.curModel].x >> 12;
              L.myPlace[1] = fieldModelStates[L.curModel].y >> 12;
              L.height = (fieldModelStates[L.curModel].z >> 12) - 10;
-@@ -798,6 +963,9 @@
+@@ -798,6 +964,9 @@
              }
          }
          for (L.curModel = 0; L.curModel < fieldModelCount; L.curModel++) {
@@ -203,7 +204,7 @@
              if (*(s8 *)&fieldModelStates[L.curModel].blinkOff == 1) {
                  continue;
              }
-@@ -1203,6 +1371,7 @@
+@@ -1203,6 +1372,7 @@
              return 1;
          }
          BeginScene(0, graphics);
@@ -211,7 +212,7 @@
          if (!IsMovieStopped()) {
              DrawMovieFrame(GetScreenSurface(1));
          }
-@@ -1221,7 +1390,7 @@
+@@ -1221,7 +1391,7 @@
                  L.modelNumber = L.i;
                  L.theScene = fieldModels[L.modelNumber].scene;
                  if (L.theScene->isShown) {
@@ -220,7 +221,7 @@
                  }
              }
              if (!moviePlaying || (moviesLocked == 1 || fieldShownUnderMovie == 1)) {
-@@ -1245,22 +1414,29 @@
+@@ -1245,22 +1415,30 @@
                      L.theScene = fieldModels[L.modelNumber].scene;
                      MakeModelSeeThrough(REF(L.theScene->skeleton), REF(graphics));
                      if (L.theScene->isShown) {
@@ -244,6 +245,7 @@
              DrawFieldRain();
              DrawFieldFade(graphics);
          }
++        EndFieldPicture();
          if (openWindowCount) {
 +            gfx_field_windows();
              SetFieldWindowOffsetY(0);

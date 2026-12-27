@@ -1,0 +1,47 @@
+--- a/src/field/ad_app.cpp
++++ b/src/field/ad_app.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++
++extern int LeaveFieldPicture(void);           /* platform/gfx/field_picture.cpp */
+ 
+ /* WHAT IT DOES: Stores where the field is drawn on the screen and how large.
+  * HOW: Copies the left and upper edge, the width and the height into the view globals.
+@@ -567,6 +569,7 @@
+         PlaceFieldModels();
+         ShowFieldFrame(graphicsState);
+     } else {
++        const int stays = LeaveFieldPicture();     /* the port: a film's last picture, until the next field is lit */
+         fieldChangedInFrame = 1;
+         fieldFileKept = 0;
+         if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
+@@ -585,7 +588,9 @@
+         fadeColourBlue = 0;
+         SetBackgroundColour(REF(&L.ownBlue), graphicsState);
+         ClearScreen(graphicsState);
+-        FlipFieldScreen();
++        if (!stays) {
++            FlipFieldScreen();
++        }
+         ClearScreen(graphicsState);
+         FreeFieldTutorial();
+         FreeFieldPalettes();
+@@ -677,6 +682,7 @@
+             return 0;
+         }
+     } else {
++        const int stays = LeaveFieldPicture();     /* the port: a film's last picture, until the next field is lit */
+         fieldChangedInFrame = 2;
+         fieldFileKept = 0;
+         if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
+@@ -695,7 +701,9 @@
+         fadeColourBlue = 0;
+         SetBackgroundColour(REF(&L.ownBlue), graphicsState);
+         ClearScreen(graphicsState);
+-        FlipFieldScreen();
++        if (!stays) {
++            FlipFieldScreen();
++        }
+         ClearScreen(graphicsState);
+         FreeFieldTutorial();
+         FreeFieldPalettes();

@@ -117,13 +117,22 @@ static void border(float x0, float y0, float x1, float y1)
     s_border[3] = y1 * s_zoom + s_move[1];
 }
 
+static gfx_view_t s_was;                         /* gfx_field_from's */
+static float s_part = 1;
+
+void gfx_field_from(const gfx_view_t *was, float part)
+{
+    s_was = *was;
+    s_part = part;
+}
+
 void gfx_field(const gfx_view_t *borders, const gfx_fill *fill)
 {
     const float wide = gfx_view.x1 - gfx_view.x0, high = gfx_view.y1 - gfx_view.y0;
-    float x = gfx_view.x0, y = gfx_view.y0 - 16, zoom = 1;
+    float x = gfx_view.x0, y = gfx_view.y0 - 16, zoom = 1, w;
     s_down = 16;
     if (fill && wide > 640) {                    /* a window of the original's shape shows what the original did */
-        float w, h, a, b;
+        float h, a, b;
         zoom = 1 + (gfx_field_zoom(fill->most) - 1) * fill->share;
         w = wide / zoom;
         h = high / zoom;
@@ -131,6 +140,13 @@ void gfx_field(const gfx_view_t *borders, const gfx_fill *fill)
         b = fmaxf(fill->x0, fill->x1 - w);
         x = fminf(fmaxf(320 - w / 2, a), b);
         y = fminf(fmaxf(224 + fill->down - h / 2, y), y + high - h);
+    }
+    if (s_part < 1) {
+        x = s_was.x0 + (x - s_was.x0) * s_part;
+        y = s_was.y0 + (y - s_was.y0) * s_part;
+        w = s_was.x1 - s_was.x0;
+        zoom = wide / (w + (wide / zoom - w) * s_part);
+        s_part = 1;
     }
     see(x, y, zoom);
     border(fminf(borders->x0, 0), fminf(borders->y0, 0), fmaxf(borders->x1, 640), fmaxf(borders->y1, 448));
