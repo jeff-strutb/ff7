@@ -70,7 +70,18 @@
          nextY += *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
          if (!index) {
              creditsFirstLineHeight = *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
-@@ -1029,9 +1035,12 @@
+@@ -1006,7 +1012,9 @@
+     L.backgroundRed = 0;
+     L.clearAlpha = 0x3f800000;
+     SetBackgroundColour(REF(&L.backgroundRed), graphics);
+-    ClearScreenParts(creditsClearsPicture, 1, 0, graphics);
++    /* the port: the original left the screen as it was behind the names, for their backdrop goes over all of it. Here
++     * a step that clears nothing is drawn over all those before it, and each picture took longer than the last. */
++    ClearScreenParts(creditsClearsPicture || (!creditsPart && creditsStep == 2 && creditsPicture < 29), 1, 0, graphics);
+     if (BeginScene(0, graphics)) {
+         RunCreditsPart();
+         if (creditsMoviePlays) {
+@@ -1029,9 +1037,12 @@
              RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
          }
      } else if (creditsLinesRoll) {

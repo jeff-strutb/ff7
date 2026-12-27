@@ -1,0 +1,13 @@
+--- a/src/condor/cd_app.cpp
++++ b/src/condor/cd_app.cpp
+@@ -209,7 +209,9 @@
+ 
+     ReadClockCounter(REF(condorFrameStart));
+     isRunning = 1;
+-    ClearScreenParts(0, 1, 1, graphics);
++    /* the port: the original left the last picture, for the map goes over all of it. Here a step that clears nothing
++     * is drawn over all those before it (gfx/frame.c) */
++    ClearScreenParts(1, 1, 1, graphics);
+     theRequest = ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, REF(fortCameraMatrix));
+     RunFortRequest(theRequest);
+     if (fortRequest >= 4) {

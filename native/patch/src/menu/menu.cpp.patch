@@ -9,7 +9,63 @@
      }
      return theStrength;
  }
-@@ -3085,7 +3085,7 @@
+@@ -1580,7 +1580,6 @@
+             RunSpoilsScreen();
+             break;
+         case 2:
+-            menuClearsScreen = 0;
+         case 3:
+             RunSpoilsScreen();
+             break;
+@@ -1598,7 +1597,6 @@
+             RunSpoilsScreenLow();
+             break;
+         case 2:
+-            menuClearsScreen = 0;
+         case 3:
+             RunSpoilsScreenLow();
+             break;
+@@ -1606,6 +1604,9 @@
+             DrawMenuCover(spoilsFade, 0x3dcccccd);
+             battleResultStep = 5;
+         }
++    }
++    if (battleResultStep >= 4) {
++        menuClearsScreen = 0;          /* the port: only now, for the cover is drawn over the last picture */
+     }
+     battleResultFrames++;
+     if (battleResultsShown && (battleResultStep == 5 && !screenChangeStep)) {
+@@ -1759,11 +1760,9 @@
+             menuTitleFade++;
+         } else {
+             menuTransition = 0;
+-            if (currentMenuScreen == 10) {
+-                menuClearsScreen = 1;
+-            } else {
+-                menuClearsScreen = 0;
+-            }
++            /* the port: a screen draws all of itself in every step, and one that clears nothing is drawn over all
++             * those before it (gfx/frame.c), so it is cleared like the others */
++            menuClearsScreen = 1;
+         }
+         menuTitleHeight = 51;
+         DrawMenuText(508, 13, AT(char *, (currentMenuTitle * 20 + REF(menuTitleTexts))), 7, 0x3a83126f);
+@@ -1866,11 +1865,9 @@
+             menuTitleFade++;
+         } else {
+             menuTransition = 0;
+-            if (currentMenuScreen == 10) {
+-                menuClearsScreen = 1;
+-            } else {
+-                menuClearsScreen = 0;
+-            }
++            /* the port: a screen draws all of itself in every step, and one that clears nothing is drawn over all
++             * those before it (gfx/frame.c), so it is cleared like the others */
++            menuClearsScreen = 1;
+         }
+         menuTitleHeight = 26;
+         DrawMenuTextLow(262, 7, AT(char *, (currentMenuTitle * 20 + REF(menuTitleTexts))), 7, 0x3a83126f);
+@@ -3085,7 +3082,7 @@
              HealMemberHp(member, 3);
              if (memberStats[member].hp != memberStats[member].maxHp) {
                  memberStats[member].hp &= 0xfffe;
