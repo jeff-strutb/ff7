@@ -195,6 +195,9 @@ int host_pad_kind(int i)
         r = HOST_PAD_NINTENDO;
         break;
     default:
+        /* (pads of other makers with a Nintendo pad's letters: B is the lowest) */
+        if (SDL_GetGamepadButtonLabel(g, SDL_GAMEPAD_BUTTON_SOUTH) == SDL_GAMEPAD_BUTTON_LABEL_B)
+            r = HOST_PAD_NINTENDO;
         break;
     }
     leave();

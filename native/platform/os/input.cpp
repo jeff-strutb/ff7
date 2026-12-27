@@ -226,7 +226,7 @@ int CountMouseEvents(void) { return 0; }
  *
  * Their motors are there (host_pad_rumble), and the game knows none: this is where one would drive them. */
 enum { STICK_LEFT = 16, STICK_RIGHT = 20 };       /* the bits after host.h's: up, right, down, left of each stick */
-static struct { int there; unsigned down, mute; } s_pad[HOST_PADS];
+static struct { int there; unsigned down, mute; uint64_t came; } s_pad[HOST_PADS];
 static unsigned s_pads, s_pads_brief;             /* what all of them hold; and pressed since the last look */
 static float    s_walk_x, s_walk_y;               /* the stick that is furthest from its middle */
 static int      s_pad_last;                       /* the one used last */
@@ -286,7 +286,10 @@ static void look_at_pads(void)
             float wx = bind_stick() ? p.rx : p.x, wy = bind_stick() ? p.ry : p.y;
             now = (p.buttons & 0xffff) | ways(p.x, p.y, STICK_LEFT) | ways(p.rx, p.ry, STICK_RIGHT);
             if (!s_pad[i].there)
-                s_pad[i].mute = now;
+                s_pad[i].came = ff7_now_ns();
+            /* (the system may say what it holds only a moment after it has come) */
+            if (!s_pad[i].there || (!check_on() && ff7_now_ns() - s_pad[i].came < 250000000u))
+                s_pad[i].mute |= now;
             if (wx * wx + wy * wy > x * x + y * y && !(s_pad[i].mute & (bind_stick() ? 0xf00000u : 0xf0000u))) {
                 x = wx;
                 y = wy;
@@ -305,6 +308,9 @@ static void look_at_pads(void)
         fresh |= begun;
         all |= now;
     }
+    for (i = 0; i < HOST_PADS && !s_pad[s_pad_last].there; i++)       /* it is gone: the names are another's now */
+        if (s_pad[i].there)
+            s_pad_last = i;
     s_pads = all;
     s_pads_brief |= fresh;
     s_walk_x = x;

@@ -39,7 +39,12 @@ static void pad_drop(Pad *p)
     p->c = nil;
 }
 
-void pads_open(void) { s_pads_lock = host_mutex_new(); }
+void pads_open(void)
+{
+    s_pads_lock = host_mutex_new();
+    /* read with the window in the background too, as on the other systems: else what is let go there stays held */
+    GCController.shouldMonitorBackgroundEvents = YES;
+}
 
 void pads_close(void)
 {
@@ -50,6 +55,14 @@ void pads_close(void)
             pad_drop(&s_pad[i]);
         host_mutex_unlock(s_pads_lock);
     }
+}
+
+/* The system keeps a long press of such a button for itself (a picture of the screen) and gives a short one late:
+ * the game is to have both at once */
+static void ours(GCControllerButtonInput *b)
+{
+    if (b.boundToSystemGesture)
+        b.preferredSystemGestureState = GCSystemGestureStateDisabled;
 }
 
 /* under the lock: the places brought up to date with the controllers there are */
@@ -72,6 +85,8 @@ static void pads_look(void)
         if (i == HOST_PADS)
             break;
         s_pad[i].c = c;
+        ours(c.extendedGamepad.buttonOptions);
+        ours(c.extendedGamepad.buttonMenu);
         c.playerIndex = (GCControllerPlayerIndex)i;     /* its light */
     }
 }
