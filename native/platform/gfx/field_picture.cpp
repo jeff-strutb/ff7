@@ -24,7 +24,8 @@ static KEPT int s_age;                        /* the beats since the field was e
  * original's screen, or a keyhole one looks through. The window shows nothing beside such a one. */
 static KEPT struct { int is, left, right, top, bottom; } s_sheet[2];
 
-enum { PAGE = 256, EDGE = 8, DARK = 1, SCREEN = 300, KEYHOLE = 219, VENT = 252, FOOTBRIDGE = 420 };
+enum { PAGE = 256, PAGES = 42, EDGE = 8, DARK = 1, SCREEN = 300, KEYHOLE = 219, VENT = 252, FOOTBRIDGE = 420,
+       FLOATING = 765 };
 
 /* a part of a field's plane, and which of its points are painted and not black; all in points */
 typedef struct paint {
@@ -48,7 +49,8 @@ static void paint_layer(paint *p, const char *tiles, int count, int size)
     const u16 *colours = (const u16 *)((const char *)GetFieldSection(3) + 12);
     for (int i = 0; i < count; i++) {
         const BackgroundTile *t = tile_at(tiles, i);
-        const char *page = AT(const char *, tilePages[t->blends ? t->blendPage : t->page]);
+        const int number = t->blends ? t->blendPage : t->page;       /* one tile of las4_2 names page 353 */
+        const char *page = number < PAGES ? AT(const char *, tilePages[number]) : 0;
         const int left = t->x - p->left, top = t->y - p->top;
         const int u = (int)(t->textureU * PAGE + 0.5f), v = (int)(t->textureV * PAGE + 0.5f);
         const int palette = (t->palette & 0x7f) < imagePaletteCount ? t->palette & 0x7f : imagePaletteCount - 1;
@@ -192,6 +194,8 @@ void MeasureFieldPicture(void)
         paint_layer(&p, (const char *)layer2Tiles, layer2TileCount, 16);
     /* (stairs and shafts narrower than the original's screen stood between black walls there too) */
     s_on_black = p.to - p.from < SCREEN || fades_out(&p);
+    if (currentFieldId == FLOATING)
+        s_on_black = 0;                       /* rocks in the dark, cut off where the picture ends: they go out of the window */
     for (int x = p.from; x < p.to; x++)
         if (lit_rows(&p, x) * 50 > p.high) {
             first = found ? first : x;
