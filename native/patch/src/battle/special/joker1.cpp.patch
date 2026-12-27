@@ -1,0 +1,45 @@
+--- a/src/battle/special/joker1.cpp
++++ b/src/battle/special/joker1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named JOKER1,
+  *      the joker of a pack of cards, unless they are there already.
+@@ -203,8 +204,9 @@
+     } L;
+ 
+     L.thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.thisTask->y);
+     if (L.thisTask->frame <= 8) {
+-        L.swing = L.thisTask->frame * 128;
++        L.swing = WithinNow(FrameBy(L.thisTask->frame, 128), 0x400);
+     } else {
+         L.swing = 0x400;
+     }
+@@ -281,6 +283,8 @@
+     } L;
+ 
+     L.thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.thisTask->y);
++    SceneTurns(&L.thisTask->valueC);
+     L.leanRoom[0] = 0x400;
+     L.leanRoom[1] = 0;
+     L.cardTurnZ = 0;
+@@ -357,6 +361,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -380,7 +385,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+         L.request->model = GetDrawingOfSet(1, joker1Set);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

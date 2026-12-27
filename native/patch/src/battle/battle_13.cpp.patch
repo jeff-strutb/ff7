@@ -1,0 +1,126 @@
+--- a/src/battle/battle_13.cpp
++++ b/src/battle/battle_13.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Divides each of the three parts of a colour by a number.
+  * HOW: Handles red, green and blue one by one, so that nothing runs over into the next part.
+@@ -36,6 +37,57 @@
+     trailPacket = (PsxShadedQuad *)psxPacketBuffer;
+ }
+ 
++/* The edge of a piece as it is in this tick. A piece that has run before the one that draws to its edge was seen there
++ * with its new values: from those it goes on by its own rule, an eighth of the way and darker. */
++static void TrailEdgeNow(SmokeEffectTask *piece, SmokeEffectTask *edge)
++{
++    const SmokeEffectTask last = *piece;
++    u8 *colour = (u8 *)&piece->colour, *shown = (u8 *)&edge->colour;
++    int i, faded;
++
++    SceneMoves(&piece->x, &piece->y, &piece->z, &colour[0], &colour[1], &colour[2]);
++    *edge = *piece;
++    if (last.x == edge->x && last.y == edge->y && last.z == edge->z && last.colour == edge->colour) {
++        edge->x += PartNow(last.stepX - last.x >> 3);
++        edge->y += PartNow(last.stepY - last.y >> 3);
++        edge->z += PartNow(last.stepZ - last.z >> 3);
++        faded = (last.colour & 0xffffff) - last.matrix;
++        if (faded < 0) {
++            faded = 0;
++        }
++        for (i = 0; i < 3; i++) {
++            shown[i] = WayNow(shown[i], faded >> i * 8 & 0xff);
++        }
++    }
++}
++
++/* one face of a trail, from the first edge to the second */
++static void DrawTrailFace(SmokeEffectTask *from, SmokeEffectTask *to)
++{
++    FRAME {
++        SLOT SmokeEffectTask from;
++        SLOT SmokeEffectTask to;
++        SLOT int flags;
++        SLOT int interpolation;
++    } L;
++    PsxShadedQuad *packet = trailPacket;
++
++    L.from = *from;
++    L.to = *to;
++    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
++    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
++    UpdateGteMatrices();
++    PsxRotAverage4ToScreen((QuadCorners *)&L.from.x, (SmokeEffectTask *)&L.from.stepX, (TrailEdge *)&L.to.x, (SmokeEffectTask *)&L.to.stepX, (int *)((char *)packet + 8), (int *)((char *)packet + 16), (int *)((char *)packet + 24), (int *)((char *)packet + 32), REF(&L.interpolation), &L.flags);
++    if (!(L.flags & 0x60000)) {
++        packet->tag = 0x8000000;
++        packet->colour1 = L.from.colour;
++        packet->colour0 = packet->colour1;
++        packet->colour3 = L.to.colour;
++        packet->colour2 = packet->colour3;
++        DrawPsxPrimitive((PsxPacket *)packet);
++    }
++}
++
+ /* WHAT IT DOES: Task that adds a piece to the trail of a weapon in every frame.
+  * HOW: The edge of a piece goes from the bone to a point one weapon's length away. From the
+  *      third frame on a second piece is put in between, a quarter of the way from the last edge
+@@ -60,7 +112,7 @@
+     L.viewMatrix = GetScratchpad(0);
+     L.tipPointHere = AT(ScratchCorners *, (REF(L.viewMatrix) + 30));
+     L.thisEdge = AT(TrailEdgeWork *, (REF(L.tipPointHere) + 16));
+-    if (battlePaused) {
++    if (battlePaused && !sceneBetween) {
+     } else {
+         GetActorBoneMatrix(L.trail->actor, L.trail->bone, (PsxTurnMatrix *)L.thisBoneMatrix);
+         MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)L.thisBoneMatrix, (PsxTurnMatrix *)L.viewMatrix);
+@@ -76,6 +128,15 @@
+         L.thisEdge->tipX = L.tipPointHere->corner0X;
+         L.thisEdge->tipY = L.tipPointHere->corner0Z;
+         L.thisEdge->tipZ = L.tipPointHere->corner1X;
++        if (sceneBetween) {                      /* from the edge that was left last to where the blade is now */
++            SmokeEffectTask from, to;
++            TrailEdgeNow(AT(SmokeEffectTask *, REF(L.trail->lastPiece)), &from);
++            *(Block8 *)&to.x = *(Block8 *)L.thisEdge;
++            *(Block8 *)&to.stepX = *(Block8 *)((char *)L.thisEdge + 8);
++            to.colour = L.trail->colour;
++            DrawTrailFace(&from, &to);
++            return;
++        }
+         if (!L.trail->state && L.trail->frame >= 2) {
+             L.curPiece = (SmokeEffectTask *)&drawTasks[StartDrawTask(REF(DrawTrailPieceTask))];
+             L.curPiece->x = (L.thisEdge->rootX - lastTrailEdges[trailNumber].rootX) / 4 + lastTrailEdges[trailNumber].rootX;
+@@ -107,6 +168,10 @@
+         L.trail->frame++;
+         if (L.trail->frame >= L.trail->framesToRun) {
+             L.trail->state = 0xffff;
++        } else {
++            SmokeEffectTask edge;
++            TrailEdgeNow(AT(SmokeEffectTask *, REF(L.curPiece)), &edge);
++            SceneDraws();
+         }
+     }
+ }
+@@ -135,19 +200,10 @@
+     L.scratch = (EffectScratchWork *)GetScratchpad(0);
+     L.next = AT(SmokeEffectTask *, L.pieceHeld->nextPiece);
+     if (L.next) {
+-        L.thisPacket = trailPacket;
+-        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+-        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+-        UpdateGteMatrices();
+-        L.depth = PsxRotAverage4ToScreen(AT(QuadCorners *, (REF(L.pieceHeld) + 4)), AT(SmokeEffectTask *, (REF(L.pieceHeld) + 12)), AT(TrailEdge *, (REF(L.next) + 4)), AT(SmokeEffectTask *, (REF(L.next) + 12)), AT(int *, (REF(L.thisPacket) + 8)), AT(int *, (REF(L.thisPacket) + 16)), AT(int *, (REF(L.thisPacket) + 24)), AT(int *, (REF(L.thisPacket) + 32)), REF(&L.interpolation), &L.flags);
+-        if (!(L.flags & 0x60000)) {
+-            L.thisPacket->tag = 0x8000000;
+-            L.thisPacket->colour1 = L.pieceHeld->colour;
+-            L.thisPacket->colour0 = L.thisPacket->colour1;
+-            L.thisPacket->colour3 = L.next->colour;
+-            L.thisPacket->colour2 = L.thisPacket->colour3;
+-            DrawPsxPrimitive((PsxPacket *)L.thisPacket);
+-        }
++        SmokeEffectTask from, to;
++        TrailEdgeNow(AT(SmokeEffectTask *, REF(L.pieceHeld)), &from);
++        TrailEdgeNow(AT(SmokeEffectTask *, REF(L.next)), &to);
++        DrawTrailFace(&from, &to);
+     }
+     if (!battlePaused) {
+         if (!(L.pieceHeld->colour & 0xffffff)) {

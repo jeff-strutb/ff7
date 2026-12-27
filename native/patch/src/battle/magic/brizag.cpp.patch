@@ -1,0 +1,136 @@
+--- a/src/battle/magic/brizag.cpp
++++ b/src/battle/magic/brizag.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* A colour with its code byte. The effects copy it as one record. */
+ #pragma pack(push, 1)
+@@ -415,7 +416,7 @@
+         PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+         UpdateGteMatrices();
+         if (L.block->frame < 8) {
+-            L.thisFadeLevel = 0x1000 - L.block->frame * 512;
++            L.thisFadeLevel = 0x1000 - FrameBy(L.block->frame, 512);
+             if (L.thisFadeLevel < 0) {
+                 L.thisFadeLevel = 0;
+             }
+@@ -524,6 +525,8 @@
+     L.faceWords = AT(PsxShortVector *, (REF(faces) + 4));
+     L.triangle = (PsxPacket *)work->packet;
+     for (L.index = 0; L.index < L.myFaceCount; L.index++, L.pieceNumber++, *(int *)&L.faceWords += 20) {
++        SceneMoves(&ice3Pieces[L.pieceNumber].looseFrames, &ice3Pieces[L.pieceNumber].motionStepY);
++        SceneTurns(&ice3Pieces[L.pieceNumber].motionX, &ice3Pieces[L.pieceNumber].motionZ);
+         if (ice3Pieces[L.pieceNumber].looseFrames >= L.solidFrames + 7) {
+             continue;
+         }
+@@ -545,12 +548,16 @@
+         work->offsetC = (work->centrePad * L.theScale >> 12) + work->originPad;
+         if (ice3Pieces[L.pieceNumber].startFrame < frame) {
+             work->offsetB += ice3Pieces[L.pieceNumber].motionStepY;
+-            if (!battlePaused) {
++            if (!battlePaused || sceneQuarter) { /* it is drawn after this: here with a part of the next step */
+                 ice3Pieces[L.pieceNumber].motionX += ice3Pieces[L.pieceNumber].motionStepX;
+                 ice3Pieces[L.pieceNumber].motionZ += ice3Pieces[L.pieceNumber].motionStepZ;
+                 ice3Pieces[L.pieceNumber].motionStepY += ice3Pieces[L.pieceNumber].riseStep;
+                 ice3Pieces[L.pieceNumber].looseFrames++;
+             }
++        } else if (sceneQuarter && ice3Pieces[L.pieceNumber].startFrame == frame) {
++            work->offsetB += PartNow(ice3Pieces[L.pieceNumber].motionStepY);
++            ice3Pieces[L.pieceNumber].motionX += PartNow(ice3Pieces[L.pieceNumber].motionStepX);
++            ice3Pieces[L.pieceNumber].motionZ += PartNow(ice3Pieces[L.pieceNumber].motionStepZ);
+         }
+         MakeIce3PieceMatrix(AT(PsxShortVector *, (L.pieceNumber * 24 + REF(&ice3Pieces[0].motionX))), AT(Ice3PieceMatrix *, (REF(work) + 74)), AT(Ice3PieceScale *, (REF(work) + 104)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 44)), AT(char *, (REF(work) + 74)), AT(PsxMatrixNode *, (REF(work) + 74)));
+@@ -561,10 +568,10 @@
+         GteTransformTriangle();
+         L.triangle->tag = L.triangle->tag & 0xffffff | 0x6000000;
+         L.triangle->code = 48;
+-        if (ice3Pieces[L.pieceNumber].looseFrames <= L.solidFrames) {
++        if (ice3Pieces[L.pieceNumber].looseFrames < L.solidFrames) {
+             L.oneFade = 0;
+         } else {
+-            L.oneFade = (ice3Pieces[L.pieceNumber].looseFrames - L.solidFrames) * 585;
++            L.oneFade = WithinNow(FrameBy(ice3Pieces[L.pieceNumber].looseFrames - L.solidFrames, 585), 0x1000);
+         }
+         GteStoreFacing(AT(int *, (REF(work) + 20)));
+         if (work->facing > 0) {
+@@ -683,7 +690,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+         if (L.block->frame < 2) {
+-            L.thisFadeLevel = 0x1000 - L.block->frame * 0x800;
++            L.thisFadeLevel = 0x1000 - FrameBy(L.block->frame, 0x800);
+             if (L.thisFadeLevel < 0) {
+                 L.thisFadeLevel = 0;
+             }
+@@ -802,10 +809,10 @@
+     L.myFaceCount = *faces;
+     L.pieceNumber = work->pieceIndex;
+     L.ownDepthShift = 14 - work->depthShift;
+-    if (frame <= 6) {
++    if (frame < 6) {
+         L.thisFade = 0;
+     } else {
+-        L.thisFade = (frame - 6) * 512;
++        L.thisFade = FrameBy(frame - 6, 512);
+     }
+     L.face = AT(PsxShortVector *, (REF(faces) + 4));
+     L.myPacket = (PsxPacket *)work->packet;
+@@ -813,6 +820,7 @@
+         *(Block8 *)((char *)work + 176) = *(Block8 *)(AT(char *, points) + *(u16 *)&L.face->x);
+         *(Block8 *)((char *)work + 184) = *(Block8 *)(AT(char *, points) + *(u16 *)&L.face->y);
+         *(Block8 *)((char *)work + 192) = *(Block8 *)(AT(char *, points) + *(u16 *)&L.face->z);
++        SceneMoves(&ice3Pieces[L.pieceNumber].x, &ice3Pieces[L.pieceNumber].y, &ice3Pieces[L.pieceNumber].z);
+         *(int *)&L.movedX = ice3Pieces[L.pieceNumber].x;
+         *(int *)&L.movedY = ice3Pieces[L.pieceNumber].y;
+         *(int *)&L.movedZ = ice3Pieces[L.pieceNumber].z;
+@@ -878,6 +886,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.thisAngles[0] = L.task->stepX;
+     L.thisAngles[1] = L.task->stepY;
+     L.angleZ = 0;
+@@ -945,6 +954,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.thisAngles[0] = L.task->stepX;
+     L.thisAngles[1] = L.task->stepY;
+     L.angleZ = 0;
+@@ -971,7 +981,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= L.task->valueD) {
+-        L.request->fade -= (L.task->frame - L.task->valueD) * 21;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.task->frame - L.task->valueD, 21), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= L.task->valueD + 6) {
+@@ -1068,6 +1078,8 @@
+     int blendHeld;
+ 
+     thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&thisTask->y);
++    SceneMoves(&thisTask->valueA);
+     work = (Ice3RibbonWork *)GetScratchpad(0);
+     upperQuad = GetPrimitiveBuffer();
+     work->ribbonTurnX = 0;
+@@ -1096,12 +1108,12 @@
+     work->middleEndColour = ice3RibbonMiddleEndColours[thisTask->otherActor];
+     work->middlePeakColour = ice3RibbonMiddlePeakColours[thisTask->otherActor];
+     if (thisTask->frame >= thisTask->valueC) {
+-        blendHeld = 0x1000 / thisTask->stepC * (thisTask->frame - thisTask->valueC);
++        blendHeld = WithinNow(FrameBy(thisTask->frame - thisTask->valueC, 0x1000 / thisTask->stepC), 0x1000);
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour3(AT(ColourBytes *, (REF(work) + 124)), AT(ColourBytes *, (REF(work) + 128)), AT(ColourBytes *, (REF(work) + 132)), blendHeld, AT(ColourBytes *, (REF(work) + 124)), AT(ColourBytes *, (REF(work) + 128)), AT(ColourBytes *, (REF(work) + 132)));
+         PsxDpqColour(AT(ColourBytes *, (REF(work) + 136)), blendHeld, AT(ColourBytes *, (REF(work) + 136)));
+     } else if (thisTask->frame < 6) {
+-        blendHeld = 0x1000 - thisTask->frame * 682;
++        blendHeld = 0x1000 - FrameBy(thisTask->frame, 682);
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour3(AT(ColourBytes *, (REF(work) + 124)), AT(ColourBytes *, (REF(work) + 128)), AT(ColourBytes *, (REF(work) + 132)), blendHeld, AT(ColourBytes *, (REF(work) + 124)), AT(ColourBytes *, (REF(work) + 128)), AT(ColourBytes *, (REF(work) + 132)));
+         PsxDpqColour(AT(ColourBytes *, (REF(work) + 136)), blendHeld, AT(ColourBytes *, (REF(work) + 136)));

@@ -1,0 +1,19 @@
+--- a/src/battle/effect_smoke.cpp
++++ b/src/battle/effect_smoke.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the dust at the feet of an actor.
+  * HOW: Takes a draw task whose state is the number of the actor. The width and height of the
+@@ -71,8 +72,8 @@
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.puff) + 4)), (EffectScratchWork *)((char *)&L.matrix + 18), &L.flagWord);
+     *(int *)((char *)&L.matrix + 26) -= L.puff->stepZ >> 4;
+-    *(s16 *)&L.matrix = L.puff->stepY + (L.puff->stepY * L.puff->frame >> 3);
+-    *(s16 *)((char *)&L.matrix + 8) = L.puff->stepZ + (L.puff->stepZ * L.puff->frame >> 3);
++    *(s16 *)&L.matrix = L.puff->stepY + (FrameBy(L.puff->frame, L.puff->stepY) >> 3);
++    *(s16 *)((char *)&L.matrix + 8) = L.puff->stepZ + (FrameBy(L.puff->frame, L.puff->stepZ) >> 3);
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     DrawEffectSprite((SpriteRectRequest *)footDustSprite, battleOrderingTable + 112, 12, 0);

@@ -1,0 +1,41 @@
+--- a/src/battle/magic/faira.cpp
++++ b/src/battle/magic/faira.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* The strength of the flames at a step: up in 8, held for 8, down in 8. */
++static int Fire2Fade(int step)
++{
++    return step < 8 ? (step + 1) * 14 : step < 16 ? 128 : 128 - (step - 15) * 14;
++}
+ 
+ /* WHAT IT DOES: Loads the models for the spell Fire2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -125,15 +132,12 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, fire2Matrix, (PsxMatrixNode *)L.viewMatrixNow);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixNow);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixNow);
+-    L.request->model = GetDrawingOfSet(*(int *)((char *)&L.modelNumbers + fire2ModelNumber * 4), fire2Set);
++    /* each of the flames goes through the models by its own count, so none is skipped with several targets */
++    L.request->model = GetDrawingOfSet(*(int *)((char *)&L.modelNumbers + (L.flames->frame & 7) * 4), fire2Set);
+     L.request->flags = 8;
+     L.request->textureScroll = fire2TextureShifts[L.flames->frame & 3];
+-    if (L.flames->frame < 8) {
+-        L.request->fade = (L.flames->frame + 1) * 14;
+-    } else if (L.flames->frame < 16) {
+-        L.request->fade = 128;
+-    } else if (L.flames->frame < 24) {
+-        L.request->fade = 128 - (L.flames->frame - 15) * 14;
++    if (L.flames->frame < 24) {
++        L.request->fade = WayNow(Fire2Fade(L.flames->frame), Fire2Fade(L.flames->frame + 1));
+     } else {
+         L.flames->state = 0xffff;
+         return;
+@@ -143,6 +147,5 @@
+     fire2PacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, fire2PacketPointer);
+     if (!battlePaused) {
+         L.flames->frame++;
+-        fire2ModelNumber = fire2ModelNumber + 1 & 7;
+     }
+ }

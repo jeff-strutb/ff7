@@ -1,0 +1,25 @@
+--- a/src/battle/magic/bio.cpp
++++ b/src/battle/magic/bio.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two sprites of the spell Bio.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -111,6 +112,7 @@
+     int phaseFrame;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueA);
+     bioFumeAnimation = GetSecondOfSet(0, bioSet);
+     bioFumeTexture = GetSpriteOfSet(0, bioSet);
+     phaseFrame = task->frame;
+@@ -120,7 +122,7 @@
+         phaseFrame -= 10;
+         if (phaseFrame < 10) {
+             bioFumeCode = 46;
+-            bioFumeBlue = phaseFrame * -128 / 10 + 128;
++            bioFumeBlue = FrameBy(phaseFrame, -128) / 10 + 128;
+             bioFumeGreen = bioFumeBlue;
+             *(u8 *)&bioFumeColour = bioFumeGreen;
+         } else {

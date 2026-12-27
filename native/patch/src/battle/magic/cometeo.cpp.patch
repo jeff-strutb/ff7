@@ -1,6 +1,90 @@
 --- a/src/battle/magic/cometeo.cpp
 +++ b/src/battle/magic/cometeo.cpp
-@@ -450,6 +450,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, the sprite and the sounds for the spell Comet2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -226,6 +227,9 @@
+     } L;
+ 
+     L.theComet = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theComet->x, &L.theComet->y, &L.theComet->z);
++    SceneTurns(&comet2TurnX, &comet2TurnY, &comet2TurnZ);
++    SceneKeeps(&comet2TailScroll, sizeof comet2TailScroll);
+     comet2RockModel = GetDrawingOfSet(0, comet2Set);
+     comet2TailModel = GetDrawingOfSet(1, comet2Set);
+     if (battleResources) {
+@@ -311,6 +315,7 @@
+     } L;
+ 
+     L.spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.spark->x, &L.spark->y, &L.spark->z);
+     L.packet = (PsxPacket *)comet2PacketPointer;
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+@@ -356,7 +361,7 @@
+     age = effect->frame;
+     if (age < 10) {
+         comet2BlastFlags = 136;
+-        comet2BlastFade = age * -0x1000 / 10 + 0x1000;
++        comet2BlastFade = FrameBy(age, -0x1000) / 10 + 0x1000;
+         PsxSetFarColour(255, 255, 255);
+     } else {
+         age -= 10;
+@@ -367,7 +372,7 @@
+             age = age;
+             if (age < 10) {
+                 comet2BlastFlags = 136;
+-                comet2BlastFade = (age << 12) / 10;
++                comet2BlastFade = FrameBy(age, 0x1000) / 10;
+                 PsxSetFarColour(0, 0, 0);
+             } else {
+                 effect->state = 0xffff;
+@@ -375,7 +380,7 @@
+             }
+         }
+     }
+-    comet2BlastScaleZ = effect->frame * 0x1200 / 10 + 0x800;
++    comet2BlastScaleZ = FrameBy(effect->frame, 0x1200) / 10 + 0x800;
+     comet2BlastScaleY = comet2BlastScaleZ;
+     comet2BlastScaleX = comet2BlastScaleY;
+     comet2BlastX = effect->x;
+@@ -415,8 +420,11 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int bounce;                      /* 1 in the step that ends on the ground: it turns half as fast from there */
+ 
+     L.curStone = (DebrisEffectTask *)&effectTasks[currentEffectTask];
++    bounce = L.curStone->y + L.curStone->stepY > 0;
++    SceneMoves(&L.curStone->x, &L.curStone->y, &L.curStone->z);
+     if (!L.curStone->shapeIndex) {
+         comet2StoneModel = GetDrawingOfSet(4, comet2Set);
+     } else {
+@@ -427,16 +435,16 @@
+         comet2StoneFade = 0;
+     } else {
+         comet2StoneFlags = 136;
+-        comet2StoneFade = (L.curStone->frame << 12) / 8;
++        comet2StoneFade = FrameBy(L.curStone->frame, 0x1000) / 8;
+         if (!L.curStone->shapeIndex) {
+             comet2StoneModel = GetDrawingOfSet(6, comet2Set);
+         } else {
+             comet2StoneModel = GetDrawingOfSet(7, comet2Set);
+         }
+     }
+-    L.theTurn[0] = L.curStone->turnX * 16;
+-    L.theTurn[1] = L.curStone->turnY * 16;
+-    L.angleZ = L.curStone->turnZ * 16;
++    L.theTurn[0] = L.curStone->turnX * 16 + PartNow((s8)(L.curStone->turnStepX >> bounce) * 16);
++    L.theTurn[1] = L.curStone->turnY * 16 + PartNow((s8)(L.curStone->turnStepY >> bounce) * 16);
++    L.angleZ = L.curStone->turnZ * 16 + PartNow((s8)(L.curStone->turnStepZ >> bounce) * 16);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     *(int *)((char *)L.theShiftXY + 2) = L.curStone->x;
+     *(int *)((char *)L.theShiftXY + 6) = L.curStone->y;
+@@ -450,6 +458,7 @@
      PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
      PsxSetFarColour(0, 0, 0);
      comet2PacketPointer = DrawEffectModel((ModelDrawRequest *)&comet2StoneModel, battleOrderingTable + 112, 12, comet2PacketPointer);

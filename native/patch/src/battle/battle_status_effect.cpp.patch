@@ -1,12 +1,89 @@
 --- a/src/battle/battle_status_effect.cpp
 +++ b/src/battle/battle_status_effect.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Draws the marks of an actor's statuses, its countdowns and the mark that shows
   *      whose command is chosen.
-@@ -1398,22 +1399,13 @@
+@@ -63,6 +65,7 @@
+         if (!battlePaused) {
+             battleActorStates[actor].turnCursorTurn += 128;
+         }
++        battleActorStates[actor].turnCursorTurn += PartNow(128);
+         if (battleActorStates[actor].turnCursorTurn > 0x1000) {
+             battleActorStates[actor].turnCursorTurn -= 0x1000;
+         }
+@@ -328,7 +331,9 @@
+     statusPictureZ = battleActorStates[actor].firstPartZ;
+     statusPictureX = (int)(int)(long long)(battleActorStates[actor].partPositions);
+     statusPictureZ = (int)(int)(long long)(battleActorStates[actor].firstPartExactZ);
+-    if (!battlePaused) {
++    if (sceneBetween && !SceneStandsStill()) {
++        battlePacketPointer = (PsxTexturedPacket *)DrawStatusPicture(battleOrderingTable + 112, (EffectScratchVector *)&statusPictureX, statusPictureColumns[(statusPictureTimer - 1) >> 3 & 3], row);
++    } else if (!battlePaused) {
+         battlePacketPointer = (PsxTexturedPacket *)DrawStatusPicture(battleOrderingTable + 112, (EffectScratchVector *)&statusPictureX, statusPictureColumns[statusPictureTimer >> 3 & 3], row);
+         statusPictureTimer++;
+     }
+@@ -711,10 +716,12 @@
+             L.originX = (float)hitNumberOriginX;
+             L.theOriginY = (float)hitNumberOriginY;
+             L.pointZ = (float)hitNumberOriginZ;
++            SceneDraws();
+             if (ProjectPointToScreen((Matrix4 *)L.ownViewMatrix, REF(&L.originX), (ClipPoint *)L.clipped, (ScreenPoint *)&L.myScreenX)) {
+                 L.oneTask->y = (int)(int)(long long)(L.myScreenX);
+                 L.oneTask->valueA = (int)(int)(long long)(L.screenY);
+-                L.oneTask->z = L.oneTask->valueA - hitNumberBounce[L.oneTask->stepX] * 2;
++                /* on the way to the next height; the last one stays */
++                L.oneTask->z = L.oneTask->valueA - WayNow(hitNumberBounce[L.oneTask->stepX] * 2, hitNumberBounce[L.oneTask->stepX + (L.oneTask->x > 1)] * 2);
+                 switch (battleResolutionMode) {
+                 case 0:
+                 case 1:
+@@ -1105,6 +1112,10 @@
+ 
+     thisActor = drawTasks[currentDrawTask].valueA;
+     slot = currentDrawTask;
++    if (sceneBetween) {                          /* only the flash is its own; it is seen for a whole step */
++        battlePacketPointer = AddScreenColour(250, 250, 250);
++        return;
++    }
+     if (!drawTasks[slot].framesLeft) {
+         drawTasks[slot].state = 0xffff;
+     } else {
+@@ -1275,6 +1286,19 @@
+ /* @implements 0x005BCCB2 ff7 FadeToBlackTask */
+ void FadeToBlackTask(void)
+ {
++    if (!sceneBetween && !drawTasks[currentDrawTask].frame) {
++        screenFadeRed = 0;
++    } else if (!sceneBetween && drawTasks[currentDrawTask].frame == 1 && !drawTasks[currentDrawTask].framesLeft) {
++        screenFadeRed = 255;                     /* as it is drawn below */
++    }
++    SceneDraws();
++    SceneMoves(&screenFadeRed);
++    if (sceneBetween) {
++        if (screenCoversOn) {
++            battlePacketPointer = CoverScreenWithBlack(WithinNow(screenFadeRed, 255), 0, 0);
++        }
++        return;
++    }
+     switch (drawTasks[currentDrawTask].frame) {
+     case 0:
+         drawTasks[currentDrawTask].frame = 1;
+@@ -1354,6 +1378,11 @@
+     if (!drawTasks[slot].framesLeft) {
+         drawTasks[slot].state = 0xffff;
+     } else {
++        SceneDraws();
++        if (sceneBetween) {
++            drawTasks[slot].valueA += PartNow(battlePixelScale * 4);
++            drawTasks[slot].eventNumber -= PartNow(battlePixelScale * 4);
++        }
+         if (screenCoversOn) {
+             battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].eventNumber + *(int *)&battleViewY, battleViewWidth, battlePixelScale * 50, (ScreenBandShade *)bandShadeSolid);
+             battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].eventNumber + battlePixelScale * 50 + *(int *)&battleViewY, battleViewWidth, battlePixelScale * 33, (ScreenBandShade *)bandShadeFadeOut);
+@@ -1398,22 +1427,13 @@
          packet->code = packet->code & ~0x2;
          codeCopyKept[3] = packet->code;
      }
@@ -34,7 +111,7 @@
      packet->x0 = x;
      packet->y0 = y;
      packet->x1 = x + width;
-@@ -1475,17 +1467,12 @@
+@@ -1475,17 +1495,12 @@
          codeCopy[3] = curPacket->code;
      }
      if (coverKind == 2) {
@@ -57,7 +134,7 @@
      curPacket->x0 = battleViewX;
      curPacket->y0 = battleViewY;
      curPacket->x1 = battleViewRight + 1;
-@@ -1550,7 +1537,7 @@
+@@ -1550,7 +1565,7 @@
          RunActorScript(actor, AT(ref<u8> *, (REF(header) + 104)), 0, 0);
      } else {
          LoadEnemyActorData(actor);
@@ -66,7 +143,35 @@
      }
  }
  
-@@ -1838,12 +1825,21 @@
+@@ -1687,7 +1702,27 @@
+ 
+     L.drop = (StageRainDrop *)stageRainDrops;
+     L.dropState = (StageRainState *)stageRainStates;
++    if (SceneStandsStill() && sceneBetween) {
++        return;                                  /* the pause keeps them as they are */
++    }
+     for (L.dropIndex = 0; L.dropIndex < 256; L.dropIndex++) {
++        if (sceneBetween) {                      /* it falls on; a splash stays */
++            const int isSplash = L.dropState->phase;
++            if (!isSplash) {
++                L.drop->y += PartNow(400);
++            }
++            PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.drop) + 30)), (PsxMatrix *)L.drop);
++            ApplyChildMatrix((PsxMatrixNode *)L.drop);
++            UpdateGteMatrices();
++            if (isSplash) {
++                battlePacketPointer = DrawRainSplash(battleOrderingTable + 0x4078, L.dropState->splashColumn - 32);
++            } else {
++                battlePacketPointer = (PsxTexturedPacket *)DrawRainStreak(battleOrderingTable + 112);
++            }
++            *(int *)&L.drop += 52;
++            *(int *)&L.dropState += 2;
++            continue;
++        }
+         switch (L.dropState->phase) {
+         case 0:
+             if (L.drop->y > 0) {
+@@ -1838,12 +1873,21 @@
      }
  }
  
@@ -89,7 +194,7 @@
   * Entry: nothing.
   * Exit: nothing; the queue and the flag for a message on the screen are changed. */
  /* @implements 0x005BDFC2 ff7 RunBattleMessages */
-@@ -1860,6 +1856,9 @@
+@@ -1860,6 +1904,9 @@
                  battleMessages[0].withSound = 0;
              }
              if (!battleMessages[0].stayFrames) {
@@ -99,7 +204,7 @@
                  battleMessages[0].text = 0xffff;
                  for (round = 0; round < 64; round++) {
                      if (battleMessages[0].text == -1) {
-@@ -1877,14 +1876,16 @@
+@@ -1877,14 +1924,16 @@
              if (IsPrimitiveDrawingOn()) {
                  ShowBattleMessage(battleMessages[0].text);
              }

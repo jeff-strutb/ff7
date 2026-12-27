@@ -1,0 +1,173 @@
+--- a/src/battle/weapon/weapon2.cpp
++++ b/src/battle/weapon/weapon2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and sounds of the attack Whirlsand.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -435,6 +436,7 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&whirlsandSceneMatrix, (PsxMatrixNode *)whirlsandViewMatrix);
++    SceneDraws();                                /* between two beats too: the pictures hang on this matrix */
+     if (battlePaused) {
+     } else {
+         frames = task->frame;
+@@ -503,7 +505,7 @@
+     } else {
+         frames = pit->frame;
+         if (frames < 30) {
+-            thisProgress = (frames << 12) / 30;
++            thisProgress = FrameBy(frames, 0x1000) / 30;
+             whirlsandPitWidth = thisProgress;
+             thisProgress = EaseWhirlsandShare(thisProgress, 0x3ff);
+             outerBrightness = (0 * frames >> 12) + 128;
+@@ -516,7 +518,7 @@
+             } else {
+                 frames -= 60;
+                 if (frames < 30) {
+-                    thisProgress = (30 - frames << 12) / 30;
++                    thisProgress = ((30 - frames << 12) - PartNow(0x1000)) / 30;
+                     whirlsandPitWidth = thisProgress;
+                     thisProgress = EaseWhirlsandShare(thisProgress, 0);
+                     outerBrightness = (0 * frames >> 12) + 128;
+@@ -528,6 +530,7 @@
+                 }
+             }
+         }
++        SceneDraws();                            /* between two beats too: the others draw with this pit */
+         if (!battlePaused) {
+             pit->frame++;
+         }
+@@ -785,6 +788,8 @@
+     }
+ }
+ 
++static int whirlsandSandWay;                     /* between two beats: how far a layer has turned on */
++
+ /* WHAT IT DOES: Draws two layers of sand that turn in the pit.
+  * HOW: They are added over 30 frames up to half their light, stay for 60 and fade in 30. One
+  *      turns by 256 a frame and the other by 128, also while the battle is paused.
+@@ -808,7 +813,7 @@
+     L.thisRunning = &effectTasks[currentEffectTask];
+     L.frames = L.thisRunning->frame;
+     if (L.frames < 30) {
+-        L.share = (L.frames << 12) / 30;
++        L.share = FrameBy(L.frames, 0x1000) / 30;
+         L.thisDarkness = 0x1000 - L.share;
+     } else {
+         L.frames -= 30;
+@@ -817,7 +822,7 @@
+         } else {
+             L.frames -= 60;
+             if (L.frames < 30) {
+-                L.share = (L.frames << 12) / 30;
++                L.share = FrameBy(L.frames, 0x1000) / 30;
+                 L.thisDarkness = L.share;
+             } else {
+                 L.thisRunning->state = 0xffff;
+@@ -825,6 +830,11 @@
+             }
+         }
+     }
++    if (sceneBetween) {                          /* the layers lie as they did on the beat, only their pictures turn on */
++        whirlsandFastAngleY -= 256;
++        whirlsandSlowAngleY -= 128;
++    }
++    whirlsandSandWay = PartNow(256);
+     PsxRotMatrix((EffectScratchVector *)whirlsandFastAngles, (PsxTurnMatrix *)L.matrix);
+     *(int *)((char *)L.placeZ + 2) = 0;
+     *(int *)((char *)L.placeXY + 6) = *(int *)((char *)L.placeZ + 2);
+@@ -832,6 +842,7 @@
+     PsxCompMatrix((PsxMatrix *)whirlsandViewMatrix, (char *)L.matrix, (PsxMatrixNode *)L.matrix);
+     DrawWhirlsandSand(REF(L.matrix), ((L.thisDarkness - 0x1000) * 0x800 >> 12) + 0x1000);
+     whirlsandFastAngleY += 256;
++    whirlsandSandWay = PartNow(128);
+     PsxRotMatrix((EffectScratchVector *)whirlsandSlowAngles, (PsxTurnMatrix *)L.matrix);
+     *(int *)((char *)L.placeZ + 2) = 0;
+     *(int *)((char *)L.placeXY + 6) = *(int *)((char *)L.placeZ + 2);
+@@ -841,6 +852,24 @@
+     whirlsandSlowAngleY += 128;
+     if (!battlePaused) {
+         L.thisRunning->frame++;
++    }
++}
++
++/* WHAT IT DOES: Turns the picture on a piece of a layer of sand, between two beats.
++ * HOW: The mesh stays as on the beat, where it lies on the pit; a mesh turned by a part of a piece would cut through it.
++ * Entry: the piece, its ring and its place in the ring.
++ * Exit: nothing; the texture places of the piece are set. */
++static void TurnWhirlsandSandPicture(WhirlsandSandPiece *piece, int ring, int column)
++{
++    int corner, angle, radius;
++    u8 *place;
++
++    for (corner = 0; corner < 4; corner++) {
++        angle = (column + (corner & 1) << 12) / 16 + whirlsandSandWay;
++        radius = corner < 2 ? ring * 4 : ring * 4 + 4 < 64 ? ring * 4 + 4 : 63;
++        place = (u8 *)piece + whirlsandSandCopy * 52 + 132 + corner * 12;
++        place[0] = (radius * PsxSin(angle) >> 11) + 128;
++        place[1] = (radius * PsxCos(angle) >> 11) + 128;
+     }
+ }
+ 
+@@ -873,6 +902,9 @@
+             piece = AT(WhirlsandSandPiece *, (REF(whirlsandMesh) + 0x880 + ring * 0x1480 + column * 328));
+             whirlsandSandWork->secondZ = REF(PsxRotAverage4(AT(QuadCorners *, piece->innerPoint), AT(SmokeEffectTask *, piece->innerNextPoint), AT(TrailEdge *, piece->outerPoint), AT(SmokeEffectTask *, piece->outerNextPoint), REF(whirlsandSandWork) + 28, AT(int *, (REF(whirlsandSandWork) + 32))));
+             if (!(whirlsandSandWork->thirdX & 0x60000)) {
++                if (sceneQuarter) {
++                    TurnWhirlsandSandPicture(piece, ring, column);
++                }
+                 PsxSetFarColour(0, 0, 0);
+                 PsxDpqColour(AT(ColourBytes *, (ring * 4 + REF(whirlsandMesh) + 0x15080)), darkness, AT(ColourBytes *, (REF(whirlsandSandWork) + 82)));
+                 *(u8 *)((char *)whirlsandSandWork + 85) = 62;
+@@ -1017,13 +1049,14 @@
+         whirlsandGrainWork = GetScratchpad(0);
+     }
+     L.packet = (PsxQuadShorts *)GetPrimitiveBuffer();
++    SceneMoves(&L.curGrain->x, &L.curGrain->y, &L.curGrain->z);
+     L.frames = L.curGrain->frame;
+     if (L.frames < 10) {
+         L.packet->colour = whirlsandGrainColour;
+     } else {
+         L.frames -= 10;
+         if (L.frames < 5) {
+-            L.fadeUsed = (L.frames << 12) / 5;
++            L.fadeUsed = FrameBy(L.frames, 0x1000) / 5;
+             PsxDpqColour((ColourBytes *)&whirlsandGrainColour, L.fadeUsed, AT(ColourBytes *, (REF(L.packet) + 4)));
+             *(u8 *)((char *)L.packet + 7) = 42;
+         } else {
+@@ -1098,7 +1131,9 @@
+ 
+     bystander = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     actor = &battleActorStates[bystander->state];
+-    if (battlePaused) {
++    if (sceneBetween) {                          /* only the shadow; the actor goes its way by itself */
++        PlaceWhirlsandActor(actor, bystander);
++    } else if (battlePaused) {
+     } else if (!bystander->frame) {
+         *(Block8 *)((char *)bystander + 4) = *(Block8 *)((char *)actor + 358);
+         bystander->valueC = actor->displayFlags;
+@@ -1139,7 +1174,9 @@
+     } else {
+         whirlsandShadowRequest = 0;
+     }
+-    actor->y = task->y + GetWhirlsandDepth(AT(WhirlsandPlace *, (REF(actor) + 358)));
++    if (!sceneBetween) {
++        actor->y = task->y + GetWhirlsandDepth(AT(WhirlsandPlace *, (REF(actor) + 358)));
++    }
+     if (!(task->valueC & 0x10)) {
+         whirlsandShadowWork->z = 0;
+         whirlsandShadowWork->y = 0;
+@@ -1193,7 +1230,9 @@
+         whirlsandVictimWorkReady |= 1;
+         whirlsandVictimWork = GetScratchpad(0);
+     }
+-    if (battlePaused) {
++    if (sceneBetween) {                          /* only the shadow; the actor goes its way by itself */
++        PlaceWhirlsandActor(actor, victim);
++    } else if (battlePaused) {
+     } else if (!victim->frame) {
+         *(Block8 *)((char *)victim + 4) = *(Block8 *)((char *)actor + 358);
+         *(Block8 *)((char *)victim + 12) = *(Block8 *)((char *)actor + 350);

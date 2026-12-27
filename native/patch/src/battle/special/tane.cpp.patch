@@ -1,0 +1,19 @@
+--- a/src/battle/special/tane.cpp
++++ b/src/battle/special/tane.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and the sprite of the attack Seed Shot of the Search Crown.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -194,6 +195,10 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
++    if (L.taskNow->frame != 8) {
++        SceneTurns(&L.taskNow->stepD);
++    }
+     seedShotFirstSeedRequest = GetDrawingOfSet(0, seedShotSet);
+     seedShotSecondSeedRequest = GetDrawingOfSet(1, seedShotSet);
+     L.turns[0] = L.taskNow->stepD;

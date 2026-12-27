@@ -1,0 +1,67 @@
+--- a/src/battle/special/ito.cpp
++++ b/src/battle/special/ito.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named ITO,
+  *      thread, unless they are there already.
+@@ -96,7 +98,7 @@
+     EffectTask *oneTask;
+ 
+     oneTask = &effectTasks[currentEffectTask];
+-    light = oneTask->frame < 32 ? 128 : (40 - oneTask->frame) * 16;
++    light = oneTask->frame < 32 ? 128 : (40 - oneTask->frame) * 16 - PartNow(16);
+     DrawItoThreads(light);
+     if (battlePaused) {
+     } else {
+@@ -132,18 +134,44 @@
+         SLOT int myDepthCue;
+         SLOT ref<PsxPacket> line;
+     } L;
++    static KEPT ItoThreadPiece shown[200];            /* as on the beat: the step puts new pieces in place of the oldest */
++    ItoThreadPiece drawn;
++    PsxShortVector *start;
++    PsxShortVector *end;
++
++    if (!sceneQuarter) {
++        ff7_copy(shown, itoPieces, sizeof shown);
++    }
++    start = (PsxShortVector *)drawn._04;
++    end = start + 1;
+ 
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+-    for (L.piece = 0; L.piece < 200; L.piece++) {
+-        if (itoPieces[L.piece].inUse) {
++    for (L.piece = 0; L.piece < (sceneQuarter ? 400 : 200); L.piece++) {
++        if (L.piece < 200) {
++            drawn = shown[L.piece];
++            if (drawn.age == 9) {                /* the last end of a thread draws in */
++                start->x = WayNow(start->x, end->x);
++                start->y = WayNow(start->y, end->y);
++                start->z = WayNow(start->z, end->z);
++            }
++        } else {                                 /* the piece made in this step grows */
++            drawn = itoPieces[L.piece - 200];
++            if (drawn.age) {
++                continue;
++            }
++            end->x = WayNow(start->x, end->x);
++            end->y = WayNow(start->y, end->y);
++            end->z = WayNow(start->z, end->z);
++        }
++        if (drawn.inUse) {
+             L.line = itoPacketPointer;
+             L.line->tag = L.line->tag & 0xffffff | 0x3000000;
+             L.line->code = 64;
+             L.line->code = 66;
+-            PsxTransformCorner0(AT(ScratchCorners *, (L.piece * 20 + REF(itoPieceStarts))), REF(&L.myDepthCue), L.projectionFlags);
+-            L.depth = PsxTransformCorner1(AT(EffectScratchVector *, (L.piece * 20 + REF(itoPieceEnds))), REF(&L.myDepthCue), L.projectionFlags);
++            PsxTransformCorner0((ScratchCorners *)start, REF(&L.myDepthCue), L.projectionFlags);
++            L.depth = PsxTransformCorner1((EffectScratchVector *)end, REF(&L.myDepthCue), L.projectionFlags);
+             if (L.depth > 0) {
+                 L.line->blue = brightness >> 1;
+                 L.line->green = L.line->blue;

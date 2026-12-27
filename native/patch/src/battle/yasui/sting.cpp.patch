@@ -1,6 +1,39 @@
 --- a/src/battle/yasui/sting.cpp
 +++ b/src/battle/yasui/sting.cpp
-@@ -870,6 +870,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprite of the smoke of the coming of Ruby WEAPON's tentacles.
+  * HOW: Loads the set of drawings from the folder weapon/weapon1, with keep kind 0, unless it is
+@@ -484,6 +485,7 @@
+ 
+     theScene = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&rubyTentacleSceneMatrix, (PsxMatrixNode *)rubyTentacleToCamera);
++    SceneDraws();                                /* the parts of the scene hang on this matrix between two beats too */
+     if (battlePaused) {
+         return;
+     }
+@@ -752,6 +754,18 @@
+             }
+         }
+         L.taskNow->frame++;
++    }
++    if (sceneQuarter) {
++        L.time = L.taskNow->frame;               /* the step that comes next */
++        if (L.time < 28) {
++            if (!(L.time % 4)) {
++                StartRubyTentacleShape((int *)rubyTentacleGroundMesh, AT(RubyTentacleShapeCorner *, rubyTentacleShapes[L.time / 4]), (RubyTentacleShapeDifference *)rubyTentacleDifferences);
++            }
++            MixRubyTentacleShape((int *)rubyTentacleGroundMesh, AT(RubyTentacleShapeCorner *, rubyTentacleShapes[L.time / 4]), (RubyTentacleShapeDifference *)rubyTentacleDifferences, L.time % 4 * 1024 + PartNow(1024));
++        }
++        if (L.time <= 28) {
++            rubyTentacleGroundFade = WayNow(0x1000 - (L.time - 1 << 12) / 28, L.time < 28 ? 0x1000 - (L.time << 12) / 28 : 0);
++        }
+     }
+     PsxSetFarColour(128, 128, 128);
+     rubyTentacleGroundTurnY = 128;
+@@ -870,6 +884,7 @@
                          L.trianglePacketHere->colour = L.shadeHere[0];
                      }
                  } else {
@@ -8,7 +41,7 @@
                      L.trianglePacketHere->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
                  }
                  if (request->flags & 8) {
-@@ -1102,6 +1103,7 @@
+@@ -1102,6 +1117,7 @@
                          L.trianglePacketHere->colour = L.shadeHere[0];
                      }
                  } else {
@@ -16,3 +49,11 @@
                      L.trianglePacketHere->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
                  }
                  if (request->flags & 8) {
+@@ -1762,6 +1778,7 @@
+ 
+     scene = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&rubyTentacleSceneMatrix, (PsxMatrixNode *)rubyTentacleToCamera);
++    SceneDraws();                                /* the parts of the scene hang on this matrix between two beats too */
+     if (battlePaused) {
+         return;
+     }

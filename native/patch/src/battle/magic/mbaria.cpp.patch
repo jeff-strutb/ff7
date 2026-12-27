@@ -1,0 +1,24 @@
+--- a/src/battle/magic/mbaria.cpp
++++ b/src/battle/magic/mbaria.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model for the spell MBarrier.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -132,13 +133,13 @@
+ 
+     L.effect = &effectTasks[currentEffectTask];
+     mBarrierShieldModel = GetDrawingOfSet(0, mBarrierSet);
+-    L.scaleZ = (L.effect->frame * 0x3bff / 16 + 0x400) * mBarrierScale >> 12;
++    L.scaleZ = (FrameBy(L.effect->frame, 0x3bff) / 16 + 0x400) * mBarrierScale >> 12;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     if (L.effect->frame < 8) {
+         L.fade = 0;
+     } else {
+-        L.fade = (L.effect->frame - 8 << 12) / 8;
++        L.fade = FrameBy(L.effect->frame - 8, 0x1000) / 8;
+     }
+     L.fade += (0x1000 - L.fade) * mBarrierDarkness >> 12;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.effect) + 12)), (PsxMatrix *)L.myMatrix);

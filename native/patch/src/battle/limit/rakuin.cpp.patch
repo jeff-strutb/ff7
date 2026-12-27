@@ -1,0 +1,50 @@
+--- a/src/battle/limit/rakuin.cpp
++++ b/src/battle/limit/rakuin.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 5 models and sprites from the folder
+  *      LIMIT/RAKUIN.
+@@ -191,7 +192,7 @@
+     } else {
+         frames -= 5;
+         if (frames < 5) {
+-            furyBrandMarkBlue = frames * -128 / 5 + 128;
++            furyBrandMarkBlue = FrameBy(frames, -128) / 5 + 128;
+             furyBrandMarkGreen = furyBrandMarkBlue;
+             *(u8 *)&furyBrandMarkColour = furyBrandMarkGreen;
+             furyBrandMarkCode = 46;
+@@ -223,6 +224,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     if (!task->state) {
+         furyBrandSparkAnimation = GetSecondOfSet(3, furyBrandDrawings);
+         furyBrandSparkTexture = GetSpriteOfSet(3, furyBrandDrawings);
+@@ -293,7 +295,7 @@
+ 
+     furyBrandRingModel = GetDrawingOfSet(1, furyBrandDrawings);
+     L.viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+-    furyBrandRingFade = (L.task->frame << 12) / 8;
++    furyBrandRingFade = FrameBy(L.task->frame, 0x1000) / 8;
+     *(s16 *)((char *)&L.ringMatrix + 16) = L.task->stepC;
+     *(s16 *)((char *)&L.ringMatrix + 8) = *(s16 *)((char *)&L.ringMatrix + 16);
+     *(s16 *)&L.ringMatrix = *(s16 *)((char *)&L.ringMatrix + 8);
+@@ -333,13 +335,13 @@
+     } else {
+         frames -= 5;
+         if (frames < 10) {
+-            furyBrandWaveFade = (frames << 12) / 10;
++            furyBrandWaveFade = FrameBy(frames, 0x1000) / 10;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    furyBrandWaveScaleZ = (task->frame << 12) / 15;
++    furyBrandWaveScaleZ = FrameBy(task->frame, 0x1000) / 15;
+     furyBrandWaveScaleY = furyBrandWaveScaleZ;
+     furyBrandWaveScaleX = furyBrandWaveScaleY;
+     furyBrandWaveX = task->x;

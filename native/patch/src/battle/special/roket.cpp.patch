@@ -1,0 +1,157 @@
+--- a/src/battle/special/roket.cpp
++++ b/src/battle/special/roket.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that fires a rocket.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -52,9 +59,7 @@
+ }
+ 
+ /* WHAT IT DOES: Sets one vertex of the dome of the rocket explosion between its two shapes.
+- * HOW: The way from the second shape to the first is the step divided by 30. The division is
+- *      done in whole numbers, so the way is 0 until the step reaches 30 and the dome does not
+- *      change its shape little by little.
++ * HOW: The way from the second shape to the first is the step divided by 30.
+  * Entry: a value that is not used, the vertex of the wide shape, the vertex of the thin shape,
+  *        and the vertex to set.
+  * Exit: nothing. */
+@@ -66,7 +71,10 @@
+     FloatVector * result = (FloatVector *)result_in;
+     float blend;
+ 
+-    blend = (float)(rocketDomeStep / 30);
++    blend = ((float)rocketDomeStep + PartNowF(1.0f)) / 30.0f;
++    if (blend > 1.0f) {
++        blend = 1.0f;
++    }
+     result->x = (wideVertex->x - thinVertex->x) * blend + thinVertex->x;
+     result->y = (wideVertex->y - thinVertex->y) * blend + thinVertex->y;
+     result->z = (wideVertex->z - thinVertex->z) * blend + thinVertex->z;
+@@ -200,6 +208,9 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    if (task->stepD < 1) {
++        SceneMoves(&task->x, &task->y, &task->z);
++    }
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), rocketPuffSizes[task->stepD], 0);
+     rocketPuffFrame = task->frame;
+     rocketPuffAnimation = GetSecondOfSet(rocketPuffSprites[task->stepD], rocketSet);
+@@ -276,6 +287,7 @@
+     } L;
+ 
+     L.ownTaskHeld = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ownTaskHeld->x, &L.ownTaskHeld->y, &L.ownTaskHeld->z, &L.ownTaskHeld->stepY);
+     rocketBodyModel = GetDrawingOfSet(0, rocketSet);
+     rocketFlameAnimation = GetSecondOfSet(6, rocketSet);
+     rocketFlameTexture = GetSpriteOfSet(6, rocketSet);
+@@ -338,6 +350,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->stepC);
+     for (L.i = 0; L.i < 3; L.i++) {
+         *(s16 *)((char *)&L.lastRow + L.i * 2) = 0;
+         L.matrixRowLocal[L.i + 1] = 0;
+@@ -365,7 +379,7 @@
+         rocketFragmentAnimation = GetSecondOfSet(12, rocketSet);
+         rocketFragmentTexture = GetSpriteOfSet(12, rocketSet);
+     }
+-    rocketFragmentBlue = L.curBrightness * 16;
++    rocketFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 22 ? 0 : PartNow(16));
+     rocketFragmentGreen = rocketFragmentBlue;
+     rocketFragmentRed = rocketFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -411,7 +425,7 @@
+     L.ownTask = &effectTasks[currentEffectTask];
+     rocketRingModel = GetDrawingOfSet(5, rocketSet);
+     PsxRotMatrix((EffectScratchVector *)rocketRingAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.curScaleZ = L.ownTask->frame * 0x5dc;
++    L.curScaleZ = FrameBy(L.ownTask->frame, 0x5dc);
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scale);
+@@ -422,7 +436,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    rocketRingFade = L.ownTask->frame * 256;
++    rocketRingFade = FrameBy(L.ownTask->frame, 256);
+     rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketRingModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -430,6 +444,21 @@
+         if (L.ownTask->frame == 15) {
+             L.ownTask->state = 0xffff;
+         }
++    }
++}
++
++/* WHAT IT DOES: Gives the dome of the rocket explosion the shape of a step.
++ * HOW: Sets every vertex between the two shapes.
++ * Entry: the step, 0 to 30.
++ * Exit: nothing. */
++static void ShapeRocketDome(int step)
++{
++    DrawingList *firstDome = GetDrawingOfSet(2, rocketSet);
++    DrawingList *secondDome = GetDrawingOfSet(1, rocketSet);
++
++    rocketDomeStep = step;
++    if (firstDome && secondDome) {
++        ForEachVertexPair(REF(BlendRocketDomeVertex), AT(DrawnPolygonSet *, secondDome->contents), AT(DrawnPolygonSet *, firstDome->contents));
+     }
+ }
+ 
+@@ -469,11 +498,11 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    L.turnAngles[1] = L.task->frame * 32;
++    L.turnAngles[1] = FrameBy(L.task->frame, 32);
+     L.curAngleZ = 0;
+     L.turnAngles[0] = L.curAngleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 400 + 0x1000;
++    L.scaleZ = FrameBy(L.task->frame, 400) + 0x1000;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -485,15 +514,18 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     rocketDomeFlags = 0;
+-    rocketDomeFade = rocketDomeLight * 16;
++    rocketDomeFade = LightNow(rocketDomeLight, L.task->frame > 22 ? -1 : 0, 16);
+     rocketDomeModel = GetDrawingOfSet(2, rocketSet);
++    if (sceneQuarter) {
++        ShapeRocketDome(rocketDomeStep);
++    }
+     rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+     rocketDomeFlags = 40;
+     rocketDomeModel = GetDrawingOfSet(3, rocketSet);
+     rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+     rocketDomeFlags = 168;
+     rocketDomeModel = GetDrawingOfSet(4, rocketSet);
+-    rocketDomeFade = 0x1000 - rocketDomeLight * 512;
++    rocketDomeFade = 0x1000 - LightNow(rocketDomeLight, L.task->frame > 22 ? -1 : 0, 512);
+     rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -540,7 +572,7 @@
+     rocketBlackSmokeTexture = GetSpriteOfSet(9, rocketSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1800, 0);
+     rocketBlackSmokeFrame = task->frame;
+-    rocketBlackSmokeBlue = 64 - task->frame * 4;
++    rocketBlackSmokeBlue = WithinNow(64 - FrameBy(task->frame, 4), 255);
+     rocketBlackSmokeGreen = rocketBlackSmokeBlue;
+     rocketBlackSmokeRed = rocketBlackSmokeGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketBlackSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);

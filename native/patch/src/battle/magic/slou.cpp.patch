@@ -1,0 +1,184 @@
+--- a/src/battle/magic/slou.cpp
++++ b/src/battle/magic/slou.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the clock and its hand, each in a solid and a see-through form, of the
+  *      spell Slow.
+@@ -64,6 +66,61 @@
+     shownPlace->x = ((float)middleShape->x - basePlace->x) * theFirstPart + basePlace->x + ((float)thirdShape->x - shownPlace->x) * lastPart;
+     shownPlace->y = ((float)middleShape->y - basePlace->y) * theFirstPart + basePlace->y + ((float)thirdShape->y - shownPlace->y) * lastPart;
+     shownPlace->z = ((float)middleShape->z - basePlace->z) * theFirstPart + basePlace->z + ((float)thirdShape->z - shownPlace->z) * lastPart;
++}
++
++/* Between two steps the clock is bent a part of the way to its next shape. That one is measured from where the corners
++ * were drawn last. The model is drawn after all tasks have run, so they are put back when the clock is run again. */
++enum { SLOW_CLOCK_VERTICES = 4096 };
++static KEPT FloatVector slowClockDrawn[SLOW_CLOCK_VERTICES];
++static int slowClockVertex;
++static KEPT int slowClockBent;                   /* the model that is on the way, or 0 */
++
++static void BendSlowClockVertexOn(int vertexIndex, refarg<FloatVector> basePlace, refarg<FloatVector> shownPlace_in)
++{
++    FloatVector *shownPlace = (FloatVector *)shownPlace_in;
++    FloatVector *drawn;
++
++    if (slowClockVertex >= SLOW_CLOCK_VERTICES) {
++        return;
++    }
++    drawn = &slowClockDrawn[slowClockVertex++];
++    *drawn = *shownPlace;
++    BendSlowClockVertex(vertexIndex, basePlace, shownPlace_in);
++    shownPlace->x = WayNowF(drawn->x, shownPlace->x);
++    shownPlace->y = WayNowF(drawn->y, shownPlace->y);
++    shownPlace->z = WayNowF(drawn->z, shownPlace->z);
++}
++
++static void PutSlowClockVertexBack(int vertexIndex, refarg<FloatVector> basePlace, refarg<FloatVector> shownPlace_in)
++{
++    if (slowClockVertex < SLOW_CLOCK_VERTICES) {
++        *(FloatVector *)shownPlace_in = slowClockDrawn[slowClockVertex++];
++    }
++}
++
++static void PutSlowClockBack(void)
++{
++    if (slowClockBent) {
++        slowClockVertex = 0;
++        ForEachVertexWithNormal(REF(PutSlowClockVertexBack), AT(DrawnPolygonSet *, slowClockBent));
++        slowClockBent = 0;
++    }
++}
++
++static void BendSlowClockOn(DrawnPolygonSet *polygonSet, int frame)
++{
++    const int second = slowSecondShapeStep, third = slowThirdShapeStep;
++
++    if (frame < 29) {
++        slowSecondShapeStep++;
++    } else if (frame >= 44 && frame < 59) {
++        slowThirdShapeStep++;
++    }
++    slowClockVertex = 0;
++    ForEachVertexWithNormal(REF(BendSlowClockVertexOn), polygonSet);
++    slowClockBent = REF(polygonSet);
++    slowSecondShapeStep = second;
++    slowThirdShapeStep = third;
+ }
+ 
+ /* WHAT IT DOES: Starts the clock of Slow at the edge of the screen and plays its sound.
+@@ -93,6 +150,7 @@
+         SLOT s16 startZ;
+     } L;
+ 
++    slowClockBent = 0;
+     slowSecondShapeStep = 0;
+     slowThirdShapeStep = 0;
+     L.clockModelNow = GetDrawingOfSet(0, slowDrawings);
+@@ -177,7 +235,9 @@
+         SLOT s16 columnZzValue;
+         SLOT int unusedKept;
+     } L;
+-
++    PsxShortVector spin;
++
++    PutSlowClockBack();
+     L.oneClock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     L.time = L.oneClock->frame;
+     if (L.time < 30) {
+@@ -186,6 +246,11 @@
+             L.oneClock->x += L.oneClock->stepX;
+             L.oneClock->y += L.oneClock->stepY;
+             L.oneClock->z += L.oneClock->stepZ;
++        }
++        if (L.time < 29) {                       /* it has arrived with the last of these steps */
++            L.oneClock->x += PartNow(L.oneClock->stepX);
++            L.oneClock->y += PartNow(L.oneClock->stepY);
++            L.oneClock->z += PartNow(L.oneClock->stepZ);
+         }
+         L.fadeLevel = 0;
+         L.drawFlagsWord = 0;
+@@ -218,9 +283,9 @@
+                     slowClockSpinX += 260;
+                     slowClockSpinY += 135;
+                 }
+-                L.fadeLevel = (L.time << 12) / 15;
++                L.fadeLevel = FrameBy(L.time, 0x1000) / 15;
+                 L.drawFlagsWord = 8;
+-                L.scaleZ = L.time * 0x3000 / 15 + 0x1000;
++                L.scaleZ = FrameBy(L.time, 0x3000) / 15 + 0x1000;
+                 L.myScaleY = L.scaleZ;
+                 L.curScaleX = L.myScaleY;
+             } else {
+@@ -232,20 +297,23 @@
+     slowClockMatrixX = L.oneClock->x;
+     slowClockMatrixY = L.oneClock->y;
+     slowClockMatrixZ = L.oneClock->z;
++    spin = *(PsxShortVector *)&slowClockSpinX;
++    spin.x += PartNow(260);
++    spin.y += PartNow(135);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, slowClockMatrix, (PsxMatrixNode *)L.theClockRow0);
+     L.time = L.oneClock->frame;
+     if (L.time < 30) {
+     } else {
+         L.time -= 30;
+         if (L.time < 15) {
+-            L.firstColumnX = ((L.time << 12) + L.theClockRow0[0] * (15 - L.time)) / 15;
+-            L.firstColumnY = L.termsB[1] * (15 - L.time) / 15;
+-            L.firstColumnZ = L.clockTerms3Space[0] * (15 - L.time) / 15;
++            L.firstColumnX = (FrameBy(L.time, 0x1000) + L.theClockRow0[0] * 15 - FrameBy(L.time, L.theClockRow0[0])) / 15;
++            L.firstColumnY = (L.termsB[1] * 15 - FrameBy(L.time, L.termsB[1])) / 15;
++            L.firstColumnZ = (L.clockTerms3Space[0] * 15 - FrameBy(L.time, L.clockTerms3Space[0])) / 15;
+             PsxVectorNormal((EffectScratchWork *)&L.firstColumnX, (EffectScratchWork *)&L.firstColumnX);
+             L.theClockRow0[0] = L.firstColumnX;
+             L.termsB[1] = L.firstColumnY;
+             L.clockTerms3Space[0] = L.firstColumnZ;
+-            L.columnYx = L.theClockRow0[1] * (15 - L.time) / 15;
++            L.columnYx = (L.theClockRow0[1] * 15 - FrameBy(L.time, L.theClockRow0[1])) / 15;
+             L.secondColumnY = L.clockTerms2Local[0];
+             L.secondColumnZ = L.clockTerms3Space[1];
+             PsxVectorNormal((EffectScratchWork *)&L.columnYx, (EffectScratchWork *)&L.columnYx);
+@@ -257,6 +325,13 @@
+             L.termsB[0] = L.thisColumnZx;
+             L.clockTerms2Local[1] = L.thirdColumnYValue;
+             L.thisTermLast = L.columnZzValue;
++            if (sceneQuarter && L.time == 14) {  /* the spin sets in with the next step */
++                spin.x = PartNow(260);
++                spin.y = PartNow(135);
++                spin.z = 0;
++                PsxRotMatrixYXZ((EffectScratchVector *)&spin, (PsxMatrix *)L.turnMatrixSpace);
++                PsxMulMatrix((PsxTurnMatrix *)L.theClockRow0, (PsxMatrix *)L.turnMatrixSpace);
++            }
+         } else {
+             L.theClockRow0[0] = 0x1000;
+             L.firstColumnX = L.theClockRow0[0];
+@@ -276,7 +351,7 @@
+             L.termsB[0] = L.thisColumnZx;
+             L.clockTerms2Local[1] = L.thirdColumnYValue;
+             L.thisTermLast = L.columnZzValue;
+-            PsxRotMatrixYXZ((EffectScratchVector *)&slowClockSpinX, (PsxMatrix *)L.turnMatrixSpace);
++            PsxRotMatrixYXZ((EffectScratchVector *)&spin, (PsxMatrix *)L.turnMatrixSpace);
+             PsxMulMatrix((PsxTurnMatrix *)L.theClockRow0, (PsxMatrix *)L.turnMatrixSpace);
+         }
+     }
+@@ -294,12 +369,16 @@
+         slowHandModel = GetDrawingOfSet(2, slowDrawings);
+     }
+     if (slowClockModel) {
+-        ForEachVertexWithNormal(REF(BendSlowClockVertex), AT(DrawnPolygonSet *, slowClockModel->contents));
++        if (sceneQuarter) {
++            BendSlowClockOn(AT(DrawnPolygonSet *, slowClockModel->contents), L.oneClock->frame);
++        } else if (!sceneBetween) {
++            ForEachVertexWithNormal(REF(BendSlowClockVertex), AT(DrawnPolygonSet *, slowClockModel->contents));
++        }
+     }
+     slowPacketPointer = DrawEffectModel((ModelDrawRequest *)&slowClockModel, battleOrderingTable + 112, 12, slowPacketPointer);
+     L.handAngles[1] = 0;
+     L.handAngles[0] = L.handAngles[1];
+-    L.handTurnZ = -(L.oneClock->frame * 256);
++    L.handTurnZ = -(FrameBy(L.oneClock->frame, 256));
+     PsxRotMatrixYXZ((EffectScratchVector *)L.handAngles, (PsxMatrix *)L.turnMatrixSpace);
+     *(int *)((char *)L.thisHandDepth + 2) = 0;
+     *(int *)((char *)L.oneTurnMatrixShift + 6) = *(int *)((char *)L.thisHandDepth + 2);

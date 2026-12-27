@@ -1,0 +1,86 @@
+--- a/src/battle/magic/break.cpp
++++ b/src/battle/magic/break.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of the spell Break.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -120,14 +121,16 @@
+     EffectTask *task;
+     int phaseFrame;
+     ScaleWork *scale;
++    int slot;
++    s16 keptTurn;
+ 
+     task = &effectTasks[currentEffectTask];
+     breakWhirlRequest = GetDrawingOfSet(0, breakSet);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     scale = AT(ScaleWork *, (REF(matrix) + 30));
+-    scale->scaleZ = (task->frame * 848 / 25 + 256) * task->stepX >> 12;
++    scale->scaleZ = (FrameBy(task->frame, 848) / 25 + 256) * task->stepX >> 12;
+     scale->scaleX = scale->scaleZ;
+-    scale->scaleY = task->frame * 896 / 25 * task->stepX >> 12;
++    scale->scaleY = FrameBy(task->frame, 896) / 25 * task->stepX >> 12;
+     if (scale->scaleZ > 0x7fff) {
+         scale->scaleZ = 0x7fff;
+     }
+@@ -140,13 +143,21 @@
+     } else {
+         phaseFrame -= 15;
+         if (phaseFrame < 10) {
+-            breakWhirlFade = phaseFrame * -128 / 10 + 128;
++            breakWhirlFade = FrameBy(phaseFrame, -128) / 10 + 128;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
++    keptTurn = breakWhirlTurnY;
++    /* all whirls have turned the one angle back: this one is drawn between where it was and where it will be */
++    for (slot = 0; sceneQuarter && slot < 100; slot++) {
++        if (effectTaskRoutines[slot] == REF(RunBreakWhirl)) {
++            breakWhirlTurnY += (slot < currentEffectTask ? 0 : 192) - PartNow(192);
++        }
++    }
+     PsxRotMatrixYXZ((EffectScratchVector *)breakWhirlTurn, (PsxMatrix *)matrix);
++    breakWhirlTurnY = keptTurn;
+     matrix->transX = task->x;
+     matrix->transY = task->y;
+     matrix->transZ = task->z;
+@@ -183,7 +194,7 @@
+     ownPhaseFrame = stone->frame;
+     if (ownPhaseFrame < 5) {
+         breakStoneFlags = 136;
+-        breakStoneFade = ownPhaseFrame * -0x1000 / 5 + 0x1000;
++        breakStoneFade = FrameBy(ownPhaseFrame, -0x1000) / 5 + 0x1000;
+         breakStoneRequest = GetDrawingOfSet(2, breakSet);
+     } else {
+         ownPhaseFrame -= 5;
+@@ -195,7 +206,7 @@
+             ownPhaseFrame -= 15;
+             if (ownPhaseFrame < 10) {
+                 breakStoneFlags = 136;
+-                breakStoneFade = (ownPhaseFrame << 12) / 10;
++                breakStoneFade = FrameBy(ownPhaseFrame, 0x1000) / 10;
+                 breakStoneRequest = GetDrawingOfSet(2, breakSet);
+             } else {
+                 stone->state = 0xffff;
+@@ -241,7 +252,7 @@
+     task = &effectTasks[currentEffectTask];
+     breakGustRequest = GetDrawingOfSet(3, breakSet);
+     matrix = (EffectScratchWork *)GetScratchpad(0);
+-    curGustSize = (task->frame * 0x1100 / 20 + 0x400) * task->stepX >> 12;
++    curGustSize = (FrameBy(task->frame, 0x1100) / 20 + 0x400) * task->stepX >> 12;
+     breakGustScaleZ = curGustSize <= 0x7fff ? curGustSize : 0x7fff;
+     breakGustMatrix = breakGustScaleZ;
+     breakGustX = task->x;
+@@ -252,7 +263,7 @@
+     } else {
+         phaseFrame = phaseFrame;
+         if (phaseFrame < 20) {
+-            breakGustFade = (phaseFrame << 12) / 20;
++            breakGustFade = FrameBy(phaseFrame, 0x1000) / 20;
+         } else {
+             task->state = 0xffff;
+             return;

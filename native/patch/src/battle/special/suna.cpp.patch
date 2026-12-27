@@ -1,0 +1,94 @@
+--- a/src/battle/special/suna.cpp
++++ b/src/battle/special/suna.cpp
+@@ -1,4 +1,17 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
++
++/* How far a grain is from the way at its age. */
++static int SandGrainWay(int side, int age, int spread)
++{
++    return (int)(((long long)side * age / 20 + PartNow(side / 20)) * spread >> 20);
++}
+ 
+ /* WHAT IT DOES: Loads the model and pictures of the enemy attack that blows sand over the
+  *      targets.
+@@ -256,6 +269,9 @@
+         SLOT s16 theI;
+         SLOT int interpolation;
+     } L;
++    int age;
++    int angle;
++    int spread;
+ 
+     L.angleZ = 0;
+     L.turnAngles[0] = L.angleZ;
+@@ -264,19 +280,23 @@
+     *(int *)((char *)L.shiftZ + 2) = 0;
+     *(int *)((char *)L.shift + 6) = *(int *)((char *)L.shiftZ + 2);
+     *(int *)((char *)L.shift + 2) = *(int *)((char *)L.shift + 6);
++    spread = grainTask->stepD + PartNow(8) + 256;
++    SceneKeeps(sandGrains, 200 * sizeof *sandGrains);
+     L.theI = 0;
+     for (L.myDrawnCount = 0; L.theI < 200; L.theI++) {
+         if (sandGrains[L.theI].used) {
++            age = sandGrains[L.theI].age;
++            angle = sandGrains[L.theI].angle - PartNow(128);
+             L.myDrawnCount++;
+-            L.thisPlace[0] = PsxCos(sandGrains[L.theI].angle) * sandGrains[L.theI].distance * sandGrains[L.theI].age / 20 * (grainTask->stepD + 256) >> 20;
+-            L.thisPlace[1] = PsxSin(sandGrains[L.theI].angle) * sandGrains[L.theI].distance * sandGrains[L.theI].age / 20 * (grainTask->stepD + 256) >> 20;
++            L.thisPlace[0] = SandGrainWay(PsxCos(angle) * sandGrains[L.theI].distance, age, spread);
++            L.thisPlace[1] = SandGrainWay(PsxSin(angle) * sandGrains[L.theI].distance, age, spread);
+             L.grainZ = 0;
+             PsxSetRotMatrix((PsxTurnMatrix *)L.wayMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.wayMatrix);
+             PsxRotTransSV((EffectScratchVector *)L.thisPlace, (EffectScratchVector *)L.thisPlace, &L.curFlag);
+-            L.thisPlace[0] += grainTask->x + grainTask->stepX * sandGrains[L.theI].age;
+-            L.thisPlace[1] += grainTask->y + grainTask->stepY * sandGrains[L.theI].age;
+-            L.grainZ += grainTask->z + grainTask->stepZ * sandGrains[L.theI].age;
++            L.thisPlace[0] += grainTask->x + FrameBy(age, grainTask->stepX);
++            L.thisPlace[1] += grainTask->y + FrameBy(age, grainTask->stepY);
++            L.grainZ += grainTask->z + FrameBy(age, grainTask->stepZ);
+             PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+             UpdateGteMatrices();
+@@ -285,9 +305,9 @@
+             L.dot->code = 104;
+             L.dot->code = 106;
+             L.averageDepth = PsxTransformCorner0((ScratchCorners *)L.thisPlace, REF(&L.interpolation), &L.curFlag);
+-            L.brightness = sandGrains[L.theI].age < 17 ? 8 : 25 - sandGrains[L.theI].age;
+-            L.dot->red = L.brightness * 128 >> 3;
+-            L.dot->green = L.brightness * 128 >> 3;
++            L.brightness = age < 17 ? 8 : 25 - age;
++            L.dot->red = (L.brightness * 128 >> 3) - (age < 17 ? 0 : PartNow(16));
++            L.dot->green = (L.brightness * 128 >> 3) - (age < 17 ? 0 : PartNow(16));
+             L.dot->blue = 0 * L.interpolation >> 3;
+             DrawPsxPrimitive(L.dot);
+         }
+@@ -314,10 +334,10 @@
+ 
+     L.ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     sandCloudModel = GetDrawingOfSet(0, sandBlastSet);
+-    L.ownTask->stepX = -L.ownTask->frame * 128;
++    L.ownTask->stepX = -FrameBy(L.ownTask->frame, 128);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.ownTask) + 12)), (PsxMatrix *)L.turnMatrix);
+     sandCloudScaleY = L.ownTask->valueD;
+-    sandCloudScaleZ = (L.ownTask->stepD + 256) * 0x1a00 >> 8;
++    sandCloudScaleZ = (L.ownTask->stepD + PartNow(8) + 256) * 0x1a00 >> 8;
+     sandCloudScaleX = sandCloudScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&sandCloudScaleX);
+     *(int *)((char *)L.myShift + 2) = L.ownTask->x;
+@@ -326,7 +346,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    sandCloudFade = sandCloudLight * 16;
++    sandCloudFade = LightNow(sandCloudLight, L.ownTask->frame < 8 ? 1 : L.ownTask->frame > 45 ? -1 : 0, 16);
+     sandBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sandCloudModel, battleOrderingTable + 112, 12, sandBlastPacketPointer);
+     if (battlePaused) {
+     } else {

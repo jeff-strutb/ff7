@@ -1,14 +1,46 @@
 --- a/src/battle/blue/sflea.cpp
 +++ b/src/battle/blue/sflea.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Loads the drawings of the enemy skill Shadow Flare, unless they are loaded
   *      already.
-@@ -372,7 +373,8 @@
+@@ -90,6 +92,7 @@
+         SLOT s16 fadeLevel;
+     } L;
+ 
++    SceneMoves((u8 *)&shadowFlareBackOn, &shadowFlareBackFade);
+     if (shadowFlareBackOn) {
+         PsxSetFarColour(shadowFlareBackRed, shadowFlareBackGreen, shadowFlareBackBlue);
+         L.backColour[2] = 0;
+@@ -290,10 +293,11 @@
+     u8 light;
+ 
+     effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&effect->valueC);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(effect) + 4)), effect->valueC, -effect->valueB);
+     light = 128;
+     if (effect->frame >= 22) {
+-        light -= (effect->frame - 22) * 16;
++        light = WithinNow(light - FrameBy(effect->frame - 22, 16), 128);
+     }
+     shadowFlareBlastBlue = light;
+     shadowFlareBlastGreen = shadowFlareBlastBlue;
+@@ -357,6 +361,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.turns[0] = 0x400;
+     L.turns[1] = 0;
+     L.angleZ = 0;
+@@ -371,8 +376,10 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.theMatrix, (PsxMatrixNode *)L.theMatrix);
      PsxSetRotMatrix((PsxTurnMatrix *)L.theMatrix);
      PsxSetTransMatrix((PsxMatrixNode *)L.theMatrix);
++    UpdateGteMatrices();                         /* the PC version forgot this: the ring had the matrix left over */
      L.theQuad = (PsxQuadShorts *)GetPrimitiveBuffer();
 -    SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(0, shadowFlareDrawings)));
 +    SetPrimitiveBlendMode(BLEND_DARKEN);
@@ -16,3 +48,35 @@
      L.cornerOne[0] = 0xfee0;
      L.cornerOne[1] = 0xfee0;
      L.corner0Z = 0;
+@@ -387,7 +394,7 @@
+     L.corner3Z = 0;
+     L.brightnessNow = 128;
+     if (L.task->frame >= 22) {
+-        L.brightnessNow -= (L.task->frame - 22) * 16;
++        L.brightnessNow = WithinNow(L.brightnessNow - FrameBy(L.task->frame - 22, 16), 128);
+     }
+     L.brightnessNow = L.brightnessNow | L.brightnessNow * 256 | L.brightnessNow << 16;
+     L.quadDepth = PsxRotAverage4((QuadCorners *)L.cornerOne, (SmokeEffectTask *)L.cornerTwo, (TrailEdge *)L.cornerThree, (SmokeEffectTask *)L.curCorner3, REF(&L.interpolation), &L.theFlags);
+@@ -601,19 +608,20 @@
+     s16 level;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     if (task->valueD) {
+         scale = task->stepC;
+         shadowFlareOrbFrame = 7 - (task->frame >> 1);
+         lastFrame = 14;
+         level = 128;
+         if (task->frame >= 8) {
+-            level -= (task->frame - 8) * 21;
++            level = WithinNow(level - FrameBy(task->frame - 8, 21), 128);
+         }
+         shadowFlareOrbBlue = level;
+         shadowFlareOrbGreen = shadowFlareOrbBlue;
+         shadowFlareOrbRed = shadowFlareOrbGreen;
+     } else {
+-        scale = 0x2000 - task->frame * 512;
++        scale = 0x2000 - FrameBy(task->frame, 512);
+         shadowFlareOrbFrame = task->frame;
+         lastFrame = 7;
+     }

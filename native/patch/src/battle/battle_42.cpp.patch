@@ -1,0 +1,76 @@
+--- a/src/battle/battle_42.cpp
++++ b/src/battle/battle_42.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts an effect of an enemy's attack in which glowing bands wind around each
+  *      target. Which attack has it is not known.
+@@ -97,10 +98,44 @@
+     int piece;
+ 
+     for (piece = 0; piece < 200; piece++) {
+-        if (spiralBandPieces[piece].used) {
+-            DrawSpiralBandPiece(&spiralBandPieces[piece]);
+-        }
+-    }
++        SpiralBandPiece *one = &spiralBandPieces[piece];
++        const SpiralBandPiece after = *one;
++        const int left = SCENE_TICKS - sceneQuarter;
++        if (sceneQuarter ? 1 : one->used) {
++            SceneMoves(&one->age, &one->startX, &one->startY, &one->startZ, &one->endX, &one->endY, &one->endZ);
++        }
++        if (sceneQuarter) {
++            if (one->age == after.age) {         /* it was not drawn on the beat */
++                continue;
++            }
++            if (after.used && after.age < 2) {   /* it has ended, and a new one has its place by now */
++                one->age = (one->age * SCENE_TICKS - after.age * sceneQuarter) / left;
++                one->startX = (one->startX * SCENE_TICKS - after.startX * sceneQuarter) / left;
++                one->startY = (one->startY * SCENE_TICKS - after.startY * sceneQuarter) / left;
++                one->startZ = (one->startZ * SCENE_TICKS - after.startZ * sceneQuarter) / left;
++                one->endX = (one->endX * SCENE_TICKS - after.endX * sceneQuarter) / left;
++                one->endY = (one->endY * SCENE_TICKS - after.endY * sceneQuarter) / left;
++                one->endZ = (one->endZ * SCENE_TICKS - after.endZ * sceneQuarter) / left;
++            } else {
++                one->age = after.age - 2;
++            }
++            DrawSpiralBandPiece(one);
++            *one = after;
++        } else if (one->used) {
++            DrawSpiralBandPiece(one);
++        }
++    }
++}
++
++/* a part of the colour at a piece's end: the colours run along the band by two places in a step, and in the last
++ * steps the light goes */
++static int SpiralBandColourNow(int age, s16 SpiralBandColourEntry::*part)
++{
++    const int isFading = sceneQuarter && effectTasks[currentEffectTask].frame > 44;
++    const int light = (spiralBandBrightness + isFading) * SCENE_TICKS - isFading * sceneQuarter;
++    const int place = age + sceneQuarter / 2;
++    const int colour = spiralBandColours[place % 7].*part * (2 - sceneQuarter % 2) + spiralBandColours[(place + 1) % 7].*part * (sceneQuarter % 2);
++    return colour * light / (2 * SCENE_TICKS) >> 1;
+ }
+ 
+ /* WHAT IT DOES: Draws one piece of a winding band and makes it older.
+@@ -153,12 +188,12 @@
+     L.quad = spiralBandPacket;
+     L.averageDepth = PsxRotAverage4((QuadCorners *)L.upperStart, (SmokeEffectTask *)L.cornerB, (TrailEdge *)L.lowerStartNow, (SmokeEffectTask *)L.lowerEnd, REF(&L.depthValue), &L.flags);
+     if (REF(L.averageDepth) > 0) {
+-        L.colours[4] = spiralBandColours[piece->age % 7].red * spiralBandBrightness >> 1;
+-        L.colours[5] = spiralBandColours[piece->age % 7].green * spiralBandBrightness >> 1;
+-        L.colours[6] = spiralBandColours[piece->age % 7].blue * spiralBandBrightness >> 1;
+-        L.colours[0] = spiralBandColours[(piece->age + 1) % 7].red * spiralBandBrightness >> 1;
+-        L.colours[1] = spiralBandColours[(piece->age + 1) % 7].green * spiralBandBrightness >> 1;
+-        L.colours[2] = spiralBandColours[(piece->age + 1) % 7].blue * spiralBandBrightness >> 1;
++        L.colours[4] = SpiralBandColourNow(piece->age, &SpiralBandColourEntry::red);
++        L.colours[5] = SpiralBandColourNow(piece->age, &SpiralBandColourEntry::green);
++        L.colours[6] = SpiralBandColourNow(piece->age, &SpiralBandColourEntry::blue);
++        L.colours[0] = SpiralBandColourNow(piece->age + 1, &SpiralBandColourEntry::red);
++        L.colours[1] = SpiralBandColourNow(piece->age + 1, &SpiralBandColourEntry::green);
++        L.colours[2] = SpiralBandColourNow(piece->age + 1, &SpiralBandColourEntry::blue);
+         L.quad->tag = 0x8000000;
+         L.quad->colour2 = L.packet_code_value | L.colours[4] | L.colours[5] * 256 | L.colours[6] << 16;
+         L.quad->colour0 = L.quad->colour2;

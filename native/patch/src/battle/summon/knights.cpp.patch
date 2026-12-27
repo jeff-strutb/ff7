@@ -1,12 +1,559 @@
 --- a/src/battle/summon/knights.cpp
 +++ b/src/battle/summon/knights.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Loads the drawings, the knights and the sounds of the summon Knights of the
   *      Round.
-@@ -5299,6 +5300,8 @@
+@@ -585,6 +587,7 @@
+     knightsTunnelPieceCount = 0;
+     GetDrawingOfSet(15, knightsDrawings);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&knightsSceneMatrix, (PsxMatrixNode *)knightsViewMatrix);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+     } else {
+         phaseFrame = sceneTask->frame;
+@@ -1074,16 +1077,16 @@
+         time = craterTask->frame;
+         if (time < 40) {
+             if (time < 10) {
+-                progress = (time << 12) / 10;
+-                if (!battlePaused) {
++                progress = FrameBy(time, 0x1000) / 10;
++                if (!battlePaused || sceneBetween) {
+                     progress = EaseKnightsShare(progress, 767);
+                     middleBrightness = (progress * -32 >> 12) + 128;
+                     outer_brightness_cur = (progress * -96 >> 12) + 128;
+                     SetKnightsCrater(progress * 1000 >> 12, middleBrightness, outer_brightness_cur);
+                 }
+             } else {
+-                progress = (time - 10 << 12) / 30;
+-                if (!battlePaused) {
++                progress = FrameBy(time - 10, 0x1000) / 30;
++                if (!battlePaused || sceneBetween) {
+                     progress = EaseKnightsShare(progress, 0);
+                     middleBrightness = (progress * -96 >> 12) + 96;
+                     outer_brightness_cur = (progress * -32 >> 12) + 32;
+@@ -1337,13 +1340,13 @@
+     if (time < 30) {
+         knightsTubeWork->z = 0;
+         knightsTubeWork->x = 0;
+-        knightsTubeWork->y = taskNow->frame * 32;
++        knightsTubeWork->y = FrameBy(taskNow->frame, 32);
+         PsxRotMatrixYXZ(knightsTubeWork, AT(PsxMatrix *, (REF(knightsTubeWork) + 38)));
+         knightsTubeWork->lastValueC = 0;
+         knightsTubeWork->lastValueB = 0;
+         knightsTubeWork->lastValueA = 0;
+         PsxCompMatrix((PsxMatrix *)knightsViewMatrix, AT(char *, (REF(knightsTubeWork) + 38)), AT(PsxMatrixNode *, (REF(knightsTubeWork) + 38)));
+-        share = (time << 12) / 30;
++        share = FrameBy(time, 0x1000) / 30;
+         knightsTubeHeight = share << 13 >> 12;
+         PsxCompMatrix(AT(PsxMatrix *, (REF(knightsTubeWork) + 38)), knightsTubeMatrix, AT(PsxMatrixNode *, (REF(knightsTubeWork) + 8)));
+         PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(knightsTubeWork) + 8)));
+@@ -1356,7 +1359,7 @@
+         if (time < 28) {
+             knightsTubeWork->z = 0;
+             knightsTubeWork->x = 0;
+-            knightsTubeWork->y = taskNow->frame * 32;
++            knightsTubeWork->y = FrameBy(taskNow->frame, 32);
+             PsxRotMatrixYXZ(knightsTubeWork, AT(PsxMatrix *, (REF(knightsTubeWork) + 38)));
+             knightsTubeWork->lastValueC = 0;
+             knightsTubeWork->lastValueB = 0;
+@@ -1365,11 +1368,11 @@
+             if (time < 18) {
+             } else {
+                 time -= 18;
+-                share = (time << 12) / 10;
++                share = FrameBy(time, 0x1000) / 10;
+                 knightsTubeFade = share;
+                 PsxSetFarColour(0, 0, 0);
+             }
+-            knightsTubeShift = (float)(0x3e80 - taskNow->frame * 500 % 0x3e80);
++            knightsTubeShift = (float)(0x3e80 - FrameBy(taskNow->frame, 500) % 0x3e80);
+             if (knightsTubeShift < 8000.0f) {
+                 mirrored = 0;
+             } else {
+@@ -1507,6 +1510,7 @@
+     } L;
+ 
+     L.task = (DriftingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     if (!(knightsBitWorkReady & 1)) {
+         knightsBitWorkReady |= 1;
+         knightsBitWork = (EffectScratchWork *)GetScratchpad(0);
+@@ -1521,7 +1525,7 @@
+     } else {
+         L.phaseFrame -= 5;
+         if (L.phaseFrame < 5) {
+-            L.myShare = (L.phaseFrame << 12) / 5;
++            L.myShare = FrameBy(L.phaseFrame, 0x1000) / 5;
+             L.grey = (0x1000 - L.myShare) * 128 >> 12;
+             L.packet->colour0 = L.grey | 0x2c000000 | L.grey * 256 | L.grey << 16;
+             L.packet->colour1 = L.grey | L.grey * 256 | L.grey << 16;
+@@ -1587,6 +1591,32 @@
+     knightsTargetTasks[target] = REF(task);
+ }
+ 
++/* The shadow of a target in the crater, for the target is drawn without one. */
++static void DrawKnightsTargetShadow(MovingEffectTask *task, ActorState *actor)
++{
++    knightsTargetWork->z = 0;
++    knightsTargetWork->y = 0;
++    knightsTargetWork->x = 0;
++    PsxRotMatrixYXZ(knightsTargetWork, AT(PsxMatrix *, (REF(knightsTargetWork) + 24)));
++    if (actor->shadowOffsetZ == -1) {
++        knightsTargetWork->farMatrixY = -task->y;
++        knightsTargetWork->farMatrixX = knightsTargetWork->farMatrixY;
++        knightsTargetWork->farMatrixZ = 0;
++    } else {
++        knightsTargetWork->farMatrixX = actor->firstPartX;
++        knightsTargetWork->farMatrixY = -task->y;
++        knightsTargetWork->farMatrixZ = actor->firstPartZ + actor->shadowOffsetZ;
++    }
++    knightsTargetWork->scaleX = actor->shadowScaleX;
++    knightsTargetWork->scaleY = 0;
++    knightsTargetWork->scaleZ = actor->shadowScaleZ;
++    PsxScaleMatrix(AT(PsxMatrix *, (REF(knightsTargetWork) + 24)), AT(ScaleWork *, (REF(knightsTargetWork) + 8)));
++    PsxCompMatrix(AT(PsxMatrix *, (REF(actor) + 320)), AT(char *, (REF(knightsTargetWork) + 24)), AT(PsxMatrixNode *, (REF(knightsTargetWork) + 24)));
++    PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(knightsTargetWork) + 24)));
++    PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(knightsTargetWork) + 24)));
++    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsTargetShadowModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
++}
++
+ /* WHAT IT DOES: Moves one target through the whole summon and puts it back at the end.
+  * HOW: For 39 frames it sinks with the crater. Its distance from the middle is divided by 48
+  *      here and once more in the routine for the depth, so nearly every target gets the depth
+@@ -1621,6 +1651,9 @@
+         knightsTargetWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+     if (battlePaused) {
++        if (sceneBetween && L.task->frame < 39 && !(L.task->target & 0x10)) {
++            DrawKnightsTargetShadow(L.task, L.actor);
++        }
+     } else {
+         knightsTargetShadowModel = 0;
+         if (battleResources) {
+@@ -1648,27 +1681,7 @@
+             L.range = PsxSquareRoot0(L.distanceX * L.distanceX + L.distanceZ * L.distanceZ) / 48;
+             L.actor->y = L.task->y + GetKnightsCraterDepth(L.range);
+             if (!(L.task->target & 0x10)) {
+-                knightsTargetWork->z = 0;
+-                knightsTargetWork->y = 0;
+-                knightsTargetWork->x = 0;
+-                PsxRotMatrixYXZ(knightsTargetWork, AT(PsxMatrix *, (REF(knightsTargetWork) + 24)));
+-                if (L.actor->shadowOffsetZ == -1) {
+-                    knightsTargetWork->farMatrixY = -L.task->y;
+-                    knightsTargetWork->farMatrixX = knightsTargetWork->farMatrixY;
+-                    knightsTargetWork->farMatrixZ = 0;
+-                } else {
+-                    knightsTargetWork->farMatrixX = L.actor->firstPartX;
+-                    knightsTargetWork->farMatrixY = -L.task->y;
+-                    knightsTargetWork->farMatrixZ = L.actor->firstPartZ + L.actor->shadowOffsetZ;
+-                }
+-                knightsTargetWork->scaleX = L.actor->shadowScaleX;
+-                knightsTargetWork->scaleY = 0;
+-                knightsTargetWork->scaleZ = L.actor->shadowScaleZ;
+-                PsxScaleMatrix(AT(PsxMatrix *, (REF(knightsTargetWork) + 24)), AT(ScaleWork *, (REF(knightsTargetWork) + 8)));
+-                PsxCompMatrix(AT(PsxMatrix *, (REF(L.actor) + 320)), AT(char *, (REF(knightsTargetWork) + 24)), AT(PsxMatrixNode *, (REF(knightsTargetWork) + 24)));
+-                PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(knightsTargetWork) + 24)));
+-                PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(knightsTargetWork) + 24)));
+-                battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsTargetShadowModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
++                DrawKnightsTargetShadow(L.task, L.actor);
+             }
+         } else {
+             L.phaseFrame -= 39;
+@@ -1927,6 +1940,9 @@
+     }
+     L.record = L.trail->knight;
+     L.settings = L.trail->settings;
++    /* it reaches from where the weapon was a step ago to where it is */
++    SceneMoves(&L.trail->lastFirstX, &L.trail->lastFirstY, &L.trail->lastFirstZ);
++    SceneMoves(&L.trail->lastSecondX, &L.trail->lastSecondY, &L.trail->lastSecondZ);
+     if (L.record->flags & 1) {
+         GetActorBoneMatrix(3, L.record->weaponPart, (PsxTurnMatrix *)L.viewPartMatrix);
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewPartMatrix);
+@@ -2044,6 +2060,18 @@
+         knightDrawWorkReady |= 1;
+         knightDrawWork = (PsxMatrix *)GetScratchpad(0);
+     }
++    SceneDraws();
++    creatureNextFrame = knight->animationFrame;  /* between beats it has gone on already */
++    SceneMoves(&knight->placeX, &knight->placeY, &knight->placeZ, &knight->size, &knight->lightShare, &knight->animationFrame);
++    SceneTurns(&knight->turnX, &knight->turnY);
++    if (!knight->facingMode) {
++        SceneTurns(&knight->originX, &knight->originY, &knight->originZ);        /* only here they are angles */
++    }
++    if (knight->knightNumber != 8) {
++        SceneTurns(&knight->turnZ);
++    } else if (sceneBetween) {                   /* it is turned over where its bow goes over the top: see RunKnight9 */
++        knight->turnZ = knight->placeZ > 0x4e20 ? 0x800 : 0;
++    }
+     switch (knight->facingMode) {
+     case 1:
+         knightDrawWork->m00 = knight->placeX - knight->originX;
+@@ -2116,11 +2144,12 @@
+     PsxShadedQuad *line;
+ 
+     sparkle = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&sparkle->stepZ);
+     if (!(knightSparkleWorkReady & 1)) {
+         knightSparkleWorkReady |= 1;
+         knightSparkleWork = (EffectScratchWork *)GetScratchpad(0);
+     }
+-    knightSparkleCorner2Y = PsxSin((sparkle->frame << 12) / 8) * 100 >> 12;
++    knightSparkleCorner2Y = PsxSin(FrameBy(sparkle->frame, 0x1000) / 8) * 100 >> 12;
+     knightSparkleCorner0Y = -knightSparkleCorner2Y;
+     line = GetPrimitiveBuffer();
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(sparkle) + 12)), (PsxMatrix *)knightSparkleWork);
+@@ -2314,6 +2343,7 @@
+     MovingEffectTask *spark;
+ 
+     spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&spark->x, &spark->y, &spark->z);
+     knightsSparkCuts = GetSecondOfSet(17, knightsDrawings);
+     knightsSparkPicture = GetSpriteOfSet(17, knightsDrawings);
+     SetKnightsSpriteMatrix(AT(EffectScratchVector *, (REF(spark) + 4)), 0x6000, 0);
+@@ -2452,7 +2482,7 @@
+         knightHitWorkReady |= 1;
+         knightHitWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+-    share = (taskUsed->frame << 12) / settings->frameCount;
++    share = FrameBy(taskUsed->frame, 0x1000) / settings->frameCount;
+     bentShare = EaseKnightsShare(share, settings->turnEase);
+     knightHitWork->z = 0;
+     knightHitWork->x = 0;
+@@ -2784,6 +2814,7 @@
+     MovingEffectTask *cloud;
+ 
+     cloud = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&cloud->x, &cloud->y, &cloud->z);
+     knight3CloudCuts = GetSecondOfSet(16, knightsDrawings);
+     knight3CloudPicture = GetSpriteOfSet(16, knightsDrawings);
+     SetKnightsSpriteMatrix(AT(EffectScratchVector *, (REF(cloud) + 4)), 0x1000, 0);
+@@ -2831,7 +2862,7 @@
+     } else {
+         phaseFrame -= 10;
+         if (phaseFrame < 10) {
+-            theShare = (phaseFrame << 12) / 10;
++            theShare = FrameBy(phaseFrame, 0x1000) / 10;
+             knight3ExplosionFlags |= 8;
+             knight3ExplosionFade = theShare;
+         } else {
+@@ -2839,14 +2870,14 @@
+             return;
+         }
+     }
+-    theShare = (task->frame << 12) / 20;
++    theShare = FrameBy(task->frame, 0x1000) / 20;
+     theShare = EaseKnightsShare(theShare, 0x3ff);
+     knight3ExplosionWork->scaleZ = theShare << 13 >> 12;
+     knight3ExplosionWork->scaleY = knight3ExplosionWork->scaleZ;
+     knight3ExplosionWork->scaleX = knight3ExplosionWork->scaleY;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(task) + 12)), AT(PsxMatrix *, (REF(knight3ExplosionWork) + 24)));
+     knight3ExplosionWork->x = 0;
+-    knight3ExplosionWork->y = task->frame * 32;
++    knight3ExplosionWork->y = FrameBy(task->frame, 32);
+     knight3ExplosionWork->z = 0;
+     PsxRotMatrixYXZ(knight3ExplosionWork, AT(PsxMatrix *, (REF(knight3ExplosionWork) + 54)));
+     PsxMulMatrix0(AT(PsxMatrix *, (REF(knight3ExplosionWork) + 24)), AT(PsxMatrix *, (REF(knight3ExplosionWork) + 54)), AT(PsxTurnMatrix *, (REF(knight3ExplosionWork) + 54)));
+@@ -2888,7 +2919,7 @@
+     }
+     knight3CloudRingCuts = GetSecondOfSet(16, knightsDrawings);
+     knight3CloudRingPicture = GetSpriteOfSet(16, knightsDrawings);
+-    share = (ringTask->frame << 12) / 15;
++    share = WithinNow(FrameBy(ringTask->frame, 0x1000) / 15, 0x1000);
+     share = EaseKnightsShare(share, 0x3ff);
+     distance = share * 0x1388 >> 12;
+     knight3CloudRingFrame = ringTask->frame;
+@@ -3364,13 +3395,13 @@
+     task = &effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 10) {
+-        theShare = (phaseFrame << 12) / 10;
++        theShare = FrameBy(phaseFrame, 0x1000) / 10;
+         theShare = EaseKnightsShare(theShare, 511);
+         size = (theShare * -0x2f00 >> 12) + 0x3000;
+     } else {
+         phaseFrame -= 10;
+         if (phaseFrame < 10) {
+-            theShare = (phaseFrame << 12) / 10;
++            theShare = FrameBy(phaseFrame, 0x1000) / 10;
+             theShare = EaseKnightsShare(theShare, 0);
+             size = (theShare * -256 >> 12) + 256;
+         } else {
+@@ -3416,7 +3447,7 @@
+             if (!phaseFrame) {
+                 knight7IceFlags |= 8;
+             }
+-            theShare = (phaseFrame << 12) / 10;
++            theShare = FrameBy(phaseFrame, 0x1000) / 10;
+             knight7IceFade = theShare;
+         } else {
+             task->state = 0xffff;
+@@ -3428,7 +3459,7 @@
+     } else {
+         knight7IceModel = GetDrawingOfSet(7, knightsDrawings);
+     }
+-    theShare = (task->frame << 12) / 20;
++    theShare = FrameBy(task->frame, 0x1000) / 20;
+     theShare = EaseKnightsShare(theShare, 752);
+     knight7IceWork->scaleZ = theShare * 0x1400 >> 12;
+     knight7IceWork->scaleY = knight7IceWork->scaleZ;
+@@ -3480,7 +3511,7 @@
+     } else {
+         thisKnight->x |= 1;
+     }
+-    if (taskNow->frame == 5) {
++    if (taskNow->frame == 5 && !sceneBetween) {
+         StartKnightTrail(thisKnight, 46, REF(knight8TrailA));
+         StartKnightTrail(thisKnight, 46, REF(knight8TrailB));
+     }
+@@ -3807,11 +3838,11 @@
+         knight9MeteorWorkReady |= 1;
+         knight9MeteorWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+-    thisShare = (meteor->frame << 12) / 30;
++    thisShare = FrameBy(meteor->frame, 0x1000) / 30;
+     bentShare = EaseKnightsShare(thisShare, 480);
+-    knight9MeteorWork->x = meteor->turnX * 16;
+-    knight9MeteorWork->y = meteor->turnY * 16;
+-    knight9MeteorWork->z = meteor->turnZ * 16;
++    knight9MeteorWork->x = meteor->turnX * 16 + PartNow((s8)meteor->turnStepX * 16);
++    knight9MeteorWork->y = meteor->turnY * 16 + PartNow((s8)meteor->turnStepY * 16);
++    knight9MeteorWork->z = meteor->turnZ * 16 + PartNow((s8)meteor->turnStepZ * 16);
+     PsxRotMatrixYXZ(knight9MeteorWork, AT(PsxMatrix *, (REF(knight9MeteorWork) + 24)));
+     knight9MeteorWork->farMatrixX = meteor->x + (meteor->stepX * bentShare >> 12);
+     knight9MeteorWork->farMatrixY = meteor->y + (meteor->stepY * bentShare >> 12);
+@@ -3854,13 +3885,13 @@
+     task = &effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        theShare = (phaseFrame << 12) / 5;
++        theShare = FrameBy(phaseFrame, 0x1000) / 5;
+         theShare = EaseKnightsShare(theShare, 511);
+         size = task->target * theShare >> 12;
+     } else {
+         phaseFrame -= 5;
+         if (phaseFrame < 5) {
+-            theShare = (phaseFrame << 12) / 5;
++            theShare = FrameBy(phaseFrame, 0x1000) / 5;
+             theShare = EaseKnightsShare(theShare, -511);
+             size = task->target * (0x1000 - theShare) >> 12;
+         } else {
+@@ -4308,7 +4339,7 @@
+     task = &effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 4) {
+-        theShare = (phaseFrame << 12) / 4;
++        theShare = FrameBy(phaseFrame, 0x1000) / 4;
+         knight13FlashDepth = theShare * 512 >> 12;
+         knight13FlashHeight = knight13FlashDepth;
+         knight13FlashWidth = knight13FlashHeight;
+@@ -4321,12 +4352,12 @@
+         } else {
+             phaseFrame -= 4;
+             if (phaseFrame < 15) {
+-                theShare = (phaseFrame << 12) / 15;
++                theShare = FrameBy(phaseFrame, 0x1000) / 15;
+                 theShare = EaseKnightsShare(theShare, 0x3ff);
+                 knight13FlashWidth = (theShare * 0x1600 >> 12) + 512;
+                 knight13FlashDepth = 512;
+                 knight13FlashHeight = knight13FlashDepth;
+-                if (phaseFrame == 11) {
++                if (phaseFrame == 11 && !sceneBetween) {
+                     FadeScreenToWhite(4);
+                 }
+             } else {
+@@ -4381,7 +4412,7 @@
+     }
+     time = taskNow->frame;
+     if (time < 5) {
+-        share = (time << 12) / 5;
++        share = FrameBy(time, 0x1000) / 5;
+         bentShare = EaseKnightsShare(share, 496);
+         knight13GlintDepth = bentShare * 0x400 >> 12;
+         knight13GlintHeight = knight13GlintDepth;
+@@ -4389,7 +4420,7 @@
+     } else {
+         time -= 5;
+         if (time < 20) {
+-            share = (time << 12) / 20;
++            share = FrameBy(time, 0x1000) / 20;
+             bentShare = EaseKnightsShare(share, -496);
+             knight13GlintWidth = (bentShare * 0x7c00 >> 12) + 0x400;
+             bentShare = EaseKnightsShare(share, 0x4ff);
+@@ -4474,11 +4505,12 @@
+         knightsTunnelWork = (ColourBytes *)GetScratchpad(0);
+     }
+     tunnel = AT(KnightsTunnel *, taskNow->level);
++    SceneTurns(&tunnel->turnX, &tunnel->turnY, &tunnel->turnZ);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(tunnel) + 4)), AT(PsxMatrix *, (REF(knightsTunnelWork) + 12)));
+     PsxScaleMatrix(AT(PsxMatrix *, (REF(knightsTunnelWork) + 12)), AT(ScaleWork *, (REF(tunnel) + 20)));
+     time = taskNow->frame;
+     if (time < tunnel->fadeInFrames) {
+-        share = (time << 12) / tunnel->fadeInFrames;
++        share = FrameBy(time, 0x1000) / tunnel->fadeInFrames;
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour((ColourBytes *)tunnel, 0x1000 - share, knightsTunnelWork);
+     } else {
+@@ -4488,7 +4520,7 @@
+         } else {
+             time -= tunnel->holdFrames;
+             if (time < tunnel->fadeOutFrames) {
+-                share = (time << 12) / tunnel->fadeOutFrames;
++                share = FrameBy(time, 0x1000) / tunnel->fadeOutFrames;
+                 PsxSetFarColour(0, 0, 0);
+                 PsxDpqColour((ColourBytes *)tunnel, share, knightsTunnelWork);
+             } else {
+@@ -4503,7 +4535,7 @@
+     PsxSetFarColour(knightsTunnelWork->red, knightsTunnelWork->green, knightsTunnelWork->blue);
+     PsxReadGeomOffset(AT(int *, (REF(knightsTunnelWork) + 44)), AT(int *, (REF(knightsTunnelWork) + 48)));
+     PsxSetGeomOffset(160, 46);
+-    DrawKnightsTunnel(AT(PsxMatrix *, (REF(knightsTunnelWork) + 12)), taskNow->frame * tunnel->speed + tunnel->startShift, tunnel->startDepth, tunnel->pieceCount, tunnel->kind);
++    DrawKnightsTunnel(AT(PsxMatrix *, (REF(knightsTunnelWork) + 12)), FrameBy(taskNow->frame, tunnel->speed) + tunnel->startShift, tunnel->startDepth, tunnel->pieceCount, tunnel->kind);
+     PsxSetGeomOffset(knightsTunnelWork->savedCentreX, knightsTunnelWork->savedCentreY);
+     if (!battlePaused) {
+         tunnel->turnX += tunnel->turnStepX;
+@@ -4710,7 +4742,7 @@
+     knightsInwardRayWork->y = 0;
+     knightsInwardRayWork->z = thisRay->stepZ;
+     PsxRotMatrixYXZ(knightsInwardRayWork, AT(PsxMatrix *, (REF(knightsInwardRayWork) + 24)));
+-    share = (thisRay->frame << 12) / 10;
++    share = FrameBy(thisRay->frame, 0x1000) / 10;
+     share = EaseKnightsShare(share, 0x4e0);
+     rayDistance = thisRay->stepX * (0x1000 - share) >> 12;
+     knightsInwardRayWork->farMatrixX = 0 - (rayDistance * PsxSin(thisRay->stepZ) >> 12);
+@@ -4776,7 +4808,7 @@
+     task = &effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < task->x) {
+-        theShare = (phaseFrame << 12) / task->x;
++        theShare = FrameBy(phaseFrame, 0x1000) / task->x;
+         knightsBackdropBlue = theShare * 128 >> 12;
+         knightsBackdropGreen = knightsBackdropBlue;
+         knightsBackdropRed = knightsBackdropGreen;
+@@ -4789,7 +4821,7 @@
+         } else {
+             phaseFrame -= task->y;
+             if (phaseFrame < task->z) {
+-                theShare = (phaseFrame << 12) / task->z;
++                theShare = FrameBy(phaseFrame, 0x1000) / task->z;
+                 knightsBackdropBlue = (theShare * -128 >> 12) + 128;
+                 knightsBackdropGreen = knightsBackdropBlue;
+                 knightsBackdropRed = knightsBackdropGreen;
+@@ -4798,6 +4830,9 @@
+                 return;
+             }
+         }
++    }
++    if (sceneBetween) {                          /* it has gone on by 4 since it was drawn */
++        knightsBackdropShift = (u8)(knightsBackdropShift - 4) + PartNow(4);
+     }
+     knightsBackdropSettings = knightsBackdropShift - 256;
+     battlePacketPointer = DrawKnightsBackdropPiece((KnightsBackdropSettings *)&knightsBackdropSettings, AT(PsxTexturedPacket *, (battleOrderingTable + 0x406c)), REF(battlePacketPointer));
+@@ -4885,6 +4920,7 @@
+ 
+     ballTask = &effectTasks[currentEffectTask];
+     ball = AT(PointWork *, ballTask->valueC);
++    SceneTurns(&ball->x, &ball->y, &ball->z);
+     if (!(knightsBallWorkReady & 1)) {
+         knightsBallWorkReady |= 1;
+         knightsBallWork = (ScaleWork *)GetScratchpad(0);
+@@ -4898,7 +4934,7 @@
+     }
+     phaseFrame = ballTask->frame;
+     if (phaseFrame < ball->thirdX) {
+-        theShare = (phaseFrame << 12) / ball->thirdX;
++        theShare = FrameBy(phaseFrame, 0x1000) / ball->thirdX;
+         knightsBallRequest->fade = 0x1000 - theShare;
+     } else {
+         phaseFrame -= ball->thirdX;
+@@ -4907,7 +4943,7 @@
+         } else {
+             phaseFrame -= ball->thirdY;
+             if (phaseFrame < ball->thirdZ) {
+-                theShare = (phaseFrame << 12) / ball->thirdZ;
++                theShare = FrameBy(phaseFrame, 0x1000) / ball->thirdZ;
+                 knightsBallRequest->fade = theShare;
+             } else {
+                 ballTask->state = 0xffff;
+@@ -4959,21 +4995,21 @@
+     }
+     time = lightTask->frame;
+     if (time < 36) {
+-        share = (time << 12) / 36;
++        share = FrameBy(time, 0x1000) / 36;
+         knightsLightFade = 0x1000 - share;
+         size = 64;
+     } else {
+         time -= 36;
+         if (time < 359) {
+-            share = (time << 12) / 359;
++            share = FrameBy(time, 0x1000) / 359;
+             size = (share * 16 >> 12) + 64;
+-            beat = (PsxSin((time % 15 << 12) / 15) + 0x1000) / 2;
++            beat = (PsxSin(FrameBy(time % 15, 0x1000) / 15) + 0x1000) / 2;
+             beatSize = (beat * 0x1800 >> 12) + 0x800;
+             size = size * (((beatSize - 0x1000) * share >> 12) + 0x1000) >> 12;
+             if (time < 329) {
+                 knightsLightFade = 0;
+             } else {
+-                share = (time - 329 << 12) / 30;
++                share = FrameBy(time - 329, 0x1000) / 30;
+                 knightsLightFade = share;
+             }
+         } else {
+@@ -4981,9 +5017,9 @@
+             return;
+         }
+     }
+-    knightsLightWork->x = lightTask->frame * 128;
+-    knightsLightWork->y = lightTask->frame * 64;
+-    knightsLightWork->z = lightTask->frame * 32;
++    knightsLightWork->x = FrameBy(lightTask->frame, 128);
++    knightsLightWork->y = FrameBy(lightTask->frame, 64);
++    knightsLightWork->z = FrameBy(lightTask->frame, 32);
+     PsxRotMatrixYXZ(knightsLightWork, AT(PsxMatrix *, (REF(knightsLightWork) + 24)));
+     knightsLightWork->farMatrixX = 0;
+     knightsLightWork->farMatrixY = 0;
+@@ -5124,7 +5160,7 @@
+     knightsOutwardRayWork->y = 0;
+     knightsOutwardRayWork->z = thisRay->stepZ;
+     PsxRotMatrixYXZ(knightsOutwardRayWork, AT(PsxMatrix *, (REF(knightsOutwardRayWork) + 24)));
+-    share = (thisRay->frame << 12) / 10;
++    share = FrameBy(thisRay->frame, 0x1000) / 10;
+     share = EaseKnightsShare(share, -0x4e0);
+     rayDistance = thisRay->stepX * share >> 12;
+     knightsOutwardRayWork->farMatrixX = 0 - (rayDistance * PsxSin(thisRay->stepZ) >> 12);
+@@ -5176,7 +5212,7 @@
+     knightsViewLightColours[0].width = knightsViewLightWidth;
+     knightsViewLightHeight = battleViewHeight;
+     knightsViewLightColours[0].height = knightsViewLightHeight;
+-    if (!task->frame) {
++    if (!task->frame && !sceneBetween) {
+         BuildKnightsShell((int *)knightsShellModel);
+     }
+     for (actor = 0; actor < 10; actor++) {
+@@ -5199,14 +5235,14 @@
+     } else {
+         phaseFrame -= 30;
+         if (phaseFrame < 45) {
+-            if (!phaseFrame) {
++            if (!phaseFrame && !sceneBetween) {
+                 for (actor = 0; actor < 273; actor++) {
+                     knightsShellPieces[actor].turnStepX = ff7_rand() % 512 - 256;
+                     knightsShellPieces[actor].turnStepY = ff7_rand() % 512 - 256;
+                     knightsShellPieces[actor].turnStepZ = ff7_rand() % 512 - 256;
+                 }
+             }
+-            myShare = (phaseFrame << 12) / 45;
++            myShare = FrameBy(phaseFrame, 0x1000) / 45;
+             ScatterKnightsShell(AT(PsxMatrix *, (REF(knightsShellWork) + 24)), phaseFrame, 0x1000);
+             *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 2) = (0x1000 - myShare) * 128 >> 12;
+             *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 1) = *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 2);
+@@ -5299,6 +5335,8 @@
                  L.theTriangle->tag = 0x4000000;
                  GteStoreAverageDepth(L.theDepth);
                  L.theTriangle->colour = *A.pieceColour;
@@ -15,3 +562,32 @@
                  DrawPsxPrimitive((PsxPacket *)L.theTriangle);
              }
          }
+@@ -5447,6 +5485,11 @@
+             L.piece->turnY += L.piece->turnStepY;
+             L.piece->turnZ += L.piece->turnStepZ;
+             L.piece->thickness -= L.piece->thinStep;
++        } else if (sceneQuarter && (L.piece->startFrame > frame && L.piece->startFrame < frame + 6)) {     /* the next step */
++            L.piece->turnX += PartNow(L.piece->turnStepX);
++            L.piece->turnY += PartNow(L.piece->turnStepY);
++            L.piece->turnZ += PartNow(L.piece->turnStepZ);
++            L.piece->thickness -= PartNow(L.piece->thinStep);
+         }
+         PsxRotMatrix(AT(EffectScratchVector *, (REF(L.piece) + 24)), AT(PsxTurnMatrix *, (REF(knightsShellThinWork) + 16)));
+         knightsShellThinWork->transX = L.piece->x;
+@@ -5505,6 +5548,16 @@
+                 L.brightness = 0x22000000;
+             }
+             knightsShellColours[L.i] = L.brightness;
++        } else if (sceneQuarter && 25 - L.shellPiece->startFrame <= frame) {     /* the next step */
++            L.shellPiece->x += PartNow(L.shellPiece->stepX);
++            L.shellPiece->y += PartNow(L.shellPiece->stepY);
++            L.shellPiece->z += PartNow(L.shellPiece->stepZ);
++            L.shellPiece->turnX += PartNow(L.shellPiece->turnStepX);
++            L.shellPiece->turnY += PartNow(L.shellPiece->turnStepY);
++            L.shellPiece->turnZ += PartNow(L.shellPiece->turnStepZ);
++            L.curPieceFrame = frame - (25 - L.shellPiece->startFrame);
++            L.brightness = L.curPieceFrame < 30 ? WithinNow(255 - FrameBy(L.curPieceFrame, 256) / 30, 255) : 0;
++            knightsShellColours[L.i] = L.brightness | 0x22000000 | L.brightness * 256 | L.brightness << 16;
+         }
+         PsxRotMatrix(AT(EffectScratchVector *, (REF(L.shellPiece) + 24)), AT(PsxTurnMatrix *, (REF(knightsShellScatterWork) + 16)));
+         knightsShellScatterWork->transX = L.shellPiece->x;

@@ -1,0 +1,205 @@
+--- a/src/battle/magic/queir.cpp
++++ b/src/battle/magic/queir.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the eleven models and pictures of the spell Quake2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -422,6 +423,8 @@
+ 
+     L.ground = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     if (L.ground->frame < 32) {
++        SceneDraws();                            /* the size moves before the drawing */
++        SceneMoves(&L.ground->valueB);
+         L.angleZ = 0;
+         L.theTurn[1] = L.angleZ;
+         L.theTurn[0] = L.theTurn[1];
+@@ -535,6 +538,9 @@
+     Quake2Triangle *triangle;
+     int tableShift;
+     int fullColour;
++    int airborneFor;
++    int soonDarker;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faceList & 0xffff;
+     pieceNumber = work->pieceIndex;
+@@ -544,9 +550,15 @@
+     triangle = AT(Quake2Triangle *, (REF(faceList) + 4));
+     nextPacket = work->packet;
+     for (index = 0; index < myFaceCount; index++, pieceNumber++, triangle++) {
+-        if (quake2Pieces[pieceNumber].framesInAir >= 7 && (thisDarkening = (quake2Pieces[pieceNumber].framesInAir - 7) * 0x60606) > 0x808080) {
++        airborneFor = quake2Pieces[pieceNumber].framesInAir;
++        thisDarkening = 0;
++        if (sceneQuarter) {                      /* it has moved on since the drawing; the time of the pieces begins at 4 */
++            airborneFor = quake2Pieces[pieceNumber].startFrame < time ? time - (quake2Pieces[pieceNumber].startFrame < 4 ? 4 : quake2Pieces[pieceNumber].startFrame + 1) : 0;
++        }
++        if (airborneFor >= 7 && (thisDarkening = (airborneFor - 7) * 0x60606) > 0x808080) {
+             continue;
+         }
++        soonDarker = airborneFor >= 7 ? (WithinNow(FrameBy(airborneFor - 7, 6), 128) - (airborneFor - 7) * 6) * 0x10101 : 0;
+         *(Block8 *)((char *)work + 172) = *(Block8 *)((char *)quake2Pieces + pieceNumber * 24);
+         *(Block8 *)((char *)work + 140) = *(Block8 *)(AT(char *, corners) + triangle->corner0);
+         work->corner0X -= work->middleX;
+@@ -564,6 +576,9 @@
+         work->pieceZ = work->middleZ;
+         if (quake2Pieces[pieceNumber].startFrame < time) {
+             work->pieceY = work->middleY + quake2Pieces[pieceNumber].height;
++            if (sceneQuarter) {
++                work->pieceY += quake2Pieces[pieceNumber].riseSpeed - PartNow(quake2Pieces[pieceNumber].riseSpeed);
++            }
+             if (!battlePaused) {
+                 quake2Pieces[pieceNumber].turnX += quake2Pieces[pieceNumber].turnStepX;
+                 quake2Pieces[pieceNumber].turnZ += quake2Pieces[pieceNumber].turnStepZ;
+@@ -573,7 +588,12 @@
+         } else {
+             work->pieceY = work->middleY;
+         }
+-        BuildQuake2PieceTurn(AT(PsxShortVector *, (pieceNumber * 24 + REF(&quake2Pieces[0].turnX))), AT(Quake2TurnMatrix *, (REF(work) + 70)));
++        turn = *(PsxShortVector *)&quake2Pieces[pieceNumber].turnX;
++        if (quake2Pieces[pieceNumber].startFrame <= time) {
++            turn.x += PartNow(quake2Pieces[pieceNumber].turnStepX);
++            turn.z += PartNow(quake2Pieces[pieceNumber].turnStepZ);
++        }
++        BuildQuake2PieceTurn(&turn, AT(Quake2TurnMatrix *, (REF(work) + 70)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 40)), AT(char *, (REF(work) + 70)), AT(PsxMatrixNode *, (REF(work) + 70)));
+         PsxApplyMatrix(AT(PsxMatrix *, (REF(work) + 40)), AT(EffectScratchVector *, (REF(work) + 132)), AT(PsxVectorResult *, (REF(work) + 116)));
+         work->pieceX += work->effectX;
+@@ -589,7 +609,7 @@
+         if (quake2Pieces[pieceNumber].framesInAir < 7) {
+             nextPacket->colour = fullColour;
+         } else {
+-            nextPacket->colour = fullColour - thisDarkening | 0x26000000;
++            nextPacket->colour = fullColour - thisDarkening - soonDarker | 0x26000000;
+         }
+         nextPacket->uv1 = triangle->uv1 | work->textureBits;
+         nextPacket->uv0 = triangle->uv0;
+@@ -680,6 +700,9 @@
+     Quake2Quad *curFace;
+     int tableShift;
+     int fullColour;
++    int airborneFor;
++    int soonDarker;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faceList & 0xffff;
+     pieceNumber = work->pieceIndex;
+@@ -689,9 +712,15 @@
+     curFace = AT(Quake2Quad *, (REF(faceList) + 4));
+     nextPacket = work->packet;
+     for (index = 0; index < myFaceCount; index++, pieceNumber++, curFace++) {
+-        if (quake2Pieces[pieceNumber].framesInAir >= 7 && (thisDarkening = (quake2Pieces[pieceNumber].framesInAir - 7) * 0x60606) > 0x808080) {
++        airborneFor = quake2Pieces[pieceNumber].framesInAir;
++        thisDarkening = 0;
++        if (sceneQuarter) {                      /* it has moved on since the drawing; the time of the pieces begins at 4 */
++            airborneFor = quake2Pieces[pieceNumber].startFrame < time ? time - (quake2Pieces[pieceNumber].startFrame < 4 ? 4 : quake2Pieces[pieceNumber].startFrame + 1) : 0;
++        }
++        if (airborneFor >= 7 && (thisDarkening = (airborneFor - 7) * 0x60606) > 0x808080) {
+             continue;
+         }
++        soonDarker = airborneFor >= 7 ? (WithinNow(FrameBy(airborneFor - 7, 6), 128) - (airborneFor - 7) * 6) * 0x10101 : 0;
+         *(Block8 *)((char *)work + 172) = *(Block8 *)((char *)quake2Pieces + pieceNumber * 24);
+         *(Block8 *)((char *)work + 140) = *(Block8 *)(AT(char *, corners) + curFace->corner0);
+         work->corner0X -= work->middleX;
+@@ -713,6 +742,9 @@
+         work->pieceZ = work->middleZ;
+         if (quake2Pieces[pieceNumber].startFrame < time) {
+             work->pieceY = work->middleY + quake2Pieces[pieceNumber].height;
++            if (sceneQuarter) {
++                work->pieceY += quake2Pieces[pieceNumber].riseSpeed - PartNow(quake2Pieces[pieceNumber].riseSpeed);
++            }
+             if (!battlePaused) {
+                 quake2Pieces[pieceNumber].turnX += quake2Pieces[pieceNumber].turnStepX;
+                 quake2Pieces[pieceNumber].turnZ += quake2Pieces[pieceNumber].turnStepZ;
+@@ -722,7 +754,12 @@
+         } else {
+             work->pieceY = work->middleY;
+         }
+-        BuildQuake2PieceTurn(AT(PsxShortVector *, (pieceNumber * 24 + REF(&quake2Pieces[0].turnX))), AT(Quake2TurnMatrix *, (REF(work) + 70)));
++        turn = *(PsxShortVector *)&quake2Pieces[pieceNumber].turnX;
++        if (quake2Pieces[pieceNumber].startFrame <= time) {
++            turn.x += PartNow(quake2Pieces[pieceNumber].turnStepX);
++            turn.z += PartNow(quake2Pieces[pieceNumber].turnStepZ);
++        }
++        BuildQuake2PieceTurn(&turn, AT(Quake2TurnMatrix *, (REF(work) + 70)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 40)), AT(char *, (REF(work) + 70)), AT(PsxMatrixNode *, (REF(work) + 70)));
+         PsxApplyMatrix(AT(PsxMatrix *, (REF(work) + 40)), AT(EffectScratchVector *, (REF(work) + 132)), AT(PsxVectorResult *, (REF(work) + 116)));
+         work->pieceX += work->effectX;
+@@ -738,7 +775,7 @@
+         if (quake2Pieces[pieceNumber].framesInAir < 7) {
+             nextPacket->colour = fullColour;
+         } else {
+-            nextPacket->colour = fullColour - thisDarkening | 0x2e000000;
++            nextPacket->colour = fullColour - thisDarkening - soonDarker | 0x2e000000;
+         }
+         nextPacket->uv1 = curFace->uv1 | work->textureBits;
+         nextPacket->uv0 = curFace->uv0;
+@@ -767,9 +804,10 @@
+ void DrawQuake2Stone(void)
+ {
+     RisingSpriteTask *task;
+-    int colourWord;
++    int colourWord = 0x2c808080;
+ 
+     task = (RisingSpriteTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     quake2StoneTextureLeft = task->pictureFrame;
+     quake2StoneMatrix = task->size;
+     quake2StoneHeight = task->size;
+@@ -778,12 +816,12 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&quake2StoneMatrix);
+     if (task->frame > 3) {
+         colourWord = 0x2e808080;
+-        colourWord -= (task->frame - 4) * 0x202020;
+-        quake2StoneColour = colourWord;
++        colourWord -= (task->frame - 4) * 0x202020 + PartNow(32) * 0x10101;
+         quake2StoneTexture = GetSpriteOfSet(3, quake2Drawings);
+     } else {
+         quake2StoneTexture = GetSpriteOfSet(2, quake2Drawings);
+     }
++    quake2StoneColour = colourWord;
+     effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)quake2StoneRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (!battlePaused) {
+         task->y += task->speedY;
+@@ -839,8 +877,9 @@
+     *(int *)((char *)L.matrixDepth + 2) = L.task->z;
+     L.flashScale = 0x1000;
+     if (L.task->frame >= 1) {
+-        L.flashScale -= (L.task->frame - 1) * 0x800;
+-    }
++        L.flashScale -= FrameBy(L.task->frame - 1, 0x800);
++    }
++    L.flashScale = WithinNow(L.flashScale, 0x1000);
+     L.scaleX = L.flashScale;
+     L.curScaleY = L.flashScale;
+     L.scaleZ = L.flashScale;
+@@ -907,6 +946,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepY);
++    SceneMoves(&L.task->stepC);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.task->stepY + L.task->stepZ;
+     L.angleZ = 0;
+@@ -929,8 +970,8 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     L.request->model = L.task->valueC ? GetDrawingOfSet(7, quake2Drawings) : GetDrawingOfSet(6, quake2Drawings);
+-    if (L.task->frame > L.task->stepX) {
+-        L.curValue = (L.task->frame - L.task->stepX) * 16;
++    if (L.task->frame >= L.task->stepX) {
++        L.curValue = FrameBy(L.task->frame - L.task->stepX, 16);
+         if (L.curValue > 128) {
+             L.curValue = 128;
+         }
+@@ -1040,6 +1081,8 @@
+     } L;
+ 
+     L.ground = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneDraws();                                /* the size moves before the drawing */
++    SceneMoves(&L.ground->valueB);
+     L.angleZ = 0;
+     L.theTurn[1] = L.angleZ;
+     L.theTurn[0] = L.theTurn[1];

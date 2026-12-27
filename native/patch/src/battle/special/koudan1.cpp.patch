@@ -1,0 +1,43 @@
+--- a/src/battle/special/koudan1.cpp
++++ b/src/battle/special/koudan1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* A rotation and a move, 30 bytes. */
+ #pragma pack(push, 1)
+@@ -201,6 +202,7 @@
+     } L;
+ 
+     L.slot = AT(LightBulletTask *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
++    SceneMoves(&L.slot->pos.x, &L.slot->pos.y, &L.slot->pos.z);
+     for (L.i = 0; L.i < 11; L.i++) {
+         L.point[0] = L.slot->pos.x * (6 - L.i) / 6;
+         L.point[1] = L.slot->pos.y * (6 - L.i) / 6;
+@@ -215,7 +217,7 @@
+         case 1:
+             koudan1BallSprite.animation = GetSecondOfSet(2, koudan1Set);
+             koudan1BallSprite.texture = GetSpriteOfSet(2, koudan1Set);
+-            PlaceScaledBillboard((EffectScratchVector *)L.point, (PsxSin(L.slot->frame * 0x400) * 0x800 >> 12) + 0x2000, 0);
++            PlaceScaledBillboard((EffectScratchVector *)L.point, (PsxSin(FrameBy(L.slot->frame, 0x400)) * 0x800 >> 12) + 0x2000, 0);
+             koudan1PacketPointer = DrawEffectSpriteFrame(&koudan1BallSprite, battleOrderingTable + 112, 12, koudan1PacketPointer);
+             koudan1BallSprite.animation = GetSecondOfSet(3, koudan1Set);
+             koudan1BallSprite.texture = GetSpriteOfSet(3, koudan1Set);
+@@ -330,7 +332,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans((EffectScratchVector *)&L.slot->pos, (EffectScratchWork *)L.matrix.t, &L.pers_flag);
+-    L.matrix.m[2][2] = L.slot->frame * 800 + 0x1000;
++    L.matrix.m[2][2] = FrameBy(L.slot->frame, 800) + 0x1000;
+     L.matrix.m[1][1] = L.matrix.m[2][2];
+     L.matrix.m[0][0] = L.matrix.m[1][1];
+     PsxRotMatrixYXZ((EffectScratchVector *)&koudan1FlashTurn, (PsxMatrix *)&L.rot_m);
+@@ -338,7 +340,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    koudan1FlashModel.fade = L.slot->frame * 256;
++    koudan1FlashModel.fade = FrameBy(L.slot->frame, 256);
+     koudan1PacketPointer = DrawEffectModel(&koudan1FlashModel, battleOrderingTable + 112, 12, koudan1PacketPointer);
+     if (battlePaused) {
+         return;

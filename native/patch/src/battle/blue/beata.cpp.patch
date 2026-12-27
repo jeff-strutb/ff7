@@ -1,6 +1,12 @@
 --- a/src/battle/blue/beata.cpp
 +++ b/src/battle/blue/beata.cpp
-@@ -64,12 +64,19 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Beta, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -64,12 +65,19 @@
  void SetUpBeta(void)
  {
      ShownEffectTask *task;
@@ -19,4 +25,102 @@
 +    }
      *(Block8 *)&betaCentreX = *(Block8 *)((char *)task + 4);
      PlaceBetaEmbers();
+ }
+@@ -222,6 +230,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepX;
+     L.angleZ = 0;
+@@ -247,7 +256,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 42) {
+-        L.request->fade -= (L.task->frame - 42) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.task->frame - 42, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 50) {
+@@ -285,6 +294,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepX;
+     L.angleZ = 0;
+@@ -310,7 +320,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 42) {
+-        L.request->fade -= (L.task->frame - 42) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.task->frame - 42, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 50) {
+@@ -385,12 +395,22 @@
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+     for (i = 0; i < 120; i++) {
+-        if (!betaEmbers[i].framesLeft) {
++        const BetaEmber after = betaEmbers[i];
++        if (sceneQuarter) {
++            SceneMoves(&betaEmbers[i].framesLeft);
++            if (betaEmbers[i].framesLeft == after.framesLeft) {      /* it was not lit on the beat */
++                continue;
++            }
++        } else if (!betaEmbers[i].framesLeft) {
+             continue;
+         }
+-        emberX = betaEmbers[i].x;
+-        oldY = betaEmbers[i].y;
+-        oldZ = betaEmbers[i].z;
++        SceneMoves(&betaEmbers[i].x, &betaEmbers[i].y, &betaEmbers[i].z);
++        if (!sceneBetween) {
++            SceneMoves(&betaEmbers[i].framesLeft);
++        }
++        emberX = after.x;
++        oldY = after.y;
++        oldZ = after.z;
+         work->secondDistance = 0x7fffffff;
+         work->nearestDistance = 0x7fffffff;
+         for (windPoint = 0; windPoint < 16; windPoint++) {
+@@ -411,7 +431,7 @@
+             }
+         }
+         windPoint = betaEmbers[i].resistance;
+-        if (battlePaused) {
++        if (battlePaused && !sceneQuarter) {
+             theMoveZ = 0;
+             distanceY = theMoveZ;
+             distanceX = distanceY;
+@@ -419,15 +439,23 @@
+             distanceX = betaWindPoints[work->nearestPoint].windX / windPoint + (betaWindPoints[work->secondPoint].windX >> 1) / windPoint;
+             distanceY = betaWindPoints[work->nearestPoint].windY / windPoint + (betaWindPoints[work->secondPoint].windY >> 1) / windPoint;
+             theMoveZ = betaWindPoints[work->nearestPoint].windZ / windPoint + (betaWindPoints[work->secondPoint].windZ >> 1) / windPoint;
+-            betaEmbers[i].framesLeft--;
++            if (sceneBetween) {                  /* the head is on its way to the next place, its tail comes after */
++                distanceX = PartNow(distanceX);
++                distanceY = PartNow(distanceY);
++                theMoveZ = PartNow(theMoveZ);
++            } else {
++                betaEmbers[i].framesLeft--;
++            }
+         }
+         work->newX = emberX + distanceX;
+         work->newY = oldY + distanceY;
+         work->newZ = oldZ + theMoveZ;
+         DrawBetaEmber(work, AT(EffectScratchVector *, (REF(work) + 58)), AT(EffectScratchVector *, (i * 32 + REF(&betaEmbers[0].x))));
+-        betaEmbers[i].x = work->newX;
+-        betaEmbers[i].y = work->newY;
+-        betaEmbers[i].z = work->newZ;
++        if (!sceneBetween) {
++            betaEmbers[i].x = work->newX;
++            betaEmbers[i].y = work->newY;
++            betaEmbers[i].z = work->newZ;
++        }
+     }
+     return AT(PsxTexturedPacket *, work->nextPacket);
  }

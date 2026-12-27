@@ -1,0 +1,71 @@
+--- a/src/battle/special/nonosi.cpp
++++ b/src/battle/special/nonosi.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that throws abuse at the
+  *      target as letters.
+@@ -188,6 +189,7 @@
+     OverlayTask *task;
+ 
+     task = &drawTasks[currentDrawTask];
++    SceneMoves(&task->actor);
+     curseMouthSparkAnimation = GetSecondOfSet(6, curseLettersSet);
+     curseMouthSparkTexture = GetSpriteOfSet(6, curseLettersSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1800, 0);
+@@ -227,7 +229,7 @@
+     L.ownTask = &effectTasks[currentEffectTask];
+     curseRingModel = GetDrawingOfSet(5, curseLettersSet);
+     PsxRotMatrixYXZ((EffectScratchVector *)curseRingAngles, (PsxMatrix *)L.turnMatrix);
+-    L.curScaleZ = L.ownTask->frame * 0x640;
++    L.curScaleZ = FrameBy(L.ownTask->frame, 0x640);
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scale);
+@@ -238,7 +240,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    curseRingFade = 128 - L.ownTask->frame * 6;
++    curseRingFade = 128 - FrameBy(L.ownTask->frame, 6);
+     curseLettersPacketPointer = DrawEffectModel((ModelDrawRequest *)&curseRingModel, battleOrderingTable + 112, 12, curseLettersPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -277,6 +279,9 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z, &L.taskNow->stepD, &L.taskNow->valueD);
++    SceneTurns(&L.taskNow->target);
++    SceneTurns(&L.taskNow->valueC);
+     L.offsetX = PsxSin(L.taskNow->valueC) * L.taskNow->valueD >> 12;
+     L.thisSpiralZ = PsxCos(L.taskNow->valueC) * L.taskNow->valueD >> 12;
+     L.turnAngles[0] = L.taskNow->target;
+@@ -344,8 +349,12 @@
+         SLOT ref<EffectTask> task;
+         SLOT int screenMatrix[8];
+     } L;
++    int i;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    for (i = 0; i < 128; i++) {
++        SceneMoves(&curseLetterPieces[i].movedX, &curseLetterPieces[i].movedY, &curseLetterPieces[i].movedZ);
++    }
+     PsxRotMatrixYXZ((EffectScratchVector *)curseBurstAngles, (PsxMatrix *)L.turnMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)curseBurstScale);
+     *(int *)((char *)L.myShift + 2) = L.task->x;
+@@ -353,11 +362,11 @@
+     *(int *)((char *)L.matrixShiftZ + 2) = L.task->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    L.spinAnglesNow[0] = L.task->frame * 512;
++    L.spinAnglesNow[0] = FrameBy(L.task->frame, 512);
+     L.spinAngleZ = 0;
+     L.spinAnglesNow[1] = L.spinAngleZ;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spinAnglesNow, (PsxMatrix *)L.spinMatrix);
+-    curseBurstFade = L.task->frame * 200;
++    curseBurstFade = FrameBy(L.task->frame, 200);
+     curseLettersPacketPointer = DrawCurseModelPieces((CurseBurstRequest *)curseBurstRequest, battleOrderingTable + 112, 12, REF(curseLettersPacketPointer), (CurseLetterPiece *)&curseLetterPieces[0].movedX, (PsxMatrix *)L.screenMatrix, (PsxMatrix *)L.spinMatrix);
+     if (battlePaused) {
+     } else {

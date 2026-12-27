@@ -176,15 +176,18 @@ void check_still(double ticks) { s_still += ticks; }
 
 void check_frame(void)
 {
+    static uint32_t s_last;                /* a step that came late was not shown, and did not come here */
+    uint32_t passed = gfx_ticks() - s_last;
     int idle;
     if (!check_on())
         return;
+    s_last += passed;
     idle = check_idle();
     if (s_asking && check_ask(s_ask))
         s_asking = 0;
     if (s_waiting) {                       /* what comes after a wait is that much later */
         if (++s_waited < s_waiting && (s_asking || !idle)) {
-            s_late++;
+            s_late += passed;
             return;
         }
         if (s_waited >= s_waiting)

@@ -1,0 +1,51 @@
+--- a/src/battle/blue/mytyg.cpp
++++ b/src/battle/blue/mytyg.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Big Guard, unless they are loaded
+  *      already.
+@@ -169,6 +170,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueD);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepX;
+     L.angleZ = 0;
+@@ -195,7 +197,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 8) {
+-        L.request->fade -= (L.task->frame - 8) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.task->frame - 8, 16), 128);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -232,6 +234,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueD);
++    SceneTurns(&L.task->stepX, &L.task->stepZ, &L.task->valueC);
+     L.turns[0] = L.task->stepX;
+     L.turns[1] = L.task->stepZ;
+     L.angleZ = L.task->valueC;
+@@ -254,7 +258,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame >= 2) {
+-        L.request->fade = (L.task->frame - 2) * 512;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 2, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -282,6 +286,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     bigGuardSparkColumn = task->frame * 32;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, -(task->valueD >> 4));
+     bigGuardSparkTexture = GetBattleTexture(1, battleResources);

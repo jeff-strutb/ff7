@@ -1,0 +1,65 @@
+--- a/src/battle/weapon/beam1.cpp
++++ b/src/battle/weapon/beam1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of the attack Emerald Laser.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -130,6 +131,7 @@
+     emeraldLaserDirectionY = emeraldLaserTargetY - emeraldLaserAttackerY;
+     emeraldLaserDirectionZ = emeraldLaserTargetZ - emeraldLaserAttackerZ;
+     PsxVectorNormal((EffectScratchWork *)&emeraldLaserDirectionX, (EffectScratchWork *)&emeraldLaserDirectionX);
++    SceneDraws();                                /* between two beats too: the light and the beam stay at the attacker */
+     if (battlePaused) {
+     } else {
+         task = &effectTasks[currentEffectTask];
+@@ -205,8 +207,9 @@
+     u8 light;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     if (task->frame >= 10) {
+-        light = 128 - (task->frame - 10) * 21;
++        light = WithinNow(128 - FrameBy(task->frame - 10, 21), 128);
+     } else {
+         light = 128;
+     }
+@@ -364,7 +367,7 @@
+     PsxMulMatrix2((PsxMatrix *)L.wayMatrix, (PsxMatrixNode *)L.matrix);
+     L.number = (PsxSquareRoot0(L.thisSquaredLength) << 12) / 0x5f5;
+     if (L.task->frame < 3) {
+-        L.number = L.number / 3 * L.task->frame;
++        L.number = FrameBy(L.task->frame, L.number / 3);
+     }
+     L.scaleX = L.number;
+     L.scaleZ = L.task->stepX;
+@@ -381,7 +384,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame >= 4) {
+-        L.request->fade = (L.task->frame - 4) * 682;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 4, 682), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -410,6 +413,7 @@
+     int unused[4];
+ 
+     light = &effectTasks[currentEffectTask];
++    SceneMoves(&light->stepX);
+     PlaceScaledBillboard((EffectScratchVector *)&emeraldLaserAttackerX, light->stepX, -(light->stepX >> 3));
+     request = (ModelDrawRequest *)GetScratchpad(0);
+     request->model = GetDrawingOfSet((emeraldLaserSecondColour != 0) + 4, emeraldLaserSet);
+@@ -419,9 +423,9 @@
+     request->texturePage = 0;
+     request->palette = 0;
+     if (light->frame < 6) {
+-        request->fade = 0x1000 - light->frame * 682;
++        request->fade = 0x1000 - FrameBy(light->frame, 682);
+     } else if (light->frame >= 10) {
+-        request->fade = (light->frame - 10) * 682;
++        request->fade = WithinNow(FrameBy(light->frame - 10, 682), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);

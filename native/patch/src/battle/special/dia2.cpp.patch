@@ -1,0 +1,63 @@
+--- a/src/battle/special/dia2.cpp
++++ b/src/battle/special/dia2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the second diamond card: 3 models from the folder
+  *      SPECIAL/DIA2.
+@@ -203,8 +204,9 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
+     if (L.card->frame <= 8) {
+-        L.tipAngle = L.card->frame * 128;
++        L.tipAngle = WithinNow(FrameBy(L.card->frame, 128), 0x400);
+     } else {
+         L.tipAngle = 0x400;
+     }
+@@ -280,6 +282,8 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
++    SceneTurns(&L.card->valueC);
+     L.tilt[0] = 0x400;
+     L.tilt[1] = 0;
+     L.tiltAngleZ = 0;
+@@ -355,6 +359,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -378,7 +383,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 20) {
+@@ -521,6 +526,8 @@
+     } L;
+ 
+     L.sign = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.sign->stepZ, &L.sign->valueC);
++    SceneTurns(&L.sign->stepX);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.sign->stepY;
+     L.ownRoll = L.sign->stepX;
+@@ -552,7 +559,7 @@
+     L.request->palette = 0;
+     if (L.sign->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade -= L.sign->frame * 8 + (-96);
++        L.request->fade = WithinNow(L.request->fade - (FrameBy(L.sign->frame, 8) + (-96)), 128);
+         L.request->model = GetDrawingOfSet(2, diamondSilenceDrawings);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

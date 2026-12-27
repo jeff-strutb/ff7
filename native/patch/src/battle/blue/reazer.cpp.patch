@@ -1,0 +1,89 @@
+--- a/src/battle/blue/reazer.cpp
++++ b/src/battle/blue/reazer.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Laser, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -205,6 +207,30 @@
+     }
+ }
+ 
++static KEPT int trailGrowth;     /* how many pieces more the trail has after the next step */
++
++/* Between two beats the trail slides on: each point towards the next newer one, and the newest towards the place of
++ * the next step. While the ring is not full its end stays where it is. With no place the flight is over, and only the
++ * end comes after. */
++static void SlideLaserSkillTrail(LaserSkillBeam *flight, const s16 *place)
++{
++    s16 *ring = (s16 *)((char *)flight + 120);
++    const int isFull = (flight->trailNext + 1) % 24 == flight->trailOldest;
++    int at = flight->trailOldest, i, k;
++
++    for (i = 0; i < 24 && ring[at * 4 + 3]; i++) {
++        const int newer = (at + 1) % 24;
++        const s16 *to = ring[newer * 4 + 3] ? ring + newer * 4 : place;
++        if (to && (place ? i || isFull : !i)) {
++            for (k = 0; k < 3; k++) {
++                ring[at * 4 + k] = WayNow(ring[at * 4 + k], to[k]);
++            }
++        }
++        at = newer;
++    }
++    trailGrowth = place ? !isFull : -(i > 0);
++}
++
+ /* WHAT IT DOES: Flies one laser of the reazer effect and draws its trail.
+  * HOW: The same state machine as the missile of matra, with a ring of 24 places. When a beam
+  *      arrives it may pass the target once more, by a random number, up to four times. Every
+@@ -247,7 +273,12 @@
+     L.myBeam = &laserSkillBeams[L.effect->x];
+     L.area = (RibbonWork *)GetScratchpad(0);
+     L.age = L.effect->frame;
+-    if (battlePaused) {
++    const LaserSkillBeam after = *L.myBeam;
++    const s16 arrivals = laserSkillArrivals, extraPasses = laserSkillExtraPasses;
++    if (sceneQuarter && (u32)after.state < 4) {  /* the next step tells where it goes; all is put back below */
++        L.thisState = after.state;
++        L.age++;
++    } else if (battlePaused) {
+         L.thisState = 99;
+     } else {
+         L.thisState = L.myBeam->state;
+@@ -366,7 +397,12 @@
+     case 6:
+         L.effect->state = 0xffff;
+     }
+-    if (L.oneHasMoved) {
++    if (sceneQuarter) {
++        *L.myBeam = after;
++        laserSkillArrivals = arrivals;
++        laserSkillExtraPasses = extraPasses;
++        SlideLaserSkillTrail(L.myBeam, L.oneHasMoved ? L.shownPlace : 0);
++    } else if (L.oneHasMoved) {
+         L.onePoint = L.myBeam->trailNext;
+         L.swing = L.myBeam->trailOldest;
+         ((Block8 *)L.myBeam)[L.onePoint + 15] = *(Block8 *)L.shownPlace;
+@@ -442,6 +478,10 @@
+             DrawLaserSkillTrailPiece(L.area, L.curPiece, L.pieceCount, 1);
+         }
+     }
++    if (sceneBetween) {
++        *L.myBeam = after;
++        return;
++    }
+     if (battlePaused) {
+         return;
+     }
+@@ -498,6 +538,9 @@
+     } else {
+         PsxSetFarColour(104, 40, 40);
+         L.corner = 0x1000 / sectionCount * section;
++        if (sceneQuarter && sectionCount + trailGrowth > 0) {
++            L.corner = WayNow(L.corner, 0x1000 / (sectionCount + trailGrowth) * (trailGrowth < 0 ? section - 1 : section));
++        }
+         PsxDpqColour(AT(ColourBytes *, (REF(work) + 100)), L.corner, AT(ColourBytes *, (REF(work) + 104)));
+         L.startColour = work->sectionColour;
+         L.newColour = work->previousColour;

@@ -1,0 +1,62 @@
+--- a/src/battle/special/toseki.cpp
++++ b/src/battle/special/toseki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the textures of the attack Rock Toss.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -181,6 +182,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     rockTossPuffAnimation = GetSecondOfSet(4, rockTossSet);
+     rockTossPuffTexture = GetSpriteOfSet(4, rockTossSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+@@ -224,14 +226,18 @@
+         SLOT ref<MovingEffectTask> taskNow;
+         SLOT int curViewMatrix[8];
+     } L;
++    int piece;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
++    SceneMoves(&rockTossRockAngles);
+     if (L.taskNow->frame < 20) {
+-        rockTossRockAngles = -L.taskNow->frame * 128;
++        /* It bursts in the turn of its last step. */
++        rockTossRockAngles = L.taskNow->frame < 19 ? -FrameBy(L.taskNow->frame, 128) : -L.taskNow->frame * 128;
+         PsxRotMatrixYXZ((EffectScratchVector *)&rockTossRockAngles, (PsxMatrix *)L.matrix);
+         PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)rockTossRockScale);
+         *(int *)((char *)L.placeXY + 2) = L.taskNow->x;
+-        *(int *)((char *)L.placeXY + 6) = L.taskNow->y - (PsxSin(L.taskNow->frame * 102) * 0x7d0 >> 12);
++        *(int *)((char *)L.placeXY + 6) = L.taskNow->y - (PsxSin(FrameBy(L.taskNow->frame, 102)) * 0x7d0 >> 12);
+         *(int *)((char *)L.placeZ + 2) = L.taskNow->z;
+         PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+         PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+@@ -245,19 +251,22 @@
+     } else {
+         L.time = L.taskNow->frame - 20;
+         rockTossRockFlags = 8;
+-        rockTossRockFade = 128 - L.time * 16;
++        rockTossRockFade = 128 - FrameBy(L.time, 16);
+         PsxRotMatrixYXZ((EffectScratchVector *)&rockTossRockAngles, (PsxMatrix *)L.matrix);
+         PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)rockTossRockScale);
+         *(int *)((char *)L.placeXY + 2) = L.taskNow->x;
+         *(int *)((char *)L.placeXY + 6) = L.taskNow->y;
+         *(int *)((char *)L.placeZ + 2) = L.taskNow->z;
+         PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+-        rockTossPieceAngles = L.time * 256;
++        rockTossPieceAngles = FrameBy(L.time, 256);
+         PsxRotMatrixYXZ((EffectScratchVector *)&rockTossPieceAngles, (PsxMatrix *)L.spinMatrix);
+         SetPrimitiveSprite(9, 4, REF(GetSpriteOfSet(0, rockTossSet)));
+         SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(1, rockTossSet)));
+         SetPrimitiveSprite(11, 4, REF(GetSpriteOfSet(2, rockTossSet)));
+         SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(3, rockTossSet)));
++        for (piece = 0; piece < 20; piece++) {
++            SceneMoves(&rockTossPieceShifts[piece].x, &rockTossPieceShifts[piece].y, &rockTossPieceShifts[piece].z);
++        }
+         rockTossPacketPointer = DrawBrokenRockModel((RockDrawRequest *)rockTossRockRequest, battleOrderingTable + 112, 12, REF(rockTossPacketPointer), (RockPieceShift *)&rockTossPieceShifts[0].x, (PsxMatrix *)L.curViewMatrix, (PsxMatrix *)L.spinMatrix);
+     }
+     if (battlePaused) {

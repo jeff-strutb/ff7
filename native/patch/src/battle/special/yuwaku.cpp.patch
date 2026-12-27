@@ -1,0 +1,62 @@
+--- a/src/battle/special/yuwaku.cpp
++++ b/src/battle/special/yuwaku.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attacks Fascination, Bewildered and L2
+  *      Confu.
+@@ -178,6 +179,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1000, 0);
+     fascinationHitMarkFrame = task->frame;
+     fascinationHitMarkTexture = GetSpriteOfSet(12, fascinationSet);
+@@ -227,8 +229,11 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int sway;
+ 
+     L.taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskUsed->x, &L.taskUsed->y, &L.taskUsed->z, &L.taskUsed->stepC, &L.taskUsed->valueD);
++    sway = L.taskUsed->frame < 20 ? FrameBy(L.taskUsed->stepD, 0x1000) : L.taskUsed->stepD << 12;
+     L.scaleZ = L.taskUsed->valueD * 18 >> 3;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+@@ -237,7 +242,7 @@
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turns, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+-    *(int *)((char *)L.placeXY + 2) = L.taskUsed->x + (PsxSin((L.taskUsed->stepD << 12) / 20) >> 2);
++    *(int *)((char *)L.placeXY + 2) = L.taskUsed->x + (PsxSin(sway / 20) >> 2);
+     *(int *)((char *)L.placeXY + 6) = L.taskUsed->y;
+     *(int *)((char *)L.placeZ + 2) = L.taskUsed->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrixRoom);
+@@ -252,7 +257,7 @@
+     L.scaleX = L.curScaleY;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turns, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+-    *(int *)((char *)L.placeXY + 2) = L.taskUsed->x + (PsxSin((L.taskUsed->stepD << 12) / 20) >> 2);
++    *(int *)((char *)L.placeXY + 2) = L.taskUsed->x + (PsxSin(sway / 20) >> 2);
+     *(int *)((char *)L.placeXY + 6) = L.taskUsed->y;
+     *(int *)((char *)L.placeZ + 2) = L.taskUsed->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrixRoom);
+@@ -310,6 +315,7 @@
+     ShownEffectTask *glitter;
+ 
+     glitter = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&glitter->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(glitter) + 4)), 0x2000, 0);
+     fascinationGlitterTexture = GetSpriteOfSet(fascinationGlitterSprites[glitter->stepC], fascinationSet);
+     fascinationGlitterAnimation = GetSecondOfSet(fascinationGlitterSprites[glitter->stepC], fascinationSet);
+@@ -336,6 +342,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     fascinationFallingGlitterFrame = task->frame;
+     fascinationFallingGlitterTexture = GetSpriteOfSet(fascinationFallingGlitterSprites[task->stepC], fascinationSet);

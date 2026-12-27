@@ -1,0 +1,110 @@
+--- a/src/battle/special/heart2.cpp
++++ b/src/battle/special/heart2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the second heart card: 2 models, 2 sprites and a picture
+  *      from the folder special/heart2.
+@@ -203,8 +204,9 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
+     if (L.card->frame <= 8) {
+-        L.tipAngle = L.card->frame * 128;
++        L.tipAngle = WithinNow(FrameBy(L.card->frame, 128), 0x400);
+     } else {
+         L.tipAngle = 0x400;
+     }
+@@ -280,6 +282,8 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
++    SceneTurns(&L.card->valueC);
+     L.tilt[0] = 0x400;
+     L.tilt[1] = 0;
+     L.tiltAngleZ = 0;
+@@ -355,6 +359,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -378,7 +383,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 20) {
+@@ -578,7 +583,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     L.phaseFrame = L.task->frame;
+     if (L.phaseFrame < 20) {
+-        L.size = heartVortexSize * L.phaseFrame / 20;
++        L.size = FrameBy(L.phaseFrame, heartVortexSize) / 20;
+     } else {
+         L.phaseFrame -= 20;
+         if (L.phaseFrame < 40) {
+@@ -586,7 +591,7 @@
+         } else {
+             L.phaseFrame -= 40;
+             if (L.phaseFrame < 10) {
+-                L.size = heartVortexSize + (0 - heartVortexSize) * L.phaseFrame / 10;
++                L.size = heartVortexSize + FrameBy(L.phaseFrame, 0 - heartVortexSize) / 10;
+             } else {
+                 L.task->state = 0xffff;
+                 return;
+@@ -630,9 +635,10 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     L.curStep = L.task->frame;
+     if (L.curStep < 2) {
+-        heartVortexLightBlue = L.curStep * 128 / 2;
++        heartVortexLightBlue = FrameBy(L.curStep, 128) / 2;
+         heartVortexLightGreen = heartVortexLightBlue;
+         heartVortexLightRed = heartVortexLightGreen;
+     } else {
+@@ -647,7 +653,7 @@
+         }
+     }
+     L.place[0] = L.task->x;
+-    L.place[1] = L.task->y - (PsxSin(L.task->frame * 0x800 / 32) * 1000 >> 12);
++    L.place[1] = L.task->y - (PsxSin(FrameBy(L.task->frame, 0x800) / 32) * 1000 >> 12);
+     L.pointZ = L.task->z;
+     heartVortexLightTexture = GetSpriteOfSet(4, heartVortexDrawings);
+     PlaceScaledBillboard((EffectScratchVector *)L.place, L.task->valueC, 0);
+@@ -680,7 +686,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     L.phaseFrame = L.task->frame;
+     if (L.phaseFrame < 20) {
+-        heartVortexColumnScaleZ = heartVortexColumnSize * L.phaseFrame / 20;
++        heartVortexColumnScaleZ = FrameBy(L.phaseFrame, heartVortexColumnSize) / 20;
+         heartVortexColumnScaleX = heartVortexColumnScaleZ;
+         heartVortexColumnFade = 128;
+     } else {
+@@ -694,14 +700,14 @@
+             if (L.phaseFrame < 10) {
+                 heartVortexColumnScaleZ = heartVortexColumnSize;
+                 heartVortexColumnScaleX = heartVortexColumnScaleZ;
+-                heartVortexColumnFade = L.phaseFrame * -128 / 10 + 128;
++                heartVortexColumnFade = FrameBy(L.phaseFrame, -128) / 10 + 128;
+             } else {
+                 L.task->state = 0xffff;
+                 return;
+             }
+         }
+     }
+-    heartVortexColumnTurnY = L.task->frame * 32;
++    heartVortexColumnTurnY = FrameBy(L.task->frame, 32);
+     PsxRotMatrixYXZ((EffectScratchVector *)heartVortexColumnTurn, (PsxMatrix *)L.thisMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)&heartVortexColumnScaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;

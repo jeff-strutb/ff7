@@ -1,12 +1,13 @@
 --- a/src/battle/limit/s_beam.cpp
 +++ b/src/battle/limit/s_beam.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Loads the drawings of this limit break: 9 models and sprites from the folder
   *      LIMIT/S_BEAM.
-@@ -104,12 +105,7 @@
+@@ -104,12 +106,7 @@
      EffectTask *task;
  
      task = &effectTasks[currentEffectTask];
@@ -20,3 +21,139 @@
      if (battlePaused) {
      } else {
          if (satelliteBeamTargetMask >= 1 << task->state && !(task->frame % 5)) {
+@@ -202,13 +199,16 @@
+     centre = AT(ScratchCorners *, (REF(projectionFlags) + 4));
+     frames = crosshair->frame;
+     if (frames < 5) {
+-        progress = (frames << 12) / 5;
++        progress = (sceneBetween ? frames + 1 << 12 : frames << 12) / 5;
+         place->x = crosshair->stepX * progress + crosshair->x * (0x1000 - progress) >> 12;
+-        crosshair->x = place->x;
++        crosshair->x = sceneBetween ? WayNow(crosshair->x, place->x) : place->x;
++        place->x = crosshair->x;
+         place->y = crosshair->stepY * progress + crosshair->y * (0x1000 - progress) >> 12;
+-        crosshair->y = place->y;
++        crosshair->y = sceneBetween ? WayNow(crosshair->y, place->y) : place->y;
++        place->y = crosshair->y;
+         place->z = crosshair->stepZ * progress + crosshair->z * (0x1000 - progress) >> 12;
+-        crosshair->z = place->z;
++        crosshair->z = sceneBetween ? WayNow(crosshair->z, place->z) : place->z;
++        place->z = crosshair->z;
+         reach = battleViewWidth;
+     } else {
+         frames -= 5;
+@@ -216,7 +216,7 @@
+             place->x = crosshair->stepX;
+             place->y = crosshair->stepY;
+             place->z = crosshair->stepZ;
+-            reach = battleViewWidth + (16 - battleViewWidth) * frames / 5;
++            reach = battleViewWidth + FrameBy(frames, 16 - battleViewWidth) / 5;
+         } else if (crosshair->state + crosshair->frame < 65) {
+             place->x = crosshair->stepX;
+             place->y = crosshair->stepY;
+@@ -284,8 +284,8 @@
+     thisMiddleY = AT(int *, (REF(middleX) + 4));
+     frames = taskUsed->frame;
+     if (frames < 5) {
+-        offsetX = frames * -80 / 5 + 80;
+-        offsetY = frames * -60 / 5 + 60;
++        offsetX = FrameBy(frames, -80) / 5 + 80;
++        offsetY = FrameBy(frames, -60) / 5 + 60;
+     } else {
+         frames -= 5;
+         if (frames < 2) {
+@@ -384,10 +384,10 @@
+     thisMiddleY = AT(int *, (REF(middleX) + 4));
+     frames = taskUsed->frame;
+     if (frames < 5) {
+-        offsetX = taskUsed->stepX + (0 - taskUsed->stepX) * frames / 5;
+-        offsetY = taskUsed->stepY + (0 - taskUsed->stepY) * frames / 5;
+-        offsetX -= PsxSin(frames * 0x800 / 5) * 50 >> 12;
+-        satelliteBeamMarkScaleZ = frames * -0x800 / 5 + 0x1000;
++        offsetX = taskUsed->stepX + FrameBy(frames, 0 - taskUsed->stepX) / 5;
++        offsetY = taskUsed->stepY + FrameBy(frames, 0 - taskUsed->stepY) / 5;
++        offsetX -= PsxSin(FrameBy(frames, 0x800) / 5) * 50 >> 12;
++        satelliteBeamMarkScaleZ = FrameBy(frames, -0x800) / 5 + 0x1000;
+         satelliteBeamMarkScaleY = satelliteBeamMarkScaleZ;
+         satelliteBeamMarkScaleX = satelliteBeamMarkScaleY;
+     } else if (taskUsed->state + taskUsed->frame < 65) {
+@@ -489,7 +489,7 @@
+         satelliteBeamGroundGlowWork = (EffectScratchWork *)GetScratchpad(0);
+     }
+     satelliteBeamGroundGlowModel = GetDrawingOfSet(8, satelliteBeamDrawings);
+-    theProgress = (task->frame << 12) / 10;
++    theProgress = FrameBy(task->frame, 0x1000) / 10;
+     satelliteBeamGroundGlowFade = (theProgress * -128 >> 12) + 128;
+     theProgress = (theProgress * 0xe00 >> 12) + 512;
+     satelliteBeamGroundGlowScaleZ = task->stepC * theProgress >> 12;
+@@ -535,7 +535,7 @@
+     } else {
+         frames -= 5;
+         if (frames < 5) {
+-            thisScale->z = frames * -512 / 5 + 512;
++            thisScale->z = FrameBy(frames, -512) / 5 + 512;
+             thisScale->x = thisScale->z;
+             thisScale->y = 0x800;
+         } else {
+@@ -678,7 +678,7 @@
+     } else {
+         frames -= 10;
+         if (frames < 5) {
+-            thisScale->z = frames * -0x800 / 5 + 0x800;
++            thisScale->z = FrameBy(frames, -0x800) / 5 + 0x800;
+             thisScale->x = thisScale->z;
+             thisScale->y = 0x800;
+         } else {
+@@ -729,13 +729,13 @@
+     } else {
+         frames -= 5;
+         if (frames < 15) {
+-            satelliteBeamBlastFade = (frames << 12) / 15;
++            satelliteBeamBlastFade = FrameBy(frames, 0x1000) / 15;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    blastScale->scaleZ = (task->frame << 12) / 20;
++    blastScale->scaleZ = FrameBy(task->frame, 0x1000) / 20;
+     blastScale->scaleY = blastScale->scaleZ;
+     blastScale->scaleX = blastScale->scaleY;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(task) + 12)), matrix);
+@@ -807,7 +807,7 @@
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     satelliteBeamRingModel = GetDrawingOfSet(3, satelliteBeamDrawings);
+     viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+-    satelliteBeamRingFade = (task->frame << 12) / 3;
++    satelliteBeamRingFade = FrameBy(task->frame, 0x1000) / 3;
+     satelliteBeamRingScaleZ = task->stepC;
+     satelliteBeamRingScaleY = satelliteBeamRingScaleZ;
+     satelliteBeamRingScaleX = satelliteBeamRingScaleY;
+@@ -841,6 +841,7 @@
+     int frames;
+ 
+     splinter = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&splinter->x, &splinter->y, &splinter->z);
+     satelliteBeamSplinterAnimation = GetSecondOfSet(5, satelliteBeamDrawings);
+     satelliteBeamSplinterTexture = GetSpriteOfSet(5, satelliteBeamDrawings);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+@@ -851,7 +852,7 @@
+     } else {
+         frames -= 10;
+         if (frames < 5) {
+-            satelliteBeamSplinterBlue = frames * -128 / 5 + 128;
++            satelliteBeamSplinterBlue = FrameBy(frames, -128) / 5 + 128;
+             satelliteBeamSplinterGreen = satelliteBeamSplinterBlue;
+             *(u8 *)&satelliteBeamSplinterColour = satelliteBeamSplinterGreen;
+             satelliteBeamSplinterCode = 46;
+@@ -860,8 +861,8 @@
+             return;
+         }
+     }
+-    oneTurn->x = splinter->frame * splinter->stepC;
+-    oneTurn->y = splinter->frame * splinter->valueD;
++    oneTurn->x = FrameBy(splinter->frame, splinter->stepC);
++    oneTurn->y = FrameBy(splinter->frame, splinter->valueD);
+     oneTurn->z = 0;
+     PsxRotMatrixYXZ(oneTurn, (PsxMatrix *)matrix);
+     matrix->transX = splinter->x;

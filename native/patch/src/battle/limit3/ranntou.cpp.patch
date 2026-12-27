@@ -1,6 +1,12 @@
 --- a/src/battle/limit3/ranntou.cpp
 +++ b/src/battle/limit3/ranntou.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the picture of Big Brawl, one of Cid's limit breaks.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -18,6 +19,7 @@
          SLOT ref<void> theFileList;
      } L;
  
@@ -8,3 +14,11 @@
      if (battleResources && !bigBrawlDrawings) {
          L.fileCount = 1;
          L.theFileList = bigBrawlFiles;
+@@ -151,6 +153,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     bigBrawlDustAnimation = GetSecondOfSet(0, bigBrawlDrawings);
+     bigBrawlDustTexture = GetSpriteOfSet(0, bigBrawlDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);

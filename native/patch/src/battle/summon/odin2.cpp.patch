@@ -1,6 +1,80 @@
 --- a/src/battle/summon/odin2.cpp
 +++ b/src/battle/summon/odin2.cpp
-@@ -915,6 +915,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this summon: 5 drawings (a rock, the sky, the moon, mist
+  *      and smoke) from the folder SUMMON/odin2.
+@@ -378,6 +379,20 @@
+     return frames;
+ }
+ 
++/* WHAT IT DOES: Draws the shadow below Odin when he rides away.
++ * Entry: its place along the z axis of the scene.
++ * Exit: nothing. */
++static void DrawOdinSwordShadow(int z)
++{
++    odinSwordShadowX = odinSwordRiderX;
++    odinSwordShadowY = 0;
++    odinSwordShadowZ = z;
++    PsxCompMatrix((PsxMatrix *)odinSwordViewMatrix, odinSwordShadowMatrix, AT(PsxMatrixNode *, (REF(odinSwordRiderWork) + 24)));
++    PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(odinSwordRiderWork) + 24)));
++    PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(odinSwordRiderWork) + 24)));
++    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinSwordShadowModel, battleOrderingTable + 0x4078, 0, battlePacketPointer);
++}
++
+ /* WHAT IT DOES: Moves Odin on his horse through the scene, lights up his sword and starts the
+  *      traces of his three strokes.
+  * HOW: At frame 84 the battle is asked for the summon, which is still invisible and an eighth
+@@ -411,8 +426,10 @@
+         odinSwordShadowModel = 0;
+     }
+     if (odinSwordGlowOn) {
++        index = odinSwordGlowFrame;
++        SceneMoves(&odinSwordGlowFrame);
+         frames = odinSwordGlowFrame % 5;
+-        theProgress = (frames << 12) / 5;
++        theProgress = ((frames << 12) + PartNow((index - odinSwordGlowFrame) * 0x1000)) / 5;
+         odinSwordGlowFade = (PsxSin(theProgress) * 0x400 >> 12) + 0x400;
+         GetActorBoneMatrix(3, 18, (PsxTurnMatrix *)odinSwordHandMatrix);
+         PsxSetRotMatrix((PsxTurnMatrix *)odinSwordHandMatrix);
+@@ -422,6 +439,10 @@
+         battlePacketPointer = (PsxTexturedPacket *)DrawOdinSwordGlow((OdinSwordGlowRequest *)odinSwordGlowRequest, battleOrderingTable + 112, 12, REF(battlePacketPointer));
+     }
+     if (battlePaused) {
++        frames = theTask->frame - 259 - odinSwordCutFrames;
++        if (sceneQuarter && frames > 0 && frames < 15) {
++            DrawOdinSwordShadow(odinSwordRiderZ - 1000 + PartNow(500));
++        }
+     } else {
+         frames = theTask->frame;
+         if (frames < 84) {
+@@ -557,13 +578,7 @@
+                                         }
+                                         odinSwordRiderZ += 500;
+                                         if (frames) {
+-                                            odinSwordShadowX = odinSwordRiderX;
+-                                            odinSwordShadowY = 0;
+-                                            odinSwordShadowZ = odinSwordRiderZ - 1000;
+-                                            PsxCompMatrix((PsxMatrix *)odinSwordViewMatrix, odinSwordShadowMatrix, AT(PsxMatrixNode *, (REF(odinSwordRiderWork) + 24)));
+-                                            PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(odinSwordRiderWork) + 24)));
+-                                            PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(odinSwordRiderWork) + 24)));
+-                                            battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinSwordShadowModel, battleOrderingTable + 0x4078, 0, battlePacketPointer);
++                                            DrawOdinSwordShadow(odinSwordRiderZ - 1000);
+                                         }
+                                         if (frames == 14) {
+                                             NewEffectMessage(2);
+@@ -816,7 +831,7 @@
+     strokeFrame = image->frame + image->state;
+     if (strokeFrame < 15) {
+         if (image->frame < 9) {
+-            odinSwordImageFade = (image->frame << 12) / 9;
++            odinSwordImageFade = FrameBy(image->frame, 0x1000) / 9;
+         } else {
+             image->state = 0xffff;
+             return;
+@@ -915,6 +930,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +82,110 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -1182,6 +1198,14 @@
+         }
+         L.fadeAHeld = (L.oneTask->frame + 1 << 12) / 36;
+         L.fadeB = (L.oneTask->frame << 12) / 36;
++        if (sceneQuarter) {                      /* not further than where the trail stays */
++            L.fadeB = (L.oneTask->frame << 12) + PartNow(4 << 12);
++            if (L.fadeB > 36 - L.oneTask->target << 12) {
++                L.fadeB = 36 - L.oneTask->target << 12;
++            }
++            L.fadeAHeld = WithinNow((L.fadeB + 0x1000) / 36, 0x1000);
++            L.fadeB = WithinNow(L.fadeB / 36, 0x1000);
++        }
+     } else {
+         L.oneSteps -= 36;
+         if (L.oneSteps < 24) {
+@@ -1200,7 +1224,7 @@
+     if (!(L.flags & 0x60000)) {
+         L.quad->tag = 0x8000000;
+         PsxDpqColour((ColourBytes *)odinSwordTrailColour, L.fadeAHeld, (ColourBytes *)&L.fadedColour);
+-        L.quad->colour1 = L.fadedColour | 0x3a000000;
++        L.quad->colour1 = L.fadedColour & 0xffffff | 0x3a000000;
+         L.quad->colour0 = L.quad->colour1;
+         PsxDpqColour((ColourBytes *)odinSwordTrailColour, L.fadeB, (ColourBytes *)&L.fadedColour);
+         L.quad->colour3 = L.fadedColour;
+@@ -1246,6 +1270,7 @@
+         odinSwordSceneWork = (EffectScratchWork *)GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, odinSwordSceneMatrix, (PsxMatrixNode *)odinSwordViewMatrix);
++    SceneDraws();                                /* between two beats too: the pictures hang on this matrix */
+     if (battlePaused) {
+     } else {
+         if (0) {
+@@ -1435,12 +1460,13 @@
+     odinSwordSkyTexture = GetSpriteOfSet(1, odinSwordDrawings);
+     spriteFlags = 0x10000;
+     SetSpriteDrawFlags(spriteFlags, REF(odinSwordSkyTexture));
+-    if (!sky->frame) {
++    if (!sky->frame && !sceneBetween) {
+         odinSwordSkySlide = 0x400;
+     }
++    SceneMoves(&odinSwordSkySlide);
+     frames = sky->frame;
+     if (frames < 10) {
+-        share = (frames << 12) / 10;
++        share = FrameBy(frames, 0x1000) / 10;
+         odinSwordSkyBlue = share * 128 >> 12;
+         odinSwordSkyGreen = odinSwordSkyBlue;
+         *(u8 *)&odinSwordSkyRed = odinSwordSkyGreen;
+@@ -1604,7 +1630,7 @@
+     } else {
+         frames -= 35;
+         if (frames < 10) {
+-            theProgress = (frames << 12) / 10;
++            theProgress = FrameBy(frames, 0x1000) / 10;
+             odinSwordMistRed = theProgress * 64 >> 12;
+             odinSwordMistGreen = theProgress * 64 >> 12;
+             odinSwordMistBlue = theProgress * 64 >> 12;
+@@ -1624,6 +1650,9 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordMistMatrix);
+     middleX = odinSwordMistX;
+     odinSwordMistX = middleX + odinSwordMistSlide;
++    if (sceneQuarter) {                          /* the slide is that of the next step, and may have started again */
++        odinSwordMistX += PartNow(8) - 8 + (odinSwordMistSlide - 8 < -0xc00 ? 0x800 : 0);
++    }
+     PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+     odinSwordMistX += 0x800;
+@@ -1794,23 +1823,27 @@
+     } else {
+         frames--;
+         if (frames < 6) {
+-            if (!frames) {
++            if (!frames && !sceneBetween) {
+                 FadeScreenFromWhite(3);
+             }
+-            odinSwordUpperOffset += odinSwordCutSpeed;
+-            odinSwordLowerOffset -= odinSwordCutSpeed;
+-            odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
+-            MoveOdinSwordCutHalf(odinSwordUpperOffset, odinSwordCutSlope, odinSwordCutSet, 0);
+-            MoveOdinSwordCutHalf(odinSwordLowerOffset, odinSwordCutSlope, odinSwordCutSet, 1);
++            if (!sceneBetween) {
++                odinSwordUpperOffset += odinSwordCutSpeed;
++                odinSwordLowerOffset -= odinSwordCutSpeed;
++                odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
++            }
++            MoveOdinSwordCutHalf(odinSwordUpperOffset + PartNow(odinSwordCutSpeed), odinSwordCutSlope, odinSwordCutSet, 0);
++            MoveOdinSwordCutHalf(odinSwordLowerOffset - PartNow(odinSwordCutSpeed), odinSwordCutSlope, odinSwordCutSet, 1);
+         } else {
+             frames -= 6;
+             if (frames < 2) {
+-                odinSwordUpperOffset += odinSwordCutSpeed;
+-                odinSwordLowerOffset -= odinSwordCutSpeed;
+-                odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
+-                odinSwordCutColour -= odinSwordCutColourStep;
+-                MoveOdinSwordCutHalf(odinSwordUpperOffset, odinSwordCutSlope, odinSwordCutSet, 0);
+-                MoveOdinSwordCutHalf(odinSwordLowerOffset, odinSwordCutSlope, odinSwordCutSet, 1);
++                if (!sceneBetween) {
++                    odinSwordUpperOffset += odinSwordCutSpeed;
++                    odinSwordLowerOffset -= odinSwordCutSpeed;
++                    odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
++                    odinSwordCutColour -= odinSwordCutColourStep;
++                }
++                MoveOdinSwordCutHalf(odinSwordUpperOffset + PartNow(odinSwordCutSpeed), odinSwordCutSlope, odinSwordCutSet, 0);
++                MoveOdinSwordCutHalf(odinSwordLowerOffset - PartNow(odinSwordCutSpeed), odinSwordCutSlope, odinSwordCutSet, 1);
+             } else {
+                 task->state = 0xffff;
+                 return;

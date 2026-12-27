@@ -1,0 +1,418 @@
+--- a/src/battle/yasui/vahamut0.cpp
++++ b/src/battle/yasui/vahamut0.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of the summon Bahamut ZERO.
+  * HOW: Loads the set of drawings from the folder SUMMON/VAHAMUT3, with keep kind 0, unless it
+@@ -498,6 +499,10 @@
+         bahamutZeroLeadScratch = (EffectScratchWork *)GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, bahamutZeroSceneMatrix, (PsxMatrixNode *)bahamutZeroToCamera);
++    if (sceneQuarter && L.theScene->frame >= 55 && L.theScene->frame < 235) {
++        RollBahamutZeroView(L.theScene->frame - 55);
++    }
++    SceneDraws();                                /* the parts of the scene hang on this matrix between two beats too */
+     if (battlePaused) {
+     } else {
+         L.time = L.theScene->frame;
+@@ -796,6 +801,8 @@
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     theLiveCount = 0;
++    SceneKeeps(bahamutZeroSparkRoutines, 500 * sizeof *bahamutZeroSparkRoutines);
++    SceneKeeps(bahamutZeroSparks, 500 * sizeof *bahamutZeroSparks);
+     for (spark = 0; spark < 500; spark++) {
+         if (bahamutZeroSparkRoutines[spark]) {
+             (AT(int (*)(int), bahamutZeroSparkRoutines[spark]))(REF(bahamutZeroSparks) + spark * 32);
+@@ -830,6 +837,7 @@
+     }
+     bahamutZeroEarthModel = GetDrawingOfSet(4, bahamutZeroDrawings);
+     bahamutZeroEarthLayerModel = GetDrawingOfSet(5, bahamutZeroDrawings);
++    SceneTurns(&earth->stepY);
+     time = earth->frame;
+     if (time < 110) {
+         bahamutZeroEarthLayerFade = 0;
+@@ -842,7 +850,7 @@
+         } else {
+             time -= 90;
+             if (time < 55) {
+-                progress = (time << 12) / 55;
++                progress = FrameBy(time, 4096) / 55;
+                 bahamutZeroEarthLayerFade = 0x1000 - progress;
+                 bahamutZeroEarthFade = bahamutZeroEarthLayerFade;
+             } else {
+@@ -1072,7 +1080,7 @@
+     matrix = PlaceBahamutZeroSprite((EffectScratchVector *)bahamutZeroFirstSunPlace, 0x2800, 0);
+     time = thisGlow->frame;
+     if (time < 30) {
+-        progress = (time << 12) / 30;
++        progress = FrameBy(time, 4096) / 30;
+         progress = EaseBahamutZeroProgress(progress, 384);
+         matrix->transX = matrix->transX + (progress * -500 >> 12) + (-400);
+         matrix->transY = matrix->transY + (progress * -700 >> 12) + (-500);
+@@ -1142,7 +1150,7 @@
+     matrix = PlaceBahamutZeroSprite((EffectScratchVector *)bahamutZeroSecondSunPlace, 0x3000, 0);
+     time = thisGlow->frame;
+     if (time < 60) {
+-        progress = (time << 12) / 60;
++        progress = FrameBy(time, 4096) / 60;
+         progress = EaseBahamutZeroProgress(progress, 384);
+         matrix->transX = matrix->transX + (progress * -0x4e2 >> 12) + (-0x4b0);
+         matrix->transY = matrix->transY + (progress * -0x5dc >> 12) + (-0xbb8);
+@@ -1188,13 +1196,13 @@
+     }
+     time = flares->frame;
+     if (time < 3) {
+-        curSpread = (time << 12) / 3;
++        curSpread = FrameBy(time, 4096) / 3;
+         fadeHeld = 0;
+     } else {
+         time -= 3;
+         if (time < 22) {
+             curSpread = 0x1000;
+-            fadeHeld = (time << 12) / 22;
++            fadeHeld = FrameBy(time, 4096) / 22;
+         } else {
+             flares->state = 0xffff;
+             return;
+@@ -1287,7 +1295,7 @@
+         bahamutZeroGatherRayScratch = (ScaleWork *)GetScratchpad(0);
+     }
+     bahamutZeroGatherRayModel = GetDrawingOfSet(8, bahamutZeroDrawings);
+-    part = (theRay->frame << 12) / 10;
++    part = FrameBy(theRay->frame, 4096) / 10;
+     distancePart = 0x1000 - EaseBahamutZeroProgress(part, 0) + 767;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(theRay) + 20)), AT(PsxMatrix *, (REF(bahamutZeroGatherRayScratch) + 16)));
+     bahamutZeroGatherRayScratch->transX = theRay->x + (theRay->stepX * distancePart >> 12);
+@@ -1329,14 +1337,14 @@
+     } else {
+         time -= 10;
+         if (time < 35) {
+-            progress = (time << 12) / 35;
++            progress = FrameBy(time, 4096) / 35;
+             bahamutZeroGatherGlowFade = progress;
+         } else {
+             thisGlow->state = 0xffff;
+             return;
+         }
+     }
+-    progress = (thisGlow->frame << 12) / 45;
++    progress = FrameBy(thisGlow->frame, 4096) / 45;
+     progress = EaseBahamutZeroProgress(progress, 0);
+     size = progress * 0xa00 >> 12;
+     PlaceBahamutZeroSprite((EffectScratchVector *)bahamutZeroGatherPlace, size, 0);
+@@ -1394,7 +1402,7 @@
+     bahamutZeroBreathRingModel = GetDrawingOfSet(10, bahamutZeroDrawings);
+     time = ring->frame;
+     if (time < 5) {
+-        progress = (time << 12) / 5;
++        progress = FrameBy(time, 4096) / 5;
+         bahamutZeroBreathRingFade = 0x1000 - progress;
+     } else {
+         time -= 5;
+@@ -1405,7 +1413,7 @@
+             return;
+         }
+     }
+-    progress = (ring->frame << 12) / 10;
++    progress = FrameBy(ring->frame, 4096) / 10;
+     progress = EaseBahamutZeroProgress(progress, -767);
+     bahamutZeroBreathRingScaleZ = (progress * -0x1000 >> 12) + 0x1000;
+     bahamutZeroBreathRingScaleY = bahamutZeroBreathRingScaleZ;
+@@ -1443,19 +1451,19 @@
+     bahamutZeroBreathBallModel = GetDrawingOfSet(11, bahamutZeroDrawings);
+     L.time = L.ballHeld->frame;
+     if (L.time < 75) {
+-        L.part = (L.time << 12) / 75;
++        L.part = FrameBy(L.time, 4096) / 75;
+         L.part = EaseBahamutZeroProgress(L.part, 0);
+         L.size = L.part * 0x400 >> 12;
+     } else {
+         L.time -= 75;
+         if (L.time < 8) {
+-            L.part = (L.time << 12) / 8;
++            L.part = FrameBy(L.time, 4096) / 8;
+             L.part = EaseBahamutZeroProgress(L.part, 0x4ff);
+             L.size = (L.part * 0x1c00 >> 12) + 0x400;
+         } else {
+             L.time -= 8;
+             if (L.time < 2) {
+-                L.part = (L.time << 12) / 2;
++                L.part = FrameBy(L.time, 4096) / 2;
+                 L.part = EaseBahamutZeroProgress(L.part, 511);
+                 L.size = (L.part * -0x1a00 >> 12) + 0x2000;
+             } else {
+@@ -1561,9 +1569,10 @@
+         bahamutZeroStreakScratchSet |= 1;
+         bahamutZeroStreakScratch = (ScaleWork *)GetScratchpad(0);
+     }
++    SceneTurns(&curStreak->stepZ);
+     time = curStreak->frame;
+     if (time < 3) {
+-        progress = (time << 12) / 3;
++        progress = FrameBy(time, 4096) / 3;
+         bahamutZeroStreakScratch->scaleX = curStreak->valueE * progress >> 12;
+     } else {
+         time -= 3;
+@@ -1572,7 +1581,7 @@
+         } else {
+             time -= 6;
+             if (time < 3) {
+-                progress = (time << 12) / 3;
++                progress = FrameBy(time, 4096) / 3;
+                 bahamutZeroStreakScratch->scaleX = curStreak->valueE * (0x1000 - progress) >> 12;
+             } else {
+                 curStreak->state = 0xffff;
+@@ -1654,7 +1663,7 @@
+     bahamutZeroBreathGlowModel = GetDrawingOfSet(16, bahamutZeroDrawings);
+     time = taskNow->frame;
+     if (time < 30) {
+-        progress = (time << 12) / 30;
++        progress = FrameBy(time, 4096) / 30;
+         length = progress * 0x23b5 >> 12;
+     } else {
+         time -= 30;
+@@ -1705,7 +1714,7 @@
+             battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&bahamutZeroBreathTipModel, battleOrderingTable + 112, 12, battlePacketPointer);
+         } else {
+             time = taskNow->frame - 30;
+-            progress = (time << 12) / 40;
++            progress = FrameBy(time, 4096) / 40;
+             progress = EaseBahamutZeroProgress(progress, 767);
+             PsxRotMatrixYXZ((EffectScratchVector *)bahamutZeroNoTurn, AT(PsxMatrix *, (REF(bahamutZeroBreathScratch) + 54)));
+             bahamutZeroBreathScratch->scaleZ = progress * 32 >> 12;
+@@ -1757,14 +1766,14 @@
+     } else {
+         time -= 5;
+         if (time < 25) {
+-            progress = (time << 12) / 25;
++            progress = FrameBy(time, 4096) / 25;
+             bahamutZeroFirstImpactFade = progress;
+         } else {
+             theImpact->state = 0xffff;
+             return;
+         }
+     }
+-    progress = (theImpact->frame << 12) / 30;
++    progress = FrameBy(theImpact->frame, 4096) / 30;
+     bahamutZeroFirstImpactScratch->scaleZ = progress * 0x1800 >> 12;
+     bahamutZeroFirstImpactScratch->scaleY = bahamutZeroFirstImpactScratch->scaleZ;
+     bahamutZeroFirstImpactScratch->scaleX = bahamutZeroFirstImpactScratch->scaleY;
+@@ -1800,7 +1809,7 @@
+         bahamutZeroSecondImpactScratch = (ScaleWork *)GetScratchpad(0);
+     }
+     bahamutZeroSecondImpactModel = GetDrawingOfSet(15, bahamutZeroDrawings);
+-    theProgress = (impact->frame << 12) / 40;
++    theProgress = FrameBy(impact->frame, 4096) / 40;
+     bahamutZeroSecondImpactScratch->scaleZ = theProgress << 13 >> 12;
+     bahamutZeroSecondImpactScratch->scaleY = bahamutZeroSecondImpactScratch->scaleZ;
+     bahamutZeroSecondImpactScratch->scaleX = bahamutZeroSecondImpactScratch->scaleY;
+@@ -1876,7 +1885,7 @@
+     }
+     time = sky->frame;
+     if (time < 40) {
+-        part = (time << 12) / 40;
++        part = FrameBy(time, 4096) / 40;
+         bahamutZeroFirstSkyX = (part * 40 >> 12) - 40;
+         bahamutZeroFirstSkyY = (part * -40 >> 12) - 552;
+         bahamutZeroFirstSkyZ = (0 * size >> 12) + 0x1000;
+@@ -1896,7 +1905,7 @@
+                 bahamutZeroSecondSkyZ = 0x1000;
+                 bahamutZeroFirstSkyZ = bahamutZeroSecondSkyZ;
+             }
+-            part = (time << 12) / 15;
++            part = FrameBy(time, 4096) / 15;
+             size = (part * 0x600 >> 12) + 0x1000;
+             weight = EaseBahamutZeroProgress(part, -752);
+             bahamutZeroFirstSkyTurnX = (weight * 0x800 >> 12) + 0x400;
+@@ -2520,14 +2529,14 @@
+     } else {
+         time -= 10;
+         if (time < 5) {
+-            progress = (time << 12) / 5;
++            progress = FrameBy(time, 4096) / 5;
+             bahamutZeroSkyGlintScratch->scaleZ = progress * 0x400 >> 12;
+             bahamutZeroSkyGlintScratch->scaleY = bahamutZeroSkyGlintScratch->scaleZ;
+             bahamutZeroSkyGlintScratch->scaleX = bahamutZeroSkyGlintScratch->scaleY;
+         } else {
+             time -= 5;
+             if (time < 5) {
+-                progress = (time << 12) / 5;
++                progress = FrameBy(time, 4096) / 5;
+                 bahamutZeroSkyGlintScratch->scaleZ = (0x1000 - progress) * 0x400 >> 12;
+                 bahamutZeroSkyGlintScratch->scaleY = bahamutZeroSkyGlintScratch->scaleZ;
+                 bahamutZeroSkyGlintScratch->scaleX = bahamutZeroSkyGlintScratch->scaleY;
+@@ -2536,7 +2545,7 @@
+                 return;
+             }
+         }
+-        progress = (theGlint->frame << 12) / 10;
++        progress = FrameBy(theGlint->frame, 4096) / 10;
+         bahamutZeroSkyGlintScratch->x = 0;
+         bahamutZeroSkyGlintScratch->z = progress * 0x600 >> 12;
+         bahamutZeroSkyGlintScratch->y = 0;
+@@ -2573,7 +2582,7 @@
+     bahamutZeroSkyGlowModel = GetDrawingOfSet(16, bahamutZeroDrawings);
+     time = thisGlow->frame;
+     if (time < 45) {
+-        progress = (time << 12) / 45;
++        progress = FrameBy(time, 4096) / 45;
+         progress = EaseBahamutZeroProgress(progress, -752);
+         bahamutZeroSkyGlowScaleZ = (progress * 992 >> 12) + 16;
+         bahamutZeroSkyGlowScaleY = bahamutZeroSkyGlowScaleZ;
+@@ -2589,6 +2598,28 @@
+         thisGlow->frame++;
+     }
+ }
++
++/* WHAT IT DOES: Puts the circles of the blast where they are between two beats.
++ * HOW: Each goes on with the speed it has for the next step, not under the ground; its colour follows its height.
++ * Entry: nothing.
++ * Exit: nothing; heights and colours of the points are set. */
++static void RaiseBahamutZeroBlastBetween(void)
++{
++    char *mesh = (char *)bahamutZeroBlast;
++    int circle, side, height, next, fade;
++
++    for (circle = 0; circle < 33; circle++) {
++        height = *(int *)(mesh + circle * 4 + 0x9880);
++        next = height + *(int *)(mesh + circle * 4 + 0x9904);
++        height = WayNow(height, next > 0 ? 0 : next) >> 10;
++        for (side = 0; side < 16; side++) {
++            *(s16 *)(mesh + circle * 128 + side * 8 + 2) = height;
++        }
++        fade = -height < 500 ? (height << 12) / 500 + 0x1000 : 0;
++        PsxDpqColour((ColourBytes *)bahamutZeroBlastColour, fade, AT(ColourBytes *, (REF(bahamutZeroBlast) + circle * 4 + 0x9988)));
++    }
++}
++
+ 
+ /* WHAT IT DOES: Task that draws the blast on the ground: 32 rings of 16 quads that are thrown
+  *      up and widen.
+@@ -2626,8 +2657,12 @@
+         }
+         MoveBahamutZeroBlast();
+     }
++    SceneKeeps((void *)bahamutZeroBlast, 0x9a0c);
++    if (sceneQuarter) {
++        RaiseBahamutZeroBlastBetween();
++    }
+     ff7_memcpy(bahamutZeroBlastScratch, (const void *)bahamutZeroToCamera, 30);
+-    ownProgress = (blast->frame << 12) / 89;
++    ownProgress = FrameBy(blast->frame, 4096) / 89;
+     bahamutZeroBlastScratch->scaleZ = (ownProgress << 13 >> 12) + 0x1000;
+     bahamutZeroBlastScratch->scaleY = bahamutZeroBlastScratch->scaleZ;
+     bahamutZeroBlastScratch->scaleX = bahamutZeroBlastScratch->scaleY;
+@@ -2800,14 +2835,14 @@
+     } else {
+         time -= 5;
+         if (time < 10) {
+-            progress = (time << 12) / 10;
++            progress = FrameBy(time, 4096) / 10;
+             bahamutZeroBlastGlowFade = progress;
+         } else {
+             thisGlow->state = 0xffff;
+             return;
+         }
+     }
+-    progress = (thisGlow->frame << 12) / 15;
++    progress = FrameBy(thisGlow->frame, 4096) / 15;
+     size = progress << 12 >> 12;
+     PlaceBahamutZeroSprite((EffectScratchVector *)bahamutZeroBlastGlowPlace, size, 0);
+     PsxSetFarColour(0, 0, 0);
+@@ -2865,7 +2900,7 @@
+     }
+     L.time = L.shell->frame;
+     if (L.time < 89) {
+-        L.part = (L.time << 12) / 89;
++        L.part = FrameBy(L.time, 4096) / 89;
+         L.part = EaseBahamutZeroProgress(L.part, -640);
+         L.scaleRowZBuffer[0] = L.part << 13 >> 12;
+         L.oneScaleRowY[0] = L.scaleRowZBuffer[0];
+@@ -2944,7 +2979,7 @@
+     } else {
+         time -= 10;
+         if (time < 5) {
+-            progress = (time << 12) / 5;
++            progress = FrameBy(time, 4096) / 5;
+             bahamutZeroBlastRingFade = progress;
+         } else {
+             ring->state = 0xffff;
+@@ -2955,7 +2990,7 @@
+     bahamutZeroBlastRingScratch->transX = ring->x;
+     bahamutZeroBlastRingScratch->transY = ring->y;
+     bahamutZeroBlastRingScratch->transZ = ring->z;
+-    progress = (ring->frame << 12) / 15;
++    progress = FrameBy(ring->frame, 4096) / 15;
+     progress = EaseBahamutZeroProgress(progress, -640);
+     bahamutZeroBlastRingScratch->scaleZ = ring->target * progress >> 12;
+     bahamutZeroBlastRingScratch->scaleX = bahamutZeroBlastRingScratch->scaleZ;
+@@ -3057,7 +3092,7 @@
+     } else {
+         time -= 10;
+         if (time < 5) {
+-            progress = (time << 12) / 5;
++            progress = FrameBy(time, 4096) / 5;
+             bahamutZeroBlastLineFade = progress;
+         } else {
+             line->state = 0xffff;
+@@ -3069,11 +3104,11 @@
+     bahamutZeroBlastLineScratch->transY = 0;
+     bahamutZeroBlastLineScratch->transX = 0;
+     PsxCompMatrix((PsxMatrix *)bahamutZeroToCamera, (char *)bahamutZeroBlastLineScratch, (PsxMatrixNode *)bahamutZeroBlastLineScratch);
+-    progress = (line->frame << 12) / 15;
++    progress = FrameBy(line->frame, 4096) / 15;
+     bahamutZeroBlastLineScaleY = 0x1000;
+     bahamutZeroBlastLineScaleX = bahamutZeroBlastLineScaleY;
+     bahamutZeroBlastLineLength = progress << 12 >> 12;
+-    bahamutZeroBlastLineDistance = line->distance + 0x7d0;
++    bahamutZeroBlastLineDistance = line->distance + PartNow(line->speed) + 0x7d0;
+     PsxCompMatrix((PsxMatrix *)bahamutZeroBlastLineScratch, (char *)&bahamutZeroBlastLineScaleX, (PsxMatrixNode *)bahamutZeroBlastLineScratch);
+     PsxSetRotMatrix(bahamutZeroBlastLineScratch);
+     PsxSetTransMatrix((PsxMatrixNode *)bahamutZeroBlastLineScratch);
+@@ -3258,7 +3293,7 @@
+     } else {
+         thisTime = thisTime;
+         if (thisTime < 15) {
+-            progress = (thisTime << 12) / 15;
++            progress = FrameBy(thisTime, 4096) / 15;
+             bahamutZeroPillarWidth = (progress * -0x7000 >> 12) + 0x7000;
+         } else {
+             strike->state = 0xffff;
+@@ -3295,7 +3330,7 @@
+         bahamutZeroRollScratch = (EffectScratchVector *)GetScratchpad(0);
+     }
+     if (time < 45) {
+-        part = (time << 12) / 45;
++        part = FrameBy(time, 4096) / 45;
+         part = EaseBahamutZeroProgress(part, -511);
+         bahamutZeroRollScratch->x = 0 * part >> 12;
+         bahamutZeroRollScratch->y = part * 0x400 >> 12;
+@@ -3303,7 +3338,7 @@
+     } else {
+         time -= 45;
+         if (time < 45) {
+-            part = (time << 12) / 45;
++            part = FrameBy(time, 4096) / 45;
+             part = EaseBahamutZeroProgress(part, 767);
+             bahamutZeroRollScratch->x = 0 * part >> 12;
+             bahamutZeroRollScratch->y = (part * 0x400 >> 12) + 0x400;
+@@ -3311,14 +3346,14 @@
+         } else {
+             time -= 45;
+             if (time < 45) {
+-                part = (time << 12) / 45;
++                part = FrameBy(time, 4096) / 45;
+                 part = EaseBahamutZeroProgress(part, -0x3ff);
+                 bahamutZeroRollScratch->x = part * 0x600 >> 12;
+                 bahamutZeroRollScratch->y = (part * 0x400 >> 12) + 0x800;
+                 bahamutZeroRollScratch->z = (part * -768 >> 12) + 512;
+             } else {
+                 time -= 45;
+-                part = (time << 12) / 45;
++                part = FrameBy(time, 4096) / 45;
+                 part = EaseBahamutZeroProgress(part, 767);
+                 bahamutZeroRollScratch->x = (part * -0x600 >> 12) + 0x600;
+                 bahamutZeroRollScratch->y = (part * 0x400 >> 12) + 0xc00;

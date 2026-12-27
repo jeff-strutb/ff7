@@ -67,9 +67,10 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 - The clock ticks **60 times a second**, and every mode steps on every tick: keys, movement, collision, camera,
   timers and menus. The original stepped fields, the world map and the races 30 times a second and battles 15 times.
   Each of its steps is now two or four ticks that add up to the same, so nothing in the game runs faster or slower.
-- In a battle the menu, targets, gauges, numbers, messages and the countdown step on every tick. The scene under them -
-  the actors' actions, the camera and the effects - keeps the original's 15 steps, which its action scripts and effect
-  code are written in, and is drawn in between them.
+- In a battle the menu, targets, gauges, numbers, messages and the countdown step on every tick, and so does the scene
+  under them: actors, their bones, the camera, the stage and every effect move a quarter of an old step in each tick.
+  `include/scene_tick.h` has what an effect says for that (`SceneMoves(&task->x)`, `FrameBy(task->frame, 128)`),
+  `platform/gfx/scene_tick.cpp` how it is run. A picture of an animation still changes when its authors meant it to.
 - What the game counts in its old steps stays on the first tick of each (the *beat*): scripts, random rolls,
   encounters, the enemies' decisions and key frames. Presses between two beats are kept for the scripts.
 - State that the port itself keeps from one tick to the next is marked `KEPT` (`include/kept.h`) and goes into the
@@ -127,3 +128,8 @@ FF7_DATA=... FF7_CHECK=script.txt build/native/null-metal/ff7
 asked for by number, an action in a battle, a wait. `FF7_CHECK_WAV=FILE` writes the sound,
 `FF7_CHECK_TEX=DIR` the textures. `FF7_HEAP=1` puts a fence behind every block of the game's heap,
 `FF7_HEAP=2` in front of it.
+
+For the battle scene: `FF7_TRACE=FILE` writes what every beat has decided and where everything is, so that two builds
+can be compared (`FF7_TIME=1000000` gives both the same rolls); `FF7_TICKS=FILE` writes the actors' bones and the camera
+in every tick; `FF7_SCENE=FILE` says how often each effect stood still between two beats. `FF7_EVEN=FILE` measures how evenly each
+routine of an effect moves from tick to tick, `FF7_EVEN_SHOW=ROUTINE` writes the numbers of one of them.

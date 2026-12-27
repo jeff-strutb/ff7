@@ -1,0 +1,56 @@
+--- a/src/battle/limit/mind.cpp
++++ b/src/battle/limit/mind.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/MIND.
+@@ -204,12 +205,15 @@
+     mindblowBallModel = GetDrawingOfSet(0, mindblowDrawings);
+     L.frames = L.task->frame;
+     if (L.frames < 22) {
+-        L.scaleZ = L.frames * 448 / 22 + 64;
++        L.scaleZ = FrameBy(L.frames, 448) / 22 + 64;
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         if (!battlePaused) {
+             mindblowInnerBallRoll += 640;
+             mindblowOuterBallRoll -= 448;
++        } else {
++            mindblowInnerBallRoll += PartNow(640);
++            mindblowOuterBallRoll -= PartNow(448);
+         }
+         PsxRotMatrixYXZ((EffectScratchVector *)mindblowInnerBallTurn, (PsxMatrix *)mindblowBallMatrix);
+         PsxScaleMatrix((PsxMatrix *)mindblowBallMatrix, (ScaleWork *)&L.scaleX);
+@@ -249,11 +253,12 @@
+     int frames;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->z, &task->valueA, &task->stepX);
+     mindblowChargeSparkAnimation = GetSecondOfSet(2, mindblowDrawings);
+     mindblowChargeSparkTexture = GetSpriteOfSet(2, mindblowDrawings);
+     frames = task->frame;
+     if (frames < 4) {
+-        mindblowChargeSparkBlue = frames * 128 / 4;
++        mindblowChargeSparkBlue = FrameBy(frames, 128) / 4;
+         mindblowChargeSparkGreen = mindblowChargeSparkBlue;
+         mindblowChargeSparkRed = mindblowChargeSparkGreen;
+     } else {
+@@ -290,6 +295,7 @@
+     int frames;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->z, &task->valueA, &task->stepX);
+     mindblowBurstSparkAnimation = GetSecondOfSet(2, mindblowDrawings);
+     mindblowBurstSparkTexture = GetSpriteOfSet(2, mindblowDrawings);
+     frames = task->frame;
+@@ -300,7 +306,7 @@
+     } else {
+         frames -= 5;
+         if (frames < 10) {
+-            mindblowBurstSparkBlue = frames * -128 / 10 + 128;
++            mindblowBurstSparkBlue = FrameBy(frames, -128) / 10 + 128;
+             mindblowBurstSparkGreen = mindblowBurstSparkBlue;
+             mindblowBurstSparkRed = mindblowBurstSparkGreen;
+         } else {

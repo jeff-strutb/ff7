@@ -1,0 +1,163 @@
+--- a/src/battle/special/geki2.cpp
++++ b/src/battle/special/geki2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the great ground shock: 15 models and 5 sprites from the
+  *      folder SPECIAL/GEKI2.
+@@ -227,7 +228,7 @@
+     L.theTurn[0] = L.angleZ;
+     L.theTurn[1] = 0;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.matrix);
+-    greatGroundShockDomeScaleZ = L.dome->frame * 640;
++    greatGroundShockDomeScaleZ = FrameBy(L.dome->frame, 640);
+     greatGroundShockDomeScaleY = greatGroundShockDomeScaleZ;
+     greatGroundShockDomeScaleX = greatGroundShockDomeScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&greatGroundShockDomeScaleX);
+@@ -239,13 +240,13 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     greatGroundShockDomeModel = GetDrawingOfSet(*(int *)((char *)&L.models + (L.dome->frame % 4) * 4), greatGroundShockDrawings);
+     greatGroundShockDomeModelFlags = 40;
+-    greatGroundShockDomeFade = 128 - L.dome->frame * 8;
++    greatGroundShockDomeFade = 128 - FrameBy(L.dome->frame, 8);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockDomeModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     greatGroundShockDomeModel = GetDrawingOfSet(*(int *)((char *)&L.models + ((L.dome->frame + 1) % 4) * 4), greatGroundShockDrawings);
+-    greatGroundShockDomeFade = 64 - L.dome->frame * 4;
++    greatGroundShockDomeFade = 64 - FrameBy(L.dome->frame, 4);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockDomeModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.dome) + 4)), 0x2000, 0);
+-    greatGroundShockDomeLightBlue = 64 - L.dome->frame * 4;
++    greatGroundShockDomeLightBlue = 64 - FrameBy(L.dome->frame, 4);
+     greatGroundShockDomeLightGreen = greatGroundShockDomeLightBlue;
+     greatGroundShockDomeLightRed = greatGroundShockDomeLightGreen;
+     greatGroundShockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greatGroundShockDomeLightAnimation, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+@@ -329,7 +330,7 @@
+     L.theTurn[1] = L.angleZ;
+     L.theTurn[0] = L.theTurn[1];
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    greatGroundShockWaveScaleZ = L.taskNow->frame * 0x600;
++    greatGroundShockWaveScaleZ = FrameBy(L.taskNow->frame, 0x600);
+     greatGroundShockWaveScaleX = greatGroundShockWaveScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&greatGroundShockWaveScaleX);
+     *(int *)((char *)L.matrixPlace + 2) = L.taskNow->x;
+@@ -338,7 +339,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    greatGroundShockWaveFade = 128 - L.taskNow->frame * 8;
++    greatGroundShockWaveFade = 128 - FrameBy(L.taskNow->frame, 8);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockWaveModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -374,7 +375,7 @@
+     L.theTurn[1] = L.angleZ;
+     L.theTurn[0] = L.theTurn[1];
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    greatGroundShockRingScaleZ = L.ring->frame * 0xc80;
++    greatGroundShockRingScaleZ = FrameBy(L.ring->frame, 0xc80);
+     greatGroundShockRingScaleX = greatGroundShockRingScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&greatGroundShockRingScaleX);
+     *(int *)((char *)L.matrixPlace + 2) = L.ring->x;
+@@ -384,7 +385,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    greatGroundShockRingFade = L.ring->frame * 409;
++    greatGroundShockRingFade = FrameBy(L.ring->frame, 409);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockRingModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -423,7 +424,7 @@
+     L.ownThirdModel = 7;
+     L.fourthModel = 8;
+     PsxRotMatrixYXZ((EffectScratchVector *)greatGroundShockCrackTurn, (PsxMatrix *)L.crackMatrix);
+-    greatGroundShockCrackScaleZ = L.theTask->frame * 512;
++    greatGroundShockCrackScaleZ = FrameBy(L.theTask->frame, 512);
+     greatGroundShockCrackScaleX = greatGroundShockCrackScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.crackMatrix, (ScaleWork *)&greatGroundShockCrackScaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.theTask->x;
+@@ -432,7 +433,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.crackMatrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    greatGroundShockCrackFade = 128 - L.theTask->frame * 6;
++    greatGroundShockCrackFade = 128 - FrameBy(L.theTask->frame, 6);
+     greatGroundShockCrackModel = GetDrawingOfSet(*(int *)((char *)&L.models + (L.theTask->frame % 4) * 4), greatGroundShockDrawings);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockCrackModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     if (battlePaused) {
+@@ -467,6 +468,8 @@
+     } L;
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->y);
++    SceneTurns(&L.taskNow->valueC);
+     L.models = 9;
+     L.modelB = 10;
+     L.thisThirdRock = 11;
+@@ -485,7 +488,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    greatGroundShockRockFade = 128 - L.taskNow->frame * 8;
++    greatGroundShockRockFade = 128 - FrameBy(L.taskNow->frame, 8);
+     greatGroundShockRockModel = GetDrawingOfSet(*(int *)((char *)&L.models + L.taskNow->stepC * 4), greatGroundShockDrawings);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockRockModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     if (battlePaused) {
+@@ -510,11 +513,12 @@
+     PictureEffectTask *task;
+ 
+     task = (PictureEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->y);
+     greatGroundShockRisingFragmentAnimation = GetSecondOfSet(16, greatGroundShockDrawings);
+     greatGroundShockRisingFragmentTexture = GetSpriteOfSet(16, greatGroundShockDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     greatGroundShockRisingFragmentFrame = task->pictureIndex;
+-    greatGroundShockRisingFragmentBlue = 128 - task->frame * 8;
++    greatGroundShockRisingFragmentBlue = 128 - FrameBy(task->frame, 8);
+     greatGroundShockRisingFragmentGreen = greatGroundShockRisingFragmentBlue;
+     greatGroundShockRisingFragmentRed = greatGroundShockRisingFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greatGroundShockRisingFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -553,6 +557,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     greatGroundShockFragmentAnimation = GetSecondOfSet(16, greatGroundShockDrawings);
+     greatGroundShockFragmentTexture = GetSpriteOfSet(16, greatGroundShockDrawings);
+     for (L.index = 0; L.index < 3; L.index++) {
+@@ -576,7 +582,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     greatGroundShockFragmentFrame = L.oneTask->stepC;
+     greatGroundShockFragmentCode = L.ownLevel - 8 ? 46 : 44;
+-    greatGroundShockFragmentBlue = L.ownLevel * 16;
++    greatGroundShockFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 7 ? 0 : PartNow(16));
+     greatGroundShockFragmentGreen = greatGroundShockFragmentBlue;
+     greatGroundShockFragmentRed = greatGroundShockFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greatGroundShockFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -620,12 +626,12 @@
+     L.task = &effectTasks[currentEffectTask];
+     greatGroundShockBurstModel = GetDrawingOfSet(13, greatGroundShockDrawings);
+     L.theTurn[0] = 0;
+-    L.theTurn[1] = L.task->frame * 64;
++    L.theTurn[1] = FrameBy(L.task->frame, 64);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    greatGroundShockBurstScaleZ = L.task->frame * 256 + 0x3000;
++    greatGroundShockBurstScaleZ = FrameBy(L.task->frame, 256) + 0x3000;
+     greatGroundShockBurstScaleX = greatGroundShockBurstScaleZ;
+-    greatGroundShockBurstScaleY = L.task->frame * 256 + 0x2000;
++    greatGroundShockBurstScaleY = FrameBy(L.task->frame, 256) + 0x2000;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&greatGroundShockBurstScaleX);
+     *(int *)((char *)L.theShiftXY + 2) = L.task->x;
+     *(int *)((char *)L.theShiftXY + 6) = L.task->y;
+@@ -633,7 +639,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    greatGroundShockBurstFade = 128 - L.task->frame * 4;
++    greatGroundShockBurstFade = 128 - FrameBy(L.task->frame, 4);
+     greatGroundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&greatGroundShockBurstModel, battleOrderingTable + 112, 12, greatGroundShockPacketPointer);
+     if (battlePaused) {
+     } else {

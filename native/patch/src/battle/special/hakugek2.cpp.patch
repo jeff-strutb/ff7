@@ -1,0 +1,95 @@
+--- a/src/battle/special/hakugek2.cpp
++++ b/src/battle/special/hakugek2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the single mortar: 5 models and 3 sprites from the folder
+  *      SPECIAL/HAKUGEK2.
+@@ -212,6 +213,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     L.myDrawings = 6;
+     L.pictureB = 6;
+     L.thirdSprite = 5;
+@@ -237,7 +240,7 @@
+     singleMortarFragmentFrame = L.oneTask->stepC % 3;
+     singleMortarFragmentAnimation = GetSecondOfSet(*(int *)((char *)&L.myDrawings + (L.oneTask->stepC / 3) * 4), singleMortarDrawings);
+     singleMortarFragmentTexture = GetSpriteOfSet(*(int *)((char *)&L.myDrawings + (L.oneTask->stepC / 3) * 4), singleMortarDrawings);
+-    singleMortarFragmentBlue = L.ownLevel * 16;
++    singleMortarFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     singleMortarFragmentGreen = singleMortarFragmentBlue;
+     singleMortarFragmentRed = singleMortarFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&singleMortarFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -278,6 +281,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y, &L.task->valueD);
++    SceneTurns(&L.task->valueC);
+     singleMortarRingModel = GetDrawingOfSet(3, singleMortarDrawings);
+     L.myTurnZ = 0;
+     L.ownTurn[0] = L.myTurnZ;
+@@ -293,7 +298,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.ringMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    singleMortarRingFade = L.task->frame * 200;
++    singleMortarRingFade = FrameBy(L.task->frame, 200);
+     singleMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&singleMortarRingModel, battleOrderingTable + 112, 12, singleMortarPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -333,9 +338,9 @@
+     L.blast = &effectTasks[currentEffectTask];
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+-    L.theTurn[1] = L.blast->frame * 64;
++    L.theTurn[1] = FrameBy(L.blast->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.curScaleZ = L.blast->frame * 240 + 0x600;
++    L.curScaleZ = FrameBy(L.blast->frame, 240) + 0x600;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -347,10 +352,10 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     singleMortarBlastModelFlags = 40;
+     singleMortarBlastModel = GetDrawingOfSet(0, singleMortarDrawings);
+-    singleMortarBlastFade = 128 - L.blast->frame * 6;
++    singleMortarBlastFade = 128 - FrameBy(L.blast->frame, 6);
+     singleMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&singleMortarBlastModel, battleOrderingTable + 112, 12, singleMortarPacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.curScaleZ = L.blast->frame * 320 + 0x800;
++    L.curScaleZ = FrameBy(L.blast->frame, 320) + 0x800;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -363,9 +368,9 @@
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     singleMortarBlastModelFlags = 40;
+     singleMortarBlastModel = GetDrawingOfSet(2, singleMortarDrawings);
+-    singleMortarBlastFade = 128 - L.blast->frame * 6;
++    singleMortarBlastFade = 128 - FrameBy(L.blast->frame, 6);
+     singleMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&singleMortarBlastModel, battleOrderingTable + 112, 12, singleMortarPacketPointer);
+-    L.curScaleZ = L.blast->frame * 240 + 0x600;
++    L.curScaleZ = FrameBy(L.blast->frame, 240) + 0x600;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -377,11 +382,11 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     singleMortarBlastModelFlags = 168;
+     singleMortarBlastModel = GetDrawingOfSet(1, singleMortarDrawings);
+-    singleMortarBlastFade = L.blast->frame * 48 + 0xc00;
++    singleMortarBlastFade = FrameBy(L.blast->frame, 48) + 0xc00;
+     singleMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&singleMortarBlastModel, battleOrderingTable + 112, 12, singleMortarPacketPointer);
+     singleMortarBlastModelFlags = 168;
+     singleMortarBlastModel = GetDrawingOfSet(4, singleMortarDrawings);
+-    singleMortarBlastFade = L.blast->frame * 96;
++    singleMortarBlastFade = FrameBy(L.blast->frame, 96);
+     singleMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&singleMortarBlastModel, battleOrderingTable + 112, 12, singleMortarPacketPointer);
+     if (battlePaused) {
+     } else {

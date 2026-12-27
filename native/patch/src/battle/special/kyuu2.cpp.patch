@@ -1,0 +1,51 @@
+--- a/src/battle/special/kyuu2.cpp
++++ b/src/battle/special/kyuu2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KYUU2,
+  *      sucking out, unless they are there already.
+@@ -164,6 +165,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&kyuu2OrbBrightness, &L.task->x, &L.task->y, &L.task->z);
+     L.requestModel = 0;
+     L.drawFlags = 8;
+     L.requestFade[0] = 0;
+@@ -173,7 +175,7 @@
+     L.requestModel = GetDrawingOfSet(0, kyuu2Set);
+     L.angleZ = 0;
+     L.spin[0] = L.angleZ;
+-    L.spin[1] = L.task->frame * 128;
++    L.spin[1] = FrameBy(L.task->frame, 128);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)kyuu2OrbScale);
+     *(int *)((char *)L.theShiftXY + 2) = L.task->x;
+@@ -242,6 +244,8 @@
+     } L;
+ 
+     L.theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theTask->valueD, &L.theTask->stepD);
++    SceneTurns(&L.theTask->valueC);
+     kyuu2WispSprite = GetSecondOfSet(2, kyuu2Set);
+     kyuu2WispTexture = GetSpriteOfSet(2, kyuu2Set);
+     L.place[0] = L.theTask->x + (PsxSin(L.theTask->valueC) * L.theTask->valueD >> 12);
+@@ -283,6 +287,8 @@
+     } L;
+ 
+     L.drop = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.drop->valueD, &L.drop->stepC, &L.drop->x, &L.drop->y, &L.drop->z);
++    SceneTurns(&L.drop->valueC);
+     kyuu2DropSprite = GetSecondOfSet(3, kyuu2Set);
+     kyuu2DropTexture = GetSpriteOfSet(3, kyuu2Set);
+     L.point[0] = L.drop->x + (PsxSin(L.drop->valueC) * L.drop->valueD >> 12);
+@@ -336,6 +342,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     kyuu2CrumbSprite = GetSecondOfSet(kyuu2CrumbDrawings[task->valueC], kyuu2Set);
+     kyuu2CrumbTexture = GetSpriteOfSet(kyuu2CrumbDrawings[task->valueC], kyuu2Set);

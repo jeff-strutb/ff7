@@ -1,0 +1,54 @@
+--- a/src/battle/magic/grav1.cpp
++++ b/src/battle/magic/grav1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites for the spell Demi.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -110,6 +111,29 @@
+     }
+ }
+ 
++/* Between two steps the trail goes on with the ball that has left it, as long as that one flies: each picture is
++ * then where the next one with the same frame will be. */
++static void MoveDemiTrail(MovingEffectTask *trail)
++{
++    const MovingEffectTask *flight;
++    int slot, back;
++
++    for (slot = 0; sceneQuarter && slot < 100; slot++) {
++        if (effectTaskRoutines[slot] != REF(RunDemi)) {
++            continue;
++        }
++        flight = (MovingEffectTask *)&effectTasks[slot];
++        for (back = 1; back < 10; back++) {
++            if (flight->x - back * flight->stepX == trail->x && flight->y - back * flight->stepY == trail->y && flight->z - back * flight->stepZ == trail->z) {
++                trail->x += PartNow(flight->stepX * 3);
++                trail->y += PartNow(flight->stepY * 3);
++                trail->z += PartNow(flight->stepZ * 3);
++                return;
++            }
++        }
++    }
++}
++
+ /* WHAT IT DOES: Draws one picture of the trail of Demi's ball.
+  * HOW: The animation moves on by 3 frames at a time and ends after frame 4. Nothing is drawn
+  *      behind the camera.
+@@ -125,6 +149,7 @@
+     demiTrailAnimation = GetSecondOfSet(0, demiSet);
+     demiTrailTexture = GetSpriteOfSet(0, demiSet);
+     demiTrailFrame = trail->frame;
++    MoveDemiTrail((MovingEffectTask *)trail);
+     billboard = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(trail) + 4)), 0x800, 0);
+     if (billboard->transZ > 0) {
+         demiPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&demiTrailAnimation, battleOrderingTable + 112, 12, demiPacketPointer);
+@@ -149,6 +174,7 @@
+     ShownEffectTask *ball;
+ 
+     ball = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&ball->valueC);
+     demiBallAnimation = GetSecondOfSet(1, demiSet);
+     demiBallTexture = GetSpriteOfSet(1, demiSet);
+     matrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ball) + 4)), ball->valueC, -(ball->valueC >> 4));

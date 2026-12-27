@@ -1,0 +1,56 @@
+--- a/src/battle/special/nadare.cpp
++++ b/src/battle/special/nadare.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named NADARE,
+  *      avalanche, unless they are there already.
+@@ -246,8 +247,15 @@
+         SLOT s16 age;
+         SLOT ref<EffectTask> effect;
+     } L;
++    s16 *faceWords;
++    int i;
+ 
+     L.effect = &effectTasks[currentEffectTask];
++    faceWords = AT(s16 *, (REF(nadareIceData) + nadareIceModel));
++    faceWords += 2;
++    for (i = 0; i < 36; i++) {                   /* MeltNadareIce lets them fall and darken */
++        SceneMoves(&nadareFaceShifts[i].y, &faceWords[i * 8 + 3]);
++    }
+     PsxRotMatrixYXZ((EffectScratchVector *)nadareIceTurn, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)nadareIceScale);
+     *(int *)((char *)L.theShiftXY + 2) = L.effect->x;
+@@ -424,6 +432,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     nadareMistSprite = GetSecondOfSet(4, nadareSet);
+     nadareMistTexture = GetBattleTexture(1, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+@@ -491,6 +500,7 @@
+     } L;
+ 
+     L.wave = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&nadareWaveScaleX, &nadareWaveScaleY, &L.wave->z);
+     L.angleZ = 0;
+     L.spin[0] = L.angleZ;
+     L.spin[1] = nadareSide * -0x400;
+@@ -508,6 +518,7 @@
+         nadareWaveModel = GetDrawingOfSet(0, nadareSet);
+     } else {
+         nadareWaveModel = GetDrawingOfSet(1, nadareSet);
++        nadareWaveFade -= PartNow(16);
+     }
+     nadarePacketPointer = DrawEffectModel((ModelDrawRequest *)&nadareWaveModel, battleOrderingTable + 112, 12, nadarePacketPointer);
+     if (battlePaused) {
+@@ -543,6 +554,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->y, &task->z);
+     nadareCloudSprite = GetSecondOfSet(2, nadareSet);
+     nadareCloudTexture = GetSpriteOfSet(2, nadareSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x3000, 0);

@@ -1,0 +1,54 @@
+--- a/src/battle/blue/kaenn.cpp
++++ b/src/battle/blue/kaenn.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of an attack that throws four flames, unless they are loaded
+  *      already.
+@@ -137,12 +138,26 @@
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     liveBits = 0;
+     for (bit = 0; bit < 200; bit++) {
+-        if (fourFlamesBits[bit].state != -1) {
+-            DrawFourFlamesBit(&fourFlamesBits[bit]);
++        FourFlamesBit *one = &fourFlamesBits[bit];
++        if (sceneQuarter) {                      /* those that were drawn on the beat, as they were then */
++            const FourFlamesBit after = *one;
++            SceneMoves(&one->age);
++            if (one->age != after.age) {
++                one->age = after.age - 1;
++                if (after.state != -1) {
++                    one->driftSpeed -= one->driftChange;
++                    one->drift -= one->driftSpeed;
++                }
++                DrawFourFlamesBit(one);
++                *one = after;
++            }
++        } else if (one->state != -1) {
++            SceneMoves(&one->age);
++            DrawFourFlamesBit(one);
+             liveBits++;
+         }
+     }
+-    if (!liveBits && effectTaskCount <= 2) {
++    if (!sceneBetween && !liveBits && effectTaskCount <= 2) {
+         *taskState = 0xffff;
+     }
+ }
+@@ -175,7 +190,14 @@
+     fourFlamesDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift;
+     if (fourFlamesDrawWork->y > 0) {
+         fourFlamesDrawWork->y = -ff7_rand() % 100;
+-    }
++    } else if (sceneQuarter) {
++        swing = PsxSin(FrameBy(bit->age, bit->swingRate) / 20);
++        fourFlamesDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift + PartNow(bit->driftSpeed);
++        if (fourFlamesDrawWork->y > 0) {
++            fourFlamesDrawWork->y = 0;
++        }
++    }
++    swing = PsxSin(FrameBy(bit->age, bit->swingRate) / 20);
+     fourFlamesDrawWork->x = bit->startX + (bit->wayX * swing >> 12);
+     fourFlamesDrawWork->z = bit->startZ + (bit->wayZ * swing >> 12);
+     fourFlamesFrame = bit->age * 10 / bit->life;

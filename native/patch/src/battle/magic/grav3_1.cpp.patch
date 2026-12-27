@@ -1,12 +1,144 @@
 --- a/src/battle/magic/grav3_1.cpp
 +++ b/src/battle/magic/grav3_1.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Loads the sprites for the spell Demi3 on one target.
   * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
-@@ -535,10 +536,11 @@
+@@ -192,6 +194,29 @@
+     }
+ }
+ 
++/* Between two steps the trail goes on with the ball that has left it, as long as that one flies: each picture is
++ * then where the next one with the same frame will be. */
++static void MoveDemi3Trail(MovingEffectTask *trail)
++{
++    const MovingEffectTask *flight;
++    int slot, back;
++
++    for (slot = 0; sceneQuarter && slot < 100; slot++) {
++        if (effectTaskRoutines[slot] != REF(MoveDemi3Flight)) {
++            continue;
++        }
++        flight = (MovingEffectTask *)&effectTasks[slot];
++        for (back = 0; back < 6; back++) {
++            if (flight->z - back * flight->stepZ == trail->z && flight->valueA - back * flight->valueB == trail->valueA && flight->stepX - back * flight->valueC == trail->stepX) {
++                trail->z += PartNow(flight->stepZ);
++                trail->valueA += PartNow(flight->valueB);
++                trail->stepX += PartNow(flight->valueC);
++                return;
++            }
++        }
++    }
++}
++
+ /* WHAT IT DOES: Draws one picture of the trail of Demi3's ball.
+  * HOW: A sprite of 5 frames that faces the camera. Nothing is drawn behind the camera.
+  * Entry: none; reads the running effect task.
+@@ -205,6 +230,7 @@
+     trail = &effectTasks[currentEffectTask];
+     demi3TrailAnimation = GetSecondOfSet(0, demi3Set);
+     demi3TrailTexture = GetSpriteOfSet(0, demi3Set);
++    MoveDemi3Trail((MovingEffectTask *)trail);
+     billboard = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(trail) + 8)), 0x1200, 0);
+     if (billboard->transZ > 0) {
+         demi3TrailFrame = trail->frame;
+@@ -238,7 +264,7 @@
+         demi3BallBlue = 128;
+         demi3BallGreen = demi3BallBlue;
+         demi3BallRed = demi3BallGreen;
+-        size = age * 0x2400 / 15 + 256;
++        size = FrameBy(age, 0x2400) / 15 + 256;
+     } else {
+         age -= 15;
+         if (age < 20) {
+@@ -249,10 +275,10 @@
+         } else {
+             age -= 20;
+             if (age < 15) {
+-                demi3BallBlue = age * -128 / 15 + 128;
++                demi3BallBlue = FrameBy(age, -128) / 15 + 128;
+                 demi3BallGreen = demi3BallBlue;
+                 demi3BallRed = demi3BallGreen;
+-                size = age * 0x1b00 / 15 + 0x2500;
++                size = FrameBy(age, 0x1b00) / 15 + 0x2500;
+             } else {
+                 ball->state = 0xffff;
+                 return;
+@@ -294,7 +320,7 @@
+     demi3RingTexture = GetSpriteOfSet(0, demi3Set);
+     L.ageNow = L.effect->frame;
+     if (L.ageNow < 5) {
+-        demi3RingBlue = L.ageNow * 128 / 5;
++        demi3RingBlue = FrameBy(L.ageNow, 128) / 5;
+         demi3RingGreen = demi3RingBlue;
+         demi3RingRed = demi3RingGreen;
+     } else {
+@@ -306,7 +332,7 @@
+         } else {
+             L.ageNow -= 30;
+             if (L.ageNow < 5) {
+-                demi3RingBlue = L.ageNow * -128 / 5 + 128;
++                demi3RingBlue = FrameBy(L.ageNow, -128) / 5 + 128;
+                 demi3RingGreen = demi3RingBlue;
+                 demi3RingRed = demi3RingGreen;
+             } else {
+@@ -315,10 +341,11 @@
+             }
+         }
+     }
+-    L.reachScale = (PsxSin((L.effect->state + L.effect->frame << 12) / 30) * 0x400 >> 12) + 0xc00;
++    SceneTurns(&L.effect->stepZ, &L.effect->valueB, &L.effect->valueC);
++    L.reachScale = (PsxSin(FrameBy(L.effect->state + L.effect->frame, 0x1000) / 30) * 0x400 >> 12) + 0xc00;
+     L.radius = L.effect->valueD * L.reachScale >> 12;
+     for (L.index = 0; L.index < 16; L.index++) {
+-        L.theAngle = L.effect->frame * 64 + (L.index << 12) / 16;
++        L.theAngle = FrameBy(L.effect->frame, 64) + (L.index << 12) / 16;
+         L.place[0] = (PsxSin(L.theAngle) * PsxCos(L.theAngle) >> 12) * L.radius >> 12;
+         L.place[1] = PsxCos(L.theAngle) * L.radius >> 12;
+         L.placeZ = 0;
+@@ -361,7 +388,7 @@
+     }
+     age = effect->frame;
+     if (age < 5) {
+-        demi3ElectricBlue = age * 128 / 5;
++        demi3ElectricBlue = FrameBy(age, 128) / 5;
+         demi3ElectricGreen = demi3ElectricBlue;
+         demi3ElectricRed = demi3ElectricGreen;
+     } else {
+@@ -373,7 +400,7 @@
+         } else {
+             age -= 40;
+             if (age < 5) {
+-                demi3ElectricBlue = age * -128 / 5 + 128;
++                demi3ElectricBlue = FrameBy(age, -128) / 5 + 128;
+                 demi3ElectricGreen = demi3ElectricBlue;
+                 demi3ElectricRed = demi3ElectricGreen;
+             } else {
+@@ -517,15 +544,15 @@
+     L.thisCorners->corner0Z = 0;
+     L.thisCorners->corner1Z = 0;
+     L.thisCorners->corner2Z = 0;
+-    L.ageWord = bolt->frame;
++    L.ageWord = bolt->frame - (sceneQuarter > 0); /* it has moved on since the drawing */
+     if (L.ageWord < 2) {
+-        L.thisCorners->corner1X = L.thisCorners->corner0X + L.thisCorners->corner2X * L.ageWord / 2;
+-        L.thisCorners->corner1Y = L.thisCorners->corner0Y + L.thisCorners->corner2Y * L.ageWord / 2;
++        L.thisCorners->corner1X = L.thisCorners->corner0X + FrameBy(L.ageWord, L.thisCorners->corner2X) / 2;
++        L.thisCorners->corner1Y = L.thisCorners->corner0Y + FrameBy(L.ageWord, L.thisCorners->corner2Y) / 2;
+     } else {
+         L.ageWord -= 2;
+         if (L.ageWord < 2) {
+-            L.thisCorners->corner0X += L.thisCorners->corner2X * L.ageWord / 2;
+-            L.thisCorners->corner0Y += L.thisCorners->corner2Y * L.ageWord / 2;
++            L.thisCorners->corner0X += FrameBy(L.ageWord, L.thisCorners->corner2X) / 2;
++            L.thisCorners->corner0Y += FrameBy(L.ageWord, L.thisCorners->corner2Y) / 2;
+         } else {
+             bolt->state = 0xffff;
+             return;
+@@ -535,10 +562,11 @@
      L.averageDepth = PsxRotAverage3ToScreenAgain(L.thisCorners, AT(TracedPoint *, (REF(L.thisCorners) + 8)), AT(TracedPoint *, (REF(L.thisCorners) + 8)), AT(int *, (REF(L.quad) + 16)), AT(int *, (REF(L.quad) + 24)), AT(int *, (REF(L.quad) + 24)), REF(&L.depthCue), &L.flags);
      if (!(L.flags & 0x60000)) {
          L.quad->tag = 0x8000000;

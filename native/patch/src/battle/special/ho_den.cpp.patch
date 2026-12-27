@@ -1,0 +1,107 @@
+--- a/src/battle/special/ho_den.cpp
++++ b/src/battle/special/ho_den.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named HO_DEN,
+  *      discharge, unless they are there already.
+@@ -210,9 +211,9 @@
+     hoDenGlowSprite = GetSecondOfSet(20, hoDenSet);
+     hoDenGlowTexture = GetSpriteOfSet(20, hoDenSet);
+     brightness = current->frame < 28 ? 8 : 36 - current->frame;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(current) + 4)), current->frame * 200 + 0x2000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(current) + 4)), FrameBy(current->frame, 200) + 0x2000, 0);
+     hoDenGlowFrame = current->frame % 2;
+-    hoDenGlowBlue = brightness * 16;
++    hoDenGlowBlue = brightness * 16 - (current->frame >= 28 ? PartNow(16) : 0);
+     hoDenGlowGreen = hoDenGlowBlue;
+     hoDenGlowRed = hoDenGlowGreen;
+     hoDenPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hoDenGlowSprite, battleOrderingTable + 112, 12, hoDenPacketPointer);
+@@ -245,11 +246,11 @@
+ 
+     L.task = &effectTasks[currentEffectTask];
+     hoDenShellModel = GetDrawingOfSet(0, hoDenSet);
+-    L.spin[0] = L.task->frame * 64;
+-    L.spin[1] = L.task->frame * 128;
++    L.spin[0] = FrameBy(L.task->frame, 64);
++    L.spin[1] = FrameBy(L.task->frame, 128);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    hoDenShellScaleZ = 0x2000 - L.task->frame * 409;
++    hoDenShellScaleZ = 0x2000 - FrameBy(L.task->frame, 409);
+     hoDenShellScaleY = hoDenShellScaleZ;
+     hoDenShellScaleX = hoDenShellScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&hoDenShellScaleX);
+@@ -259,13 +260,13 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    hoDenShellFade = L.task->frame * 6;
++    hoDenShellFade = FrameBy(L.task->frame, 6);
+     hoDenPacketPointer = DrawEffectModel((ModelDrawRequest *)&hoDenShellModel, battleOrderingTable + 112, 12, hoDenPacketPointer);
+-    L.spin[0] = L.task->frame * 64;
+-    L.spin[1] = -L.task->frame * 128;
++    L.spin[0] = FrameBy(L.task->frame, 64);
++    L.spin[1] = -FrameBy(L.task->frame, 128);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    hoDenShellScaleZ = 0x1800 - L.task->frame * 307;
++    hoDenShellScaleZ = 0x1800 - FrameBy(L.task->frame, 307);
+     hoDenShellScaleY = hoDenShellScaleZ;
+     hoDenShellScaleX = hoDenShellScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&hoDenShellScaleX);
+@@ -329,7 +330,7 @@
+     L.oneTwelfthDrawing = 16;
+     PsxRotMatrixYXZ((EffectScratchVector *)hoDenBeamTurn, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)hoDenMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    hoDenBeamLength = L.taskNow->valueD * L.taskNow->frame / 10;
++    hoDenBeamLength = FrameBy(L.taskNow->frame, L.taskNow->valueD) / 10;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)hoDenBeamScale);
+     *(int *)((char *)L.shiftXY + 2) = L.taskNow->x;
+     *(int *)((char *)L.shiftXY + 6) = L.taskNow->y;
+@@ -337,7 +338,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    hoDenBeamFade = hoDenBeamBrightness * 16;
++    hoDenBeamFade = hoDenBeamBrightness * 16 + (sceneQuarter && L.taskNow->frame > 8 ? 16 - PartNow(16) : 0);
+     hoDenBeamModel = GetDrawingOfSet(*(int *)((char *)&L.thirdPicture + (L.taskNow->frame % 7) * 4), hoDenSet);
+     hoDenPacketPointer = DrawEffectModel((ModelDrawRequest *)&hoDenBeamModel, battleOrderingTable + 112, 12, hoDenPacketPointer);
+     if (battlePaused) {
+@@ -375,7 +376,7 @@
+     hoDenTipGlowTexture = GetSpriteOfSet(20, hoDenSet);
+     hoDenTipX = 0;
+     hoDenTipY = 0;
+-    hoDenTipZ = L.task->valueD * L.task->frame / 10;
++    hoDenTipZ = FrameBy(L.task->frame, L.task->valueD) / 10;
+     hoDenMatrixX = L.task->x;
+     hoDenMatrixY = L.task->y;
+     hoDenMatrixZ = L.task->z;
+@@ -391,7 +392,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    hoDenTipFade = hoDenTipBrightness * 16;
++    hoDenTipFade = hoDenTipBrightness * 16 + (sceneQuarter && L.task->frame > 8 ? 16 - PartNow(16) : 0);
+     hoDenTipModel = GetDrawingOfSet(17, hoDenSet);
+     hoDenPacketPointer = DrawEffectModel((ModelDrawRequest *)&hoDenTipModel, battleOrderingTable + 112, 12, hoDenPacketPointer);
+     hoDenTipModel = GetDrawingOfSet(18, hoDenSet);
+@@ -399,7 +400,7 @@
+     hoDenTipModel = GetDrawingOfSet(19, hoDenSet);
+     hoDenPacketPointer = DrawEffectModel((ModelDrawRequest *)&hoDenTipModel, battleOrderingTable + 112, 12, hoDenPacketPointer);
+     PlaceScaledBillboard((EffectScratchVector *)&hoDenTipX, 0x3000, 0);
+-    hoDenTipGlowBlue = hoDenTipBrightness * 20;
++    hoDenTipGlowBlue = hoDenTipBrightness * 20 + (sceneQuarter && L.task->frame > 8 ? 20 - PartNow(20) : 0);
+     hoDenTipGlowGreen = hoDenTipGlowBlue;
+     hoDenTipGlowRed = hoDenTipGlowGreen;
+     hoDenTipGlowFrame = L.task->frame % 2;
+@@ -451,7 +452,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    hoDenBoltFade = 128 - L.current->frame * 32;
++    hoDenBoltFade = 128 - FrameBy(L.current->frame, 32);
+     hoDenBoltModel = GetDrawingOfSet(*(int *)((char *)&L.firstDrawing + L.current->stepC * 4), hoDenSet);
+     hoDenPacketPointer = DrawEffectModel((ModelDrawRequest *)&hoDenBoltModel, battleOrderingTable + 112, 12, hoDenPacketPointer);
+     if (battlePaused) {

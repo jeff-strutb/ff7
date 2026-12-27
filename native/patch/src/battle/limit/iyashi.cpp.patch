@@ -1,0 +1,112 @@
+--- a/src/battle/limit/iyashi.cpp
++++ b/src/battle/limit/iyashi.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/IYASHI.
+@@ -181,7 +182,7 @@
+     L.light->stepX = (L.firstZWord + L.secondZLocal) / 2;
+     L.framesWord = L.light->frame;
+     if (L.framesWord < 10) {
+-        L.thisSize = L.framesWord * 0x800 / 10;
++        L.thisSize = FrameBy(L.framesWord, 0x800) / 10;
+     } else {
+         L.framesWord -= 10;
+         if (L.framesWord < 30) {
+@@ -189,7 +190,7 @@
+         } else {
+             L.framesWord -= 30;
+             if (L.framesWord < 10) {
+-                L.thisSize = L.framesWord * -0x800 / 10 + 0x800;
++                L.thisSize = FrameBy(L.framesWord, -0x800) / 10 + 0x800;
+             } else {
+                 L.light->state = 0xffff;
+                 return;
+@@ -321,6 +322,76 @@
+         ribbon->inUse = 0;
+     } else {
+         DrawHealingWindRibbon(ribbon);
++    }
++}
++
++/* The place on a ribbon at a number of points from its old end: on the last way it is under way to the point that the
++ * next step adds. */
++static void GetHealingWindRibbonPlace(HealingWindRibbon *ribbon, int count, float at, const s16 *added, float *place)
++{
++    const int first = (int)at < count ? (int)at : count - 1;
++    const s16 *from = (s16 *)((char *)ribbon + (ribbon->nextPoint - count + first & 7) * 8 + 28);
++    const s16 *to = first + 1 < count ? (s16 *)((char *)ribbon + (ribbon->nextPoint - count + first + 1 & 7) * 8 + 28) : added;
++    int i;
++
++    for (i = 0; i < 3; i++) {
++        place[i] = from[i] + (to[i] - from[i]) * (at - first);
++    }
++}
++
++/* A ribbon between two steps: its end goes on to the point that the next step adds, the old end draws in, and the
++ * points in between get wider with their age, as from step to step. */
++static void DrawHealingWindRibbonBetween(HealingWindRibbon *ribbon, int count)
++{
++    FRAME {
++        SLOT int turnMatrix[11];
++        SLOT s16 added[4];
++        SLOT s16 corners[4][4];
++        SLOT ref<PsxShadedQuad> quad;
++        SLOT int flags;
++        SLOT int interpolation;
++    } L;
++    const int frame = ribbon->frame + 1;
++    const int nextCount = frame <= 8 ? frame : frame <= 12 ? 8 : 20 - frame;
++    const float part = PartNowF(1), oldEnd = part * (count + 1 - nextCount), newEnd = count - 1 + part;
++    float at, place[3];
++    int piece, i, colour, lastColour = 0;
++
++    healingWindRibbonTurnY = ribbon->angle;
++    PsxRotMatrixYXZ((EffectScratchVector *)healingWindRibbonTurn, (PsxMatrix *)L.turnMatrix);
++    PsxApplyMatrixSV((PsxMatrix *)L.turnMatrix, AT(EffectScratchVector *, (REF(ribbon) + 12)), (PointWork *)L.added);
++    L.added[0] += healingWindActorPlace->x;
++    L.added[1] += healingWindActorPlace->y;
++    L.added[2] += healingWindActorPlace->z;
++    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
++    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
++    UpdateGteMatrices();
++    for (piece = (int)oldEnd, at = oldEnd; ; at = piece < count ? (float)piece : newEnd) {
++        GetHealingWindRibbonPlace(ribbon, count, at, L.added, place);
++        for (i = 0; i < 2; i++) {
++            const float halfWidth = (count - at + part) * 20;
++            L.corners[2 + i][0] = (s16)place[0];
++            L.corners[2 + i][1] = (s16)(place[1] + (i ? halfWidth : -halfWidth));
++            L.corners[2 + i][2] = (s16)place[2];
++        }
++        colour = 0x3a000000 + (int)((at - oldEnd) * 16) * 0x10101;
++        if (at > oldEnd) {
++            L.quad = (PsxShadedQuad *)healingWindPacketPointer;
++            if (REF(PsxRotAverage4((QuadCorners *)L.corners[0], (SmokeEffectTask *)L.corners[1], (TrailEdge *)L.corners[2], (SmokeEffectTask *)L.corners[3], REF(&L.interpolation), &L.flags)) > 0) {
++                L.quad->tag = 0x8000000;
++                L.quad->colour1 = lastColour;
++                L.quad->colour0 = lastColour;
++                L.quad->colour3 = colour;
++                L.quad->colour2 = colour;
++                DrawPsxPrimitive((PsxPacket *)L.quad);
++            }
++        }
++        if (at >= newEnd) {
++            break;
++        }
++        *(Block16 *)L.corners[0] = *(Block16 *)L.corners[2];
++        lastColour = colour;
++        piece++;
+     }
+ }
+ 
+@@ -364,6 +435,8 @@
+         return;
+     }
+     if (L.point_count < 2) {
++    } else if (sceneQuarter) {
++        DrawHealingWindRibbonBetween(ribbon, L.point_count);
+     } else {
+         PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);

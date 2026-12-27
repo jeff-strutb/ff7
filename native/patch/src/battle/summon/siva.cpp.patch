@@ -1,0 +1,165 @@
+--- a/src/battle/summon/siva.cpp
++++ b/src/battle/summon/siva.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of Shiva's summon.
+  * HOW: Loads the set of drawings from the folder SUMMON/SIVA, with keep kind 0, unless it is
+@@ -462,6 +463,8 @@
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     sparksLeft = 0;
++    SceneKeeps(shivaGlitterRoutines, 500 * sizeof *shivaGlitterRoutines);
++    SceneKeeps(shivaGlitterSparks, 500 * sizeof *shivaGlitterSparks);
+     for (spark = 0; spark < 500; spark++) {
+         if (shivaGlitterRoutines[spark]) {
+             (AT(int (*)(int), shivaGlitterRoutines[spark]))(spark * 12 + REF(&shivaGlitterSparks[0].state));
+@@ -511,6 +514,7 @@
+     shivaColdX = shivaColdScratch->x + shivaColdScratch->boneX;
+     shivaColdY = shivaColdScratch->y + shivaColdScratch->boneY;
+     shivaColdZ = shivaColdScratch->z + shivaColdScratch->boneZ;
++    SceneDraws();                                /* between two beats too: the pictures hang on the matrix and on the bone */
+     if (battlePaused) {
+     } else {
+         time = oneScene->frame;
+@@ -694,6 +698,7 @@
+     int i;
+     ScratchCorners *place;
+     int unused[2];
++    ShivaSnowflake flake;
+ 
+     flakes = 0;
+     place = GetScratchpad(0);
+@@ -701,7 +706,16 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     for (i = 0; i < 200; i++) {
+-        if (shivaSnowflakes[i].framesLeft) {
++        SceneMoves(&shivaSnowflakes[i].framesLeft);
++        if (sceneQuarter && shivaSnowflakes[i].framesLeft) {     /* on the way that the next step will take it */
++            flake = shivaSnowflakes[i];
++            PushShivaSnowflake(&flake);
++            place->corner0X = flake.x + PartNow(flake.speedX);
++            place->corner0Y = flake.y + PartNow(flake.speedY);
++            place->corner0Z = flake.z + PartNow(flake.speedZ);
++            (AT(int (*)(int, int, int), flake.drawRoutine))(REF(place), i * 24 + REF(&shivaSnowflakes[0].x), flake.framesLeft);
++            flakes++;
++        } else if (shivaSnowflakes[i].framesLeft) {
+             if (!battlePaused) {
+                 PushShivaSnowflake(&shivaSnowflakes[i]);
+             }
+@@ -898,7 +912,7 @@
+     L.depth = PsxTransformCorner0(place, REF(&L.screen), &L.transformFlag);
+     if (!(L.transformFlag & 0x60000)) {
+         L.packet->tag = 0x3000000;
+-        L.oneGrey = (20 - framesLeft) * 8 + 20;
++        L.oneGrey = (20 - framesLeft) * 8 + 20 + PartNow(8);
+         L.oneGrey = L.oneGrey | L.oneGrey * 256 | L.oneGrey << 16;
+         L.packet->colour = L.oneGrey | 0x62000000;
+         L.packet->uv0 = 0x20002;
+@@ -923,7 +937,7 @@
+     shivaSpotlightModel = GetDrawingOfSet(6, shivaDrawings);
+     time = task->frame;
+     if (time < 30) {
+-        theProgress = (time << 12) / 30;
++        theProgress = FrameBy(time, 0x1000) / 30;
+         shivaSpotlightFade = 0x1000 - theProgress;
+     } else {
+         time -= 30;
+@@ -932,7 +946,7 @@
+         } else {
+             time -= 50;
+             if (time < 20) {
+-                theProgress = (time << 12) / 20;
++                theProgress = FrameBy(time, 0x1000) / 20;
+                 shivaSpotlightFade = theProgress;
+             } else {
+                 task->state = 0xffff;
+@@ -1001,13 +1015,13 @@
+     shivaColdBallModel = GetDrawingOfSet(7, shivaDrawings);
+     time = task->frame;
+     if (time < 50) {
+-        theProgress = (time << 12) / 50;
++        theProgress = FrameBy(time, 0x1000) / 50;
+         size = (theProgress * 0xb80 >> 12) + 128;
+         shivaColdBallFade = 0;
+     } else {
+         time -= 50;
+         if (time < 15) {
+-            theProgress = (time << 12) / 15;
++            theProgress = FrameBy(time, 0x1000) / 15;
+             shivaColdBallFade = theProgress;
+             theProgress = EaseShivaProgress(theProgress, 960);
+             size = (theProgress * 0x3400 >> 12) + 0xc00;
+@@ -1044,7 +1058,7 @@
+     shivaColdShellModel = GetDrawingOfSet(8, shivaDrawings);
+     time = shell->frame;
+     if (time < 8) {
+-        part = (time << 12) / 8;
++        part = FrameBy(time, 0x1000) / 8;
+         shivaColdShellFade = 0x1000 - part;
+     } else {
+         time -= 8;
+@@ -1059,7 +1073,7 @@
+     shivaChargeScratch->transX = shivaColdX;
+     shivaChargeScratch->transY = shivaColdY;
+     shivaChargeScratch->transZ = shivaColdZ;
+-    part = (shell->frame << 12) / 10;
++    part = FrameBy(shell->frame, 0x1000) / 10;
+     shivaChargeScratch->scaleZ = (part * -0x3000 >> 12) + 0x3000;
+     shivaChargeScratch->scaleY = shivaChargeScratch->scaleZ;
+     shivaChargeScratch->scaleX = shivaChargeScratch->scaleY;
+@@ -1159,9 +1173,9 @@
+         shivaParticleScratch = (ShivaParticleScratch *)GetScratchpad(0);
+     }
+     shivaParticleModel = GetDrawingOfSet(4, shivaDrawings);
+-    particle->matrix->transX = particle->x;
+-    particle->matrix->transY = particle->y;
+-    particle->matrix->transZ = particle->z;
++    particle->matrix->transX = particle->x - PartNow(particle->stepX);
++    particle->matrix->transY = particle->y - PartNow(particle->stepY);
++    particle->matrix->transZ = particle->z - PartNow(particle->stepZ);
+     PsxCompMatrix((PsxMatrix *)shivaToCamera, (char *)particle->matrix, AT(PsxMatrixNode *, (REF(shivaParticleScratch) + 24)));
+     shivaParticleScratch->scaleZ = particle->valueA;
+     shivaParticleScratch->scaleY = shivaParticleScratch->scaleZ;
+@@ -1353,7 +1367,7 @@
+         shivaBlockFade = 0;
+         shivaBurstFade = 0;
+         if (time < 5) {
+-            part = (time << 12) / 5;
++            part = FrameBy(time, 0x1000) / 5;
+             shivaIceScratch->scaleZ = part * 0x1200 >> 12;
+             shivaIceScratch->scaleY = shivaIceScratch->scaleZ;
+             shivaIceScratch->scaleX = shivaIceScratch->scaleY;
+@@ -1370,13 +1384,15 @@
+     } else {
+         time -= 25;
+         if (time < 30) {
+-            part = (time << 12) / 30;
+-            if (!time) {
++            part = FrameBy(time, 0x1000) / 30;
++            if (!time && !sceneBetween) {
+                 shivaIceScratch->scaleZ = 0x1200;
+                 shivaIceScratch->scaleY = 0x1200;
+                 shivaIceScratch->scaleX = 0x1200;
+                 PsxScaleMatrix(theBlock->matrix, AT(ScaleWork *, (REF(shivaIceScratch) + 8)));
+             }
++            SceneDraws();
++            SceneTurns(&theBlock->x, &theBlock->y, &theBlock->z);
+             PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(theBlock) + 4)), AT(PsxMatrix *, (REF(shivaIceScratch) + 24)));
+             if (!battlePaused) {
+                 theBlock->x += theBlock->stepX;
+@@ -1511,9 +1527,9 @@
+             shivaIcePieces[piece].speedY = shivaIcePieces[piece].speedY * 0xe00 >> 12;
+             shivaIcePieces[piece].speedZ = shivaIcePieces[piece].speedZ * 0xe00 >> 12;
+         }
+-        turnMatrix->transX = shivaIcePieces[piece].x;
+-        turnMatrix->transY = shivaIcePieces[piece].y;
+-        turnMatrix->transZ = shivaIcePieces[piece].z;
++        turnMatrix->transX = shivaIcePieces[piece].x + PartNow(shivaIcePieces[piece].speedX);
++        turnMatrix->transY = shivaIcePieces[piece].y + PartNow(shivaIcePieces[piece].speedY);
++        turnMatrix->transZ = shivaIcePieces[piece].z + PartNow(shivaIcePieces[piece].speedZ);
+         PsxCompMatrix(blockToCamera, (char *)turnMatrix, AT(PsxMatrixNode *, (piece * 30 + REF(shivaPieceMatrices))));
+     }
+ }

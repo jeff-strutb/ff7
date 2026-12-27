@@ -1,6 +1,179 @@
 --- a/src/battle/limit2/night.cpp
 +++ b/src/battle/limit2/night.cpp
-@@ -939,6 +939,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Nightmare into the battle's drawings, unless
+  *      they are there already.
+@@ -411,6 +412,10 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+         SLOT u8 oneLight;
++        SLOT s16 placeNow[4];
++        SLOT s16 placeBefore[4];
++        SLOT s16 smokePlace[4];
++        SLOT int nextSmoke;
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+@@ -421,6 +426,8 @@
+             L.task->otherActor++;
+         }
+     } else {
++        SceneTurns(&L.task->stepX);
++        SceneMoves(&L.task->y);
+         L.thisTurn[0] = 0;
+         L.thisTurn[1] = L.task->stepX;
+         L.leanZ = 0;
+@@ -444,22 +451,32 @@
+         } else {
+             L.newestPlace = L.trailHere[4];
+             L.thePreviousPlace = L.trailHere[5];
+-            L.flatX = L.trailPlaces[L.newestPlace].x - L.trailPlaces[L.thePreviousPlace].x;
++            *(Block8 *)L.placeNow = *(Block8 *)&L.trailPlaces[L.newestPlace];
++            *(Block8 *)L.placeBefore = *(Block8 *)&L.trailPlaces[L.thePreviousPlace];
++            if (sceneQuarter) {                  /* the last two places, both as far on */
++                for (L.curAngle = 0; L.curAngle < 3; L.curAngle++) {
++                    L.placeBefore[L.curAngle] = WayNow(L.placeBefore[L.curAngle], L.placeNow[L.curAngle]);
++                }
++                L.placeNow[0] = L.cur_place[0];
++                L.placeNow[1] = L.cur_place[1];
++                L.placeNow[2] = L.flightZHere;
++            }
++            L.flatX = L.placeNow[0] - L.placeBefore[0];
+             L.headingY = 0;
+-            L.ownFlatZ = L.trailPlaces[L.newestPlace].z - L.trailPlaces[L.thePreviousPlace].z;
++            L.ownFlatZ = L.placeNow[2] - L.placeBefore[2];
+             PsxVectorNormal((EffectScratchWork *)&L.flatX, (EffectScratchWork *)&L.flatX);
+             L.curAngle = AngleBetweenVectors((ScaleWork *)nightmareGhostForward, (ScaleWork *)&L.flatX, (EffectScratchWork *)&L.myAxisX);
+             BuildAxisAngleMatrix(L.curAngle, (PsxMatrix *)L.turnMatrix, (EffectScratchWork *)&L.myAxisX);
+-            L.myAxisX = L.trailPlaces[L.newestPlace].x - L.trailPlaces[L.thePreviousPlace].x;
+-            L.oneAxisY = L.trailPlaces[L.newestPlace].y - L.trailPlaces[L.thePreviousPlace].y;
+-            L.axis_z_held = L.trailPlaces[L.newestPlace].z - L.trailPlaces[L.thePreviousPlace].z;
++            L.myAxisX = L.placeNow[0] - L.placeBefore[0];
++            L.oneAxisY = L.placeNow[1] - L.placeBefore[1];
++            L.axis_z_held = L.placeNow[2] - L.placeBefore[2];
+             PsxVectorNormal((EffectScratchWork *)&L.myAxisX, (EffectScratchWork *)&L.myAxisX);
+             L.curAngle = AngleBetweenVectors((ScaleWork *)&L.flatX, (ScaleWork *)&L.myAxisX, (EffectScratchWork *)&L.myAxisX);
+             BuildAxisAngleMatrix(L.curAngle, (PsxMatrix *)L.tiltMatrixHere, (EffectScratchWork *)&L.myAxisX);
+             PsxMulMatrix2((PsxMatrix *)L.tiltMatrixHere, (PsxMatrixNode *)L.turnMatrix);
+-            *(int *)((char *)L.shiftXY + 2) = L.trailPlaces[L.newestPlace].x;
+-            *(int *)((char *)L.shiftXY + 6) = L.trailPlaces[L.newestPlace].y;
+-            *(int *)((char *)L.shiftDepth + 2) = L.trailPlaces[L.newestPlace].z;
++            *(int *)((char *)L.shiftXY + 2) = L.placeNow[0];
++            *(int *)((char *)L.shiftXY + 6) = L.placeNow[1];
++            *(int *)((char *)L.shiftDepth + 2) = L.placeNow[2];
+             L.scaleZ = L.task->valueD;
+             L.curScaleY = L.scaleZ;
+             L.scaleX = L.curScaleY;
+@@ -475,12 +492,12 @@
+             L.request->texturePage = 0;
+             L.request->palette = 0;
+             if (L.task->frame < 4) {
+-                L.request->fade = 0x1000 - L.task->frame * 512;
+-                L.oneLight = L.task->frame * 14;
++                L.request->fade = WayNow(0x1000 - L.task->frame * 512, L.task->frame < 3 ? 0x1000 - (L.task->frame + 1) * 512 : 0);
++                L.oneLight = WayNow(L.task->frame * 14, L.task->frame < 3 ? (L.task->frame + 1) * 14 : 112);
+             } else if (L.task->frame >= 20) {
+                 L.newestPlace = L.task->frame - 20;
+-                L.request->fade = L.newestPlace * 512;
+-                L.oneLight = 112 - L.newestPlace * 14;
++                L.request->fade = WithinNow(FrameBy(L.newestPlace, 512), 0x1000);
++                L.oneLight = WithinNow(112 - FrameBy(L.newestPlace, 14), 112);
+             } else {
+                 L.request->fade = 0;
+                 L.oneLight = 112;
+@@ -499,7 +516,14 @@
+                     L.newestPlace = 0;
+                 }
+                 nightmareSmokeFrame = L.curAngle * 2;
+-                PlaceScaledBillboard(AT(EffectScratchVector *, L.trailHere[L.newestPlace + 6]), L.thePreviousPlace, -(L.thePreviousPlace >> 4));
++                *(Block8 *)L.smokePlace = *AT(Block8 *, L.trailHere[L.newestPlace + 6]);
++                if (sceneQuarter && L.trailHere[2] == L.trailHere[3] - 1) {      /* a full trail follows, place by place */
++                    L.nextSmoke = L.curAngle + 1 < L.trailHere[2] ? L.trailHere[(L.newestPlace + 1 & 7) + 6] : 0;
++                    for (L.unused = 0; L.unused < 3; L.unused++) {
++                        L.smokePlace[L.unused] = L.nextSmoke ? WayNow(L.smokePlace[L.unused], AT(s16 *, L.nextSmoke)[L.unused]) : L.placeNow[L.unused];
++                    }
++                }
++                PlaceScaledBillboard((EffectScratchVector *)L.smokePlace, L.thePreviousPlace, -(L.thePreviousPlace >> 4));
+                 effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&nightmareSmokeSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+             }
+             if (L.task->frame >= 28) {
+@@ -591,6 +615,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->valueD);
+     L.turn[0] = 0;
+     L.turn[1] = L.task->stepX;
+     L.turnZNow = 0;
+@@ -624,7 +650,7 @@
+         L.drawWork->farRed = 96;
+         L.drawWork->farGreen = 8;
+         L.drawWork->farBlue = 128;
+-        L.colourShare = 0x1000 / L.ownPartLength * L.task->frame;
++        L.colourShare = FrameBy(L.task->frame, 0x1000 / L.ownPartLength);
+     } else if (L.task->frame < L.ownPartLength * 2) {
+         L.drawWork->baseRed = 96;
+         L.drawWork->baseGreen = 8;
+@@ -632,7 +658,7 @@
+         L.drawWork->farRed = 16;
+         L.drawWork->farGreen = 8;
+         L.drawWork->farBlue = 128;
+-        L.colourShare = 0x1000 / L.ownPartLength * (L.task->frame - L.ownPartLength);
++        L.colourShare = FrameBy(L.task->frame - L.ownPartLength, 0x1000 / L.ownPartLength);
+     } else if (L.task->frame < 9) {
+         L.drawWork->baseRed = 16;
+         L.drawWork->baseGreen = 8;
+@@ -648,7 +674,7 @@
+         L.drawWork->farRed = 0;
+         L.drawWork->farGreen = 0;
+         L.drawWork->farBlue = 0;
+-        L.colourShare = (L.task->frame - 9) * 512;
++        L.colourShare = FrameBy(L.task->frame - 9, 512);
+     }
+     effectPacketPointer = DrawNightmareStreak(L.drawWork, L.colourShare);
+     if (L.task->frame >= L.task->target) {
+@@ -795,9 +821,8 @@
+ 
+ /* WHAT IT DOES: Task of the whirl of wind round the target of Nightmare.
+  * HOW: The model turns, gets wider each frame, and higher for the first 22 frames. The picture
+- *      of the wind is set for all four kinds of blended face. The model is drawn twice: first
+- *      with whatever options are left in the work memory, then with its own. It fades from
+- *      frame 24 and ends at 36. The first frame plays its sound.
++ *      of the wind is set for all four kinds of blended face. The model is drawn once, as on the
++ *      PlayStation. It fades from frame 24 and ends at 36. The first frame plays its sound.
+  * Entry: the task slot that is running.
+  * Exit: nothing. */
+ /* @implements 0x004632FE ff7 UpdateNightmareWhirl */
+@@ -818,6 +843,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->stepZ, &L.task->valueC);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->stepX;
+     L.turnZ = 0;
+@@ -839,14 +866,13 @@
+     SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(5, nightmareDrawings)));
+     SetPrimitiveSprite(11, 4, REF(GetSpriteOfSet(6, nightmareDrawings)));
+     SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(7, nightmareDrawings)));
+-    effectPacketPointer = (PsxTexturedPacket *)DrawNightmareWind(L.request, battleOrderingTable + 112, 12, REF(effectPacketPointer));
+     L.request->flags = 40;
+     L.request->textureScroll = 0;
+     L.request->fade = 128;
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 24) {
+-        L.request->fade -= (L.task->frame - 24) * 10;
++        L.request->fade -= FrameBy(L.task->frame - 24, 10);
+     }
+     effectPacketPointer = (PsxTexturedPacket *)DrawNightmareWind(L.request, battleOrderingTable + 112, 12, REF(effectPacketPointer));
+     if (L.task->frame >= 36) {
+@@ -939,6 +965,7 @@
                          L.trianglePacketUsed->colour = L.shade[0];
                      }
                  } else {

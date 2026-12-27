@@ -1,0 +1,42 @@
+--- a/src/battle/special/kaen2.cpp
++++ b/src/battle/special/kaen2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAEN2,
+  *      flame, unless they are there already.
+@@ -167,6 +168,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.firstDrawing = 10;
+     L.drawingB = 11;
+     L.thirdDrawing = 8;
+@@ -218,6 +220,8 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
++    SceneTurns(&L.current->valueC);
+     kaen2StoneSprite = GetSecondOfSet(12, kaen2Set);
+     kaen2StoneTexture = GetSpriteOfSet(12, kaen2Set);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -241,7 +245,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+     kaen2StoneFrame = L.current->stepC;
+     kaen2StoneCode = L.curBrightness - 8 ? 46 : 44;
+-    kaen2StoneBlue = L.curBrightness * 16;
++    kaen2StoneBlue = L.curBrightness * 16 - (L.curBrightness < 8 ? PartNow(16) : 0);
+     kaen2StoneGreen = kaen2StoneBlue;
+     kaen2StoneRed = kaen2StoneGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kaen2StoneSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -292,6 +296,7 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
+     kaen2GlowSprite = GetSecondOfSet(9, kaen2Set);
+     kaen2GlowTexture = GetSpriteOfSet(9, kaen2Set);
+     L.firstDrawing = 0;

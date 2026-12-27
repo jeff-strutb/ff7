@@ -1,6 +1,62 @@
 --- a/src/battle/yasui/deadsef.cpp
 +++ b/src/battle/yasui/deadsef.cpp
-@@ -695,6 +695,21 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of the death of the last boss.
+  * HOW: Loads the set of drawings from the folder SUMMON/LASTBOSS, with keep kind 0, unless it
+@@ -641,6 +642,37 @@
+     return face;
+ }
+ 
++/* WHAT IT DOES: Puts the loose faces of the boss on their way to the next frame, between two beats.
++ * HOW: Lets them take the next step and mixes the two. All of it is put back after the tick.
++ * Entry: the next frame.
++ * Exit: nothing; middles, corners and fades of the faces are changed. */
++static void MoveDeadSephirothFacesBetween(int frame)
++{
++    static DeadSephirothFaceCorners corners[0x97c];
++    static DeadSephirothFacePlace places[0x97c];
++    static s16 fades[0x97c];
++    int face, i;
++    s16 *to;
++
++    for (face = 0; face < 0x97c; face++) {
++        corners[face] = deadSephirothFaceCorners[face];
++        places[face] = deadSephirothFacePlaces[face];
++        fades[face] = deadSephirothFaceFades[face];
++    }
++    MoveDeadSephirothFaces(frame);
++    for (face = 0; face < 0x97c; face++) {
++        to = (s16 *)&deadSephirothFaceCorners[face];
++        for (i = 0; i < 16; i++) {
++            to[i] = WayNow(((s16 *)&corners[face])[i], to[i]);
++        }
++        deadSephirothFacePlaces[face].x = WayNow(places[face].x, deadSephirothFacePlaces[face].x);
++        deadSephirothFacePlaces[face].y = WayNow(places[face].y, deadSephirothFacePlaces[face].y);
++        deadSephirothFacePlaces[face].z = WayNow(places[face].z, deadSephirothFacePlaces[face].z);
++        deadSephirothFaceFades[face] = WayNow(fades[face], deadSephirothFaceFades[face]);
++    }
++}
++
++
+ /* WHAT IT DOES: Task that moves and draws the loose faces of the boss for 510 frames.
+  * HOW: All faces are drawn part by part with the textures of the boss; the lists of the faces
+  *      run on from part to part. The whole body and the start of the rays move by 30 a frame
+@@ -666,7 +698,10 @@
+     }
+     if (!battlePaused) {
+         MoveDeadSephirothFaces(L.task->frame);
+-    }
++    } else if (sceneQuarter) {
++        MoveDeadSephirothFacesBetween(L.task->frame + 1);
++    }
++    SceneMoves(&deadSephirothBodyZ);
+     L.theCorners = REF(&deadSephirothFaceCorners[0].corner0X);
+     L.middles = REF(&deadSephirothFacePlaces[0].x);
+     L.fades = REF(&deadSephirothFaceFades[0]);
+@@ -695,6 +730,21 @@
          }
      }
  }
@@ -22,7 +78,7 @@
  
  /* WHAT IT DOES: Draws the loose faces of one body part of the boss.
   * HOW: Goes through the four lists of the mesh: textured triangles, textured quads, shaded
-@@ -775,12 +790,13 @@
+@@ -775,12 +825,13 @@
                      L.packet->colour = L.shadeHere[0];
                  }
              } else {
@@ -37,7 +93,7 @@
          }
          L.oneFade++;
          *(int *)&L.myFace += 16;
-@@ -830,7 +846,7 @@
+@@ -830,7 +881,7 @@
              if (request->flags & 8) {
                  *(u8 *)((char *)L.myQuadPacket + 7) |= 2;
              }
@@ -46,3 +102,90 @@
          }
          L.theCorners++;
          L.curMiddle++;
+@@ -1061,6 +1112,23 @@
+     }
+ }
+ 
++/* WHAT IT DOES: Tells how far the start of the rays has moved along the z axis when a ray is drawn.
++ * HOW: The task of the loose faces moves it by 30 a frame. A ray before that task has drawn with the place of before.
++ * Entry: nothing; the running effect task is the ray.
++ * Exit: the way from the place in the variable, 0 on the beat. */
++static int DeadSephirothRayWayBetween(void)
++{
++    int slot;
++
++    for (slot = 0; sceneQuarter && slot < 100; slot++) {
++        if (effectTaskRoutines[slot] == REF(DissolveDeadSephirothTask)) {
++            return (currentEffectTask < slot ? 30 : 0) - PartNow(30);
++        }
++    }
++    return 0;
++}
++
++
+ /* WHAT IT DOES: Task that draws one ray of light out of the boss.
+  * HOW: Comes in 20 frames, stays for 5 and goes in 20. It faces the camera, turned about the
+  *      line of sight by its angle, and starts a little away from the middle.
+@@ -1073,6 +1141,7 @@
+     int fade;
+     ShownEffectTask *theRay;
+     int time;
++    PsxShortVector place;
+ 
+     theRay = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     if (!(deadSephirothRayScratchSet & 1)) {
+@@ -1081,7 +1150,7 @@
+     }
+     time = theRay->frame;
+     if (time < 20) {
+-        theProgress = (time << 12) / 20;
++        theProgress = FrameBy(time, 0x1000) / 20;
+         fade = 0x1000 - theProgress;
+     } else {
+         time -= 20;
+@@ -1090,7 +1159,7 @@
+         } else {
+             time -= 5;
+             if (time < 20) {
+-                theProgress = (time << 12) / 20;
++                theProgress = FrameBy(time, 0x1000) / 20;
+                 fade = theProgress;
+             } else {
+                 theRay->state = 0xffff;
+@@ -1098,7 +1167,10 @@
+             }
+         }
+     }
+-    PlaceBillboard((EffectScratchVector *)&deadSephirothRayX, 0, (PsxMatrix *)deadSephirothRayMatrix);
++    place.x = deadSephirothRayX;
++    place.y = deadSephirothRayY;
++    place.z = deadSephirothRayZ + DeadSephirothRayWayBetween();
++    PlaceBillboard((EffectScratchVector *)&place, 0, (PsxMatrix *)deadSephirothRayMatrix);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(theRay) + 12)), AT(PsxMatrix *, (REF(deadSephirothRayScratch) + 16)));
+     deadSephirothRayScratch->shiftZ = 0;
+     deadSephirothRayScratch->shiftY = 0;
+@@ -1184,13 +1256,13 @@
+     deadSephirothGlintModel = GetDrawingOfSet(0, deadSephirothDrawings);
+     time = theGlint->frame;
+     if (time < 2) {
+-        progress = (time << 12) / 2;
++        progress = FrameBy(time, 0x1000) / 2;
+         easedPart = EaseDeadSephirothProgress(progress, 511);
+         size = theGlint->valueC * easedPart >> 12;
+     } else {
+         time -= 2;
+         if (time < 2) {
+-            progress = (time << 12) / 2;
++            progress = FrameBy(time, 0x1000) / 2;
+             easedPart = EaseDeadSephirothProgress(progress, -511);
+             size = theGlint->valueC + ((0 - theGlint->valueC) * easedPart >> 12);
+         } else {
+@@ -1222,7 +1294,7 @@
+     L.task = &drawTasks[currentDrawTask];
+     L.time = L.task->frame;
+     if (L.time < 60) {
+-        L.theProgress = (L.time << 12) / 60;
++        L.theProgress = FrameBy(L.time, 0x1000) / 60;
+         *(int *)&L.shade = L.theProgress * 255 >> 12;
+     } else {
+         *(int *)&L.shade = 255;

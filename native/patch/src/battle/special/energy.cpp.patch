@@ -1,0 +1,189 @@
+--- a/src/battle/special/energy.cpp
++++ b/src/battle/special/energy.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the energy shot: 9 models and 4 sprites from the folder
+  *      SPECIAL/ENERGY.
+@@ -196,6 +197,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     energyShotFragmentAnimation = GetSecondOfSet(11, energyShotDrawings);
+     energyShotFragmentTexture = GetSpriteOfSet(11, energyShotDrawings);
+     for (L.index = 0; L.index < 3; L.index++) {
+@@ -219,7 +222,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     energyShotFragmentFrame = L.oneTask->stepC;
+     energyShotFragmentCode = energyShotBrightness - 8 ? 46 : 44;
+-    energyShotFragmentBlue = energyShotBrightness * 16;
++    energyShotFragmentBlue = energyShotBrightness * 16 - (L.oneTask->frame < 22 ? 0 : PartNow(16));
+     energyShotFragmentGreen = energyShotFragmentBlue;
+     energyShotFragmentRed = energyShotFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&energyShotFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -263,7 +266,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     energyShotRingModel = GetDrawingOfSet(6, energyShotDrawings);
+     PsxRotMatrix((EffectScratchVector *)energyShotRingTurn, (PsxTurnMatrix *)L.ringMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&L.scaleX);
+@@ -274,7 +277,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    energyShotRingFade = L.task->frame * 256;
++    energyShotRingFade = FrameBy(L.task->frame, 256);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotRingModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -322,11 +325,14 @@
+     L.dome = &effectTasks[currentEffectTask];
+     energyShotDomeModel = GetDrawingOfSet(7, energyShotDrawings);
+     L.brightness = 16;
+-    L.theTurn[1] = L.dome->frame * 64;
++    if (L.dome->frame > 15) {
++        L.brightness = 31 - L.dome->frame;
++    }
++    L.theTurn[1] = FrameBy(L.dome->frame, 64);
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.domeMatrix);
+-    L.curScaleZ = L.dome->frame * 300 + 0x1000;
++    L.curScaleZ = FrameBy(L.dome->frame, 300) + 0x1000;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.domeMatrix, (ScaleWork *)&L.scale);
+@@ -338,18 +344,18 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     energyShotDomeModelFlags = 40;
+-    energyShotDomeFade = L.brightness * 8;
++    energyShotDomeFade = L.brightness * 8 - (L.dome->frame < 15 ? 0 : PartNow(8));
+     energyShotDomeModel = GetDrawingOfSet(7, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotDomeModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     energyShotDomeModelFlags = 168;
+     energyShotDomeModel = GetDrawingOfSet(8, energyShotDrawings);
+-    energyShotDomeFade = 0x1000 - L.brightness * 512;
++    energyShotDomeFade = 0x1000 - L.brightness * 512 + (L.dome->frame < 15 ? 0 : PartNow(512));
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotDomeModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+-    L.theTurn[1] = -L.dome->frame * 64;
++    L.theTurn[1] = -FrameBy(L.dome->frame, 64);
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.domeMatrix);
+-    L.curScaleZ = L.dome->frame * 280 + 0x800;
++    L.curScaleZ = FrameBy(L.dome->frame, 280) + 0x800;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.domeMatrix, (ScaleWork *)&L.scale);
+@@ -360,7 +366,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     energyShotDomeModelFlags = 40;
+-    energyShotDomeFade = L.brightness * 8;
++    energyShotDomeFade = L.brightness * 8 - (L.dome->frame < 15 ? 0 : PartNow(8));
+     energyShotDomeModel = GetDrawingOfSet(7, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotDomeModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     if (battlePaused) {
+@@ -377,9 +383,6 @@
+             }
+         }
+         cameraTargetY += L.dome->frame % 2 * 16 - 8;
+-        if (L.dome->frame > 14) {
+-            L.brightness--;
+-        }
+         L.dome->frame++;
+         if (L.dome->frame == 30) {
+             L.dome->state = 0xffff;
+@@ -450,9 +453,9 @@
+     energyShotMuzzleLightAnimation = GetSecondOfSet(9, energyShotDrawings);
+     energyShotMuzzleLightTexture = GetSpriteOfSet(9, energyShotDrawings);
+     brightness = light->frame < 6 ? 4 : 10 - light->frame;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), 0x3000 - light->frame * 600, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), 0x3000 - FrameBy(light->frame, 600), 0);
+     energyShotMuzzleLightFrame = light->frame % 2;
+-    energyShotMuzzleLightBlue = brightness * 32;
++    energyShotMuzzleLightBlue = brightness * 32 - (light->frame < 6 ? 0 : PartNow(32));
+     energyShotMuzzleLightGreen = energyShotMuzzleLightBlue;
+     energyShotMuzzleLightRed = energyShotMuzzleLightGreen;
+     energyShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&energyShotMuzzleLightAnimation, battleOrderingTable + 112, 12, energyShotPacketPointer);
+@@ -486,12 +489,12 @@
+     } L;
+ 
+     L.beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    energyShotBrightness = 8;
++    energyShotBrightness = L.beam->frame < 8 ? 8 : 22 - L.beam->frame * 2;
+     PsxRotMatrixYXZ((EffectScratchVector *)energyShotBeamTurn, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)energyShotAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = 0x2000 - L.beam->frame * 512;
++    L.curScaleZ = 0x2000 - FrameBy(L.beam->frame, 512);
+     L.scale = L.curScaleZ;
+-    L.scaleY = L.beam->valueD * L.beam->frame / 6;
++    L.scaleY = FrameBy(L.beam->frame, L.beam->valueD) / 6;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+     *(int *)((char *)L.matrixPlace + 2) = L.beam->x;
+     *(int *)((char *)L.matrixPlace + 6) = L.beam->y;
+@@ -500,16 +503,13 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    energyShotBeamFade = 0x1000 - energyShotBrightness * 256;
++    energyShotBeamFade = 0x1000 - energyShotBrightness * 256 + (L.beam->frame < 7 ? 0 : PartNow(512));
+     energyShotBeamModel = GetDrawingOfSet(1, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotBeamModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     energyShotBeamModel = GetDrawingOfSet(2, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotBeamModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     if (battlePaused) {
+     } else {
+-        if (L.beam->frame > 6) {
+-            energyShotBrightness -= 2;
+-        }
+         L.beam->frame++;
+         if (L.beam->frame == 10) {
+             L.beam->state = 0xffff;
+@@ -538,10 +538,10 @@
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     energyShotBallLightAnimation = GetSecondOfSet(9, energyShotDrawings);
+     energyShotBallLightTexture = GetSpriteOfSet(9, energyShotDrawings);
+-    energyShotBrightness = 8;
++    energyShotBrightness = L.task->frame < 4 ? 8 : 11 - L.task->frame;
+     energyShotBallX = 0;
+     energyShotBallY = 0;
+-    energyShotBallZ = L.task->valueD * L.task->frame / 6;
++    energyShotBallZ = FrameBy(L.task->frame, L.task->valueD) / 6;
+     energyShotAimPlaceX = L.task->x;
+     energyShotAimPlaceY = L.task->y;
+     energyShotAimPlaceZ = L.task->z;
+@@ -557,7 +557,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    energyShotBallFade = energyShotBrightness * 16;
++    energyShotBallFade = energyShotBrightness * 16 - (L.task->frame < 3 ? 0 : PartNow(16));
+     energyShotBallModel = GetDrawingOfSet(3, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotBallModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     energyShotBallModel = GetDrawingOfSet(4, energyShotDrawings);
+@@ -565,16 +565,13 @@
+     energyShotBallModel = GetDrawingOfSet(5, energyShotDrawings);
+     energyShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&energyShotBallModel, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     PlaceScaledBillboard((EffectScratchVector *)&energyShotBallX, 0x3000, 0);
+-    energyShotBallLightBlue = energyShotBrightness * 20;
++    energyShotBallLightBlue = energyShotBrightness * 20 - (L.task->frame < 3 ? 0 : PartNow(20));
+     energyShotBallLightGreen = energyShotBallLightBlue;
+     energyShotBallLightRed = energyShotBallLightGreen;
+     energyShotBallLightFrame = L.task->frame % 2;
+     energyShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&energyShotBallLightAnimation, battleOrderingTable + 112, 12, energyShotPacketPointer);
+     if (battlePaused) {
+     } else {
+-        if (L.task->frame > 2) {
+-            energyShotBrightness--;
+-        }
+         L.task->frame++;
+         if (L.task->frame == 10) {
+             L.task->state = 0xffff;

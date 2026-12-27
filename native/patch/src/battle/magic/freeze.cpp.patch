@@ -1,0 +1,141 @@
+--- a/src/battle/magic/freeze.cpp
++++ b/src/battle/magic/freeze.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites, the models and the sounds for the spell Freeze.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -212,7 +213,7 @@
+     freezeSnowAnimation = GetSecondOfSet(0, freezeSet);
+     freezeSnowTexture = GetSpriteOfSet(0, freezeSet);
+     if (flake->frame < 5) {
+-        freezeSnowBlue = flake->frame * 128 / 5;
++        freezeSnowBlue = FrameBy(flake->frame, 128) / 5;
+         freezeSnowGreen = freezeSnowBlue;
+         freezeSnowRed = freezeSnowGreen;
+     } else {
+@@ -228,7 +229,7 @@
+     } else {
+         theAge -= 25;
+         if (theAge < 5) {
+-            if (!theAge) {
++            if (!theAge && !sceneBetween) {
+                 flake->stepX = (freezeTargetX - flake->x) / 5;
+                 flake->stepY = (freezeTargetY - flake->y) / 5;
+                 flake->stepZ = (freezeTargetZ - flake->z) / 5;
+@@ -243,6 +244,20 @@
+             return;
+         }
+     }
++    if (sceneQuarter) {                          /* drawn after its step: a part of the next one */
++        theAge = flake->frame + flake->state + 1;
++        if (theAge < 25) {
++            flake->y += PartNow(PsxSin((flake->frame + 1 << 12) / 40) * 70 >> 12);
++        } else if (theAge == 25) {
++            flake->x += PartNow((freezeTargetX - flake->x) / 5);
++            flake->y += PartNow((freezeTargetY - flake->y) / 5);
++            flake->z += PartNow((freezeTargetZ - flake->z) / 5);
++        } else if (theAge < 30) {
++            flake->x += PartNow(flake->stepX);
++            flake->y += PartNow(flake->stepY);
++            flake->z += PartNow(flake->stepZ);
++        }
++    }
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(flake) + 4)), flake->valueC, 0);
+     freezePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&freezeSnowAnimation, battleOrderingTable + 112, 12, freezePacketPointer);
+     if (!battlePaused) {
+@@ -267,7 +282,7 @@
+     age = effect->frame;
+     if (age < 5) {
+         freezeBlockFlags = 136;
+-        freezeBlockFade = age * -0x1000 / 5 + 0x1000;
++        freezeBlockFade = FrameBy(age, -0x1000) / 5 + 0x1000;
+         freezeBlockModel = GetDrawingOfSet(2, freezeSet);
+     } else {
+         age -= 5;
+@@ -279,7 +294,7 @@
+             age -= 40;
+             if (age < 15) {
+                 freezeBlockFlags = 136;
+-                freezeBlockFade = (age << 12) / 15;
++                freezeBlockFade = FrameBy(age, 0x1000) / 15;
+                 freezeBlockModel = GetDrawingOfSet(2, freezeSet);
+             } else {
+                 effect->state = 0xffff;
+@@ -324,11 +339,11 @@
+     L.ageWord = L.flashHeld->frame;
+     if (L.ageWord < 4) {
+         freezeFlashFade = 0;
+-        L.scale = L.ageWord * 0x1100 / 4 + 0x400;
++        L.scale = FrameBy(L.ageWord, 0x1100) / 4 + 0x400;
+     } else {
+         L.ageWord -= 4;
+         if (L.ageWord < 4) {
+-            freezeFlashFade = (L.ageWord << 12) / 4;
++            freezeFlashFade = FrameBy(L.ageWord, 0x1000) / 4;
+             L.scale = 0x1500;
+         } else {
+             L.flashHeld->state = 0xffff;
+@@ -402,15 +417,15 @@
+     } else {
+         age -= 10;
+         if (age < 5) {
+-            freezeBreezeFade = (age << 12) / 5;
++            freezeBreezeFade = FrameBy(age, 0x1000) / 5;
+         } else {
+             effect->state = 0xffff;
+             return;
+         }
+     }
+-    freezeBreezeScaleZ = effect->frame * 0xf00 / 15 + 256;
++    freezeBreezeScaleZ = FrameBy(effect->frame, 0xf00) / 15 + 256;
+     freezeBreezeScaleX = freezeBreezeScaleZ;
+-    freezeBreezeScaleY = effect->frame * 0x700 / 15 + 256;
++    freezeBreezeScaleY = FrameBy(effect->frame, 0x700) / 15 + 256;
+     freezeBreezeX = effect->x;
+     freezeBreezeY = effect->y;
+     freezeBreezeZ = effect->z;
+@@ -442,7 +457,7 @@
+     if (age < 5) {
+         freezeBaseFlags = 128;
+         freezeBaseFade = 0;
+-        freezeBaseScaleZ = theBase->frame * 720 / 5 + 128;
++        freezeBaseScaleZ = FrameBy(theBase->frame, 720) / 5 + 128;
+         freezeBaseScaleY = freezeBaseScaleZ;
+         freezeBaseScaleX = freezeBaseScaleY;
+         freezeBaseModel = GetDrawingOfSet(3, freezeSet);
+@@ -459,7 +474,7 @@
+             age -= 30;
+             if (age < 15) {
+                 freezeBaseFlags = 136;
+-                freezeBaseFade = (age << 12) / 15;
++                freezeBaseFade = FrameBy(age, 0x1000) / 15;
+                 freezeBaseScaleZ = 848;
+                 freezeBaseScaleY = freezeBaseScaleZ;
+                 freezeBaseScaleX = freezeBaseScaleY;
+@@ -525,6 +540,7 @@
+     int age;
+ 
+     effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&effect->valueC);
+     viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+     freezeRingModel = GetDrawingOfSet(7, freezeSet);
+     age = effect->frame;
+@@ -533,7 +549,7 @@
+     } else {
+         age -= 3;
+         if (age < 10) {
+-            freezeRingFade = (age << 12) / 10;
++            freezeRingFade = FrameBy(age, 0x1000) / 10;
+         } else {
+             effect->state = 0xffff;
+             return;
+@@ -616,6 +632,7 @@
+     MovingEffectTask *puff;
+ 
+     puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&puff->x, &puff->y, &puff->z);
+     freezeMistAnimation = GetSecondOfSet(6, freezeSet);
+     freezeMistTexture = GetSpriteOfSet(6, freezeSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puff) + 4)), puff->valueC, 0);

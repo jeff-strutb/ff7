@@ -1,0 +1,101 @@
+--- a/src/battle/limit3/s_d.cpp
++++ b/src/battle/limit3/s_d.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Stardust Ray, one of the limit breaks of Red
+  *      XIII.
+@@ -288,6 +289,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y);
+     L.myTurns[0] = 0;
+     L.myTurns[1] = 0;
+     L.turnAboutZ = L.task->stepX;
+@@ -338,9 +340,9 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     if (task->frame < 8) {
+-        brightness = task->frame * 16;
++        brightness = FrameBy(task->frame, 16);
+     } else if (task->frame >= 57) {
+-        brightness = 128 - (task->frame - 57) * 16;
++        brightness = WithinNow(128 - FrameBy(task->frame - 57, 16), 128);
+     } else {
+         brightness = 128;
+     }
+@@ -434,6 +436,7 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->stepZ);
+     L.curAngles[0] = 0;
+     L.curAngles[1] = 0;
+     L.turnAboutZ = 0;
+@@ -457,7 +460,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.effect->frame >= 4) {
+-        L.request->fade = (L.effect->frame - 4) * 512;
++        L.request->fade = WithinNow(FrameBy(L.effect->frame - 4, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     stardustRayPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, stardustRayPacketPointer);
+@@ -494,11 +497,15 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     scratch = (EffectScratchWork *)GetScratchpad(0);
++    SceneKeeps(stardustRayFlakes, 180 * sizeof stardustRayFlakes[0]);
+     stardustRayFlakeAnimation = GetSecondOfSet(3, stardustRayDrawings);
+     stardustRayFlakeTexture = GetSpriteOfSet(3, stardustRayDrawings);
+     for (star = 0; star < 180; star++) {
+         if (stardustRayFlakes[star].inUse) {
+-            stardustRayFlakeBlue = 128 - stardustRayFlakes[star].age * 4;
++            stardustRayFlakes[star].x += PartNow(stardustRayFlakes[star].stepX);
++            stardustRayFlakes[star].y += PartNow(stardustRayFlakes[star].stepY);
++            stardustRayFlakes[star].z += PartNow(stardustRayFlakes[star].stepZ);
++            stardustRayFlakeBlue = 128 - FrameBy(stardustRayFlakes[star].age, 4);
+             stardustRayFlakeGreen = stardustRayFlakeBlue;
+             stardustRayFlakeRed = stardustRayFlakeGreen;
+             billboardRef = PlaceScaledBillboard(AT(EffectScratchVector *, (star * 24 + REF(&stardustRayFlakes[0].x))), stardustRayFlakes[star].size, -(stardustRayFlakes[star].size >> 3));
+@@ -642,6 +649,7 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     scratch = (EffectScratchWork *)GetScratchpad(0);
++    SceneKeeps(stardustRaySpinners, 120 * sizeof stardustRaySpinners[0]);
+     scratch->pointX = 0;
+     scratch->pointY = 0;
+     scratch->pointZ = 0;
+@@ -649,8 +657,12 @@
+     stardustRaySpinnerTexture = GetSpriteOfSet(1, stardustRayDrawings);
+     for (star = 0; star < 120; star++) {
+         if (stardustRaySpinners[star].inUse) {
++            stardustRaySpinners[star].x += PartNow(stardustRaySpinners[star].stepX);
++            stardustRaySpinners[star].y += PartNow(stardustRaySpinners[star].stepY);
++            stardustRaySpinners[star].z += PartNow(stardustRaySpinners[star].stepZ);
++            stardustRaySpinners[star].turn += PartNow(stardustRaySpinners[star].turnStep);
+             if (stardustRaySpinners[star].age >= 16) {
+-                stardustRaySpinnerBlue = 128 - (stardustRaySpinners[star].age * 8 + (-128));
++                stardustRaySpinnerBlue = 128 - (FrameBy(stardustRaySpinners[star].age, 8) + (-128));
+                 stardustRaySpinnerGreen = stardustRaySpinnerBlue;
+                 stardustRaySpinnerRed = stardustRaySpinnerGreen;
+             } else {
+@@ -748,11 +760,15 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     scratch = (EffectScratchWork *)GetScratchpad(0);
++    SceneKeeps(stardustRayPlainStars, 120 * sizeof stardustRayPlainStars[0]);
+     stardustRayPlainStarAnimation = GetSecondOfSet(2, stardustRayDrawings);
+     stardustRayPlainStarTexture = GetSpriteOfSet(2, stardustRayDrawings);
+     for (star = 0; star < 120; star++) {
+         if (stardustRayPlainStars[star].inUse) {
+-            stardustRayPlainStarBlue = 128 - stardustRayPlainStars[star].age * 4;
++            stardustRayPlainStars[star].x += PartNow(stardustRayPlainStars[star].stepX);
++            stardustRayPlainStars[star].y += PartNow(stardustRayPlainStars[star].stepY);
++            stardustRayPlainStars[star].z += PartNow(stardustRayPlainStars[star].stepZ);
++            stardustRayPlainStarBlue = 128 - FrameBy(stardustRayPlainStars[star].age, 4);
+             stardustRayPlainStarGreen = stardustRayPlainStarBlue;
+             stardustRayPlainStarRed = stardustRayPlainStarGreen;
+             PlaceScaledBillboard(AT(EffectScratchVector *, (star * 24 + REF(&stardustRayPlainStars[0].x))), stardustRayPlainStars[star].size, -(stardustRayPlainStars[star].size >> 3));

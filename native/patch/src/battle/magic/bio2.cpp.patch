@@ -1,6 +1,48 @@
 --- a/src/battle/magic/bio2.cpp
 +++ b/src/battle/magic/bio2.cpp
-@@ -249,6 +249,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites and the pictures of the blobs of the spell Bio2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -133,20 +134,20 @@
+     int phaseFrame;
+ 
+     task = &effectTasks[currentEffectTask];
+-    bio2BlobMatrix = (PsxSin((task->frame + task->state * 3) * 273) * 80 >> 12) + 0x1000;
+-    bio2BlobScaleY = (PsxSin((task->frame + task->state * 3) * 409) * 80 >> 12) + 0x1000;
++    bio2BlobMatrix = (PsxSin(FrameBy(task->frame + task->state * 3, 273)) * 80 >> 12) + 0x1000;
++    bio2BlobScaleY = (PsxSin(FrameBy(task->frame + task->state * 3, 409)) * 80 >> 12) + 0x1000;
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        bio2BlobMatrix = bio2BlobMatrix * task->frame / 5;
+-        bio2BlobScaleY = bio2BlobScaleY * task->frame / 5;
++        bio2BlobMatrix = bio2BlobMatrix * FrameBy(task->frame, 4) / 20;
++        bio2BlobScaleY = bio2BlobScaleY * FrameBy(task->frame, 4) / 20;
+     } else {
+         phaseFrame -= 5;
+         if (phaseFrame < 20) {
+         } else {
+             phaseFrame -= 20;
+             if (phaseFrame < 5) {
+-                bio2BlobMatrix = bio2BlobMatrix * (5 - phaseFrame) / 5;
+-                bio2BlobScaleY = bio2BlobScaleY * (5 - phaseFrame) / 5;
++                bio2BlobMatrix = bio2BlobMatrix * (20 - FrameBy(phaseFrame, 4)) / 20;
++                bio2BlobScaleY = bio2BlobScaleY * (20 - FrameBy(phaseFrame, 4)) / 20;
+             } else {
+                 task->state = 0xffff;
+                 return;
+@@ -157,7 +158,7 @@
+     restPoints = AT(Bio2BlobRestPoint *, (bio2BlobRestModels[task->state] + 4));
+     onePointCount = *AT(int *, bio2BlobModels[task->state]) / 8;
+     for (curI = 0; curI < onePointCount; curI++) {
+-        points[curI].x = restPoints[curI].x + (PsxSin(curI * 500 + task->frame * 300) * 50 >> 12);
++        points[curI].x = restPoints[curI].x + (PsxSin(curI * 500 + FrameBy(task->frame, 300)) * 50 >> 12);
+         points[curI].y = restPoints[curI].y + (PsxCos(0) * 0 >> 12);
+     }
+     PlaceBillboard(AT(EffectScratchVector *, (REF(task) + 8)), 0, (PsxMatrix *)&bio2BlobMatrix);
+@@ -249,6 +250,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +50,20 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -455,6 +457,7 @@
+     int phaseFrame;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueA);
+     bio2FumeAnimation = GetSecondOfSet(1, bio2Set);
+     bio2FumeTexture = GetSpriteOfSet(1, bio2Set);
+     phaseFrame = task->frame;
+@@ -464,7 +467,7 @@
+         phaseFrame -= 10;
+         if (phaseFrame < 10) {
+             bio2FumeCode = 46;
+-            bio2FumeBlue = phaseFrame * -128 / 10 + 128;
++            bio2FumeBlue = FrameBy(phaseFrame, -128) / 10 + 128;
+             bio2FumeGreen = bio2FumeBlue;
+             *(u8 *)&bio2FumeColour = bio2FumeGreen;
+         } else {

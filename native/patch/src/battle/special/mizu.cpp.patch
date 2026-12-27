@@ -1,0 +1,19 @@
+--- a/src/battle/special/mizu.cpp
++++ b/src/battle/special/mizu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MIZU,
+  *      water, unless they are there already.
+@@ -201,6 +202,10 @@
+     PsxRotMatrix((EffectScratchVector *)mizuJetTurn, (PsxTurnMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.wayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+     mizuJetLength = L.task->valueD * mizuJetQuarters / 4;
++    if (sceneQuarter && L.task->frame < 4) {     /* the step has already made it longer */
++        mizuJetLength += (PartNow(L.task->valueD) - L.task->valueD) / 4;
++    }
++    SceneMoves(&mizuJetScaleX, &mizuJetScaleZ);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&mizuJetScaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;

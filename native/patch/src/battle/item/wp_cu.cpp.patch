@@ -1,0 +1,25 @@
+--- a/src/battle/item/wp_cu.cpp
++++ b/src/battle/item/wp_cu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of Cloud's weapons for the throw command.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -361,6 +362,7 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
+     L.turn[0] = 0;
+     L.turn[1] = 0;
+     L.oneTurnZ = 0;
+@@ -391,7 +393,7 @@
+     if (L.weaponUsed->frame >= 22) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(cloudThrowModel + 15, cloudThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 22) * 512;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 22, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);

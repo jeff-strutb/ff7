@@ -1,0 +1,172 @@
+--- a/src/battle/magic/tornado.cpp
++++ b/src/battle/magic/tornado.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two models and one sprite of the spell Tornado.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -158,6 +159,59 @@
+     }
+ }
+ 
++/* Between two steps: a dot or a streak with its trail on the way to where the next step draws it. That step goes three
++ * places on, and the trail gets longer until it has its full length. */
++template <class Mote> static void MoveTornadoMote(Mote *moved, const Mote *mote, int longest)
++{
++    PsxShortVector places[11], turn;
++    PsxMatrix turnMatrix;
++    Mote next = *mote;
++    int i, slot, at, length, step;
++
++    for (i = 0; i < 8; i++) {
++        places[i] = *(const PsxShortVector *)((const char *)mote + (mote->trailIndex + i & 7) * 8 + 12);
++    }
++    for (; i < 11; i++) {
++        next.angle += 0x25000 / next.radius;
++        next.height -= 0x3a98 / (next.radius - 300);
++        next.radius -= (next.height >> 3 > -110 ? next.height >> 4 : -110) + 100;
++        if (next.radius < 400) {
++            next.radius = 400;
++        }
++        places[i].x = next.radius;
++        places[i].y = next.height;
++        places[i].z = 0;
++        turn.x = 0;
++        turn.y = next.angle;
++        turn.z = 0;
++        PsxRotMatrixYXZ((EffectScratchVector *)&turn, &turnMatrix);
++        PsxApplyMatrixSV(&turnMatrix, (EffectScratchVector *)&places[i], (PointWork *)&places[i]);
++        places[i].x += tornadoCentreX;
++        places[i].z += tornadoCentreZ;
++    }
++    *moved = *mote;
++    moved->age--;                                /* it has got older since the drawing */
++    length = moved->age < longest ? moved->age : longest;
++    step = moved->age < longest ? 2 : 3;
++    for (i = 0; i < length; i++) {
++        slot = mote->trailIndex - length + i & 7;
++        at = (8 - length + i) * SCENE_TICKS + step * sceneQuarter;
++        turn = places[at / SCENE_TICKS];
++        turn.x += (places[at / SCENE_TICKS + 1].x - turn.x) * (at % SCENE_TICKS) / SCENE_TICKS;
++        turn.y += (places[at / SCENE_TICKS + 1].y - turn.y) * (at % SCENE_TICKS) / SCENE_TICKS;
++        turn.z += (places[at / SCENE_TICKS + 1].z - turn.z) * (at % SCENE_TICKS) / SCENE_TICKS;
++        *(s16 *)((char *)moved + slot * 8 + 12) = turn.x;
++        *(s16 *)((char *)moved + slot * 8 + 14) = turn.y;
++        *(s16 *)((char *)moved + slot * 8 + 16) = turn.z;
++    }
++}
++
++/* It sinks from 0x1000 to 274 by the same step each time. */
++static int TornadoBrightnessNow(void)
++{
++    return tornadoBrightness < 0x1000 && tornadoBrightness > 274 ? tornadoBrightness - PartNow(0x1000 / 15) : tornadoBrightness;
++}
++
+ /* WHAT IT DOES: Gives a free place for a dot of the whirlwind.
+  * HOW: Takes the first of 100 places that is free and sets its state, age and trail to 0.
+  * Entry: nothing.
+@@ -213,6 +267,9 @@
+     task = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     dotCount = 0;
+     for (index = 0; index < 100; index++) {
++        if (sceneBetween || tornadoDots[index].state != -1) {
++            SceneMoves(&tornadoDots[index].state);    /* the one that was drawn */
++        }
+         if (tornadoDots[index].state != -1) {
+             DrawTornadoDot(&tornadoDots[index]);
+             dotCount++;
+@@ -242,7 +299,15 @@
+     int unused;
+     int trailLength;
+     PointWork *curPlace;
+-
++    TornadoDot moved;
++
++    if (sceneQuarter) {
++        if (!dot->age) {                         /* it has begun after the drawing */
++            return;
++        }
++        MoveTornadoMote(&moved, dot, 5);
++        dot = &moved;
++    }
+     curPlace = (PointWork *)GetScratchpad(0);
+     theTurn = AT(EffectScratchVector *, (REF(curPlace) + 8));
+     turnMatrix = AT(PsxMatrix *, (REF(theTurn) + 8));
+@@ -274,7 +339,7 @@
+     for (i = 1; i < trailLength; i++) {
+         spriteMatrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(dot) + theTrailSlot * 8 + 12)), 0x1000, 0);
+         if (spriteMatrix->transZ > 0 && spriteMatrix->transZ < 0x7530) {
+-            tornadoDotBlue = i * 128 / 5 * tornadoBrightness >> 12;
++            tornadoDotBlue = i * 128 / 5 * TornadoBrightnessNow() >> 12;
+             tornadoDotGreen = tornadoDotBlue;
+             tornadoDotRed = tornadoDotGreen;
+             tornadoPacketPointer = DrawEffectSprite((SpriteRectRequest *)tornadoDotRequest, battleOrderingTable + 112, 12, tornadoPacketPointer);
+@@ -304,6 +369,9 @@
+     task = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     myStreakCount = 0;
+     for (index = 0; index < 100; index++) {
++        if (sceneBetween || tornadoStreaks[index].state != -1) {
++            SceneMoves(&tornadoStreaks[index].state);    /* the one that was drawn */
++        }
+         if (tornadoStreaks[index].state != -1) {
+             DrawTornadoStreak(&tornadoStreaks[index]);
+             myStreakCount++;
+@@ -346,8 +414,16 @@
+         SLOT ref<SmokeEffectTask> oneLowerStart;
+         SLOT ref<QuadCorners> cornerA;
+         SLOT int myDepthWork;
++        SLOT TornadoStreak moved;
+     } L;
+ 
++    if (sceneQuarter) {
++        if (!streak->age) {                         /* it has begun after the drawing */
++            return;
++        }
++        MoveTornadoMote(&L.moved, streak, 8);
++        streak = &L.moved;
++    }
+     L.curPlace = (PointWork *)GetScratchpad(0);
+     L.ownTurn = AT(EffectScratchVector *, (REF(L.curPlace) + 8));
+     L.cornerA = AT(QuadCorners *, (REF(L.ownTurn) + 8));
+@@ -406,7 +482,7 @@
+             if (L.indexKept == L.trailLength - 1) {
+                 L.colour_word_kept = 0x3a000000;
+             } else {
+-                L.colour_word_kept += tornadoBrightness * 16 >> 12 << 16 | (tornadoBrightness * 16 >> 12) * 256 | tornadoBrightness * 16 >> 12;
++                L.colour_word_kept += TornadoBrightnessNow() * 16 >> 12 << 16 | (TornadoBrightnessNow() * 16 >> 12) * 256 | TornadoBrightnessNow() * 16 >> 12;
+             }
+             L.quad->colour3 = L.colour_word_kept;
+             L.quad->colour2 = L.colour_word_kept;
+@@ -441,8 +517,8 @@
+     scale = AT(ScaleWork *, (REF(matrix) + 30));
+     time = task->frame;
+     if (time < 15) {
+-        tornadoFunnelFade = time * 128 / 15;
+-        scale->scaleZ = time * 0x1500 / 15;
++        tornadoFunnelFade = FrameBy(time, 128) / 15;
++        scale->scaleZ = FrameBy(time, 0x1500) / 15;
+         scale->scaleX = scale->scaleZ;
+         scale->scaleY = 0 * time / 15 + 0x1500;
+     } else {
+@@ -455,16 +531,17 @@
+         } else {
+             time = time;
+             if (time < 30) {
+-                tornadoFunnelFade = time * -128 / 30 + 128;
+-                scale->scaleZ = (time << 12) / 30 + 0x1500;
++                tornadoFunnelFade = FrameBy(time, -128) / 30 + 128;
++                scale->scaleZ = FrameBy(time, 0x1000) / 30 + 0x1500;
+                 scale->scaleX = scale->scaleZ;
+-                scale->scaleY = (time << 12) / 30 + 0x1500;
++                scale->scaleY = FrameBy(time, 0x1000) / 30 + 0x1500;
+             } else {
+                 task->state = 0xffff;
+                 return;
+             }
+         }
+     }
++    SceneTurns(&tornadoFunnelTurnY);
+     PsxRotMatrixYXZ((EffectScratchVector *)tornadoFunnelTurn, (PsxMatrix *)matrix);
+     PsxScaleMatrix((PsxMatrix *)matrix, scale);
+     matrix->transX = task->z;

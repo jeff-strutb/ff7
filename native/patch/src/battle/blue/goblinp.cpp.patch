@@ -1,6 +1,12 @@
 --- a/src/battle/blue/goblinp.cpp
 +++ b/src/battle/blue/goblinp.cpp
-@@ -170,9 +170,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Goblin Punch, unless they are loaded
+  *      already.
+@@ -170,9 +171,9 @@
              goblinPunchShards[L.sizeFactor].speedX = L.directionX * L.theLength >> 12;
              goblinPunchShards[L.sizeFactor].speedY = L.directionY * L.theLength >> 12;
              goblinPunchShards[L.sizeFactor].speedZ = L.myDirectionZ * L.theLength >> 12;
@@ -13,3 +19,32 @@
              L.sizeFactor++;
              if (L.sizeFactor >= 222) {
                  L.sizeFactor = 0;
+@@ -207,9 +208,9 @@
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     if (task->frame) {
+-        size = task->stepX >> 1;
++        size = WayNow(task->stepX >> 1, task->stepX >> 2);
+     } else {
+-        size = task->stepX;
++        size = WayNow(task->stepX, task->stepX >> 1);
+     }
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), size, 0);
+     goblinPunchSparkAnimation = GetSecondOfSet(1, goblinPunchDrawings);
+@@ -258,7 +259,7 @@
+     UpdateGteMatrices();
+     L.linePointer = (PsxTexturedPacket *)L.lineWordsHeld;
+     L.area = (ScreenSpriteRequest *)GetScratchpad(0);
+-    L.fadeAmount = L.task->frame * 512;
++    L.fadeAmount = WithinNow(FrameBy(L.task->frame, 512), 0x1000);
+     PsxSetFarColour(0, 0, 0);
+     L.area->texture = 0x1c1450;
+     L.area->tipColour = 0x6050f0;
+@@ -267,6 +268,7 @@
+     *(u8 *)((char *)L.area + 27) = 82;
+     L.place = L.task->valueD;
+     for (L.number = 0; L.number < 18; L.number++) {
++        SceneMoves(&goblinPunchShards[L.place].x, &goblinPunchShards[L.place].y, &goblinPunchShards[L.place].z);
+         L.area->tipX = goblinPunchShards[L.place].x + goblinPunchShards[L.place].lengthX;
+         L.area->tipY = goblinPunchShards[L.place].y + goblinPunchShards[L.place].lengthY;
+         L.area->tipZ = goblinPunchShards[L.place].z + goblinPunchShards[L.place].lengthZ;

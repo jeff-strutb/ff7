@@ -1,6 +1,18 @@
 --- a/src/battle/special/magma.cpp
 +++ b/src/battle/special/magma.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MAGMA,
+  *      unless they are there already.
+@@ -18,6 +25,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,34 @@
      if (battleResources && !magmaSet) {
          L.fileCount = 1;
          L.drawings = magmaFiles;
+@@ -90,7 +98,7 @@
+     ShownEffectTask *current;
+ 
+     current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(magmaLight, 0, 0);
++    battlePacketPointer = AddScreenColour(LightNow(magmaLight, current->frame < 16 ? 4 : current->frame > 64 ? -4 : 0, 1), 0, 0);
+     if (battlePaused) {
+     } else {
+         if (!current->frame) {
+@@ -130,13 +138,20 @@
+     EffectTask *effect;
+     s16 distance;
+     s16 oneAngle;
++    int isFading;
+ 
+     effect = &effectTasks[currentEffectTask];
+     magmaDropSprite = GetSecondOfSet(0, magmaSet);
+     magmaDropTexture = GetSpriteOfSet(0, magmaSet);
++    SceneKeeps(magmaDrops, 300 * sizeof *magmaDrops);
+     for (i = 0; i < 300; i++) {
+         if (magmaDrops[i].inUse == 1) {
+-            magmaDropBlue = 128 - magmaDrops[i].fallFrames * 8;
++            magmaDrops[i].x += PartNow(magmaDrops[i].stepX);
++            magmaDrops[i].y += PartNow(magmaDrops[i].stepY);
++            magmaDrops[i].z += PartNow(magmaDrops[i].stepZ);
++            /* it begins to fade in the step in which it turns back down */
++            isFading = magmaDrops[i].fallFrames || (magmaDrops[i].stepY < 0 && magmaDrops[i].stepY >= -20);
++            magmaDropBlue = 128 - magmaDrops[i].fallFrames * 8 - (isFading ? PartNow(8) : 0);
+             magmaDropGreen = magmaDropBlue;
+             magmaDropRed = magmaDropGreen;
+             PlaceScaledBillboard(AT(EffectScratchVector *, (i * 24 + REF(magmaDropPlaces))), magmaDrops[i].size, 0);

@@ -1,0 +1,57 @@
+--- a/src/battle/limit2/hitumetu.cpp
++++ b/src/battle/limit2/hitumetu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Doom of the Living into the battle's drawings,
+  *      unless they are there already.
+@@ -96,7 +97,9 @@
+     } L;
+ 
+     L.effect = &effectTasks[currentEffectTask];
+-    if (battlePaused) {
++    if (sceneBetween) {                          /* the white flash of a hit is all it draws */
++        battlePacketPointer = AddScreenColour(128 - PartNow(128), 128 - PartNow(128), 128 - PartNow(128));
++    } else if (battlePaused) {
+     } else {
+         if (doomOfTheLivingBlow < 15 && L.effect->frame == doomOfTheLivingStartFrames[doomOfTheLivingBlow]) {
+             doomOfTheLivingActor = L.effect->otherActor;
+@@ -201,11 +204,12 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     doomOfTheLivingDropSprite = GetSecondOfSet(3, doomOfTheLivingDrawings);
+     doomOfTheLivingDropTexture = GetSpriteOfSet(3, doomOfTheLivingDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     doomOfTheLivingDropFrame = task->stepD;
+-    doomOfTheLivingDropBlue = 128 - task->frame * 16;
++    doomOfTheLivingDropBlue = 128 - FrameBy(task->frame, 16);
+     doomOfTheLivingDropGreen = doomOfTheLivingDropBlue;
+     doomOfTheLivingDropRed = doomOfTheLivingDropGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&doomOfTheLivingDropSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -270,11 +274,11 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    doomOfTheLivingRingTurnY = L.task->frame * 512;
++    doomOfTheLivingRingTurnY = FrameBy(L.task->frame, 512);
+     PsxRotMatrix((EffectScratchVector *)doomOfTheLivingRingTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = PsxSin(L.task->frame * 102) * 0x7f00 >> 12;
++    L.scaleZ = PsxSin(FrameBy(L.task->frame, 102)) * 0x7f00 >> 12;
+     L.scaleX = L.scaleZ;
+-    L.curScaleY = 0x1800 - (PsxSin(L.task->frame * 102) << 12 >> 12);
++    L.curScaleY = 0x1800 - (PsxSin(FrameBy(L.task->frame, 102)) << 12 >> 12);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+@@ -283,7 +287,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    doomOfTheLivingRingFade = L.task->frame * 409;
++    doomOfTheLivingRingFade = FrameBy(L.task->frame, 409);
+     doomOfTheLivingRingRequest = GetDrawingOfSet(1, doomOfTheLivingDrawings);
+     doomOfTheLivingPacket = DrawEffectModel((ModelDrawRequest *)&doomOfTheLivingRingRequest, battleOrderingTable + 112, 12, doomOfTheLivingPacket);
+     doomOfTheLivingRingRequest = GetDrawingOfSet(0, doomOfTheLivingDrawings);

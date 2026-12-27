@@ -1,6 +1,12 @@
 --- a/src/battle/special/jibasiri.cpp
 +++ b/src/battle/special/jibasiri.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      JIBASIRI, running along the ground, unless they are there already.
+@@ -18,6 +19,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +14,63 @@
      if (battleResources && !jibasiriSet) {
          L.fileCount = 6;
          L.drawings = jibasiriFiles;
+@@ -89,6 +91,7 @@
+     MovingEffectTask *current;
+ 
+     current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&jibasiriRed);
+     battlePacketPointer = AddScreenColour(jibasiriRed, 0, 0);
+     if (battlePaused) {
+     } else {
+@@ -205,12 +208,12 @@
+     L.task = &effectTasks[currentEffectTask];
+     jibasiriWhirlModel = GetDrawingOfSet(1, jibasiriSet);
+     L.spin[0] = 0;
+-    L.spin[1] = L.task->frame * 64;
++    L.spin[1] = FrameBy(L.task->frame, 64);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    jibasiriWhirlScaleZ = L.task->frame * 256 + 0x3000;
++    jibasiriWhirlScaleZ = FrameBy(L.task->frame, 256) + 0x3000;
+     jibasiriWhirlScaleX = jibasiriWhirlScaleZ;
+-    jibasiriWhirlScaleY = L.task->frame * 256 + 0x2000;
++    jibasiriWhirlScaleY = FrameBy(L.task->frame, 256) + 0x2000;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&jibasiriWhirlScaleX);
+     *(int *)((char *)L.theShiftXY + 2) = L.task->x;
+     *(int *)((char *)L.theShiftXY + 6) = L.task->y;
+@@ -218,7 +221,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    jibasiriWhirlFade = 128 - L.task->frame * 4;
++    jibasiriWhirlFade = 128 - FrameBy(L.task->frame, 4);
+     jibasiriPacketPointer = DrawEffectModel((ModelDrawRequest *)&jibasiriWhirlModel, battleOrderingTable + 112, 12, jibasiriPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -254,6 +257,8 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
++    SceneTurns(&L.current->valueC);
+     jibasiriStoneSprite = GetSecondOfSet(4, jibasiriSet);
+     jibasiriStoneTexture = GetSpriteOfSet(4, jibasiriSet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -277,7 +282,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+     jibasiriStoneFrame = L.current->stepC;
+     jibasiriStoneCode = L.curBrightness - 8 ? 46 : 44;
+-    jibasiriStoneBlue = L.curBrightness * 16;
++    jibasiriStoneBlue = L.curBrightness * 16 - (L.curBrightness < 8 ? PartNow(16) : 0);
+     jibasiriStoneGreen = jibasiriStoneBlue;
+     jibasiriStoneRed = jibasiriStoneGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jibasiriStoneSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -410,7 +415,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixRoom);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+-    jibasiriBurstFade = 96 - L.effect->frame * 24;
++    jibasiriBurstFade = 96 - FrameBy(L.effect->frame, 24);
+     jibasiriPacketPointer = DrawEffectModel((ModelDrawRequest *)&jibasiriBurstModel, battleOrderingTable + 112, 12, jibasiriPacketPointer);
+     if (battlePaused) {
+     } else {

@@ -1,0 +1,165 @@
+--- a/src/battle/limit/daichi.cpp
++++ b/src/battle/limit/daichi.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 2 models and sprites from the folder
+  *      LIMIT/DAICHI.
+@@ -117,6 +118,85 @@
+     }
+ }
+ 
++/* One of the two moves that the light makes in each step: it goes round and up, and leaves a point in its trail.
++ * Gives its brightness, or -1 when it is over. */
++static int MoveBreathOfEarthLight(CircleEffectTask *task)
++{
++    int theProgress, height, brightness, steps;
++
++    task->angle += 0x1f400 / task->radius;
++    steps = task->frame;
++    if (steps < 30) {
++        theProgress = (steps << 12) / 30;
++        task->radius += task->radiusStep;
++        height = 0 * steps >> 12;
++        if (task->trail->length < 20) {
++            task->trail->length++;
++        }
++        brightness = theProgress;
++    } else {
++        steps -= 30;
++        if (steps < 60) {
++            theProgress = (steps << 12) / 60;
++            height = theProgress * -0x7d0 >> 12;
++            if (steps > 40 && task->trail->length > 0) {
++                task->trail->length--;
++            }
++            brightness = (task->trail->length << 12) / 20;
++        } else {
++            return -1;
++        }
++    }
++    breathOfEarthLightPlace->corner0X = task->centreX + (task->radius * PsxCos(task->angle) >> 12);
++    *(s16 *)((char *)task->trail + 4 + task->trail->nextPoint * 8) = breathOfEarthLightPlace->corner0X;
++    breathOfEarthLightPlace->corner0Y = height;
++    *(s16 *)((char *)task->trail + 6 + task->trail->nextPoint * 8) = height;
++    breathOfEarthLightPlace->corner0Z = task->centerZ - (task->radius * PsxSin(task->angle) >> 12);
++    *(s16 *)((char *)task->trail + 8 + task->trail->nextPoint * 8) = breathOfEarthLightPlace->corner0Z;
++    task->trail->nextPoint = (task->trail->nextPoint + 1) % 21;
++    task->frame++;
++    return brightness;
++}
++
++/* Between two beats the light has made its next moves, one in two quarters; in the first and the third quarter it is
++ * half way through one. The trail is put back by the caller. */
++static int MoveBreathOfEarthLightOn(CircleEffectTask *task)
++{
++    BreathOfEarthTrail *trail = task->trail;
++    s16 *points = &trail->pointX, before[84];
++    int brightness = task->frame > 30 ? (trail->length << 12) / 20 : (task->frame - 1 << 12) / 30;
++    int move, i;
++
++    for (move = 0; move < sceneQuarter; move += 2) {
++        const int isHalf = move + 1 == sceneQuarter;
++        const int end = (trail->nextPoint + 20 - trail->length) % 21;
++        const int wasBright = brightness;
++        int newEnd, newest;
++        if (task->frame >= 90) {                 /* the next step is its end */
++            break;
++        }
++        ff7_copy(before, points, sizeof before);
++        brightness = MoveBreathOfEarthLight(task);
++        if (!isHalf) {
++            continue;
++        }
++        brightness = (wasBright + brightness) / 2;
++        newest = (trail->nextPoint + 20) % 21;
++        newEnd = (trail->nextPoint + 20 - trail->length) % 21;
++        for (i = 0; i < 3; i++) {
++            points[newest * 4 + i] = (points[newest * 4 + i] + before[(newest + 20) % 21 * 4 + i]) / 2;
++        }
++        if ((newEnd - end + 21) % 21 == 1) {
++            for (i = 0; i < 3; i++) {
++                points[newEnd * 4 + i] = (before[end * 4 + i] + before[newEnd * 4 + i]) / 2;
++            }
++        } else if (newEnd != end) {              /* it shrinks: two points in one move */
++            trail->length++;
++        }
++    }
++    return brightness;
++}
++
+ /* WHAT IT DOES: Moves a light round a circle, starts sparks at it, and draws its trail.
+  * HOW: Two steps are done for each frame. In the first 30 steps the circle gets smaller, from
+  *      3000 to about 500 units, and the trail gets longer, up to 20 points; in the next 60 the
+@@ -130,12 +210,9 @@
+ void DrawBreathOfEarthLight(void)
+ {
+     EffectTask *newTask;
+-    int theProgress;
+-    int height;
+     int index;
+     CircleEffectTask *task;
+     int brightness;
+-    int steps;
+ 
+     task = (CircleEffectTask *)&effectTasks[currentEffectTask];
+     if (!(breathOfEarthLightPlaceReady & 1)) {
+@@ -151,38 +228,11 @@
+     }
+     if (!battlePaused) {
+         for (index = 0; index < 2; index++) {
+-            task->angle += 0x1f400 / task->radius;
+-            steps = task->frame;
+-            if (steps < 30) {
+-                theProgress = (steps << 12) / 30;
+-                task->radius += task->radiusStep;
+-                height = 0 * steps >> 12;
+-                if (task->trail->length < 20) {
+-                    task->trail->length++;
+-                }
+-                brightness = theProgress;
+-            } else {
+-                steps -= 30;
+-                if (steps < 60) {
+-                    theProgress = (steps << 12) / 60;
+-                    height = theProgress * -0x7d0 >> 12;
+-                    if (steps > 40 && task->trail->length > 0) {
+-                        task->trail->length--;
+-                    }
+-                    brightness = (task->trail->length << 12) / 20;
+-                } else {
+-                    task->state = 0xffff;
+-                    return;
+-                }
+-            }
+-            breathOfEarthLightPlace->corner0X = task->centreX + (task->radius * PsxCos(task->angle) >> 12);
+-            *(s16 *)((char *)task->trail + 4 + task->trail->nextPoint * 8) = breathOfEarthLightPlace->corner0X;
+-            breathOfEarthLightPlace->corner0Y = height;
+-            *(s16 *)((char *)task->trail + 6 + task->trail->nextPoint * 8) = height;
+-            breathOfEarthLightPlace->corner0Z = task->centerZ - (task->radius * PsxSin(task->angle) >> 12);
+-            *(s16 *)((char *)task->trail + 8 + task->trail->nextPoint * 8) = breathOfEarthLightPlace->corner0Z;
+-            task->trail->nextPoint = (task->trail->nextPoint + 1) % 21;
+-            task->frame++;
++            brightness = MoveBreathOfEarthLight(task);
++            if (brightness < 0) {
++                task->state = 0xffff;
++                return;
++            }
+         }
+         for (index = 0; index < 1; index++) {
+             newTask = &effectTasks[StartEffectTask(REF(DrawBreathOfEarthSpark))];
+@@ -190,6 +240,13 @@
+             newTask->valueA = breathOfEarthLightPlace->corner0Y + ff7_rand() % 600 + (-300);
+             newTask->stepX = breathOfEarthLightPlace->corner0Z + ff7_rand() % 600 + (-300);
+         }
++    }
++    if (battlePaused) {
++        char kept[172];                          /* the trail: its two numbers and 21 points */
++        ff7_copy(kept, task->trail, sizeof kept);
++        DrawBreathOfEarthTrail(task->trail, MoveBreathOfEarthLightOn(task));
++        ff7_copy(task->trail, kept, sizeof kept);
++        return;
+     }
+     DrawBreathOfEarthTrail(task->trail, brightness);
+ }

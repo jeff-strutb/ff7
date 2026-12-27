@@ -1,0 +1,168 @@
+--- a/src/battle/weapon/dia_u.cpp
++++ b/src/battle/weapon/dia_u.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attack Diamond Flash.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -269,9 +270,9 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     diamondFlashBurstRequest = GetDrawingOfSet(0, diamondFlashSet);
+-    PlaceTurnedSprite(AT(EffectScratchVector *, (REF(task) + 4)), (EffectScratchVector *)diamondFlashBurstAngles, PsxSin(task->frame * 51) * 0x6000 >> 12, -1000);
++    PlaceTurnedSprite(AT(EffectScratchVector *, (REF(task) + 4)), (EffectScratchVector *)diamondFlashBurstAngles, PsxSin(FrameBy(task->frame, 51)) * 0x6000 >> 12, -1000);
+     PsxSetFarColour(0, 0, 0);
+-    diamondFlashBurstFade = PsxSin(task->frame * 51) << 12 >> 12;
++    diamondFlashBurstFade = PsxSin(FrameBy(task->frame, 51)) << 12 >> 12;
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashBurstRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -295,9 +296,9 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     diamondFlashChargeRequest = GetDrawingOfSet(2, diamondFlashSet);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), PsxSin(task->frame * 12) * 0x6000 >> 12, -1000);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), PsxSin(FrameBy(task->frame, 12)) * 0x6000 >> 12, -1000);
+     PsxSetFarColour(0, 0, 0);
+-    diamondFlashChargeFade = 0x1000 - (PsxSin(task->frame * 25) << 12 >> 12);
++    diamondFlashChargeFade = 0x1000 - (PsxSin(FrameBy(task->frame, 25)) << 12 >> 12);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashChargeRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -319,8 +320,9 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     diamondFlashSparkRequest = GetDrawingOfSet(1, diamondFlashSet);
+-    PlaceTurnedSprite(AT(EffectScratchVector *, (REF(task) + 4)), (EffectScratchVector *)diamondFlashSparkAngles, PsxSin(task->frame * 68) * 0x800 >> 12, -1000);
++    PlaceTurnedSprite(AT(EffectScratchVector *, (REF(task) + 4)), (EffectScratchVector *)diamondFlashSparkAngles, PsxSin(FrameBy(task->frame, 68)) * 0x800 >> 12, -1000);
+     PsxSetFarColour(0, 0, 0);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+@@ -356,6 +358,7 @@
+     } L;
+ 
+     L.thisLine = &effectTasks[currentEffectTask];
++    SceneMoves(&L.thisLine->pictureIndex);
+     diamondFlashLineRequest = GetDrawingOfSet(3, diamondFlashSet);
+     PsxRotMatrixZYX(AT(ShownEffectTask *, (REF(L.thisLine) + 12)), (PsxMatrixNode *)L.directionMatrix);
+     diamondFlashLineX = 0;
+@@ -375,7 +378,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    diamondFlashLineFade = PsxCos(L.thisLine->frame * 68) << 12 >> 12;
++    diamondFlashLineFade = PsxCos(FrameBy(L.thisLine->frame, 68)) << 12 >> 12;
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashLineRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -408,11 +411,12 @@
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     L.firstKind = 16;
+     L.otherSprite = 17;
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.task) + 4)), 0x4000, 0);
+     diamondFlashSmokeAnimation = GetSecondOfSet(*(int *)((char *)&L.firstKind + L.task->stepC * 4), diamondFlashSet);
+     diamondFlashSmokeTexture = GetSpriteOfSet(*(int *)((char *)&L.firstKind + L.task->stepC * 4), diamondFlashSet);
+     diamondFlashSmokeFrame = L.task->frame >> 1;
+-    diamondFlashSmokeBlue = L.task->valueD * 10;
++    diamondFlashSmokeBlue = L.task->valueD * 10 - (diamondFlashBlastOn ? PartNow(10) : 0);
+     diamondFlashSmokeGreen = diamondFlashSmokeBlue;
+     diamondFlashSmokeRed = diamondFlashSmokeGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&diamondFlashSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -485,8 +489,9 @@
+     L.model3 = 7;
+     L.oneSecondKindB = 8;
+     L.theModel5 = 9;
++    SceneMoves(&L.shot->x, &L.shot->y, &L.shot->z);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.shot) + 12)), (PsxMatrix *)L.thisMatrix);
+-    diamondFlashShotScaleZ = (PsxSin(L.shot->frame * 128) << 12 >> 12) + 0x1000;
++    diamondFlashShotScaleZ = (PsxSin(FrameBy(L.shot->frame, 128)) << 12 >> 12) + 0x1000;
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)diamondFlashShotScale);
+     *(int *)((char *)L.shiftXY + 2) = L.shot->x;
+     *(int *)((char *)L.shiftXY + 6) = L.shot->y;
+@@ -524,6 +529,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2800, 0);
+     diamondFlashExplosionAnimation = GetSecondOfSet(18, diamondFlashSet);
+     diamondFlashExplosionTexture = GetSpriteOfSet(18, diamondFlashSet);
+@@ -576,10 +582,10 @@
+     L.theTask = &effectTasks[currentEffectTask];
+     PsxRotMatrixYXZ((EffectScratchVector *)diamondFlashWaveAngles, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)diamondFlashMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.scaleZ = 0x6000 - L.theTask->frame * 450;
++    L.scaleZ = 0x6000 - FrameBy(L.theTask->frame, 450);
+     L.scaleX = L.scaleZ;
+     L.grownFrames = L.theTask->frame <= 6 ? L.theTask->frame : 6;
+-    L.curScaleY = L.grownFrames * 0x708;
++    L.curScaleY = L.grownFrames < 6 ? FrameBy(L.grownFrames, 0x708) : L.grownFrames * 0x708;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.placeXY + 2) = L.theTask->x;
+     *(int *)((char *)L.placeXY + 6) = L.theTask->y;
+@@ -588,7 +594,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixRoom);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetFarColour(0, 0, 0);
+-    diamondFlashWaveFade = PsxSin(L.theTask->frame * 51) * 0x800 >> 12;
++    diamondFlashWaveFade = PsxSin(FrameBy(L.theTask->frame, 51)) * 0x800 >> 12;
+     diamondFlashWaveRequest = GetDrawingOfSet(13, diamondFlashSet);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashWaveRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     diamondFlashWaveRequest = GetDrawingOfSet(14, diamondFlashSet);
+@@ -623,6 +629,7 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
+     PsxRotMatrixYXZ((EffectScratchVector *)diamondFlashBallAngles, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)diamondFlashMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)diamondFlashBallScale);
+@@ -632,7 +639,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    diamondFlashBallFade = PsxCos(L.taskNow->frame * 51) * 128 >> 12;
++    diamondFlashBallFade = PsxCos(FrameBy(L.taskNow->frame, 51)) * 128 >> 12;
+     diamondFlashGlowAnimation = GetSecondOfSet(19, diamondFlashSet);
+     diamondFlashGlowTexture = GetSpriteOfSet(19, diamondFlashSet);
+     diamondFlashBallRequest = GetDrawingOfSet(10, diamondFlashSet);
+@@ -642,7 +649,7 @@
+     diamondFlashBallRequest = GetDrawingOfSet(12, diamondFlashSet);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashBallRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.taskNow) + 4)), 0x4000, 0);
+-    diamondFlashGlowBlue = PsxSin(L.taskNow->frame * 51) * 128 >> 12;
++    diamondFlashGlowBlue = PsxSin(FrameBy(L.taskNow->frame, 51)) * 128 >> 12;
+     diamondFlashGlowGreen = diamondFlashGlowBlue;
+     diamondFlashGlowRed = diamondFlashGlowGreen;
+     diamondFlashGlowFrame = L.taskNow->frame % 2;
+@@ -689,7 +696,7 @@
+     if (L.theTask->frame > 2) {
+         PsxRotMatrixYXZ((EffectScratchVector *)diamondFlashRingAngles, (PsxMatrix *)L.matrix);
+         PsxMulMatrix0((PsxMatrix *)diamondFlashMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-        L.scaleZ = 0x6000 - L.theTask->frame * 600;
++        L.scaleZ = 0x6000 - FrameBy(L.theTask->frame, 600);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -700,7 +707,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixRoom);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+         PsxSetFarColour(0, 0, 0);
+-        diamondFlashRingFade = PsxSin(L.theTask->frame * 51) << 12 >> 12;
++        diamondFlashRingFade = PsxSin(FrameBy(L.theTask->frame, 51)) << 12 >> 12;
+         battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&diamondFlashRingRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+     }
+     if (battlePaused) {
+@@ -726,7 +733,7 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    *(s16 *)&L.grey = PsxSin(L.task->frame * 68) * 255 >> 12;
++    *(s16 *)&L.grey = PsxSin(FrameBy(L.task->frame, 68)) * 255 >> 12;
+     battlePacketPointer = AddScreenColour(L.grey, L.grey, L.grey);
+     if (battlePaused) {
+     } else {

@@ -1,0 +1,90 @@
+--- a/src/battle/blue/chyobo.cpp
++++ b/src/battle/blue/chyobo.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the confusion spell and Chocobuckle, unless they are
+  *      loaded already.
+@@ -227,6 +228,7 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.effect->stepX);
+     L.myTurns[0] = 0;
+     L.myTurns[1] = L.effect->stepX;
+     L.turnZ = 0;
+@@ -246,9 +248,9 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     if (L.effect->frame < 8) {
+-        L.level = L.effect->frame * 13;
++        L.level = FrameBy(L.effect->frame, 13);
+     } else if (L.effect->frame >= 21) {
+-        L.level = 104 - (L.effect->frame - 21) * 13;
++        L.level = WithinNow(104 - FrameBy(L.effect->frame - 21, 13), 104);
+     } else {
+         L.level = 104;
+     }
+@@ -361,6 +363,8 @@
+     } L;
+ 
+     L.oneEffect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneEffect->x, &L.oneEffect->y, &L.oneEffect->z);
++    SceneTurns(&L.oneEffect->valueC);
+     L.myTurns[0] = 0;
+     L.myTurns[1] = L.oneEffect->valueC;
+     L.turnZ = 0;
+@@ -376,9 +380,9 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     if (L.oneEffect->frame < 6) {
+-        L.level = L.oneEffect->frame * 17;
++        L.level = FrameBy(L.oneEffect->frame, 17);
+     } else if (L.oneEffect->frame >= 21) {
+-        L.level = 104 - (L.oneEffect->frame - 21) * 13;
++        L.level = WithinNow(104 - FrameBy(L.oneEffect->frame - 21, 13), 104);
+     } else {
+         L.level = 104;
+     }
+@@ -721,6 +725,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     chocobuckleDustFrame = task->frame;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, -(task->valueD >> 3));
+     chocobuckleDustAnimation = GetSecondOfSet(1, confusionDrawings);
+@@ -788,6 +793,12 @@
+     }
+ }
+ 
++static int ChocobuckleBurstBrightness(int frame, int twinkle)
++{
++    const int brightness = frame < 6 ? frame * 17 : frame < 12 ? 104 : frame < 20 ? 104 - (frame - 12) * 13 : 0;
++    return frame % 4 == twinkle ? brightness * 2 : brightness;
++}
++
+ /* WHAT IT DOES: Draws one picture that is thrown out by the hit of Chocobuckle.
+  * HOW: The picture gets bright in 6 frames and dark from frame 12, and has double brightness in
+  *      every fourth frame. It falls and bounces on the ground. The task ends at frame 20.
+@@ -800,17 +811,9 @@
+     u8 brightness;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, -(task->valueD >> 3));
+-    if (task->frame < 6) {
+-        brightness = task->frame * 17;
+-    } else if (task->frame >= 12) {
+-        brightness = 104 - (task->frame - 12) * 13;
+-    } else {
+-        brightness = 104;
+-    }
+-    if (task->frame % 4 == task->stepD) {
+-        brightness <<= 1;
+-    }
++    brightness = WayNow(ChocobuckleBurstBrightness(task->frame, task->stepD), ChocobuckleBurstBrightness(task->frame + 1, task->stepD));
+     chocobuckleBurstBlue = brightness;
+     chocobuckleBurstGreen = chocobuckleBurstBlue;
+     chocobuckleBurstRed = chocobuckleBurstGreen;

@@ -1,6 +1,110 @@
 --- a/src/battle/summon/kjata.cpp
 +++ b/src/battle/summon/kjata.cpp
-@@ -1817,6 +1817,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, pictures and sounds of the summon Kjata.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -442,6 +443,7 @@
+         kjataSceneWork = GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&kjataSceneMatrix, (PsxMatrixNode *)kjataSceneView);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+     } else {
+         oneTime = sceneTask->frame;
+@@ -854,6 +856,33 @@
+     }
+ }
+ 
++/* Between two beats: each piece of a bolt is on its way to where the one before it swings now, as SwingKjataLightning
++ * hands it on; the first one goes on swinging as it does. */
++static void MoveKjataLightning(void)
++{
++    KjataLightningNode *node;
++    const KjataLightningNode *before;
++    const KjataBoltSwing *sway;
++    int index;
++
++    for (index = kjataNodeCount - 1; index >= 0; index--) {
++        node = &kjataLightningNodes[index];
++        if (node->previousNode) {
++            before = &kjataLightningNodes[node->previousNode];
++            node->swingAngleA = TurnNow(node->swingAngleA, before->swingAngleA);
++            node->swingAngleB = TurnNow(node->swingAngleB, before->swingAngleB);
++            node->swingDistance = WayNow(node->swingDistance, before->swingDistance + 100);
++            node->width = WayNow(node->width, before->width);
++        } else {
++            sway = AT(KjataBoltSwing *, (node->bolt * 12 + REF(kjataBoltSwings)));
++            node->swingAngleA += PartNow(PsxSin(sway->speedAngleA) * 256 >> 12);
++            node->swingAngleB += PartNow(PsxSin(sway->speedAngleB) * 256 >> 12);
++            node->swingDistance = (PsxSin(sway->distanceAngle + PartNow(PsxSin(sway->distanceSpeedAngle) * 256 >> 12)) * 250 >> 12) + 250;
++            node->width = (PsxSin(sway->widthAngle + PartNow(PsxSin(sway->widthSpeedAngle) * 256 >> 12)) * 150 >> 12) + 0x546;
++        }
++    }
++}
++
+ /* WHAT IT DOES: Draws the lightning and turns it into the shell.
+  * HOW: For 45 frames the bolts swing and are drawn. Then they are cut into triangles, which fly
+  *      to their places around the shell in 15 frames, turning once. While they fly, the picture
+@@ -881,14 +910,19 @@
+         if (!battlePaused) {
+             SwingKjataLightning();
+         }
++        SceneKeeps(&kjataNodeCount, sizeof kjataNodeCount);
++        SceneKeeps(&kjataLightningNodes[0], 150 * sizeof(KjataLightningNode));
++        if (sceneQuarter) {
++            MoveKjataLightning();
++        }
+         DrawKjataLightning();
+     } else {
+         time -= 45;
+         if (time < 15) {
+-            if (!time) {
++            if (!time && !sceneBetween) {
+                 CutKjataLightning();
+             }
+-            progress = (time << 12) / 15;
++            progress = FrameBy(time, 0x1000) / 15;
+             eased = EaseKjataValue(progress, 960);
+             blend = progress < 0x800 ? 0 : progress - 0x800;
+             PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataShellMatrix, AT(PsxMatrixNode *, (REF(kjataLightningWork) + 24)));
+@@ -1345,13 +1379,13 @@
+     kjataFlashRequest = GetDrawingOfSet(3, kjataSet);
+     time = flash->frame;
+     if (time < 1) {
+-        part = time << 12;
++        part = FrameBy(time, 0x1000);
+         size = flash->valueC * part >> 12;
+         kjataFlashFade = 0;
+     } else {
+         time--;
+         if (time < 2) {
+-            part = (time << 12) / 2;
++            part = FrameBy(time, 0x1000) / 2;
+             size = flash->valueC;
+             kjataFlashFade = part;
+         } else {
+@@ -1464,7 +1498,7 @@
+     PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataShellMatrix, AT(PsxMatrixNode *, (REF(kjataShellWork) + 24)));
+     time = shell->frame;
+     if (time < 15) {
+-        part = (time << 12) / 15;
++        part = FrameBy(time, 0x1000) / 15;
+         distanceHere = 0x1000 - EaseKjataValue(part, -767);
+         fade = part < 0x800 ? 0x800 - part : 0;
+         if (part >= 0xc00) {
+@@ -1499,7 +1533,7 @@
+         } else {
+             time -= 20;
+             if (time < 20) {
+-                part = (time << 12) / 20;
++                part = FrameBy(time, 0x1000) / 20;
+                 distanceHere = EaseKjataValue(part, 767);
+                 fade = part < 0x800 ? 0 : part * 2 + (-0x1000);
+                 kjataShellWork->x = part << 12 >> 12;
+@@ -1817,6 +1851,7 @@
                          L.texturedTriangle->colour = L.ownColour[0];
                      }
                  } else {
@@ -8,3 +112,311 @@
                      L.texturedTriangle->colour = L.ownColour[0] << 16 | 0x24000000 | L.ownColour[0] * 256 | L.ownColour[0];
                  }
                  if (request->flags & 8) {
+@@ -2015,13 +2050,13 @@
+     kjataRayWork->scaleY = 0x4000;
+     time = ray->frame;
+     if (time < 3) {
+-        theProgress = (time << 12) / 3;
++        theProgress = FrameBy(time, 0x1000) / 3;
+         kjataRayWork->scaleX = theProgress << 14 >> 12;
+         kjataRayFade = 0;
+     } else {
+         time -= 3;
+         if (time < 3) {
+-            theProgress = (time << 12) / 3;
++            theProgress = FrameBy(time, 0x1000) / 3;
+             kjataRayWork->scaleX = 0x4000;
+             kjataRayFade = theProgress;
+         } else {
+@@ -2062,13 +2097,13 @@
+     kjataShellFlashRequest = GetDrawingOfSet(3, kjataSet);
+     time = flash->frame;
+     if (time < 5) {
+-        part = (time << 12) / 5;
++        part = FrameBy(time, 0x1000) / 5;
+         size = (part * 0x5800 >> 12) + 0x800;
+         fade = 0;
+     } else {
+         time -= 5;
+         if (time < 5) {
+-            part = (time << 12) / 5;
++            part = FrameBy(time, 0x1000) / 5;
+             size = 0x6000;
+             fade = part;
+         } else {
+@@ -2106,7 +2141,7 @@
+     kjataGatheringTexture = GetSpriteOfSet(7, kjataSet);
+     time = lights->frame;
+     if (time < 25) {
+-        progress = (time << 12) / 25;
++        progress = FrameBy(time, 0x1000) / 25;
+         distanceWord = 0x1000 - EaseKjataValue(progress, -384);
+     } else {
+         lights->state = 0xffff;
+@@ -2211,6 +2246,7 @@
+     int size;
+ 
+     thisGlow = &effectTasks[currentEffectTask];
++    SceneMoves(&thisGlow->stepY);
+     if (!(kjataGlowWorkReady & 1)) {
+         kjataGlowWorkReady |= 1;
+         kjataGlowWork = (ScaleWork *)GetScratchpad(0);
+@@ -2218,7 +2254,7 @@
+     kjataGlowRequest = GetDrawingOfSet(1, kjataSet);
+     time = thisGlow->frame;
+     if (time < 10) {
+-        progress = (time << 12) / 10;
++        progress = FrameBy(time, 0x1000) / 10;
+         kjataGlowFade = 0x1000 - progress;
+     } else {
+         time -= 10;
+@@ -2227,7 +2263,7 @@
+         } else {
+             time -= 20;
+             if (time < 10) {
+-                progress = (time << 12) / 10;
++                progress = FrameBy(time, 0x1000) / 10;
+                 kjataGlowFade = progress;
+             } else {
+                 thisGlow->state = 0xffff;
+@@ -2237,7 +2273,7 @@
+     }
+     time = thisGlow->frame;
+     if (time < 10) {
+-        progress = (time << 12) / 10;
++        progress = FrameBy(time, 0x1000) / 10;
+         size = progress * 0x1200 >> 12;
+     } else {
+         time -= 10;
+@@ -2325,6 +2361,7 @@
+     int time;
+ 
+     burst = &effectTasks[currentEffectTask];
++    SceneMoves(&burst->stepY);
+     if (!(kjataBurstWorkReady & 1)) {
+         kjataBurstWorkReady |= 1;
+         kjataBurstWork = (ScaleWork *)GetScratchpad(0);
+@@ -2332,7 +2369,7 @@
+     kjataBurstRequest = GetDrawingOfSet(2, kjataSet);
+     time = burst->frame;
+     if (time < 5) {
+-        theProgress = (time << 12) / 5;
++        theProgress = FrameBy(time, 0x1000) / 5;
+         kjataBurstFade = 0x1000 - theProgress;
+     } else {
+         time -= 5;
+@@ -2341,7 +2378,7 @@
+         } else {
+             time -= 5;
+             if (time < 5) {
+-                theProgress = (time << 12) / 5;
++                theProgress = FrameBy(time, 0x1000) / 5;
+                 kjataBurstFade = theProgress;
+             } else {
+                 burst->state = 0xffff;
+@@ -2351,7 +2388,7 @@
+     }
+     time = burst->frame;
+     if (time < 15) {
+-        theProgress = (time << 12) / 15;
++        theProgress = FrameBy(time, 0x1000) / 15;
+         width = theProgress << 13 >> 12;
+         scaleUp = theProgress * 0x1800 >> 12;
+     } else {
+@@ -2433,9 +2470,11 @@
+     kjataTrailWork->colour = 0x2e808080;
+     kjataTrailWork->pictureFrame = 0;
+     L.liveCount = 0;
++    SceneKeeps(kjataTrailLights, 160 * sizeof(KjataTrailLight));
+     L.trailLight = (KjataTrailLight *)&kjataTrailLights[0].active;
+     for (L.index = 0; L.index < 160; L.index++) {
+         if (L.trailLight->active) {
++            L.trailLight->y -= PartNow(50);
+             PsxSetRotMatrix((PsxTurnMatrix *)kjataSceneView);
+             PsxSetTransMatrix((PsxMatrixNode *)kjataSceneView);
+             PsxRotTrans(AT(EffectScratchVector *, (REF(L.trailLight) + 4)), AT(EffectScratchWork *, (REF(kjataTrailWork) + 18)), AT(int *, (REF(kjataTrailWork) + 32)));
+@@ -2492,6 +2531,45 @@
+     }
+ }
+ 
++/* the way of a light from here on, when it has come down: to the side as before, more and more towards Kjata's place */
++static void AimKjataJump(MovingEffectTask *jumper)
++{
++    int goalDistance;
++    int part;
++
++    part = (jumper->state << 12) / 2;
++    kjataJumperWork->scaleX = -jumper->x;
++    kjataJumperWork->scaleY = 0;
++    kjataJumperWork->scaleZ = -0x1388 - jumper->z;
++    goalDistance = PsxSquareRoot0(PsxVectorNormalS(AT(EffectScratchWork *, (REF(kjataJumperWork) + 8)), kjataJumperWork));
++    goalDistance = goalDistance * (0x2000 - part) >> 12;
++    jumper->stepX = jumper->stepX * (0x1000 - part) + kjataJumperWork->x * part >> 12;
++    jumper->stepY = jumper->stepY * (0x1000 - part) + kjataJumperWork->y * part >> 12;
++    jumper->stepZ = jumper->stepZ * (0x1000 - part) + kjataJumperWork->z * part >> 12;
++    part = 0x1000 / (3 - jumper->state);
++    jumper->stepC = goalDistance * part / 10 >> 12;
++}
++
++/* Between two beats: a light is on its way to where the next step takes it. */
++static void MoveKjataJump(MovingEffectTask *jumper)
++{
++    const int time = (jumper->frame + 1) % 12;
++
++    if (!time) {
++        if (jumper->state >= 3) {
++            return;
++        }
++        AimKjataJump(jumper);
++    }
++    if (time < 10) {
++        jumper->x += PartNow(jumper->stepX * jumper->stepC >> 12);
++        jumper->y = WayNow(jumper->y, -jumper->valueC * PsxSin((time << 12) / 10 / 2) >> 12);
++        jumper->z += PartNow(jumper->stepZ * jumper->stepC >> 12);
++    } else {
++        jumper->y = WayNow(jumper->y, 0);
++    }
++}
++
+ /* WHAT IT DOES: Moves and draws one light that jumps to the place where Kjata will appear.
+  * HOW: Three jumps of 10 frames with 2 on the ground between. The first goes in its own
+  *      direction, the second half towards the goal and the third straight to it, 5000 units
+@@ -2505,7 +2583,6 @@
+ {
+     FRAME {
+         SLOT int chanceHeight;
+-        SLOT int goalDistance;
+         SLOT int part;
+         SLOT ref<MovingEffectTask> jumper;
+         SLOT int time;
+@@ -2525,17 +2602,7 @@
+                 L.jumper->state = 0xffff;
+                 return;
+             }
+-            L.part = (L.jumper->state << 12) / 2;
+-            kjataJumperWork->scaleX = -L.jumper->x;
+-            kjataJumperWork->scaleY = 0;
+-            kjataJumperWork->scaleZ = -0x1388 - L.jumper->z;
+-            L.goalDistance = PsxSquareRoot0(PsxVectorNormalS(AT(EffectScratchWork *, (REF(kjataJumperWork) + 8)), kjataJumperWork));
+-            L.goalDistance = L.goalDistance * (0x2000 - L.part) >> 12;
+-            L.jumper->stepX = L.jumper->stepX * (0x1000 - L.part) + kjataJumperWork->x * L.part >> 12;
+-            L.jumper->stepY = L.jumper->stepY * (0x1000 - L.part) + kjataJumperWork->y * L.part >> 12;
+-            L.jumper->stepZ = L.jumper->stepZ * (0x1000 - L.part) + kjataJumperWork->z * L.part >> 12;
+-            L.part = 0x1000 / (3 - L.jumper->state);
+-            L.jumper->stepC = L.goalDistance * L.part / 10 >> 12;
++            AimKjataJump(L.jumper);
+             if (0) {
+                 L.chanceHeight = 0xbb8;
+             } else {
+@@ -2553,6 +2620,9 @@
+             L.jumper->y = 0;
+         }
+         AddKjataTrailLight(REF(L.jumper) + 4);
++    }
++    if (sceneQuarter) {
++        MoveKjataJump(L.jumper);
+     }
+     PlaceKjataBillboard(AT(EffectScratchVector *, (REF(L.jumper) + 4)), 0x2800, 0);
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kjataJumperRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -2614,7 +2684,7 @@
+         } else {
+             time -= 20;
+             if (time < 10) {
+-                part = (time << 12) / 10;
++                part = FrameBy(time, 0x1000) / 10;
+                 fade = part;
+             } else {
+                 circleHere->state = 0xffff;
+@@ -2624,7 +2694,7 @@
+     }
+     time = circleHere->frame;
+     if (time < 30) {
+-        part = (time << 12) / 30;
++        part = FrameBy(time, 0x1000) / 30;
+         part = EaseKjataValue(part, 767);
+         size = part * 0x1400 >> 12;
+     } else {
+@@ -2644,6 +2714,10 @@
+     kjataCircleWork->y = size;
+     kjataCircleWork->x = size;
+     kjataCircleSize = size;
++    if (sceneQuarter) {                          /* they have turned after they were drawn */
++        PsxRotMatrixY(PartNow(64) - 64, (PsxMatrix *)kjataCircleMatrixA);
++        PsxRotMatrixY(64 - PartNow(64), (PsxMatrix *)kjataCircleMatrixB);
++    }
+     PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataCircleMatrixA, AT(PsxMatrixNode *, (REF(kjataCircleWork) + 16)));
+     PsxScaleMatrix(AT(PsxMatrix *, (REF(kjataCircleWork) + 16)), (ScaleWork *)kjataCircleWork);
+     kjataCircleFade = fade;
+@@ -2723,13 +2797,13 @@
+     kjataCircleRayWork->scaleY = 0x2000;
+     theTime = ray->frame;
+     if (theTime < 3) {
+-        theProgress = (theTime << 12) / 3;
++        theProgress = FrameBy(theTime, 0x1000) / 3;
+         kjataCircleRayWork->scaleX = theProgress << 13 >> 12;
+         kjataCircleRayFade = 0;
+     } else {
+         theTime -= 3;
+         if (theTime < 5) {
+-            theProgress = (theTime << 12) / 5;
++            theProgress = FrameBy(theTime, 0x1000) / 5;
+             kjataCircleRayWork->scaleX = 0x2000;
+             kjataCircleRayFade = theProgress;
+         } else {
+@@ -2820,13 +2894,13 @@
+     kjataGlintRequest = GetDrawingOfSet(3, kjataSet);
+     time = theGlint->frame;
+     if (time < 2) {
+-        progress = (time << 12) / 2;
++        progress = FrameBy(time, 0x1000) / 2;
+         size = theGlint->valueC * progress >> 12;
+         kjataGlintFade = 0;
+     } else {
+         time -= 2;
+         if (time < 4) {
+-            progress = (time << 12) / 4;
++            progress = FrameBy(time, 0x1000) / 4;
+             size = theGlint->valueC;
+             kjataGlintFade = progress;
+         } else {
+@@ -2848,6 +2922,29 @@
+     /* 0x0000 */ s16 points[33][16][4];
+     /* 0x1080 */ int prims[32][16][24];
+ };
++
++/* the height the wave of the ground sets out with, 13 frames after it began */
++static int GetKjataWaveHeight(int time)
++{
++    const int progress = (time << 12) / 30;
++
++    return time < 30 ? -((PsxSin(progress * 5) + 0x1000) / 2) * ((progress * -1000 >> 12) + 1000) >> 12 : 0;
++}
++
++/* Between two beats: every ring is on its way to the height of the one inside it. */
++static void MoveKjataWave(int height)
++{
++    int column;
++    int ring;
++    s16 *point;
++
++    for (ring = 32; ring >= 0; ring--) {
++        for (column = 0; column < 16; column++) {
++            point = (s16 *)((char *)kjataWaveMesh + ring * 128 + column * 8 + 2);
++            *point = WayNow(*point, ring ? point[-64] : height);
++        }
++    }
++}
+ 
+ /* WHAT IT DOES: Draws a round surface whose waves die down: the ground that Kjata sets moving.
+  * HOW: Waits 13 frames, building the mesh on the first. Then the waves get lower over 30 frames
+@@ -2901,6 +2998,10 @@
+                     return;
+                 }
+             }
++        }
++        SceneKeeps(kjataWaveMesh, 33 * 128);
++        if (sceneQuarter) {
++            MoveKjataWave(GetKjataWaveHeight(L.time - 12));
+         }
+         PsxSetFarColour(stageColourRed, stageColourGreen, stageColourBlue);
+         PsxDpqColour((ColourBytes *)kjataWaveColour, stageFadeLevel, (ColourBytes *)&L.colour);

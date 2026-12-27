@@ -1,0 +1,139 @@
+--- a/src/battle/weapon/weapon4.cpp
++++ b/src/battle/weapon/weapon4.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attack Aire Tam Storm.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -88,9 +89,7 @@
+  * HOW: On the first frame the smoke and the sparks on both sides of the attacker start. On frame
+  *      92 three rows of strips of light, white, blue and green, are laid side by side across
+  *      6000, 5600 and 5200 units at the attacker, each strip with a random width. On frame 126
+- *      the blast starts: one pillar at each target and the rest of six around the attacker. For
+- *      the targets it takes the places of the first actors of the battle, not of those in the
+- *      list. From frame 128 to 132 ten rocks a frame fly up, and on frame 128 the targets are
++ *      the blast starts: one pillar at each target and the rest of six around the attacker. From frame 128 to 132 ten rocks a frame fly up, and on frame 128 the targets are
+  *      thrown into the air. The screen turns white on frame 124 and the white goes again from
+  *      frame 125. On frame 160 the camera is given back and the task ends. Halts while the battle
+  *      is paused.
+@@ -195,8 +194,9 @@
+             covered = 0x2a1a;
+             for (theI = 0; theI < aireTamTargetCount; theI++) {
+                 part = (MovingEffectTask *)&effectTasks[StartEffectTask(REF(DrawAireTamBlast))];
+-                GetActorBonePosition(theI, battleActorStates[theI].centerPart, AT(PointWork *, (REF(part) + 4)));
+-                random = battleActorStates[theI].bodyRadius * 3;
++                restCount = aireTamTargetList[theI];
++                GetActorBonePosition(restCount, battleActorStates[restCount].centerPart, AT(PointWork *, (REF(part) + 4)));
++                random = battleActorStates[restCount].bodyRadius * 3;
+                 part->x += ff7_rand() % (random * 2) - random;
+                 part->y = 0;
+                 part->z += ff7_rand() % (random * 2) - random;
+@@ -430,6 +430,8 @@
+     } L;
+ 
+     L.running = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.running->y);
++    SceneTurns(&L.running->stepX, &L.running->stepZ);
+     L.myTurns[0] = L.running->stepX;
+     L.myTurns[1] = 0;
+     L.turnZ = L.running->stepZ;
+@@ -454,7 +456,7 @@
+     if (L.running->frame >= L.running->otherActor) {
+         L.request->flags |= 8;
+         L.request->model = GetDrawingOfSet(aireTamFadingRockModels[L.running->valueD], aireTamSet);
+-        L.request->fade = 128 - (L.running->frame - L.running->otherActor) * 21;
++        L.request->fade = WithinNow(128 - FrameBy(L.running->frame - L.running->otherActor, 21), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.running->frame >= L.running->target) {
+@@ -506,6 +508,8 @@
+             L.theTask->target--;
+         }
+     } else {
++        SceneMoves(&L.theTask->valueD);
++        SceneTurns(&L.theTask->stepX);
+         L.myTurns[0] = 0;
+         L.myTurns[1] = L.theTask->stepX;
+         L.turnZ = 0;
+@@ -528,7 +532,7 @@
+         L.request->texturePage = 32;
+         L.request->palette = 0;
+         if (L.theTask->frame >= 12) {
+-            L.request->fade = 128 - (L.theTask->frame - 12) * 16;
++            L.request->fade = WithinNow(128 - FrameBy(L.theTask->frame - 12, 16), 128);
+         }
+         effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+         if (L.theTask->frame >= 20) {
+@@ -589,6 +593,7 @@
+     } L;
+ 
+     L.strip = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.strip->x, &L.strip->valueC);
+     L.myTopLeft[0] = L.strip->x - (L.strip->valueC >> 1);
+     L.myGroundLeft[0] = L.myTopLeft[0];
+     L.middleLeftNow[0] = L.myGroundLeft[0];
+@@ -708,6 +713,7 @@
+     } L;
+ 
+     L.strip = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.strip->valueC);
+     L.myTopLeft[0] = L.strip->x - (L.strip->valueC >> 1);
+     L.myGroundLeft[0] = L.myTopLeft[0];
+     L.middleLeftNow[0] = L.myGroundLeft[0];
+@@ -825,6 +831,7 @@
+     } L;
+ 
+     L.strip = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.strip->valueC);
+     L.myTopLeft[0] = L.strip->x - (L.strip->valueC >> 1);
+     L.myGroundLeft[0] = L.myTopLeft[0];
+     L.middleLeftNow[0] = L.myGroundLeft[0];
+@@ -943,6 +950,7 @@
+     L.turnZ = 0;
+     aireTamMinusSparkAnimation = GetSecondOfSet(0, aireTamSet);
+     aireTamMinusSparkTexture = GetSpriteOfSet(0, aireTamSet);
++    SceneKeeps(L.sparkListKept, 0x960);
+     for (L.i = 0; L.i < 100; L.i++) {
+         if (L.sparkListKept[L.i].inUse) {
+             aireTamMinusSparkFrame = L.sparkListKept[L.i].frame;
+@@ -957,6 +965,8 @@
+             L.curScaleY = L.scaleZ;
+             L.scaleX = L.curScaleY;
+             PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
++            L.sparkListKept[L.i].x += PartNow(L.sparkListKept[L.i].stepX);
++            L.sparkListKept[L.i].y += PartNow(L.sparkListKept[L.i].stepY);
+             PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.sparkListKept) + L.i * 24 + 4)), L.sparkListKept[L.i].size, -(L.sparkListKept[L.i].size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&aireTamMinusSparkAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {
+@@ -1054,6 +1064,7 @@
+     GetActorBonePosition(aireTamUser, 23, (PointWork *)L.secondPlace);
+     aireTamPlusSparkAnimation = GetSecondOfSet(0, aireTamSet);
+     aireTamPlusSparkTexture = GetSpriteOfSet(0, aireTamSet);
++    SceneKeeps(L.sparkListKept, 0x960);
+     for (L.i = 0; L.i < 100; L.i++) {
+         if (L.sparkListKept[L.i].inUse) {
+             aireTamPlusSparkFrame = L.sparkListKept[L.i].frame;
+@@ -1063,6 +1074,8 @@
+             } else {
+                 L.sparkListKept[L.i].z = aireTamUserZ - L.depthShift;
+             }
++            L.sparkListKept[L.i].x += PartNow(L.sparkListKept[L.i].stepX);
++            L.sparkListKept[L.i].y += PartNow(L.sparkListKept[L.i].stepY);
+             PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.sparkListKept) + L.i * 24 + 4)), L.sparkListKept[L.i].size, -(L.sparkListKept[L.i].size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&aireTamPlusSparkAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {
+@@ -1153,9 +1166,13 @@
+     curPuffs = AT(AireTamSmokePuff *, (running->target * 0x960 + REF(aireTamParticles)));
+     aireTamSmokeAnimation = GetSecondOfSet(1, aireTamSet);
+     aireTamSmokeTexture = GetSpriteOfSet(1, aireTamSet);
++    SceneKeeps(curPuffs, 0x960);
+     for (ownI = 0; ownI < 100; ownI++) {
+         if (curPuffs[ownI].inUse) {
+             aireTamSmokeFrame = curPuffs[ownI].frame;
++            curPuffs[ownI].x += PartNow(curPuffs[ownI].stepX);
++            curPuffs[ownI].y += PartNow(curPuffs[ownI].stepY);
++            curPuffs[ownI].z += PartNow(curPuffs[ownI].stepZ);
+             PlaceScaledBillboard(AT(EffectScratchVector *, (REF(curPuffs) + ownI * 24 + 4)), curPuffs[ownI].size, -(curPuffs[ownI].size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&aireTamSmokeAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {

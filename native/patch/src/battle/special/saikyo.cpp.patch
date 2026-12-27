@@ -1,0 +1,138 @@
+--- a/src/battle/special/saikyo.cpp
++++ b/src/battle/special/saikyo.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that sends a blast of sound
+  *      over the battle.
+@@ -127,6 +134,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&sonicBlastScreenRed);
+     battlePacketPointer = AddScreenColour(sonicBlastScreenRed, sonicBlastScreenRed >> 2, 0);
+     if (battlePaused) {
+     } else {
+@@ -176,7 +184,7 @@
+     L.turnAngles[0] = L.angleZ;
+     L.turnAngles[1] = 0;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.modelMatrix);
+-    sonicBlastBallScaleZ = L.theSelf->frame * 0x400;
++    sonicBlastBallScaleZ = FrameBy(L.theSelf->frame, 0x400);
+     sonicBlastBallScaleY = sonicBlastBallScaleZ;
+     sonicBlastBallScaleX = sonicBlastBallScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&sonicBlastBallScaleX);
+@@ -189,14 +197,14 @@
+     PsxSetFarColour(0, 0, 0);
+     sonicBlastShellModel = GetDrawingOfSet(2, sonicBlastSet);
+     sonicBlastShellFlags = 168;
+-    sonicBlastShellFade = 0x1000 - sonicBlastBallLight * 128;
++    sonicBlastShellFade = 0x1000 - LightNow(sonicBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 128);
+     sonicBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sonicBlastShellModel, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+     sonicBlastShellModel = GetDrawingOfSet(sonicBlastInnerModels[L.theSelf->frame % 8], sonicBlastSet);
+     sonicBlastShellFlags = 40;
+-    sonicBlastShellFade = sonicBlastBallLight * 8;
++    sonicBlastShellFade = LightNow(sonicBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     sonicBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sonicBlastShellModel, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.theSelf) + 4)), 0x2000, 0);
+-    sonicBlastGlowBlue = sonicBlastBallLight * 8;
++    sonicBlastGlowBlue = LightNow(sonicBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     sonicBlastGlowGreen = sonicBlastGlowBlue;
+     sonicBlastGlowRed = sonicBlastGlowGreen;
+     sonicBlastPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sonicBlastGlowAnimation, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+@@ -260,9 +268,10 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = 0;
+-    L.rollAngle = L.oneTask->frame * 256;
++    L.rollAngle = FrameBy(L.oneTask->frame, 256);
+     for (L.i = 0; L.i < 3; L.i++) {
+         *(s16 *)((char *)&L.thirdColumn + L.i * 6) = 0;
+         *(s16 *)((char *)L.matrix + L.i * 6 + 2) = 0;
+@@ -281,7 +290,7 @@
+     L.curBrightness = L.oneTask->frame < 4 ? 8 : 12 - L.oneTask->frame;
+     sonicBlastWaveAnimation = GetSecondOfSet(sonicBlastWaveSprites[L.oneTask->stepC], sonicBlastSet);
+     sonicBlastWaveTexture = GetSpriteOfSet(sonicBlastWaveSprites[L.oneTask->stepC], sonicBlastSet);
+-    sonicBlastWaveBlue = L.curBrightness * 16;
++    sonicBlastWaveBlue = L.curBrightness * 16 - (L.oneTask->frame < 4 ? 0 : PartNow(16));
+     sonicBlastWaveGreen = sonicBlastWaveBlue;
+     sonicBlastWaveRed = sonicBlastWaveGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sonicBlastWaveAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -323,10 +332,10 @@
+     L.theSelf = &effectTasks[currentEffectTask];
+     sonicBlastRingModel = GetDrawingOfSet(0, sonicBlastSet);
+     sonicBlastRingAngleX = 0;
+-    sonicBlastRingAngleY = L.theSelf->frame * 64;
++    sonicBlastRingAngleY = FrameBy(L.theSelf->frame, 64);
+     sonicBlastRingAngleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)&sonicBlastRingAngleX, (PsxMatrix *)L.modelMatrix);
+-    sonicBlastRingScaleZ = L.theSelf->frame * 0x7d0;
++    sonicBlastRingScaleZ = FrameBy(L.theSelf->frame, 0x7d0);
+     sonicBlastRingScaleY = sonicBlastRingScaleZ;
+     sonicBlastRingScaleX = sonicBlastRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&sonicBlastRingScaleX);
+@@ -337,11 +346,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    sonicBlastRingFade = 128 - L.theSelf->frame * 6;
++    sonicBlastRingFade = 128 - FrameBy(L.theSelf->frame, 6);
+     sonicBlastRingModel = GetDrawingOfSet(0, sonicBlastSet);
+     sonicBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sonicBlastRingModel, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+     PsxRotMatrix((EffectScratchVector *)&sonicBlastRingAngleX, (PsxTurnMatrix *)L.modelMatrix);
+-    sonicBlastRingScaleZ = L.theSelf->frame * 800;
++    sonicBlastRingScaleZ = FrameBy(L.theSelf->frame, 800);
+     sonicBlastRingScaleY = sonicBlastRingScaleZ;
+     sonicBlastRingScaleX = sonicBlastRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&sonicBlastRingScaleX);
+@@ -351,7 +360,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    sonicBlastRingFade = 128 - L.theSelf->frame * 6;
++    sonicBlastRingFade = 128 - FrameBy(L.theSelf->frame, 6);
+     sonicBlastRingModel = GetDrawingOfSet(1, sonicBlastSet);
+     sonicBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sonicBlastRingModel, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+     if (battlePaused) {
+@@ -430,6 +439,8 @@
+     } L;
+ 
+     L.theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSelf->y);
++    SceneTurns(&L.theSelf->valueC);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+     L.angleZ = L.theSelf->valueC;
+@@ -444,7 +455,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    sonicBlastStoneFade = 128 - L.theSelf->frame * 8;
++    sonicBlastStoneFade = 128 - FrameBy(L.theSelf->frame, 8);
+     sonicBlastStoneModel = GetDrawingOfSet(sonicBlastStoneModels[L.theSelf->stepC], sonicBlastSet);
+     sonicBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sonicBlastStoneModel, battleOrderingTable + 112, 12, sonicBlastPacketPointer);
+     if (battlePaused) {
+@@ -469,11 +480,12 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     sonicBlastFragmentAnimation = GetSecondOfSet(16, sonicBlastSet);
+     sonicBlastFragmentTexture = GetSpriteOfSet(16, sonicBlastSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     sonicBlastFragmentFrame = task->stepC;
+-    sonicBlastFragmentBlue = 128 - task->frame * 8;
++    sonicBlastFragmentBlue = 128 - FrameBy(task->frame, 8);
+     sonicBlastFragmentGreen = sonicBlastFragmentBlue;
+     sonicBlastFragmentRed = sonicBlastFragmentGreen;
+     sonicBlastPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sonicBlastFragmentAnimation, battleOrderingTable + 112, 12, sonicBlastPacketPointer);

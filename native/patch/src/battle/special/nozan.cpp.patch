@@ -1,0 +1,70 @@
+--- a/src/battle/special/nozan.cpp
++++ b/src/battle/special/nozan.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack Northern Cross.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -195,6 +196,8 @@
+     } L;
+ 
+     L.theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theTask->y);
++    SceneTurns(&L.theTask->valueC);
+     northernCrossStarAnimation = GetSecondOfSet(4, northernCrossSet);
+     northernCrossStarTexture = GetSpriteOfSet(4, northernCrossSet);
+     L.brightness = L.theTask->frame < 22 ? 8 : 30 - L.theTask->frame;
+@@ -203,8 +206,8 @@
+     L.place[0] += L.theTask->x;
+     L.placeZ += L.theTask->z;
+     L.place[1] = L.theTask->y;
+-    PlaceScaledBillboard((EffectScratchVector *)L.place, (PsxSin(L.theTask->frame * 768) * 0x800 >> 12) + 0x1000, 0);
+-    northernCrossStarBlue = L.brightness * 16;
++    PlaceScaledBillboard((EffectScratchVector *)L.place, (PsxSin(FrameBy(L.theTask->frame, 768)) * 0x800 >> 12) + 0x1000, 0);
++    northernCrossStarBlue = L.brightness * 16 - (L.theTask->frame >= 22 ? PartNow(16) : 0);
+     northernCrossStarGreen = northernCrossStarBlue;
+     northernCrossStarRed = northernCrossStarGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&northernCrossStarAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -247,6 +250,8 @@
+     } L;
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->y);
++    SceneTurns(&L.taskNow->valueC);
+     northernCrossBigStarModel = GetDrawingOfSet(0, northernCrossSet);
+     L.light = L.taskNow->frame < 22 ? 8 : 30 - L.taskNow->frame;
+     L.place[0] = PsxSin(L.taskNow->valueC) * L.taskNow->valueD >> 12;
+@@ -254,8 +259,8 @@
+     L.place[0] += L.taskNow->x;
+     L.placeZ += L.taskNow->z;
+     L.place[1] = L.taskNow->y;
+-    L.turnAngles[0] = L.taskNow->frame * 256;
+-    L.turnAngles[1] = L.taskNow->frame * 512;
++    L.turnAngles[0] = FrameBy(L.taskNow->frame, 256);
++    L.turnAngles[1] = FrameBy(L.taskNow->frame, 512);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.modelMatrix);
+     L.curScaleZ = 0x1000;
+@@ -307,10 +312,10 @@
+ 
+     L.theSelf = &effectTasks[currentEffectTask];
+     L.turnAngles[0] = 0;
+-    L.turnAngles[1] = L.theSelf->frame * 256;
++    L.turnAngles[1] = FrameBy(L.theSelf->frame, 256);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.modelMatrix);
+-    northernCrossBurstScaleZ = L.theSelf->frame * 512 + 0x1000;
++    northernCrossBurstScaleZ = FrameBy(L.theSelf->frame, 512) + 0x1000;
+     northernCrossBurstScaleY = northernCrossBurstScaleZ;
+     northernCrossBurstScaleX = northernCrossBurstScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&northernCrossBurstScaleX);
+@@ -320,7 +325,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    northernCrossBurstFade = 128 - L.theSelf->frame * 6;
++    northernCrossBurstFade = 128 - FrameBy(L.theSelf->frame, 6);
+     northernCrossBurstFlags = 40;
+     northernCrossBurstModel = GetDrawingOfSet(2, northernCrossSet);
+     northernCrossPacketPointer = DrawEffectModel((ModelDrawRequest *)&northernCrossBurstModel, battleOrderingTable + 112, 12, northernCrossPacketPointer);

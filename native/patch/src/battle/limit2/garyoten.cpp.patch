@@ -1,0 +1,290 @@
+--- a/src/battle/limit2/garyoten.cpp
++++ b/src/battle/limit2/garyoten.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "kept.h"
++#include "scene_tick.h"
+ 
+ /* Work memory of the rings: the centre, then two rows of 16 points that are used in turn. */
+ #pragma pack(push, 1)
+@@ -269,6 +271,71 @@
+     }
+ }
+ 
++/* The height, the width, the sway and the waist of the whirlwind in a frame; 0 when it is over. */
++static int GetFinishingTouchWindShape(int frame, int *height, int *radius, int *sway, int *waist)
++{
++    int progress;
++
++    if (frame < 17) {
++        progress = (frame << 12) / 17;
++        *height = (progress * 790 >> 12) + 10;
++        *radius = (progress * 500 >> 12) + 600;
++        *sway = (progress * 200 >> 12) + 50;
++        *waist = 0xe00;
++    } else if (frame < 27) {
++        progress = (frame - 17 << 12) / 10;
++        *height = (progress * 0x708 >> 12) + 800;
++        *radius = (progress * 1000 >> 12) + 0x44c;
++        *sway = (progress * 250 >> 12) + 250;
++        *waist = (progress * -0x500 >> 12) + 0xe00;
++    } else if (frame < 49) {
++        progress = (frame - 27 << 12) / 22;
++        *height = (progress * 0x1900 >> 12) + 0xa28;
++        *radius = (progress * 0x7d0 >> 12) + 0x834;
++        *sway = (progress * 0x4b0 >> 12) + 500;
++        *waist = (progress * -992 >> 12) + 0x900;
++    } else if (frame < 66) {
++        progress = (frame - 49 << 12) / 17;
++        *height = (progress * -0xfa0 >> 12) + 0x2328;
++        *radius = (progress * -0x8fc >> 12) + 0x1004;
++        *sway = (progress * -800 >> 12) + 0x6a4;
++        *waist = (progress * 0x400 >> 12) + 0x520;
++    } else {
++        return 0;
++    }
++    return 1;
++}
++
++/* Between two steps: the rings on their way to the shape of the next step. It is that of ShapeFinishingTouchWind
++ * without the little chance, which is not known yet. */
++static void MoveFinishingTouchRings(int height, int radius, int sway, int waist)
++{
++    PointWork *work = (PointWork *)GetScratchpad(0);
++    FinishingTouchRingEntry *ring;
++    s16 angleX, angleY, angleZ;
++    int index, share;
++
++    for (index = 15; index >= 0; index--) {
++        ring = &finishingTouchRings[index];
++        share = (index << 12) / 15;
++        angleX = index ? ring[-1].swayAngleX : finishingTouchSwayX;
++        angleY = index ? ring[-1].swayAngleY : finishingTouchSwayY;
++        angleZ = index ? ring[-1].swayAngleZ : finishingTouchSwayZ;
++        work->x = PsxSin(angleX) * 512 >> 12;
++        work->y = PsxSin(angleY) * 512 >> 12;
++        work->z = PsxSin(angleZ) * 512 >> 12;
++        PsxRotMatrixYXZ((EffectScratchVector *)work, AT(PsxMatrix *, (REF(work) + 24)));
++        work->x = sway * ((share * 0xe00 >> 12) + 512) >> 12;
++        work->y = 0;
++        work->z = 0;
++        PsxApplyMatrixSV(AT(PsxMatrix *, (REF(work) + 24)), (EffectScratchVector *)work, work);
++        ring->x = WayNow(ring->x, work->x);
++        ring->y = WayNow(ring->y, -(height * share >> 12) + (work->y >> 4));
++        ring->z = WayNow(ring->z, work->z);
++        ring->radius = WayNow(ring->radius, radius * (0x1000 - ((0x1000 - waist) * PsxSin(PsxSin(share * 0x800 >> 12) / 4) >> 12)) >> 12);
++    }
++}
++
+ /* WHAT IT DOES: Task of the whirlwind of Finishing Touch: where it stands, how large it is, and
+  *      the rocks it throws up.
+  * HOW: Four steps: 17 frames of growing at the sword, 10 frames on the way to the targets, 22
+@@ -293,7 +360,6 @@
+         SLOT int waist;
+         SLOT int curBrightness;
+         SLOT ref<SmokeEffectTask> task;
+-        SLOT int stepFrame;
+         SLOT int thisRadius;
+     } L;
+ 
+@@ -306,63 +372,46 @@
+         PrepareFinishingTouchWind();
+     }
+     if (L.task->frame < 10) {
+-        L.curBrightness = L.task->frame * 128 / 10;
++        L.curBrightness = FrameBy(L.task->frame, 128) / 10;
+     } else if (L.task->frame >= 54) {
+-        L.curBrightness = 128 - (L.task->frame - 54) * 128 / 12;
++        L.curBrightness = 128 - FrameBy(L.task->frame - 54, 128) / 12;
+     } else {
+         L.curBrightness = 128;
+     }
+     if (!battlePaused) {
+-        L.stepFrame = L.task->frame;
+-        if (L.stepFrame < 17) {
+-            L.progressUsed = (L.stepFrame << 12) / 17;
+-            L.height = (L.progressUsed * 790 >> 12) + 10;
+-            L.thisRadius = (L.progressUsed * 500 >> 12) + 600;
+-            L.swayWord = (L.progressUsed * 200 >> 12) + 50;
+-            L.waist = 0xe00;
+-        } else {
+-            L.stepFrame -= 17;
+-            if (L.stepFrame < 10) {
+-                L.task->x += L.task->stepX;
+-                L.task->z += L.task->stepZ;
+-                L.task->stepX -= L.task->stepX >> 3;
+-                L.task->stepZ -= L.task->stepZ >> 3;
+-                L.progressUsed = (L.stepFrame << 12) / 10;
+-                L.height = (L.progressUsed * 0x708 >> 12) + 800;
+-                L.thisRadius = (L.progressUsed * 1000 >> 12) + 0x44c;
+-                L.swayWord = (L.progressUsed * 250 >> 12) + 250;
+-                L.waist = (L.progressUsed * -0x500 >> 12) + 0xe00;
+-            } else {
+-                L.stepFrame -= 10;
+-                if (L.stepFrame < 22) {
+-                    L.progressUsed = (L.stepFrame << 12) / 22;
+-                    L.height = (L.progressUsed * 0x1900 >> 12) + 0xa28;
+-                    L.thisRadius = (L.progressUsed * 0x7d0 >> 12) + 0x834;
+-                    L.swayWord = (L.progressUsed * 0x4b0 >> 12) + 500;
+-                    L.waist = (L.progressUsed * -992 >> 12) + 0x900;
+-                } else {
+-                    L.stepFrame -= 22;
+-                    if (L.stepFrame < 17) {
+-                        L.progressUsed = (L.stepFrame << 12) / 17;
+-                        L.height = (L.progressUsed * -0xfa0 >> 12) + 0x2328;
+-                        L.thisRadius = (L.progressUsed * -0x8fc >> 12) + 0x1004;
+-                        L.swayWord = (L.progressUsed * -800 >> 12) + 0x6a4;
+-                        L.waist = (L.progressUsed * 0x400 >> 12) + 0x520;
+-                    } else {
+-                        L.task->state = 0xffff;
+-                        return;
+-                    }
+-                }
+-            }
++        if (!GetFinishingTouchWindShape(L.task->frame, &L.height, &L.thisRadius, &L.swayWord, &L.waist)) {
++            L.task->state = 0xffff;
++            return;
++        }
++        if (L.task->frame >= 17 && L.task->frame < 27) {
++            L.task->x += L.task->stepX;
++            L.task->z += L.task->stepZ;
++            L.task->stepX -= L.task->stepX >> 3;
++            L.task->stepZ -= L.task->stepZ >> 3;
+         }
+         ShapeFinishingTouchWind(L.height, L.thisRadius, L.swayWord, L.waist);
+     }
+     finishingTouchWindX = L.task->x;
+     finishingTouchWindZ = L.task->z;
++    if (sceneQuarter && L.task->frame >= 16 && L.task->frame < 26) {
++        finishingTouchWindX += PartNow(L.task->stepX);
++        finishingTouchWindZ += PartNow(L.task->stepZ);
++    }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, finishingTouchWindMatrix, (PsxMatrixNode *)L.thisViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.thisViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.thisViewMatrix);
+     UpdateGteMatrices();
++    if (sceneBetween) {
++        FinishingTouchRingEntry rings[16];
++
++        ff7_copy(rings, finishingTouchRings, sizeof rings);
++        if (GetFinishingTouchWindShape(L.task->frame + 1, &L.height, &L.thisRadius, &L.swayWord, &L.waist)) {
++            MoveFinishingTouchRings(L.height, L.thisRadius, L.swayWord, L.waist);
++        }
++        DrawFinishingTouchWind(FrameBy(L.task->frame, 128), L.curBrightness);
++        ff7_copy(finishingTouchRings, rings, sizeof rings);
++        return;
++    }
+     DrawFinishingTouchWind(L.task->frame * 128, L.curBrightness);
+     *(Block8 *)&finishingTouchFootXY = *(Block8 *)((char *)L.task + 4);
+     finishingTouchFootRadius = L.thisRadius;
+@@ -414,6 +463,8 @@
+     } L;
+ 
+     L.task = (PictureEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.task->y);
++    SceneTurns(&L.task->valueB, &L.task->valueC);
+     L.turnRoom[0] = L.task->valueB;
+     L.turnRoom[1] = 0;
+     L.theTurnZ = L.task->valueC;
+@@ -437,7 +488,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 14) {
+         L.request->flags |= 8;
+-        L.request->fade = 128 - (L.task->frame - 14) * 21;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 14, 21), 128);
+         L.request->model = GetDrawingOfSet(finishingTouchFadingRocks[L.task->valueG], finishingTouchDrawings);
+     }
+     finishingTouchPacket = DrawEffectModel(L.request, battleOrderingTable + 112, 12, finishingTouchPacket);
+@@ -660,6 +711,9 @@
+     result->z += L.ownBonePlaceZ;
+ }
+ 
++/* The puffs as the last step has drawn them: the places of those that end are taken again in the same step. */
++static KEPT FinishingTouchDustPuffEntry finishingTouchDustDrawn[140];
++
+ /* WHAT IT DOES: Task of the dust round the foot of the whirlwind of Finishing Touch.
+  * HOW: There are 140 places for puffs. For 65 frames nine new puffs a frame start on a circle
+  *      as wide as the whirlwind and drift outwards ever more slowly; each lives 8 frames and
+@@ -676,14 +730,23 @@
+     int slot;
+     int unused;
+     int indexKept;
++    FinishingTouchDustPuffEntry *shown;
++    PsxShortVector place;
+ 
+     task = &drawTasks[currentDrawTask];
+     finishingTouchDustSprite = GetSecondOfSet(1, finishingTouchDrawings);
+     finishingTouchDustTexture = GetSpriteOfSet(1, finishingTouchDrawings);
++    if (!sceneBetween) {
++        ff7_copy(finishingTouchDustDrawn, finishingTouchDustPuffs, sizeof finishingTouchDustDrawn);
++    }
+     for (indexKept = 0; indexKept < 140; indexKept++) {
+-        if (finishingTouchDustPuffs[indexKept].used) {
+-            finishingTouchDustFrame = finishingTouchDustPuffs[indexKept].age * 2;
+-            PlaceScaledBillboard(AT(EffectScratchVector *, (indexKept * 24 + REF(&finishingTouchDustPuffs[0].x))), finishingTouchDustPuffs[indexKept].size, -(finishingTouchDustPuffs[indexKept].size >> 3));
++        shown = &finishingTouchDustDrawn[indexKept];
++        if (shown->used) {
++            finishingTouchDustFrame = shown->age * 2;
++            place.x = shown->x + PartNow(shown->speedX);
++            place.y = shown->y;
++            place.z = shown->z + PartNow(shown->speedZ);
++            PlaceScaledBillboard((EffectScratchVector *)&place, shown->size, -(shown->size >> 3));
+             finishingTouchPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&finishingTouchDustSprite, battleOrderingTable + 112, 12, finishingTouchPacket);
+             if (!battlePaused) {
+                 finishingTouchDustPuffs[indexKept].x += finishingTouchDustPuffs[indexKept].speedX;
+@@ -838,6 +901,9 @@
+     }
+ }
+ 
++/* The puffs as the last step has drawn them, 48 for each actor. */
++static KEPT FinishingTouchLandingPuff finishingTouchLandingDrawn[10][48];
++
+ /* WHAT IT DOES: Task of the dust where a target of Finishing Touch comes down.
+  * HOW: There are 48 places for puffs for each actor. On the first 2 frames ten puffs start
+  *      round the target and drift outwards ever more slowly; each shows 16 pictures. The task
+@@ -855,15 +921,24 @@
+     int spare;
+     FinishingTouchLandingPuff *puffs;
+     int thisIndex;
++    FinishingTouchLandingPuff *shown;
++    PsxShortVector place;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     puffs = AT(FinishingTouchLandingPuff *, (task->target * 0x480 + REF(&finishingTouchLandingPuffs[0].used)));
+     finishingTouchLandingSprite = GetSecondOfSet(1, finishingTouchDrawings);
+     finishingTouchLandingTexture = GetSpriteOfSet(1, finishingTouchDrawings);
++    if (!sceneBetween) {
++        ff7_copy(finishingTouchLandingDrawn[task->target], puffs, sizeof finishingTouchLandingDrawn[0]);
++    }
+     for (thisIndex = 0; thisIndex < 48; thisIndex++) {
+-        if (puffs[thisIndex].used) {
+-            finishingTouchLandingFrame = puffs[thisIndex].age;
+-            PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puffs) + thisIndex * 24 + 4)), puffs[thisIndex].size, -(puffs[thisIndex].size >> 3));
++        shown = &finishingTouchLandingDrawn[task->target][thisIndex];
++        if (shown->used) {
++            finishingTouchLandingFrame = shown->age;
++            place.x = shown->x + PartNow(shown->speedX);
++            place.y = shown->y;
++            place.z = shown->z + PartNow(shown->speedZ);
++            PlaceScaledBillboard((EffectScratchVector *)&place, shown->size, -(shown->size >> 3));
+             finishingTouchPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&finishingTouchLandingSprite, battleOrderingTable + 112, 12, finishingTouchPacket);
+             if (!battlePaused) {
+                 puffs[thisIndex].x += puffs[thisIndex].speedX;
+@@ -933,7 +1008,7 @@
+     L.thisTurn[1] = 0;
+     L.turnZ = 0;
+     PsxRotMatrix((EffectScratchVector *)L.thisTurn, (PsxTurnMatrix *)L.matrix);
+-    L.scaleZ = L.task->valueC * finishingTouchFlashSizes[L.task->frame] >> 12;
++    L.scaleZ = L.task->valueC * WayNow(finishingTouchFlashSizes[L.task->frame], finishingTouchFlashSizes[L.task->frame < 3 ? L.task->frame + 1 : 3]) >> 12;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -980,6 +1055,8 @@
+     } L;
+ 
+     L.glint = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.glint->stepX);
++    SceneMoves(&L.glint->valueC);
+     L.turnRoom[0] = 0;
+     L.turnRoom[1] = 0;
+     L.spin = L.glint->stepX;

@@ -1,6 +1,12 @@
 --- a/src/battle/limit3/h_jump.cpp
 +++ b/src/battle/limit3/h_jump.cpp
-@@ -18,9 +18,15 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Hyper Jump, one of Cid's limit breaks.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -18,9 +19,15 @@
          SLOT ref<void> theFileList;
      } L;
  
@@ -18,11 +24,122 @@
          L.loader = battleResources->drawingPool;
          L.options = (TextureSetOptions *)L.optionWords;
          InitDrawingSetRequest(L.options);
-@@ -478,6 +484,7 @@
-     PsxRotMatrixX(L.effect->frame * 256, (PsxMatrix *)L.otherMatrix);
+@@ -43,7 +50,7 @@
+     float part;
+     PsxShortVector *toPoint;
+ 
+-    part = (float)hyperJumpShapeStep / 20.0f;
++    part = ((float)hyperJumpShapeStep + PartNowF(1.0f)) / 20.0f;
+     firstPoint = AT(PsxShortVector *, (hyperJumpShapeFrom + index * 8));
+     toPoint = AT(PsxShortVector *, (hyperJumpShapeTo + index * 8));
+     point->x = (float)firstPoint->x + (float)(toPoint->x - firstPoint->x) * part;
+@@ -270,6 +277,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     hyperJumpDustAnimation = GetSecondOfSet(8, hyperJumpDrawings);
+     hyperJumpDustTexture = GetSpriteOfSet(8, hyperJumpDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+@@ -309,7 +317,7 @@
+ 
+     L.task = &effectTasks[currentEffectTask];
+     PsxRotMatrix((EffectScratchVector *)hyperJumpRingAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZNow = L.task->frame * 0x4b0;
++    L.scaleZNow = FrameBy(L.task->frame, 0x4b0);
+     L.heightY = L.scaleZNow;
+     L.widthX = L.heightY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.widthX);
+@@ -320,7 +328,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    hyperJumpRingFade = L.task->frame * 200;
++    hyperJumpRingFade = FrameBy(L.task->frame, 200);
+     hyperJumpRingModel = GetDrawingOfSet(hyperJumpRingModels[L.task->pictureIndex], hyperJumpDrawings);
+     hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpRingModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+     if (battlePaused) {
+@@ -351,9 +359,11 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->valueD);
++    SceneTurns(&L.current->stepY);
+     hyperJumpRayModel = GetDrawingOfSet(1, hyperJumpDrawings);
+-    hyperJumpRayFade = L.current->frame < 20 ? 0 : (L.current->frame - 20) * 200;
+-    L.turns[0] = L.current->stepX + (PsxSin(L.current->frame * 512) * 64 >> 12) * L.current->stepD;
++    hyperJumpRayFade = L.current->frame < 20 ? 0 : FrameBy(L.current->frame - 20, 200);
++    L.turns[0] = L.current->stepX + (PsxSin(FrameBy(L.current->frame, 512)) * 64 >> 12) * L.current->stepD;
+     L.turns[1] = L.current->stepY;
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turns, (PsxMatrix *)L.matrix);
+@@ -403,7 +413,7 @@
+ 
+     L.current = &effectTasks[currentEffectTask];
+     PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpDomeAngles, (PsxMatrix *)L.turnMatrix);
+-    hyperJumpDomeScaleZ = L.current->frame * 200 + 0x2000;
++    hyperJumpDomeScaleZ = FrameBy(L.current->frame, 200) + 0x2000;
+     hyperJumpDomeScaleY = hyperJumpDomeScaleZ;
+     hyperJumpDomeScaleX = hyperJumpDomeScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&hyperJumpDomeScaleX);
+@@ -420,7 +430,7 @@
+     hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpDomeModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+     hyperJumpDomeModel = GetDrawingOfSet(2, hyperJumpDrawings);
+     hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpDomeModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+-    if (battlePaused) {
++    if (battlePaused && !(sceneQuarter && L.current->frame < 19)) {
+         return;
+     }
+     hyperJumpShapeStep = L.current->frame + 1;
+@@ -435,6 +445,9 @@
+     hyperJumpShapeTo = REF(hyperJumpInnerDomeTo);
+     if (hyperJumpDomeModel) {
+         ForEachVertexWithNormal(REF(ShapeHyperJumpDome), AT(DrawnPolygonSet *, hyperJumpDomeModel->contents));
++    }
++    if (sceneBetween) {
++        return;                                  /* only the shape goes on: it is what is seen at the end of the tick */
+     }
+     L.current->frame++;
+     if (L.current->frame == 20) {
+@@ -467,6 +480,9 @@
+     } L;
+ 
+     L.effect = &effectTasks[currentEffectTask];
++    for (int i = 0; i < 176; i++) {
++        SceneMoves(&hyperJumpShardPlaces[i].x, &hyperJumpShardPlaces[i].y, &hyperJumpShardPlaces[i].z);
++    }
+     hyperJumpBreakModel = GetDrawingOfSet(7, hyperJumpDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpBreakAngles, (PsxMatrix *)L.turnMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)hyperJumpShardScale);
+@@ -475,9 +491,10 @@
+     *(int *)((char *)L.moveZ + 2) = L.effect->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpBreakAngles, (PsxMatrix *)L.otherMatrix);
+-    PsxRotMatrixX(L.effect->frame * 256, (PsxMatrix *)L.otherMatrix);
++    PsxRotMatrixX(FrameBy(L.effect->frame, 256), (PsxMatrix *)L.otherMatrix);
      PsxSetFarColour(0, 0, 0);
      hyperJumpBreakFade = 128 - L.effect->frame * 6;
 +    SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(10, hyperJumpDrawings)));
      hyperJumpPacketPointer = DrawHyperJumpShards((HyperJumpShardRequest *)hyperJumpShardRequest, battleOrderingTable + 112, 12, REF(hyperJumpPacketPointer), (HyperJumpShardPlace *)&hyperJumpShardPlaces[0].x, (PsxMatrix *)L.screenMatrix, (PsxMatrix *)L.otherMatrix);
      if (battlePaused) {
      } else {
+@@ -665,11 +682,18 @@
+         SLOT int viewMatrix[8];
+         SLOT int modelMatrix[8];
+     } L;
++    PsxShortVector way;
+ 
+     L.task = &effectTasks[currentEffectTask];
+     hyperJumpForceModel = GetDrawingOfSet(0, hyperJumpDrawings);
+     GetActorBonePosition(L.task->otherActor, battleActorStates[L.task->otherActor].attachPart7, AT(PointWork *, (REF(L.task) + 4)));
+-    BuildDirectionMatrix((PsxMatrix *)&hyperJumpMoveX, (PsxMatrix *)L.modelMatrix);
++    if (sceneQuarter) {              /* he has gone a part of the next way already, so its direction is known */
++        GetActorBonePosition(L.task->otherActor, battleActorStates[L.task->otherActor].centerPart, (PointWork *)&way);
++        way.x = WayNow(hyperJumpMoveX, (way.x - hyperJumpLastX) * SCENE_TICKS / sceneQuarter);
++        way.y = WayNow(hyperJumpMoveY, (way.y - hyperJumpLastY) * SCENE_TICKS / sceneQuarter);
++        way.z = WayNow(hyperJumpMoveZ, (way.z - hyperJumpLastZ) * SCENE_TICKS / sceneQuarter);
++    }
++    BuildDirectionMatrix(sceneQuarter ? (PsxMatrix *)&way : (PsxMatrix *)&hyperJumpMoveX, (PsxMatrix *)L.modelMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpForceAngles, (PsxMatrix *)L.otherMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.modelMatrix, (PsxMatrix *)L.otherMatrix, (PsxTurnMatrix *)L.otherMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.otherMatrix, (ScaleWork *)hyperJumpForceScale);

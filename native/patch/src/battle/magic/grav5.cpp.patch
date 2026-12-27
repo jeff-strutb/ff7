@@ -1,0 +1,140 @@
+--- a/src/battle/magic/grav5.cpp
++++ b/src/battle/magic/grav5.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites, the tunnel and the light for the spell Demi3 on several
+  *      targets.
+@@ -135,7 +136,7 @@
+     work = AT(EffectScratchWork *, (REF(spinMatrix) + 30));
+     theAge = tunnel->frame;
+     if (theAge < 15) {
+-        demi3AllTunnelFade = theAge * -0x1000 / 15 + 0x1000;
++        demi3AllTunnelFade = FrameBy(theAge, -0x1000) / 15 + 0x1000;
+     } else {
+         theAge -= 15;
+         if (theAge < 30) {
+@@ -143,7 +144,7 @@
+         } else {
+             theAge -= 30;
+             if (theAge < 10) {
+-                demi3AllTunnelFade = (theAge << 12) / 10;
++                demi3AllTunnelFade = FrameBy(theAge, 0x1000) / 10;
+             } else {
+                 tunnel->state = 0xffff;
+                 return;
+@@ -160,7 +161,7 @@
+     work->z = 0x4000;
+     PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)work);
+     demi3AllTunnelTurnX = 0x400;
+-    demi3AllTunnelTurnY = tunnel->frame * 24;
++    demi3AllTunnelTurnY = FrameBy(tunnel->frame, 24);
+     PsxRotMatrix((EffectScratchVector *)&demi3AllTunnelTurnX, spinMatrix);
+     PsxMulMatrix0((PsxMatrix *)matrix, (PsxMatrix *)spinMatrix, matrix);
+     matrix->transX = place->x;
+@@ -261,7 +262,7 @@
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     L.age = L.effect->frame;
+     if (L.age < 5) {
+-        L.colour[2] = L.age * 128 / 5;
++        L.colour[2] = FrameBy(L.age, 128) / 5;
+         L.colour[1] = L.colour[2];
+         L.colour[0] = L.colour[1];
+     } else {
+@@ -275,11 +276,17 @@
+             return;
+         }
+     }
+-    if (!battlePaused) {
++    SceneDraws();                                /* it moves before it is drawn */
++    if (!battlePaused || sceneQuarter) {
+         L.effect->frame++;
+         L.effect->x += L.effect->stepX;
+         L.effect->y += L.effect->stepY;
+         L.effect->z += L.effect->stepZ;
++        if (L.effect->frame < 10) {              /* then it has arrived */
++            L.effect->x += PartNow(L.effect->stepX);
++            L.effect->y += PartNow(L.effect->stepY);
++            L.effect->z += PartNow(L.effect->stepZ);
++        }
+     }
+     DrawDemi3AllLight(AT(EffectScratchVector *, (REF(L.effect) + 4)), (Demi3LightColour *)L.colour, -14);
+ }
+@@ -323,7 +330,7 @@
+     matrix = AT(PsxMatrix *, (REF(place) + 8));
+     age = effect->frame;
+     if (age < 5) {
+-        radius = age * 1000 / 5;
++        radius = FrameBy(age, 1000) / 5;
+     } else {
+         age -= 5;
+         if (age < 20) {
+@@ -348,6 +355,7 @@
+             return;
+         }
+     }
++    SceneTurns(&effect->stepX, &effect->stepY, &effect->stepZ);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(effect) + 12)), matrix);
+     for (i = 0; i < 12; i++) {
+         place->x = radius * PsxSin((i << 12) / 12) >> 12;
+@@ -390,7 +398,7 @@
+     } else {
+         L.age -= 10;
+         if (L.age < 5) {
+-            L.colour[2] = L.age * -128 / 5 + 128;
++            L.colour[2] = FrameBy(L.age, -128) / 5 + 128;
+             L.colour[1] = L.colour[2];
+             L.colour[0] = L.colour[1];
+         } else {
+@@ -398,11 +406,12 @@
+             return;
+         }
+     }
+-    if (!battlePaused) {
++    SceneDraws();                                /* it moves before it is drawn */
++    if (!battlePaused || sceneQuarter) {
+         L.effect->frame++;
+-        L.effect->x += L.effect->stepX;
+-        L.effect->y += L.effect->stepY;
+-        L.effect->z += L.effect->stepZ;
++        L.effect->x += L.effect->stepX + PartNow(L.effect->stepX);
++        L.effect->y += L.effect->stepY + PartNow(L.effect->stepY);
++        L.effect->z += L.effect->stepZ + PartNow(L.effect->stepZ);
+     }
+     DrawDemi3AllLight(AT(EffectScratchVector *, (REF(L.effect) + 4)), (Demi3LightColour *)L.colour, -14);
+ }
+@@ -434,7 +443,7 @@
+     spriteMatrix = (EffectScratchWork *)GetScratchpad(0);
+     age = ball->frame;
+     if (age < 15) {
+-        size = age * 0x3000 / 15;
++        size = FrameBy(age, 0x3000) / 15;
+     } else {
+         age -= 15;
+         if (age < 35) {
+@@ -442,7 +451,7 @@
+         } else {
+             age -= 35;
+             if (age < 15) {
+-                size = age * -0x3000 / 15 + 0x3000;
++                size = FrameBy(age, -0x3000) / 15 + 0x3000;
+             } else {
+                 ball->state = 0xffff;
+                 return;
+@@ -694,13 +703,13 @@
+     } else {
+         age--;
+         if (age < 15) {
+-            demi3AllWaveFade = (age << 12) / 15;
++            demi3AllWaveFade = FrameBy(age, 0x1000) / 15;
+         } else {
+             effect->state = 0xffff;
+             return;
+         }
+     }
+-    myScale->scaleZ = effect->frame * 0x6000 / 16;
++    myScale->scaleZ = FrameBy(effect->frame, 0x6000) / 16;
+     myScale->scaleY = myScale->scaleZ;
+     myScale->scaleX = myScale->scaleY;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(effect) + 12)), (PsxMatrix *)matrix);

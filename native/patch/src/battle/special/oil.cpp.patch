@@ -1,6 +1,18 @@
 --- a/src/battle/special/oil.cpp
 +++ b/src/battle/special/oil.cpp
-@@ -18,6 +18,10 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that sprays oil on the
+  *      target.
+@@ -18,6 +25,10 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -11,3 +23,26 @@
      if (battleResources && !oilSet) {
          L.myDrawingCount = 12;
          L.drawings = oilFiles;
+@@ -189,11 +200,12 @@
+     } L;
+ 
+     L.theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&oilJetScaleX, &oilJetScaleZ);
+     oilJetModel = GetDrawingOfSet(0, oilSet);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.theSelf) + 12)), (PsxMatrix *)L.wayMatrixHere);
+     PsxRotMatrix((EffectScratchVector *)oilJetAngles, (PsxTurnMatrix *)L.modelMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.wayMatrixHere, (PsxMatrix *)L.modelMatrix, (PsxTurnMatrix *)L.modelMatrix);
+-    oilJetScaleY = L.theSelf->valueD * oilJetStep / 4;
++    oilJetScaleY = LightNow(oilJetStep, L.theSelf->frame < 4 ? 1 : 0, L.theSelf->valueD) / 4;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&oilJetScaleX);
+     *(int *)((char *)L.shift + 2) = L.theSelf->x;
+     *(int *)((char *)L.shift + 6) = L.theSelf->y;
+@@ -257,7 +269,7 @@
+     *(int *)((char *)L.curShiftZ + 2) = L.taskNow->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     oilPuddleModel = GetDrawingOfSet(oilPuddleModels[L.taskNow->frame % 8], oilSet);
+-    oilPuddleFade = oilPuddleLight * 12;
++    oilPuddleFade = LightNow(oilPuddleLight, L.taskNow->frame < 8 ? 1 : L.taskNow->frame > 12 ? -1 : 0, 12);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     oilPacketPointer = DrawEffectModel((ModelDrawRequest *)&oilPuddleModel, battleOrderingTable + 112, 12, oilPacketPointer);

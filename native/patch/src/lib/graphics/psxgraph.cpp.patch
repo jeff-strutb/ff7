@@ -1,12 +1,63 @@
 --- a/src/lib/graphics/psxgraph.cpp
 +++ b/src/lib/graphics/psxgraph.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Chooses whether the next PSX primitive is taken as already projected.
   * HOW: Stores the switch. Nothing calls it.
-@@ -2548,6 +2549,11 @@
+@@ -2469,6 +2471,41 @@
+     }
+ }
+ 
++/* For checks: what is seen of a packet: its colours and texture places, and where its corners lie. Those of a polygon
++ * that has been projected are not in the packet but in the clip points. */
++static void SceneDrawsPacket(PsxPacket *packet)
++{
++    const int *word = (const int *)&packet->red;
++    const int code = packet->code, isPolygon = (code >> 5) == 1, isLine = (code >> 5) == 2;
++    const int corners = isPolygon ? code & 8 ? 4 : 3 : isLine ? code & 8 ? 3 : 2 : 0;
++    int shown[12], count = 0, i;
++
++    if (primitiveOnScreen || !corners) {
++        SceneDraws(word, (packet->tag >> 24 & 0xf) * 4);
++        return;
++    }
++    shown[count++] = *word++;
++    for (i = 0; i < corners; i++) {
++        if (i && code & 16) {
++            shown[count++] = *word++;
++        }
++        word++;                                  /* the place on the screen, not filled in */
++        if (isPolygon && code & 4) {
++            shown[count++] = i < 2 ? *word : *word & 0xffff;
++            word++;
++        }
++    }
++    SceneDraws(shown, count * 4);
++    SceneDraws(&gteClipX0, 16);
++    SceneDraws(gteClip1, 16);
++    if (corners > 2) {
++        SceneDraws(gteClip2, 16);
++    }
++    if (corners > 3) {
++        SceneDraws(gteClip3, 16);
++    }
++}
++
+ /* WHAT IT DOES: Adds a PSX primitive to the sprite for its kind and blend mode.
+  * HOW: The code of the packet divided by 4 is the kind: 8 to 15 triangles and quads (1 more
+  *      with a texture, 2 more with four corners, 4 more with a colour for each corner), 16, 20
+@@ -2524,6 +2561,7 @@
+         SLOT int alpha;
+     } L;
+ 
++    SceneDrawsPacket(packet);
+     L.pageWords = (TexturePageWords *)L.pageWordStore;
+     L.notUsed = 0;
+     L.spriteSetAt = 0;
+@@ -2548,6 +2586,11 @@
              case 3:
                  L.spriteSetAt = AT(PrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 4));
                  L.alpha = 64;
@@ -18,7 +69,7 @@
              }
          } else {
              if (primitiveUsesNoDepth) {
-@@ -2922,8 +2928,10 @@
+@@ -2922,8 +2965,10 @@
              case 1:
                  *(int *)(AT(char *, primitiveSpriteSets) + i * 4) = REF(CreatePrimitiveSpriteSet(i, frameCounter, AT(SoftwareRenderer *, kit)));
                  break;
@@ -30,7 +81,7 @@
              }
          }
          *(int *)(AT(char *, primitiveSpriteSets) + 20) = REF(CreatePrimitiveSpriteSet(0, frameCounter, AT(SoftwareRenderer *, kit)));
-@@ -2980,7 +2988,11 @@
+@@ -2980,7 +3025,11 @@
              DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *AT(int *, primitiveSpriteSets)));
              DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 4)));
              break;

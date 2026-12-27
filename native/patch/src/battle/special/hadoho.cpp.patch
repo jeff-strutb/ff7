@@ -1,0 +1,162 @@
+--- a/src/battle/special/hadoho.cpp
++++ b/src/battle/special/hadoho.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the wave cannon: 11 models and 4 sprites from the folder
+  *      SPECIAL/HADOHO.
+@@ -196,9 +197,12 @@
+ void RunWaveCannonScreenGlow(void)
+ {
+     EffectTask *task;
++    int glow;
+ 
+     task = &effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(waveCannonGlow, waveCannonGlow >> 1, 0);
++    SceneKeeps(&waveCannonGlow, sizeof waveCannonGlow);
++    glow = waveCannonGlow + PartNow(task->frame < 16 ? 15 : task->frame > 34 ? -15 : 0);
++    battlePacketPointer = AddScreenColour(glow, glow >> 1, 0);
+     if (battlePaused) {
+     } else {
+         if (task->frame < 16) {
+@@ -237,7 +241,7 @@
+     waveCannonFlashModel = GetDrawingOfSet(6, waveCannonDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)waveCannonFlashTurn, (PsxMatrix *)L.thisMatrix);
+     PsxMulMatrix0((PsxMatrix *)waveCannonAimMatrix, (PsxMatrix *)L.thisMatrix, (PsxTurnMatrix *)L.thisMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)&L.scaleX);
+@@ -248,7 +252,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveCannonFlashFade = L.task->frame * 256;
++    waveCannonFlashFade = FrameBy(L.task->frame, 256);
+     waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonFlashModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -269,6 +273,7 @@
+     SmokeEffectTask *task;
+ 
+     task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     waveCannonExplosionAnimation = GetSecondOfSet(14, waveCannonDrawings);
+     waveCannonExplosionTexture = GetSpriteOfSet(14, waveCannonDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);
+@@ -301,7 +306,7 @@
+     light = &effectTasks[currentEffectTask];
+     waveCannonChargeLightAnimation = GetSecondOfSet(11, waveCannonDrawings);
+     waveCannonChargeLightTexture = GetSpriteOfSet(11, waveCannonDrawings);
+-    swell = PsxSin(light->frame * 51) * 128 >> 12;
++    swell = PsxSin(FrameBy(light->frame, 51)) * 128 >> 12;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), swell * 128 + 0x1000, 0);
+     waveCannonChargeLightFrame = light->frame % 2;
+     waveCannonPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveCannonChargeLightAnimation, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+@@ -334,11 +339,12 @@
+     } L;
+ 
+     L.beam = &effectTasks[currentEffectTask];
++    SceneKeeps(&waveCannonBeamBrightness, sizeof waveCannonBeamBrightness);
+     PsxRotMatrixYXZ((EffectScratchVector *)waveCannonBeamTurn, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)waveCannonAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = 0x4000 - L.beam->frame * 300;
++    L.curScaleZ = 0x4000 - FrameBy(L.beam->frame, 300);
+     L.scale = L.curScaleZ;
+-    L.scaleY = L.beam->frame * 900;
++    L.scaleY = FrameBy(L.beam->frame, 900);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+     *(int *)((char *)L.matrixPlace + 2) = L.beam->x;
+     *(int *)((char *)L.matrixPlace + 6) = L.beam->y;
+@@ -347,7 +353,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveCannonBeamFade = 0x1000 - waveCannonBeamBrightness * 256;
++    waveCannonBeamFade = 0x1000 - waveCannonBeamBrightness * 256 + (L.beam->frame > 12 ? PartNow(256) : 0);
+     waveCannonBeamModel = GetDrawingOfSet(0, waveCannonDrawings);
+     waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonBeamModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     waveCannonBeamModel = GetDrawingOfSet(5, waveCannonDrawings);
+@@ -384,6 +390,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(&waveCannonBallBrightness, sizeof waveCannonBallBrightness);
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     waveCannonBallLightAnimation = GetSecondOfSet(11, waveCannonDrawings);
+     waveCannonBallLightTexture = GetSpriteOfSet(11, waveCannonDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)waveCannonBallTurn, (PsxMatrix *)L.thisMatrix);
+@@ -395,7 +403,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    waveCannonBallFade = waveCannonBallBrightness * 16;
++    waveCannonBallFade = waveCannonBallBrightness * 16 - (L.task->frame > 12 ? PartNow(16) : 0);
+     waveCannonBallModel = GetDrawingOfSet(2, waveCannonDrawings);
+     waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonBallModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     waveCannonBallModel = GetDrawingOfSet(3, waveCannonDrawings);
+@@ -403,7 +411,7 @@
+     waveCannonBallModel = GetDrawingOfSet(4, waveCannonDrawings);
+     waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonBallModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.task) + 4)), 0x4000, 0);
+-    waveCannonBallLightBlue = waveCannonBallBrightness * 20;
++    waveCannonBallLightBlue = waveCannonBallBrightness * 20 - (L.task->frame > 12 ? PartNow(20) : 0);
+     waveCannonBallLightGreen = waveCannonBallLightBlue;
+     waveCannonBallLightRed = waveCannonBallLightGreen;
+     waveCannonBallLightFrame = L.task->frame % 2;
+@@ -471,6 +479,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     waveCannonFragmentAnimation = GetSecondOfSet(13, waveCannonDrawings);
+     waveCannonFragmentTexture = GetSpriteOfSet(13, waveCannonDrawings);
+     for (L.index = 0; L.index < 3; L.index++) {
+@@ -494,7 +504,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     waveCannonFragmentFrame = L.oneTask->stepC;
+     waveCannonFragmentCode = L.ownLevel - 8 ? 46 : 44;
+-    waveCannonFragmentBlue = L.ownLevel * 16;
++    waveCannonFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     waveCannonFragmentGreen = waveCannonFragmentBlue;
+     waveCannonFragmentRed = waveCannonFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveCannonFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -539,6 +549,8 @@
+     } L;
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->y);
++    SceneTurns(&L.taskNow->valueC);
+     L.models = 7;
+     L.modelB = 8;
+     L.thisThirdRock = 9;
+@@ -554,7 +566,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    waveCannonRockFade = 128 - L.taskNow->frame * 6;
++    waveCannonRockFade = 128 - FrameBy(L.taskNow->frame, 6);
+     waveCannonRockModel = GetDrawingOfSet(*(int *)((char *)&L.models + L.taskNow->stepC * 4), waveCannonDrawings);
+     waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonRockModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     if (battlePaused) {
+@@ -593,7 +605,7 @@
+     if (L.task->frame > 2) {
+         PsxRotMatrixYXZ((EffectScratchVector *)waveCannonTrailRingTurn, (PsxMatrix *)L.ringMatrix);
+         PsxMulMatrix0((PsxMatrix *)waveCannonAimMatrix, (PsxMatrix *)L.ringMatrix, (PsxTurnMatrix *)L.ringMatrix);
+-        L.scaleZ = 0x4000 - L.task->frame * 400;
++        L.scaleZ = 0x4000 - FrameBy(L.task->frame, 400);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&L.scaleX);
+@@ -604,7 +616,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+         PsxSetFarColour(0, 0, 0);
+-        waveCannonTrailRingFade = L.task->frame * 200;
++        waveCannonTrailRingFade = FrameBy(L.task->frame, 200);
+         waveCannonPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveCannonTrailRingModel, battleOrderingTable + 112, 12, waveCannonPacketPointer);
+     }
+     if (battlePaused) {

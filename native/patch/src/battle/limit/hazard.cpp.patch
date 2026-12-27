@@ -1,0 +1,29 @@
+--- a/src/battle/limit/hazard.cpp
++++ b/src/battle/limit/hazard.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 1 models and sprites from the folder
+  *      LIMIT/HAZARD.
+@@ -233,8 +234,9 @@
+     } L;
+ 
+     L.task = (FadeEffectTask *)&effectTasks[currentEffectTask];
+-    L.myOlderFade = (L.task->frame + 1 << 12) / 40;
+-    L.newerFade = (L.task->frame << 12) / 40;
++    SceneMoves(&L.task->frame);
++    L.myOlderFade = WithinNow((L.task->frame + 1 << 12) / 40, 0x1000);
++    L.newerFade = WithinNow((L.task->frame << 12) / 40, 0x1000);
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+@@ -243,7 +245,7 @@
+     if (!(L.projectionFlagsNow & 0x60000)) {
+         L.packet->tag = 0x8000000;
+         PsxDpqColour((ColourBytes *)climhazzardTrailColour, L.myOlderFade, (ColourBytes *)&L.curColour);
+-        L.packet->colour1 = L.curColour | 0x3a000000;
++        L.packet->colour1 = L.curColour & 0xffffff | 0x3a000000;
+         L.packet->colour0 = L.packet->colour1;
+         PsxDpqColour((ColourBytes *)climhazzardTrailColour, L.newerFade, (ColourBytes *)&L.curColour);
+         L.packet->colour3 = L.curColour;

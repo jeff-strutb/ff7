@@ -1,6 +1,12 @@
 --- a/src/battle/special/kinzan.cpp
 +++ b/src/battle/special/kinzan.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KINZAN,
+  *      unless they are there already.
+@@ -18,6 +19,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +14,29 @@
      if (battleResources && !kinzanSet) {
          L.fileCount = 2;
          L.drawings = kinzanFiles;
+@@ -89,6 +91,7 @@
+     s16 heading;
+ 
+     effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&kinzanLight);
+     shade = kinzanLight * (effect->frame % 2 + 3) >> 2;
+     battlePacketPointer = AddScreenColour(shade, shade, shade >> 1);
+     if (battlePaused) {
+@@ -149,6 +152,8 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
++    SceneTurns(&L.current->valueC);
+     for (L.column = 0; L.column < 3; L.column++) {
+         *(s16 *)((char *)&L.ownMatrixMiddle + L.column * 2) = 0;
+         L.matrix[L.column + 1] = 0;
+@@ -169,7 +174,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.faceMatrixHere);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+     kinzanPieceFrame = L.current->stepC;
+-    kinzanPieceBlue = L.curBrightness * 16;
++    kinzanPieceBlue = L.curBrightness * 16 - (L.curBrightness < 8 ? PartNow(16) : 0);
+     kinzanPieceGreen = kinzanPieceBlue;
+     kinzanPieceRed = kinzanPieceGreen;
+     if (L.curBrightness == 8) {

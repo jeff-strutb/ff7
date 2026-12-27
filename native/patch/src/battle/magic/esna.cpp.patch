@@ -1,0 +1,25 @@
+--- a/src/battle/magic/esna.cpp
++++ b/src/battle/magic/esna.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the picture for the spell Esuna.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -130,6 +131,7 @@
+     int age;
+ 
+     effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&effect->z, &effect->valueA, &effect->stepX);
+     esunaSparkTexture = GetSpriteOfSet(0, esunaSet);
+     movement = (PointWork *)GetScratchpad(0);
+     matrix = AT(PsxMatrix *, (REF(movement) + 8));
+@@ -141,7 +143,7 @@
+     } else {
+         age -= 13;
+         if (age < 4) {
+-            esunaSparkBlue = age * -128 / 4 + 128;
++            esunaSparkBlue = FrameBy(age, -128) / 4 + 128;
+             esunaSparkGreen = esunaSparkBlue;
+             esunaSparkRed = esunaSparkGreen;
+         } else {

@@ -1,0 +1,37 @@
+--- a/src/battle/limit/a_max.cpp
++++ b/src/battle/limit/a_max.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 4 models and sprites from the folder
+  *      LIMIT/A_MAX.
+@@ -219,6 +220,9 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    task->x += PartNow(task->stepX);
++    task->y += PartNow(task->stepY);
++    task->z += PartNow(task->stepZ);
+     if (!(angermaxSparkWorkReady & 1)) {
+         angermaxSparkWorkReady |= 1;
+         angermaxSparkWork = (EffectScratchWork *)GetScratchpad(0);
+@@ -233,7 +237,7 @@
+     if (!(angermaxSparkWork->z & 0x60000)) {
+         packet->tag = 0x3000000;
+         PsxSetFarColour(0, 0, 0);
+-        PsxDpqColour(AT(ColourBytes *, (REF(task) + 20)), (task->frame << 12) / 5, AT(ColourBytes *, (REF(packet) + 4)));
++        PsxDpqColour(AT(ColourBytes *, (REF(task) + 20)), FrameBy(task->frame, 0x1000) / 5, AT(ColourBytes *, (REF(packet) + 4)));
+         packet->uv0 = 0x20002;
+         SetPrimitiveDepth(PsxGetLastDepth(), PsxGetLastInverseW());
+         DrawPsxPrimitive((PsxPacket *)packet);
+@@ -280,5 +284,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)angermaxMuzzleWork);
+     PsxSetTransMatrix((PsxMatrixNode *)angermaxMuzzleWork);
+     angermaxPacketPointer = DrawEffectModel((ModelDrawRequest *)&angermaxMuzzleModelB, battleOrderingTable + 112, 12, angermaxPacketPointer);
+-    *taskState = 0xffff;
+-}
++    if (!sceneBetween) {
++        *taskState = 0xffff;
++    }
++}

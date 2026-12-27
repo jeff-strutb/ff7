@@ -1,0 +1,26 @@
+--- a/src/battle/blue/ruretto.cpp
++++ b/src/battle/blue/ruretto.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* A point on the screen. The effects copy it as one record. */
+ #pragma pack(push, 1)
+@@ -204,6 +205,8 @@
+     }
+     slot = rouletteActors[rouletteMarkerPlace];
+     GetActorBonePosition(slot, battleActorStates[slot].centerPart, AT(PointWork *, (REF(work) + 48)));
++    /* the body has been drawn anew since the beat: it goes there from where the beat found it */
++    SceneMoves(AT(s16 *, REF(work) + 48), AT(s16 *, REF(work) + 50), AT(s16 *, REF(work) + 52));
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+@@ -250,7 +253,7 @@
+     SetPrimitiveCornerAlphas(128, 128, 128, 128);
+     DrawPsxPrimitive((PsxPacket *)quad);
+     battlePacketPointer = (PsxTexturedPacket *)quad;
+-    if (rouletteStopTimer) {
++    if (rouletteStopTimer && !sceneBetween) {     /* counted in a pause too, but once in a step */
+         if (rouletteStopTimer == 10) {
+             creatureTask = &effectTasks[StartEffectTask(REF(RunDeathSentence))];
+             *(Block8 *)((char *)creatureTask + 4) = *(Block8 *)((char *)task + 4);

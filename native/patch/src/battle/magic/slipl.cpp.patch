@@ -1,0 +1,29 @@
+--- a/src/battle/magic/slipl.cpp
++++ b/src/battle/magic/slipl.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the one model of the spell Sleepel.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -126,6 +127,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX, &L.task->stepY);
++    SceneMoves(&L.task->y, &L.task->stepZ, &L.task->stepC);
+     L.request = (ModelDrawRequest *)GetScratchpad(0);
+     L.theTurn[0] = 0x800;
+     L.theTurn[1] = L.task->stepX + 0x400;
+@@ -156,9 +159,9 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame < 6) {
+-        L.request->fade -= (6 - L.task->frame) * 21;
++        L.request->fade -= (6 - L.task->frame) * 21 - PartNow(21);
+     } else if (L.task->frame >= 38) {
+-        L.request->fade -= (L.task->frame - 38) * 7;
++        L.request->fade -= FrameBy(L.task->frame - 38, 7);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 55) {

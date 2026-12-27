@@ -1,0 +1,22 @@
+--- a/src/battle/magic/thunder.cpp
++++ b/src/battle/magic/thunder.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two sprites and one model of the spell Bolt.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -130,11 +131,12 @@
+     if (L.task->frame < 8) {
+         bolt1RingFade = 128;
+     } else if (L.task->frame < 16) {
+-        bolt1RingFade = 128 - (L.task->frame - 8) * 16;
++        bolt1RingFade = 128 - FrameBy(L.task->frame - 8, 16);
+     } else {
+         L.task->state = 0xffff;
+         return;
+     }
++    SceneMoves(&L.task->stepC);
+     bolt1RingMatrixM21 = L.task->stepC;
+     bolt1RingMatrix = bolt1RingMatrixM21;
+     bolt1RingMatrixM12 = -L.task->stepC;

@@ -1,0 +1,47 @@
+--- a/src/battle/special/gesui1.cpp
++++ b/src/battle/special/gesui1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the wave of sewage: 2 sprites and 2 pictures from the
+  *      folder SPECIAL/GESUI1.
+@@ -210,9 +211,13 @@
+         SLOT s16 theTexturePage;
+         SLOT int spareVar;
+     } L;
++    int shade;
+ 
+     L.oneTask = &effectTasks[currentEffectTask];
+-    L.travel = L.oneTask->frame * sewageWaveSpeed - 1000;
++    SceneKeeps(&sewageWaveSpeed, sizeof sewageWaveSpeed);
++    SceneKeeps(&sewageWaveBrightness, sizeof sewageWaveBrightness);
++    L.travel = WayNow(L.oneTask->frame * sewageWaveSpeed, (L.oneTask->frame + 1) * (sewageWaveSpeed - 3)) - 1000;
++    shade = sewageWaveBrightness + PartNow(L.oneTask->frame < 4 ? 32 : L.oneTask->frame > 42 ? -16 : 0);
+     L.theTexturePage = 0;
+     L.myPalettePlace = 0x7808;
+     L.myPacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+@@ -233,10 +238,10 @@
+             L.farLeftZ = (L.travel + (L.waterRow - 8) * 1000 + 1000) * sewageWaveDirection;
+             L.cornerD[0] = (L.column - 8) * 1000 + 1000;
+             L.cornerDZNow = (L.travel + (L.waterRow - 8) * 1000 + 1000) * sewageWaveDirection;
+-            L.cornerA[1] = GetSewageWaveHeight(L.oneTask->frame * 160 - L.waterRow * 400, L.column) - 200;
+-            L.farLeft[1] = GetSewageWaveHeight(L.oneTask->frame * 160 - (L.waterRow + 1) * 400, L.column) - 200;
+-            L.nearRight[1] = GetSewageWaveHeight(L.oneTask->frame * 160 - L.waterRow * 400, L.column + 1) - 200;
+-            L.cornerD[1] = GetSewageWaveHeight(L.oneTask->frame * 160 - (L.waterRow + 1) * 400, L.column + 1) - 200;
++            L.cornerA[1] = GetSewageWaveHeight(FrameBy(L.oneTask->frame, 160) - L.waterRow * 400, L.column) - 200;
++            L.farLeft[1] = GetSewageWaveHeight(FrameBy(L.oneTask->frame, 160) - (L.waterRow + 1) * 400, L.column) - 200;
++            L.nearRight[1] = GetSewageWaveHeight(FrameBy(L.oneTask->frame, 160) - L.waterRow * 400, L.column + 1) - 200;
++            L.cornerD[1] = GetSewageWaveHeight(FrameBy(L.oneTask->frame, 160) - (L.waterRow + 1) * 400, L.column + 1) - 200;
+             GteLoadVertices((ScratchCorners *)L.cornerA, (TracedPoint *)L.farLeft, (TracedPoint *)L.nearRight);
+             GteTransformTriangle();
+             GteLoadVertex3((ScratchCorners *)L.cornerD);
+@@ -244,7 +249,7 @@
+             GteStoreAverageDepth(&L.faceDepth);
+             if (L.faceDepth > 0) {
+                 L.myPacket->tag = 0x9000000;
+-                L.myPacket->colour = sewageWaveBrightness * 0x10101 + (sewageWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
++                L.myPacket->colour = shade * 0x10101 + (sewageWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
+                 L.myPacket->u0 = L.column * 64;
+                 L.myPacket->v0 = L.waterRow * 64;
+                 L.myPacket->u1 = (L.column + 1) * 64;

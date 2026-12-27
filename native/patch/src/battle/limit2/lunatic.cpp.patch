@@ -1,0 +1,72 @@
+--- a/src/battle/limit2/lunatic.cpp
++++ b/src/battle/limit2/lunatic.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "kept.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Lunatic High into the battle's drawings,
+  *      unless they are there already.
+@@ -171,6 +173,10 @@
+     }
+ }
+ 
++/* The puffs as the last step has drawn them, 100 for each actor: the places of those that end are taken again in the
++ * same step. */
++static KEPT LunaticHighPuff lunaticHighPuffsDrawn[10][100];
++
+ /* WHAT IT DOES: Task of the dust that is blown outwards round a target of Lunatic High.
+  * HOW: There are 100 places for puffs for each actor. For 19 frames five new puffs a frame
+  *      start on a circle round the target, drift outwards ever more slowly and rise; each shows
+@@ -188,15 +194,24 @@
+     int spare;
+     LunaticHighPuff *puffs;
+     int thisIndex;
++    LunaticHighPuff *shown;
++    PsxShortVector place;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     puffs = AT(LunaticHighPuff *, (task->valueC * 0x960 + REF(&lunaticHighPuffs[0].used)));
+     lunaticHighDustSprite = GetSecondOfSet(0, lunaticHighDrawings);
+     lunaticHighDustTexture = GetSpriteOfSet(0, lunaticHighDrawings);
++    if (!sceneBetween) {
++        ff7_copy(lunaticHighPuffsDrawn[task->valueC], puffs, sizeof lunaticHighPuffsDrawn[0]);
++    }
+     for (thisIndex = 0; thisIndex < 100; thisIndex++) {
+-        if (puffs[thisIndex].used) {
+-            lunaticHighDustFrame = puffs[thisIndex].age;
+-            PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puffs) + thisIndex * 24 + 4)), puffs[thisIndex].size, -(puffs[thisIndex].size >> 3));
++        shown = &lunaticHighPuffsDrawn[task->valueC][thisIndex];
++        if (shown->used) {
++            lunaticHighDustFrame = shown->age;
++            place.x = shown->x + PartNow(shown->speedX);
++            place.y = shown->y + PartNow(shown->speedY);
++            place.z = shown->z + PartNow(shown->speedZ);
++            PlaceScaledBillboard((EffectScratchVector *)&place, shown->size, -(shown->size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lunaticHighDustSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {
+                 puffs[thisIndex].x += puffs[thisIndex].speedX;
+@@ -290,9 +305,9 @@
+     L.request->texturePage = (L.thePictureStep & 2) >> 1 | 0x20;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = L.task->frame * 16;
++        L.request->fade = FrameBy(L.task->frame, 16);
+     } else if (L.task->frame >= 22) {
+-        L.request->fade = 128 - (L.task->frame - 22) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 22, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 30) {
+@@ -351,9 +366,9 @@
+     L.request->texturePage = (L.thePictureStep & 2) >> 1 | 0x20;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = L.task->frame * 16;
++        L.request->fade = FrameBy(L.task->frame, 16);
+     } else if (L.task->frame >= 22) {
+-        L.request->fade = 128 - (L.task->frame - 22) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 22, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 30) {

@@ -1,6 +1,46 @@
 --- a/src/battle/summon/ifu.cpp
 +++ b/src/battle/summon/ifu.cpp
-@@ -747,6 +747,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, pictures and sounds of the summon Ifrit.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -449,6 +450,7 @@
+         ifritSceneWork = (PsxTurnMatrix *)GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, ifritSceneMatrix, (PsxMatrixNode *)ifritSceneView);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+     } else {
+         time = sceneTask->frame;
+@@ -619,7 +621,7 @@
+     thisMatrix = (EffectScratchWork *)GetScratchpad(0);
+     time = flame->frame;
+     if (time < 10) {
+-        ifritFlameScaleZ = (time << 12) / 10;
++        ifritFlameScaleZ = FrameBy(time, 0x1000) / 10;
+         ifritFlameScaleY = ifritFlameScaleZ;
+         ifritFlameScaleX = ifritFlameScaleY;
+     } else {
+@@ -638,6 +640,16 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+     ifritFlameModelRequest = GetDrawingOfSet(0, ifritSet);
++    SceneKeeps(ifritFlameCorners, 202 * sizeof(IfritFlameCorner));
++    if (sceneQuarter && flame->frame < 36) {     /* on the way to the next shape */
++        oneCorner = (IfritFlameCorner *)ifritFlameCorners;
++        for (index = 0; index < 202; index++) {
++            oneCorner->x += PartNow(ifritFlameCornerSteps[index].x);
++            oneCorner->y += PartNow(ifritFlameCornerSteps[index].y);
++            oneCorner->z += PartNow(ifritFlameCornerSteps[index].z);
++            oneCorner++;
++        }
++    }
+     UpdateGteMatrices();
+     SetPrimitiveSprite(9, 4, REF(GetSpriteOfSet(19, ifritSet)));
+     SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(20, ifritSet)));
+@@ -747,6 +759,7 @@
                          L.texturedTriangle->colour = L.ownColour[0];
                      }
                  } else {
@@ -8,3 +48,215 @@
                      L.texturedTriangle->colour = L.ownColour[0] << 16 | 0x24000000 | L.ownColour[0] * 256 | L.ownColour[0];
                  }
                  if (request->flags & 8) {
+@@ -905,9 +918,9 @@
+     ifritColumnRequest = GetDrawingOfSet(1, ifritSet);
+     time = column->frame;
+     if (time < 10) {
+-        ifritColumnScaleZ = time * 0x800 / 10 + 0x2000;
++        ifritColumnScaleZ = FrameBy(time, 0x800) / 10 + 0x2000;
+         ifritColumnScaleX = ifritColumnScaleZ;
+-        ifritColumnScaleY = time * 0x3000 / 10;
++        ifritColumnScaleY = FrameBy(time, 0x3000) / 10;
+         ifritColumnFade = 0;
+     } else {
+         time -= 10;
+@@ -915,7 +928,7 @@
+             ifritColumnScaleZ = 0x2800;
+             ifritColumnScaleX = ifritColumnScaleZ;
+             ifritColumnScaleY = 0x3000;
+-            ifritColumnFade = (time << 12) / 5;
++            ifritColumnFade = FrameBy(time, 0x1000) / 5;
+         } else {
+             column->state = 0xffff;
+             return;
+@@ -962,17 +975,17 @@
+         outerScaleHeld->scaleY = 0x1c00;
+         outerScaleHeld->scaleX = 0x1c00;
+         ifritTurningFlamesFade = 0;
+-        flameY = time * -0x7d0 / 30 - 0x4b0;
++        flameY = FrameBy(time, -0x7d0) / 30 - 0x4b0;
+     } else {
+         time -= 30;
+         if (time < 50) {
+-            innerScale->scaleY = (time * 0x5000 / 50 + 0x1000) * 0x1a00 >> 12;
+-            innerScale->scaleZ = ((time << 12) / 50 + 0x1000) * 0x1a00 >> 12;
++            innerScale->scaleY = (FrameBy(time, 0x5000) / 50 + 0x1000) * 0x1a00 >> 12;
++            innerScale->scaleZ = (FrameBy(time, 0x1000) / 50 + 0x1000) * 0x1a00 >> 12;
+             innerScale->scaleX = innerScale->scaleZ;
+-            outerScaleHeld->scaleX = (time * 0x5000 / 50 + 0x1000) * 0x1c00 >> 12;
+-            outerScaleHeld->scaleZ = ((time << 12) / 50 + 0x1000) * 0x1c00 >> 12;
++            outerScaleHeld->scaleX = (FrameBy(time, 0x5000) / 50 + 0x1000) * 0x1c00 >> 12;
++            outerScaleHeld->scaleZ = (FrameBy(time, 0x1000) / 50 + 0x1000) * 0x1c00 >> 12;
+             outerScaleHeld->scaleY = outerScaleHeld->scaleZ;
+-            ifritTurningFlamesFade = (time << 12) / 50;
++            ifritTurningFlamesFade = FrameBy(time, 0x1000) / 50;
+             flameY = -0xc80;
+         } else {
+             flames->state = 0xffff;
+@@ -980,7 +993,7 @@
+         }
+     }
+     PsxSetFarColour(0, 0, 0);
+-    ifritTurningFlamesYaw = flames->frame * 64;
++    ifritTurningFlamesYaw = FrameBy(flames->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)ifritTurningFlamesTurn, (PsxMatrix *)matrix);
+     PsxScaleMatrixL((PsxMatrix *)matrix, innerScale);
+     matrix->transX = 0;
+@@ -990,7 +1003,7 @@
+     PsxSetRotMatrix(matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)matrix);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritTurningFlamesRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+-    ifritTurningFlamesYaw = flames->frame * 64;
++    ifritTurningFlamesYaw = FrameBy(flames->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)ifritTurningFlamesTurn, (PsxMatrix *)matrix);
+     PsxScaleMatrixL((PsxMatrix *)matrix, outerScaleHeld);
+     matrix->transX = 0;
+@@ -1034,8 +1047,8 @@
+     L.turned = AT(ScratchCorners *, (REF(L.direction) + 8));
+     L.time = L.rushHere->frame;
+     if (L.time < 20) {
+-        ifritRushScaleZ = -(L.time * 0x1500 / 20 + 768);
+-        ifritRushZ = L.time * 0x7530 / 20 - 0x1388;
++        ifritRushScaleZ = -(FrameBy(L.time, 0x1500) / 20 + 768);
++        ifritRushZ = FrameBy(L.time, 0x7530) / 20 - 0x1388;
+     } else {
+         L.rushHere->state = 0xffff;
+         return;
+@@ -1100,6 +1113,7 @@
+     } L;
+ 
+     L.theSpark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSpark->x, &L.theSpark->y, &L.theSpark->z);
+     L.work = (EffectScratchWork *)GetScratchpad(0);
+     L.pixel = (PsxPacket *)GetPrimitiveBuffer();
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+@@ -1156,15 +1170,15 @@
+     } else {
+         time -= 5;
+         if (time < 5) {
+-            ifritPuffFade = (time << 12) / 5;
++            ifritPuffFade = FrameBy(time, 0x1000) / 5;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    ifritPuffScaleY = (task->stepX - 768) * task->frame / 10 + 768;
++    ifritPuffScaleY = FrameBy(task->frame, task->stepX - 768) / 10 + 768;
+     ifritPuffScaleX = ifritPuffScaleY;
+-    ifritPuffScaleZ = (task->stepY - 768) * task->frame / 10 + 768;
++    ifritPuffScaleZ = FrameBy(task->frame, task->stepY - 768) / 10 + 768;
+     ifritPuffX = task->x;
+     ifritPuffY = task->y;
+     ifritPuffZ = task->z;
+@@ -1444,11 +1458,11 @@
+     }
+     thisTime = ownWave->frame;
+     if (thisTime < 5) {
+-        red = thisTime * 127 / 5 + 128;
++        red = FrameBy(thisTime, 127) / 5 + 128;
+     } else {
+         thisTime -= 5;
+         if (thisTime < 5) {
+-            red = thisTime * -127 / 5 + 255;
++            red = FrameBy(thisTime, -127) / 5 + 255;
+         } else {
+             ownWave->state = 0xffff;
+             return;
+@@ -1461,9 +1475,9 @@
+             row = drawnStrip * 8;
+             bottomRow = drawnStrip < 20 ? drawnStrip * 8 + 8 : 166;
+             *(u8 *)((char *)ifritStripPointer + 4) = red;
+-            ifritStripPointer->x0 = PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10;
++            ifritStripPointer->x0 = PsxSin(row * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10;
+             ifritStripPointer->x1 = ifritStripPointer->x0 + 255;
+-            ifritStripPointer->x2 = PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10;
++            ifritStripPointer->x2 = PsxSin(bottomRow * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10;
+             ifritStripPointer->x3 = ifritStripPointer->x2 + 255;
+             ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+             ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+@@ -1479,9 +1493,9 @@
+             row = drawnStrip * 8;
+             bottomRow = drawnStrip * 8 + 8;
+             *(u8 *)((char *)ifritStripPointer + 4) = red;
+-            ifritStripPointer->x0 = (PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
++            ifritStripPointer->x0 = (PsxSin(row * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10) + 255;
+             ifritStripPointer->x1 = ifritStripPointer->x0 + 65;
+-            ifritStripPointer->x2 = (PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
++            ifritStripPointer->x2 = (PsxSin(bottomRow * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10) + 255;
+             ifritStripPointer->x3 = ifritStripPointer->x2 + 65;
+             ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+             ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+@@ -1497,9 +1511,9 @@
+             row = drawnStrip * 8 + 88;
+             bottomRow = drawnStrip < 9 ? drawnStrip * 8 + 96 : 166;
+             *(u8 *)((char *)ifritStripPointer + 4) = red;
+-            ifritStripPointer->x0 = (PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
++            ifritStripPointer->x0 = (PsxSin(row * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10) + 255;
+             ifritStripPointer->x1 = ifritStripPointer->x0 + 65;
+-            ifritStripPointer->x2 = (PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
++            ifritStripPointer->x2 = (PsxSin(bottomRow * 64 + FrameBy(ownWave->frame, 512)) + 512 >> 10) + 255;
+             ifritStripPointer->x3 = ifritStripPointer->x2 + 65;
+             ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+             ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+@@ -1599,7 +1613,7 @@
+     fade = fire->frame & 1 ? 0 : 0x800;
+     time = fire->frame;
+     if (time < 15) {
+-        fade = (fade - 0x1000) * time / 15 + 0x1000;
++        fade = FrameBy(time, fade - 0x1000) / 15 + 0x1000;
+         if (!battlePaused) {
+             ifritGatheringX = ifritGatheringX;
+             ifritGatheringY -= 10;
+@@ -1619,6 +1633,14 @@
+             return;
+         }
+     }
++    if (sceneQuarter && fire->frame < 14) {      /* it goes on before it is drawn next */
++        ifritGatheringY -= PartNow(10);
++        ifritGatheringZ -= PartNow(20);
++    } else if (sceneQuarter && fire->frame < 17) {
++        ifritGatheringY += PartNow(1000);
++        ifritGatheringZ += PartNow(0x7d0);
++    }
++    SceneMoves(&ifritGatheringRoll, &ifritGatheringSizeZ);
+     PsxRotMatrixYXZ((EffectScratchVector *)&ifritGatheringPitch, (PsxMatrix *)&ifritGatheringMatrix);
+     PsxScaleMatrix((PsxMatrix *)&ifritGatheringMatrix, (ScaleWork *)&ifritGatheringSizeX);
+     PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)&ifritGatheringMatrix, (PsxMatrixNode *)ifritGatheringWork);
+@@ -1652,6 +1674,7 @@
+     int time;
+ 
+     flame = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&flame->stepY);
+     if (!(ifritRingWorkReady & 1)) {
+         ifritRingWorkReady |= 1;
+         ifritRingWork = (PsxMatrixNode *)GetScratchpad(0);
+@@ -1659,17 +1682,17 @@
+     ifritRingRequest = GetDrawingOfSet(13, ifritSet);
+     time = flame->frame;
+     if (time < 10) {
+-        ifritRingFade = time * -0x1000 / 10 + 0x1000;
++        ifritRingFade = FrameBy(time, -0x1000) / 10 + 0x1000;
+     } else {
+         time -= 10;
+         if (time < 10) {
+-            ifritRingFade = (time << 12) / 10;
++            ifritRingFade = FrameBy(time, 0x1000) / 10;
+         } else {
+             flame->state = 0xffff;
+             return;
+         }
+     }
+-    theProgress = (flame->frame << 12) / 20;
++    theProgress = FrameBy(flame->frame, 0x1000) / 20;
+     ifritRingWork->scaleZ = flame->valueC * ((PsxSin(theProgress / 4) * 0x3000 >> 12) + 0x1000) >> 12;
+     ifritRingWork->scaleX = ifritRingWork->scaleZ;
+     ifritRingWork->scaleY = flame->valueC;
+@@ -1700,6 +1723,7 @@
+     MovingEffectTask *spark;
+ 
+     spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&spark->x, &spark->y, &spark->z);
+     if (!(ifritSparkWorkReady & 1)) {
+         ifritSparkWorkReady |= 1;
+         ifritSparkWork = (PointWork *)GetScratchpad(0);

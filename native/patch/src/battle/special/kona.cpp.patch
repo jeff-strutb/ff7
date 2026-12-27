@@ -1,0 +1,70 @@
+--- a/src/battle/special/kona.cpp
++++ b/src/battle/special/kona.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KONA,
+  *      powder, unless they are there already.
+@@ -70,6 +71,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&konaTint);
+     battlePacketPointer = AddScreenColour(konaTint, 0, konaTint);
+     if (battlePaused) {
+     } else {
+@@ -185,7 +187,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.current) + 4)), (EffectScratchWork *)((char *)L.matrixCorner + 2), &L.projectionFlagsKept);
+-    L.matrixCorner[0] = L.current->frame * 300 + 0x800;
++    L.matrixCorner[0] = FrameBy(L.current->frame, 300) + 0x800;
+     L.matrixMiddle = L.matrixCorner[0];
+     L.pictureMatrix = L.matrixMiddle;
+     PsxRotMatrixYXZ((EffectScratchVector *)konaBurstTurn, (PsxMatrix *)L.spinMatrix);
+@@ -193,7 +195,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.pictureMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.pictureMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    konaBurstFade = L.current->frame * 128;
++    konaBurstFade = FrameBy(L.current->frame, 128);
+     konaPacketPointer = DrawEffectModel((ModelDrawRequest *)&konaBurstModel, battleOrderingTable + 112, 12, konaPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -230,6 +232,7 @@
+     } L;
+ 
+     L.current = &effectTasks[currentEffectTask];
++    SceneMoves(&L.current->y);
+     L.firstDrawing = 3;
+     L.drawingB = 4;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.current) + 4)), L.current->pictureIndex ? 0x2000 : 0x3000, 0);
+@@ -341,6 +344,7 @@
+ 
+     task = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     thePuff = (KonaPuffState *)konaPuffs;
++    SceneKeeps(konaPuffs, 150 * 32);
+     for (konaPuffIndex = 0; konaPuffIndex < 150; konaPuffIndex++) {
+         if (thePuff->state == 1) {
+             DrawKonaPuff();
+@@ -351,7 +355,7 @@
+         }
+         thePuff += 8;
+     }
+-    if (konaOver == 1) {
++    if (!sceneBetween && konaOver == 1) {
+         *task = 0xffff;
+     }
+ }
+@@ -373,6 +377,10 @@
+     } L;
+ 
+     L.puff = AT(KonaPuff *, (konaPuffIndex * 32 + REF(konaPuffs)));
++    L.puff->x += PartNow(L.puff->stepX);
++    L.puff->y += PartNow(L.puff->stepY);
++    L.puff->z += PartNow(L.puff->stepZ);
++    L.puff->angle += PartNow(256);
+     konaPuffSprite = GetSecondOfSet(1, konaSet);
+     konaPuffTexture = GetSpriteOfSet(1, konaSet);
+     konaSparkleSprite = GetSecondOfSet(2, konaSet);

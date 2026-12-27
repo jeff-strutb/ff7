@@ -1,0 +1,20 @@
+--- a/src/battle/battle_44.cpp
++++ b/src/battle/battle_44.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the effect of a Tranquilizer.
+  * HOW: Hands its values on. One attack of the enemies has the same effect.
+@@ -86,9 +87,10 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     tranquilizerSpriteTexture = GetBattleTexture(1, battleResources);
+     if (task->frame < 5) {
+-        tranquilizerSpriteBlue = task->frame * 128 / 5;
++        tranquilizerSpriteBlue = FrameBy(task->frame, 128) / 5;
+         tranquilizerSpriteGreen = tranquilizerSpriteBlue;
+         *(u8 *)&tranquilizerSpriteColour = tranquilizerSpriteGreen;
+     } else {

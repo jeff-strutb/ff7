@@ -1,0 +1,62 @@
+--- a/src/battle/limit2/dise.cpp
++++ b/src/battle/limit2/dise.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the limit break Dice into the battle's
+  *      drawings, unless they are there already.
+@@ -217,8 +218,10 @@
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     L.motion = &dieMotions[L.task->stepC];
+-    *(Block8 *)((char *)diePlaces + L.task->stepC * 8) = *(Block8 *)((char *)L.task + 4);
+-    if (L.task->frame > 7) {
++    if (!sceneBetween) {
++        *(Block8 *)((char *)diePlaces + L.task->stepC * 8) = *(Block8 *)((char *)L.task + 4);
++    }
++    if (L.task->frame > 7 && !sceneBetween) {
+         for (L.indexKept = 0; L.indexKept < 6; L.indexKept++) {
+             if (diePlaces[L.indexKept].empty || L.indexKept == L.task->stepC) {
+                 continue;
+@@ -248,6 +251,11 @@
+             L.task->z += L.motion->speedZ + (L.motion->speedZ >> 1);
+         }
+     }
++    /* What is seen is what the die has here: the rest already moves it for the next step. Between two beats it is only
++     * drawn, on its way there. */
++    SceneDraws();
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z, &L.motion->tipAngle);
++    SceneTurns(&L.motion->turnX, &L.motion->turnZ);
+     L.angles[0] = L.motion->turnX;
+     L.angles[1] = 0;
+     L.oneTurnZ = L.motion->turnZ;
+@@ -255,7 +263,7 @@
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+     *(int *)((char *)L.shiftDepth + 2) = L.task->z;
+-    switch (L.task->valueC) {
++    switch (sceneBetween ? 3 : L.task->valueC) {
+     case 0:
+         if (battlePaused) {
+             break;
+@@ -375,6 +383,10 @@
+             }
+         }
+     }
++    if (sceneBetween && L.motion->tipAngle) {
++        BuildAxisAngleMatrix(L.motion->tipAngle, (PsxMatrix *)L.tipMatrix, AT(EffectScratchWork *, (REF(L.motion) + 32)));
++        PsxMulMatrix2((PsxMatrix *)L.tipMatrix, (PsxMatrixNode *)L.turnMatrix);
++    }
+     L.curScaleZ = L.task->stepX;
+     L.scaleY = L.curScaleZ;
+     L.sizeXHere = L.scaleY;
+@@ -391,7 +403,7 @@
+     L.this_request->palette = 0;
+     if (L.task->frame >= 42) {
+         L.this_request->flags |= 8;
+-        L.this_request->fade -= (L.task->frame - 42) * 16;
++        L.this_request->fade -= FrameBy(L.task->frame - 42, 16);
+         L.this_request->model = GetDrawingOfSet(1, diceDrawings);
+     }
+     if (L.motion->wantedFace > 6) {

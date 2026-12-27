@@ -1,0 +1,249 @@
+--- a/src/battle/limit3/sld_fang.cpp
++++ b/src/battle/limit3/sld_fang.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of Sled Fang and Blood Fang, two limit breaks of Red XIII.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -231,6 +232,26 @@
+     trail[2] = total;
+ }
+ 
++/* The length of a trail between two beats, in quarters of its steps. The step has taken so many points off the count
++ * after the trail was drawn; the next one adds some, as long as the ring has room, and at most so many are drawn. */
++static int FangTrailLength(const int *trail, int taken, int added, int most)
++{
++    const int room = 23 - (trail[0] - trail[1] + 24) % 24;
++    int from = trail[2] + taken - 1, to = trail[2] + (added < room ? added : room) - 1;
++
++    from = from > most ? most : from;
++    to = to > most ? most : to;
++    return from * 4 + (to - from) * sceneQuarter;
++}
++
++/* a number of the table of a trail's shape (pairs of numbers) at a place in quarters of a step */
++static int FangShapeNow(const int *table, int spot)
++{
++    const int at = table[(spot >> 2) * 2];
++
++    return spot & 3 ? at + (table[((spot >> 2) + 1) * 2] - at) * (spot & 3) / 4 : at;
++}
++
+ /* WHAT IT DOES: Draws one strand of the trail that winds round the way of the attacker, used by
+  *      both fang attacks.
+  * HOW: In each frame the attacker's place is added at a height of 380, for the first ten frames
+@@ -258,6 +279,13 @@
+     PsxShortVector *curLinePoint;
+     int angle;
+     int attackerTurn;
++    int startAngle;
++    int spot;
++    int shift = 4;                               /* all in quarters of a step of the trail */
++    int start = 4;
++    int length = 0;
++    PsxShortVector newest;
++    PsxShortVector between;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     trailWork = (FangTrailWork *)GetScratchpad(0);
+@@ -294,7 +322,7 @@
+         ((Block8 *)onePlaces)[*curTrail] = *(Block8 *)((char *)trailWork + 16);
+         AddFangTrailPoint(curTrail, AT(PsxShortVector *, (*curTrail * 8 + REF(onePlaces))));
+     }
+-    angle = task->stepX + task->frame * fangTrailSpin;
++    angle = task->stepX + FrameBy(task->frame, fangTrailSpin);
+     attackerTurn = battleActorStates[fangAttacker].turnY;
+     turnStep = fangTrailWinding;
+     trailWork->angleX = 0;
+@@ -316,10 +344,24 @@
+         theIndex = 23;
+     }
+     *(Block8 *)((char *)trailWork + 48) = *AT(Block8 *, curTrail[theIndex + 3]);
++    if (sceneQuarter) {
++        /* It begins where the attacker is now, and all points of the beat have gone on towards the far end, by a part of
++         * the points that the next step adds. */
++        shift = (task->frame + 1 < 10 ? 2 : 4) * sceneQuarter;
++        length = FangTrailLength(curTrail, task->frame > 15 ? 2 : 0, shift / sceneQuarter, 23);
++        start = (shift - 1) % 4 + 1;
++        stepCount = length < start ? 0 : (length - start) / 4 + 1;
++        newest = *AT(PsxShortVector *, curTrail[theIndex + 3]);
++        theIndex++;
++        GetActorBonePosition(fangAttacker, battleActorStates[fangAttacker].attachPart10, AT(PointWork *, (REF(trailWork) + 16)));
++        trailWork->attackerY = 0xfe84;
++        *(Block8 *)((char *)trailWork + 48) = *(Block8 *)((char *)trailWork + 16);
++    }
+     trailWork->cornerX += offsetAlong * trailWork->backX >> 12;
+     trailWork->cornerY += offsetAlong * trailWork->backY >> 12;
+     trailWork->cornerZ += offsetAlong * trailWork->backZ >> 12;
+     TransformFangTrailPoints(trailWork, AT(ScratchCorners *, (REF(trailWork) + 48)), AT(EffectScratchVector *, (REF(trailWork) + 48)));
++    startAngle = angle;
+     for (part = 1; part <= stepCount; theIndex--, part++) {
+         if (theIndex < 0) {
+             theIndex = 23;
+@@ -328,17 +370,25 @@
+         if (nextIndex < 0) {
+             nextIndex = 23;
+         }
+-        angle += turnStep;
++        spot = (part - 1) * 4 + start;
++        angle = startAngle + turnStep * spot / 4;
+         trailWork->cornerX = 0;
+-        trailWork->cornerY = -(fangTrailShape[part].extraRadius + radiusWord);
++        trailWork->cornerY = -(FangShapeNow(&fangTrailShape[0].extraRadius, spot) + radiusWord);
+         trailWork->cornerZ = offsetAlong;
+-        trailWork->angleZ = angle - fangTrailShape[part].halfWidth;
++        trailWork->angleZ = angle - FangShapeNow(&fangTrailShape[0].halfWidth, spot);
+         PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(trailWork) + 256)), AT(PsxMatrix *, (REF(trailWork) + 264)));
+         PsxApplyMatrixSV(AT(PsxMatrix *, (REF(trailWork) + 264)), AT(EffectScratchVector *, (REF(trailWork) + 48)), AT(PointWork *, (REF(trailWork) + 56)));
+-        trailWork->angleZ = angle + fangTrailShape[part].halfWidth;
++        trailWork->angleZ = angle + FangShapeNow(&fangTrailShape[0].halfWidth, spot);
+         PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(trailWork) + 256)), AT(PsxMatrix *, (REF(trailWork) + 264)));
+         PsxApplyMatrixSV(AT(PsxMatrix *, (REF(trailWork) + 264)), AT(EffectScratchVector *, (REF(trailWork) + 48)), AT(PointWork *, (REF(trailWork) + 48)));
+         curLinePoint = AT(PsxShortVector *, curTrail[nextIndex + 3]);
++        if (sceneQuarter && spot < shift) {      /* a point between the attacker and the last one of the beat */
++            between.x = trailWork->attackerX + (newest.x - trailWork->attackerX) * spot / shift;
++            between.y = newest.y;
++            between.z = trailWork->attackerZ + (newest.z - trailWork->attackerZ) * spot / shift;
++            curLinePoint = &between;
++            theIndex++;
++        }
+         trailWork->cornerX += curLinePoint->x;
+         trailWork->cornerY += curLinePoint->y;
+         trailWork->cornerZ += curLinePoint->z;
+@@ -355,7 +405,11 @@
+         PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+         UpdateGteMatrices();
+         TransformFangTrailPoints(trailWork, AT(ScratchCorners *, (REF(trailWork) + 48)), AT(EffectScratchVector *, (REF(trailWork) + 56)));
+-        DrawFangTrailStep(trailWork, stepCount - part, stepCount);
++        if (sceneQuarter) {
++            DrawFangTrailStep(trailWork, length - spot, length);
++        } else {
++            DrawFangTrailStep(trailWork, stepCount - part, stepCount);
++        }
+     }
+     if (task->frame >= 24) {
+         task->state = 0xffff;
+@@ -384,8 +438,9 @@
+     PsxShadedQuad *quad;
+     int lastShade;
+     int newColour;
+-
+-    amount = 0x1000 / stepCount * step;
++    const int parts = sceneQuarter ? 4 : 1;      /* between two beats both counts are in quarters */
++
++    amount = 0x1000 * parts / stepCount * step / parts;
+     PsxDpqColour(AT(ColourBytes *, (REF(trailWork) + 228)), amount, AT(ColourBytes *, (REF(trailWork) + 232)));
+     newColour = trailWork->colour;
+     lastShade = trailWork->lastColour;
+@@ -510,9 +565,11 @@
+     fangShardFrame = current->frame / 4;
+     slot = current->valueC;
+     for (shard = 0; shard < current->stepX; shard++) {
++        SceneMoves(&fangShards[slot].x, &fangShards[slot].y, &fangShards[slot].z);
+         PlaceScaledBillboard(AT(EffectScratchVector *, (slot * 24 + REF(&fangShards[0].x))), fangShards[slot].size, -(fangShards[slot].size >> 3));
+         effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fangShardAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+         if (battlePaused) {
++            slot = (slot + 1) % 222;
+             continue;
+         }
+         fangShards[slot].x += fangShards[slot].stepX;
+@@ -663,6 +720,13 @@
+     PsxShortVector *curLinePoint;
+     int angle;
+     int attackerTurn;
++    int startAngle;
++    int spot;
++    int shift = 4;                               /* all in quarters of a step of the trail */
++    int start = 4;
++    int length = 0;
++    PsxShortVector newest;
++    PsxShortVector between;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     trailWork = (FangTrailWork *)GetScratchpad(0);
+@@ -699,7 +763,7 @@
+         ((Block8 *)onePlaces)[*curTrail] = *(Block8 *)((char *)trailWork + 16);
+         AddFangTrailPoint(curTrail, AT(PsxShortVector *, (*curTrail * 8 + REF(onePlaces))));
+     }
+-    angle = task->stepX + task->frame * bloodFangTrailSpin;
++    angle = task->stepX + FrameBy(task->frame, bloodFangTrailSpin);
+     attackerTurn = battleActorStates[fangAttacker].turnY;
+     turnStep = bloodFangTrailWinding;
+     trailWork->angleX = 0;
+@@ -724,10 +788,24 @@
+         theIndex = 23;
+     }
+     *(Block8 *)((char *)trailWork + 48) = *AT(Block8 *, curTrail[theIndex + 3]);
++    if (sceneQuarter) {
++        /* It begins where the attacker is now, and all points of the beat have gone on towards the far end, by a part of
++         * the points that the next step adds. */
++        shift = (task->frame + 1 < 2 ? 2 : 4) * sceneQuarter;
++        length = FangTrailLength(curTrail, task->frame > 6 ? 2 : 0, shift / sceneQuarter, 15);
++        start = (shift - 1) % 4 + 1;
++        stepCount = length < start ? 0 : (length - start) / 4 + 1;
++        newest = *AT(PsxShortVector *, curTrail[theIndex + 3]);
++        theIndex++;
++        GetActorBonePosition(fangAttacker, battleActorStates[fangAttacker].attachPart10, AT(PointWork *, (REF(trailWork) + 16)));
++        trailWork->attackerY = 0xfe84;
++        *(Block8 *)((char *)trailWork + 48) = *(Block8 *)((char *)trailWork + 16);
++    }
+     trailWork->cornerX += offsetAlong * trailWork->backX >> 12;
+     trailWork->cornerY += offsetAlong * trailWork->backY >> 12;
+     trailWork->cornerZ += offsetAlong * trailWork->backZ >> 12;
+     TransformFangTrailPoints(trailWork, AT(ScratchCorners *, (REF(trailWork) + 48)), AT(EffectScratchVector *, (REF(trailWork) + 48)));
++    startAngle = angle;
+     for (part = 1; part <= stepCount; theIndex--, part++) {
+         if (theIndex < 0) {
+             theIndex = 23;
+@@ -736,17 +814,25 @@
+         if (nextIndex < 0) {
+             nextIndex = 23;
+         }
+-        angle += turnStep;
++        spot = (part - 1) * 4 + start;
++        angle = startAngle + turnStep * spot / 4;
+         trailWork->cornerX = 0;
+-        trailWork->cornerY = -(bloodFangTrailShape[part].extraRadius + radiusWord);
++        trailWork->cornerY = -(FangShapeNow(&bloodFangTrailShape[0].extraRadius, spot) + radiusWord);
+         trailWork->cornerZ = offsetAlong;
+-        trailWork->angleZ = angle - bloodFangTrailShape[part].halfWidth;
++        trailWork->angleZ = angle - FangShapeNow(&bloodFangTrailShape[0].halfWidth, spot);
+         PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(trailWork) + 256)), AT(PsxMatrix *, (REF(trailWork) + 264)));
+         PsxApplyMatrixSV(AT(PsxMatrix *, (REF(trailWork) + 264)), AT(EffectScratchVector *, (REF(trailWork) + 48)), AT(PointWork *, (REF(trailWork) + 56)));
+-        trailWork->angleZ = angle + bloodFangTrailShape[part].halfWidth;
++        trailWork->angleZ = angle + FangShapeNow(&bloodFangTrailShape[0].halfWidth, spot);
+         PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(trailWork) + 256)), AT(PsxMatrix *, (REF(trailWork) + 264)));
+         PsxApplyMatrixSV(AT(PsxMatrix *, (REF(trailWork) + 264)), AT(EffectScratchVector *, (REF(trailWork) + 48)), AT(PointWork *, (REF(trailWork) + 48)));
+         curLinePoint = AT(PsxShortVector *, curTrail[nextIndex + 3]);
++        if (sceneQuarter && spot < shift) {      /* a point between the attacker and the last one of the beat */
++            between.x = trailWork->attackerX + (newest.x - trailWork->attackerX) * spot / shift;
++            between.y = newest.y;
++            between.z = trailWork->attackerZ + (newest.z - trailWork->attackerZ) * spot / shift;
++            curLinePoint = &between;
++            theIndex++;
++        }
+         trailWork->cornerX += curLinePoint->x;
+         trailWork->cornerY += curLinePoint->y;
+         trailWork->cornerZ += curLinePoint->z;
+@@ -763,7 +849,11 @@
+         PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+         UpdateGteMatrices();
+         TransformFangTrailPoints(trailWork, AT(ScratchCorners *, (REF(trailWork) + 48)), AT(EffectScratchVector *, (REF(trailWork) + 56)));
+-        DrawFangTrailStep(trailWork, stepCount - part, stepCount);
++        if (sceneQuarter) {
++            DrawFangTrailStep(trailWork, length - spot, length);
++        } else {
++            DrawFangTrailStep(trailWork, stepCount - part, stepCount);
++        }
+     }
+     if (task->frame >= 16) {
+         task->state = 0xffff;
+@@ -903,6 +993,7 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->x, &L.effect->z);
+     bloodFangSmokeAnimation = GetSecondOfSet(0, fangDrawings);
+     bloodFangSmokeTexture = GetSpriteOfSet(0, fangDrawings);
+     bloodFangSmokeFrame = L.effect->frame;

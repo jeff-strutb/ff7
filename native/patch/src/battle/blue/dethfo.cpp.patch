@@ -1,0 +1,70 @@
+--- a/src/battle/blue/dethfo.cpp
++++ b/src/battle/blue/dethfo.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* Sets or clears the semi transparency bit of a primitive. The value is the code byte, read back. */
+ #define SET_SEMI_TRANS(p, on) ((on) ? ((p)->code = (p)->code | 2) : ((p)->code = (p)->code & ~2))
+@@ -112,24 +113,24 @@
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     lineStep = 32;
+-    myPhase = task->frame * 128;
++    myPhase = FrameBy(task->frame, 128);
+     if (task->frame <= 20) {
+-        theWaveHeight = PsxCos(task->frame * 51);
++        theWaveHeight = PsxCos(sceneQuarter && task->frame == 20 ? 0x400 : FrameBy(task->frame, 51));
+         theWaveHeight = theWaveHeight * 128 >> 12;
+     } else if (task->frame >= 50) {
+-        theWaveHeight = PsxSin((task->frame - 50) * 51);
++        theWaveHeight = PsxSin(FrameBy(task->frame - 50, 51));
+         theWaveHeight = theWaveHeight * 256 >> 12;
+     } else {
+         theWaveHeight = 0;
+     }
+     if (task->frame < 16) {
+-        light = task->frame * 8;
++        light = FrameBy(task->frame, 8);
+     } else if (task->frame >= 58) {
+-        light = 128 - (task->frame - 58) * 10;
++        light = 128 - FrameBy(task->frame - 58, 10);
+     } else {
+         light = 128;
+     }
+-    if (task->frame == 21) {
++    if (!sceneBetween && task->frame == 21) {
+         lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask(REF(DrawDeathForceLight))];
+         *(Block8 *)((char *)lightTask + 4) = *(Block8 *)((char *)task + 4);
+         lightTask->stepX = 0;
+@@ -156,7 +157,9 @@
+         fadeLevel = 0;
+         task->state = 0xffff;
+     }
+-    stageFadeLevel = fadeLevel;
++    if (!sceneBetween) {
++        stageFadeLevel = fadeLevel;
++    }
+     if (battlePaused) {
+     } else {
+         if (task->frame == 55) {
+@@ -195,6 +198,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX, &L.task->stepZ, &L.task->valueC);
+     L.turns[0] = L.task->stepX;
+     L.turns[1] = L.task->stepZ;
+     L.angleZ = L.task->valueC;
+@@ -217,9 +221,9 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = 0x1000 - L.task->frame * 512;
++        L.request->fade = 0x1000 - FrameBy(L.task->frame, 512);
+     } else if (L.task->frame >= 16) {
+-        L.request->fade = (L.task->frame - 16) * 512;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 16, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

@@ -1,0 +1,53 @@
+--- a/src/battle/magic/debaria.cpp
++++ b/src/battle/magic/debaria.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model for the spell DeBarrier.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -296,6 +297,7 @@
+         SLOT int shift;
+         SLOT int unused;
+     } L;
++    s16 *piece;
+ 
+     L.ownTriangleCount = *triangleList;
+     L.thisPiece = work->pieceIndex;
+@@ -305,6 +307,9 @@
+     L.curTriangle = AT(PsxShortVector *, (REF(triangleList) + 4));
+     L.trianglePacket = (PsxPacket *)work->packet;
+     for (L.i = 0; L.i < L.ownTriangleCount; L.i++, L.thisPiece++, *(int *)&L.curTriangle += 20) {
++        piece = (s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24);
++        SceneMoves(&piece[7], &piece[9]);        /* the frames flown and the way along z */
++        SceneTurns(&piece[4], &piece[6]);
+         if (*(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 14) >= 18) {
+             continue;
+         }
+@@ -329,7 +334,7 @@
+         work->offsetD = work->corner1Y;
+         if (*(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 6) < frame) {
+             work->offsetD += *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 18);
+-            if (!battlePaused) {
++            if (!battlePaused || sceneQuarter) { /* it is drawn after this: here with a part of the next step */
+                 *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 8) += *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 16);
+                 *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 12) += *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 20);
+                 *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 18) += *(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 22);
+@@ -346,6 +351,9 @@
+         L.trianglePacket->tag = L.trianglePacket->tag & 0xffffff | 0x6000000;
+         L.trianglePacket->code = 48;
+         L.thisFade = deBarrierPieceFade[*(s16 *)((char *)deBarrierPieces + L.setIndex * 1536 + L.thisPiece * 24 + 14)];
++        if (piece[7] < 18) {
++            L.thisFade = WayNow(L.thisFade, deBarrierPieceFade[piece[7] + 1]);
++        }
+         GteStoreFacing(AT(int *, (REF(work) + 20)));
+         GteStoreAverageDepth(AT(int *, (REF(work) + 28)));
+         PsxDpqColour3(AT(ColourBytes *, (REF(L.curTriangle) + 8)), AT(ColourBytes *, (REF(L.curTriangle) + 12)), AT(ColourBytes *, (REF(L.curTriangle) + 16)), L.thisFade, AT(ColourBytes *, (REF(L.trianglePacket) + 4)), AT(ColourBytes *, (REF(L.trianglePacket) + 12)), AT(ColourBytes *, (REF(L.trianglePacket) + 20)));
+@@ -464,6 +472,7 @@
+     default:
+         L.scale = 0;
+     }
++    L.scale = WayNow(L.scale, L.effect->frame < 2 ? L.effect->stepZ : L.effect->frame == 2 ? L.effect->stepZ >> 1 : 0);
+     PlaceScaledBillboard((EffectScratchVector *)L.place, L.scale, 0);
+     L.request = (ModelDrawRequest *)GetScratchpad(0);
+     L.request->model = GetDrawingOfSet(0, deBarrierSet);

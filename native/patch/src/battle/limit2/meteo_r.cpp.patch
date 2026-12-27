@@ -1,6 +1,51 @@
 --- a/src/battle/limit2/meteo_r.cpp
 +++ b/src/battle/limit2/meteo_r.cpp
-@@ -506,6 +506,7 @@
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "kept.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Meteorain into the battle's drawings, unless
+  *      they are there already.
+@@ -336,6 +338,7 @@
+     int unused[4];
+ 
+     flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&flash->valueD);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(flash) + 4)), flash->valueD, -576);
+     request = (ModelDrawRequest *)GetScratchpad(0);
+     request->model = GetDrawingOfSet(4, meteorainDrawings);
+@@ -345,9 +348,9 @@
+     request->texturePage = 0;
+     request->palette = 0;
+     if (flash->frame < 6) {
+-        request->fade = 0x1000 - flash->frame * 682;
++        request->fade = 0x1000 - FrameBy(flash->frame, 682);
+     } else if (flash->frame >= 17) {
+-        request->fade = (flash->frame - 17) * 409;
++        request->fade = WithinNow(FrameBy(flash->frame - 17, 409), 0x1000);
+     } else {
+         request->fade = 0;
+     }
+@@ -389,6 +392,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->stepZ, &L.task->valueC);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->stepX;
+     L.turnZ = 0;
+@@ -416,7 +421,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+-        L.request->fade -= (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+     }
+     effectPacketPointer = (PsxTexturedPacket *)DrawMeteorainWind(L.request, battleOrderingTable + 112, 12, REF(effectPacketPointer));
+     if (L.task->frame >= 20) {
+@@ -506,6 +511,7 @@
                          L.trianglePacketUsed->colour = L.shade[0];
                      }
                  } else {
@@ -8,3 +53,159 @@
                      L.trianglePacketUsed->colour = L.shade[0] << 16 | 0x24000000 | L.shade[0] * 256 | L.shade[0];
                  }
                  if (request->flags & 8) {
+@@ -658,6 +664,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     meteorainLightColumn = task->frame * 32;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, -(task->valueD >> 3));
+     meteorainLightTexture = GetBattleTexture(1, battleResources);
+@@ -738,6 +745,11 @@
+     }
+ }
+ 
++/* The turn and the picture of each meteor in the last step. All meteors share the numbers that count them on, so each
++ * turns on by as much as all of them add. */
++static KEPT struct { s16 turn[4]; int tailScroll; } meteorainRocksDrawn[100];
++static KEPT int meteorainRockStep, meteorainRockCount;
++
+ /* WHAT IT DOES: Task of a meteor of Meteorain in flight, with its tail, its shadow and its
+  *      sparks.
+  * HOW: The tail points along the way of flight and its picture jumps by half each frame; the
+@@ -763,9 +775,27 @@
+         SLOT ref<MovingEffectTask> taskHere;
+         SLOT ref<EffectScratchWork> place;
+         SLOT int angle;
++        SLOT s16 rockTurn[4];
++        SLOT int tailScroll;
+     } L;
+ 
+     L.taskHere = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskHere->x, &L.taskHere->y, &L.taskHere->z);
++    if (!sceneBetween) {
++        if (meteorainRockStep != battleFrameCounter) {
++            meteorainRockStep = battleFrameCounter;
++            meteorainRockCount = 0;
++        }
++        meteorainRockCount++;
++        meteorainRocksDrawn[currentEffectTask].turn[0] = meteorainRockTurnX;
++        meteorainRocksDrawn[currentEffectTask].turn[1] = meteorainRockTurnY;
++        meteorainRocksDrawn[currentEffectTask].turn[2] = meteorainRockTurnZ;
++        meteorainRocksDrawn[currentEffectTask].tailScroll = meteorainTailScroll;
++    }
++    for (L.i = 0; L.i < 3; L.i++) {
++        L.rockTurn[L.i] = meteorainRocksDrawn[currentEffectTask].turn[L.i] + PartNow(meteorainRockCount * 128 * (L.i + 1));
++    }
++    L.tailScroll = meteorainTailScroll;
+     meteorainRockScaleZ = L.taskHere->target;
+     meteorainRockScaleY = meteorainRockScaleZ;
+     meteorainRockScaleX = meteorainRockScaleY;
+@@ -790,8 +820,10 @@
+     PsxSetRotMatrix(L.cameraTurn);
+     PsxSetTransMatrix((PsxMatrixNode *)L.cameraTurn);
+     meteorainTailRequest = GetDrawingOfSet(6, meteorainDrawings);
++    meteorainTailScroll = meteorainRocksDrawn[currentEffectTask].tailScroll;
+     effectPacketPointer = DrawEffectModel((ModelDrawRequest *)&meteorainTailRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+-    PsxRotMatrixYXZ((EffectScratchVector *)&meteorainRockTurnX, (PsxMatrix *)L.theRockMatrix);
++    meteorainTailScroll = L.tailScroll;
++    PsxRotMatrixYXZ((EffectScratchVector *)L.rockTurn, (PsxMatrix *)L.theRockMatrix);
+     PsxCompMatrix((PsxMatrix *)L.cameraTurn, (char *)L.theRockMatrix, (PsxMatrixNode *)L.theRockMatrix);
+     PsxSetRotMatrix(L.theRockMatrix);
+     meteorainRockRequest = GetDrawingOfSet(5, meteorainDrawings);
+@@ -857,6 +889,7 @@
+     } L;
+ 
+     L.taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskUsed->x, &L.taskUsed->y, &L.taskUsed->z);
+     L.packet = (PsxPacket *)GetPrimitiveBuffer();
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+@@ -883,6 +916,10 @@
+     }
+ }
+ 
++/* The puffs as the last step has drawn them, 64 for each meteor: the places of those that end are taken again in the
++ * same step. */
++static KEPT MeteorainPuff meteorainPuffsDrawn[8][64];
++
+ /* WHAT IT DOES: Task of the smoke where a meteor of Meteorain has come down.
+  * HOW: Each meteor has 64 places for puffs. For 6 frames two new puffs a frame start at chance
+  *      points round the blast; each one stands still and shows its 8 pictures. The task ends at
+@@ -900,15 +937,20 @@
+     int unused;
+     MeteorainPuff *curPuffs;
+     int indexKept;
++    MeteorainPuff *shown;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     curPuffs = AT(MeteorainPuff *, (task->valueE * 0x600 + REF(meteorainPuffs)));
+     meteorainPuffSprite = GetSecondOfSet(0, meteorainDrawings);
+     meteorainPuffTexture = GetSpriteOfSet(0, meteorainDrawings);
++    if (!sceneBetween) {
++        ff7_copy(meteorainPuffsDrawn[task->valueE], curPuffs, sizeof meteorainPuffsDrawn[0]);
++    }
+     for (indexKept = 0; indexKept < 64; indexKept++) {
+-        if (curPuffs[indexKept].used) {
+-            meteorainPuffFrame = curPuffs[indexKept].age;
+-            PlaceScaledBillboard(AT(EffectScratchVector *, (REF(curPuffs) + indexKept * 24 + 4)), curPuffs[indexKept].size, -(curPuffs[indexKept].size >> 3));
++        shown = &meteorainPuffsDrawn[task->valueE][indexKept];
++        if (shown->used) {
++            meteorainPuffFrame = shown->age;
++            PlaceScaledBillboard((EffectScratchVector *)&shown->x, shown->size, -(shown->size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&meteorainPuffSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {
+                 if (curPuffs[indexKept].age >= 7) {
+@@ -967,6 +1009,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->valueD);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->stepX;
+     L.turnZ = 0;
+@@ -989,7 +1033,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 8) {
+-        L.request->fade = 128 - (L.task->frame - 8) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 8, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 16) {
+@@ -1029,6 +1073,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->valueD);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->stepX;
+     L.turnZ = 0;
+@@ -1051,7 +1097,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 8) {
+-        L.request->fade = 128 - (L.task->frame - 8) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 8, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 16) {
+@@ -1089,6 +1135,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueD);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = 0;
+     L.turnZ = 0;
+@@ -1111,7 +1158,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame >= 4) {
+-        L.request->fade = (L.task->frame - 4) * 512;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 4, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

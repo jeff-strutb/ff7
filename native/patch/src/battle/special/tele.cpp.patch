@@ -1,0 +1,82 @@
+--- a/src/battle/special/tele.cpp
++++ b/src/battle/special/tele.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attacks Tail Laser, Lapis Laser and Wide
+  *      Grazer.
+@@ -234,6 +235,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     tailLaserFragmentAnimation = GetSecondOfSet(4, tailLaserSet);
+     tailLaserFragmentTexture = GetSpriteOfSet(4, tailLaserSet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -257,7 +260,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     tailLaserFragmentFrame = L.oneTask->stepC;
+     tailLaserFragmentCode = L.curBrightness - 8 ? 46 : 44;
+-    tailLaserFragmentBlue = L.curBrightness * 16;
++    tailLaserFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 7 ? 0 : PartNow(16));
+     tailLaserFragmentGreen = tailLaserFragmentBlue;
+     tailLaserFragmentRed = tailLaserFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&tailLaserFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -318,7 +321,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    tailLaserBeamFade = L.running->frame * 0x400;
++    tailLaserBeamFade = FrameBy(L.running->frame, 0x400);
+     tailLaserPacketPointer = DrawEffectModel((ModelDrawRequest *)&tailLaserBeamRequest, battleOrderingTable + 112, 12, tailLaserPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -429,9 +432,9 @@
+     tailLaserSmokeAnimation = GetSecondOfSet(12, tailLaserSet);
+     tailLaserSmokeTexture = GetSpriteOfSet(12, tailLaserSet);
+     picture = puff->frame < 8 ? puff->frame : 7;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puff) + 4)), puff->frame * 192 + 0x2000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puff) + 4)), FrameBy(puff->frame, 192) + 0x2000, 0);
+     tailLaserSmokeFrame = picture;
+-    tailLaserSmokeBlue = 96 - puff->frame * 4;
++    tailLaserSmokeBlue = 96 - FrameBy(puff->frame, 4);
+     tailLaserSmokeGreen = tailLaserSmokeBlue;
+     tailLaserSmokeRed = tailLaserSmokeGreen;
+     tailLaserPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&tailLaserSmokeAnimation, battleOrderingTable + 112, 12, tailLaserPacketPointer);
+@@ -467,6 +470,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     tailLaserSparkAnimation = GetSecondOfSet(11, tailLaserSet);
+     tailLaserSparkTexture = GetSpriteOfSet(11, tailLaserSet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -488,7 +492,7 @@
+     PsxMulMatrix((PsxTurnMatrix *)&L.matrix, (PsxMatrix *)L.turnMatrixKept);
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+-    tailLaserSparkBlue = 128 - L.oneTask->frame * 16;
++    tailLaserSparkBlue = 128 - FrameBy(L.oneTask->frame, 16);
+     tailLaserSparkGreen = tailLaserSparkBlue;
+     tailLaserSparkRed = tailLaserSparkGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&tailLaserSparkAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -524,7 +528,7 @@
+     L.blast = &effectTasks[currentEffectTask];
+     tailLaserBlastRequest = GetDrawingOfSet(0, tailLaserSet);
+     PsxRotMatrixYXZ((EffectScratchVector *)tailLaserBlastAngles, (PsxMatrix *)L.matrix);
+-    tailLaserBlastScaleZ = (PsxSin(L.blast->frame * 34) << 13 >> 12) + 0x2000;
++    tailLaserBlastScaleZ = (PsxSin(FrameBy(L.blast->frame, 34)) << 13 >> 12) + 0x2000;
+     tailLaserBlastScaleX = tailLaserBlastScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&tailLaserBlastScaleX);
+     *(int *)((char *)L.placeXY + 2) = L.blast->x;
+@@ -533,7 +537,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+-    tailLaserBlastFade = PsxCos(L.blast->frame * 34) * 128 >> 12;
++    tailLaserBlastFade = PsxCos(FrameBy(L.blast->frame, 34)) * 128 >> 12;
+     tailLaserPacketPointer = DrawEffectModel((ModelDrawRequest *)&tailLaserBlastRequest, battleOrderingTable + 112, 12, tailLaserPacketPointer);
+     if (battlePaused) {
+     } else {

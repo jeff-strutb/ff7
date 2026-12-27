@@ -1,0 +1,94 @@
+--- a/src/battle/escape_magic.cpp
++++ b/src/battle/escape_magic.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the effect of the spell that takes the party out of a battle.
+  * HOW: Sets the growth of the wave to 0 and goes on with the setup.
+@@ -251,13 +252,16 @@
+     L.oneCorners = GetScratchpad(0);
+     L.matrix = AT(PsxTurnMatrix *, (REF(L.oneCorners) + 40));
+     L.time = L.task->frame;
+-    if (L.time < 30) {
+-        escapeWaveGrowth += 24;
++    if (L.time < 30 && !(sceneQuarter && L.time == 29)) {      /* after its last step the tiles fly already */
++        const int growth = escapeWaveGrowth + (sceneBetween ? PartNow(24) : 24);
++        if (!sceneBetween) {
++            escapeWaveGrowth = growth;
++        }
+         for (L.thisRow = 0; L.thisRow < 22; L.thisRow++) {
+             for (L.curColumn = 0; L.curColumn < 41; L.curColumn++) {
+                 L.fromMiddleX = L.curColumn * 8 + (-160);
+                 L.offsetY = L.thisRow * 8 + (-120);
+-                L.stretch = escapeWaveGrowth + (PsxSin(*(int *)((char *)escapeGrid + L.thisRow * 492 + L.curColumn * 12 + 4) * 100 - L.time * 500) * escapeWaveGrowth >> 12) + 0x1000;
++                L.stretch = growth + (PsxSin(*(int *)((char *)escapeGrid + L.thisRow * 492 + L.curColumn * 12 + 4) * 100 - FrameBy(L.time, 500)) * growth >> 12) + 0x1000;
+                 *(s16 *)((char *)escapeGrid + L.thisRow * 492 + L.curColumn * 12) = (L.fromMiddleX * L.stretch >> 12) + 160;
+                 *(s16 *)((char *)escapeGrid + L.thisRow * 492 + L.curColumn * 12 + 2) = (L.offsetY * L.stretch >> 12) + 120;
+                 *(s16 *)((char *)escapeScreenGrid + L.thisRow * 492 + L.curColumn * 12) = *(s16 *)((char *)escapeGrid + L.thisRow * 492 + L.curColumn * 12) * battlePixelScale + *(int *)&battleViewX;
+@@ -285,7 +289,7 @@
+     } else {
+         L.time -= 30;
+         if (L.time < 30) {
+-            if (!L.time) {
++            if (!L.time || (sceneBetween && L.time < 0)) {
+                 L.tile = 0;
+                 for (L.thisRow = 0; L.thisRow < 21; L.thisRow++) {
+                     for (L.curColumn = 0; L.curColumn < 40; L.curColumn++) {
+@@ -300,6 +304,8 @@
+             L.across = 0;
+             L.viewDistance = PsxReadGeomScreen() * 4;
+             for (L.thisRow = 0; L.thisRow < 840; L.thisRow++) {
++                EscapeTileEntry *const tile = &escapeTiles[L.thisRow];
++                const s16 turnX = tile->turnX, turnY = tile->turnY, turnZ = tile->turnZ;
+                 L.oneCorners->corner0X = *AT(s16 *, escapeTiles[L.thisRow].gridPoint0) - 160;
+                 L.oneCorners->corner0Y = *(s16 *)(AT(char *, escapeTiles[L.thisRow].gridPoint0) + 2) - 120;
+                 L.oneCorners->corner0Z = 0;
+@@ -322,23 +328,36 @@
+                 L.oneCorners->corner2Y -= L.oneCorners->centerY;
+                 L.oneCorners->corner3X -= L.oneCorners->centerX;
+                 L.oneCorners->corner3Y -= L.oneCorners->centerY;
+-                escapeTiles[L.thisRow].flownX += escapeTiles[L.thisRow].speedX;
+-                escapeTiles[L.thisRow].flownY += escapeTiles[L.thisRow].speedY;
+-                escapeTiles[L.thisRow].flownZ += escapeTiles[L.thisRow].speedZ;
+-                escapeTiles[L.thisRow].speedZ -= escapeTiles[L.thisRow].speedZ >> 4;
+-                escapeTiles[L.thisRow].speedY += 4;
++                if (sceneBetween) {              /* the turn is the one of the next step by now */
++                    const int back = L.time >= 0;
++                    tile->turnX += PartNow(tile->spinX) - tile->spinX * back;
++                    tile->turnY += PartNow(tile->spinY) - tile->spinY * back;
++                    tile->turnZ += PartNow(tile->spinZ) - tile->spinZ * back;
++                } else {
++                    escapeTiles[L.thisRow].flownX += escapeTiles[L.thisRow].speedX;
++                    escapeTiles[L.thisRow].flownY += escapeTiles[L.thisRow].speedY;
++                    escapeTiles[L.thisRow].flownZ += escapeTiles[L.thisRow].speedZ;
++                    escapeTiles[L.thisRow].speedZ -= escapeTiles[L.thisRow].speedZ >> 4;
++                    escapeTiles[L.thisRow].speedY += 4;
++                }
+                 PsxRotMatrixYXZ(AT(EffectScratchVector *, (L.thisRow * 128 + REF(&escapeTiles[0].turnX))), (PsxMatrix *)L.matrix);
+                 PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)escapeTileScale);
+-                L.matrix->transX = L.oneCorners->centerX * 4 + escapeTiles[L.thisRow].flownX;
+-                L.matrix->transY = L.oneCorners->centerY * 4 + escapeTiles[L.thisRow].flownY;
+-                L.matrix->transZ = L.viewDistance + escapeTiles[L.thisRow].flownZ;
++                L.matrix->transX = L.oneCorners->centerX * 4 + escapeTiles[L.thisRow].flownX + PartNow(tile->speedX);
++                L.matrix->transY = L.oneCorners->centerY * 4 + escapeTiles[L.thisRow].flownY + PartNow(tile->speedY);
++                L.matrix->transZ = L.viewDistance + escapeTiles[L.thisRow].flownZ + PartNow(tile->speedZ);
+                 PsxSetRotMatrix(L.matrix);
+                 PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+                 UpdateGteMatrices();
+                 PsxRotAverage4ToScreenAgain((QuadCorners *)L.oneCorners, AT(SmokeEffectTask *, (REF(L.oneCorners) + 8)), AT(TrailEdge *, (REF(L.oneCorners) + 16)), AT(SmokeEffectTask *, (REF(L.oneCorners) + 24)), AT(int *, (REF(&escapeTiles[0].corner0) + L.thisRow * 128 + escapePacketSet * 40)), AT(int *, (REF(&escapeTiles[0].corner1) + L.thisRow * 128 + escapePacketSet * 40)), AT(int *, (REF(&escapeTiles[0].corner2) + L.thisRow * 128 + escapePacketSet * 40)), AT(int *, (REF(&escapeTiles[0].corner3) + L.thisRow * 128 + escapePacketSet * 40)), REF(&L.depthCue), &L.flagWordKept);
+-                escapeTiles[L.thisRow].turnX += escapeTiles[L.thisRow].spinX;
+-                escapeTiles[L.thisRow].turnY += escapeTiles[L.thisRow].spinY;
+-                escapeTiles[L.thisRow].turnZ += escapeTiles[L.thisRow].spinZ;
++                if (sceneBetween) {
++                    tile->turnX = turnX;
++                    tile->turnY = turnY;
++                    tile->turnZ = turnZ;
++                } else {
++                    escapeTiles[L.thisRow].turnX += escapeTiles[L.thisRow].spinX;
++                    escapeTiles[L.thisRow].turnY += escapeTiles[L.thisRow].spinY;
++                    escapeTiles[L.thisRow].turnZ += escapeTiles[L.thisRow].spinZ;
++                }
+                 if (L.across < 20) {
+                     SetPrimitiveSprite(11, 4, REF(GetEffectTexture(escapeLeftTexture)));
+                 } else {

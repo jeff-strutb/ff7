@@ -1,12 +1,366 @@
 --- a/src/battle/summon/tupon.cpp
 +++ b/src/battle/summon/tupon.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
  
  /* WHAT IT DOES: Loads the drawings of this summon: 25 drawings (eyes, sky, wind, smoke and the
   *      pictures of the funnel) from the folder SUMMON/tupon.
-@@ -1787,6 +1788,7 @@
+@@ -395,6 +397,66 @@
+     }
+ }
+ 
++static KEPT Block30 typhonPiecesView;            /* what the beat has drawn the pieces with */
++
++/* WHAT IT DOES: Sets the view for the pieces between two beats.
++ * HOW: Their task runs before the one that works out the view, so the beat draws them with the view of the step
++ *      before. They follow the camera from there to the view of this step. After a cut that view is taken at once.
++ * Entry: nothing.
++ * Exit: nothing; the view is set. */
++static void SetTyphonPiecesView(void)
++{
++    s16 *from = (s16 *)&typhonPiecesView, *view = (s16 *)typhonViewMatrix;
++    int start[3], goal[3], i;
++
++    ff7_memcpy(start, (char *)from + 18, 12);
++    ff7_memcpy(goal, (char *)view + 18, 12);
++    for (i = 0; i < 3; i++) {
++        if (goal[i] - start[i] > 4000 || start[i] - goal[i] > 4000) {
++            return;
++        }
++    }
++    for (i = 0; i < 9; i++) {
++        view[i] = WayNow(from[i], view[i]);
++    }
++    for (i = 0; i < 3; i++) {
++        goal[i] = WayNow(start[i], goal[i]);
++    }
++    ff7_memcpy((char *)view + 18, goal, 12);
++}
++
++/* WHAT IT DOES: Draws the pieces of the ground and their smoke between two beats: all that the beat has drawn.
++ * HOW: Those that were there when the task began, and the smoke that a piece made in a place after its own, which drew
++ *      its first picture in the same step.
++ * Entry: nothing; the places were noted on the beat.
++ * Exit: nothing. */
++static void DrawTyphonPiecesBetween(void)
++{
++    int routines[300];
++    TyphonPiece pieces[300];
++    int index;
++    const Block30 view = *(Block30 *)typhonViewMatrix;
++
++    SetTyphonPiecesView();
++    for (index = 0; index < 300; index++) {
++        routines[index] = typhonPieceRoutines[index];
++        pieces[index] = typhonPieces[index];
++    }
++    SceneKeeps(typhonPieceRoutines, sizeof routines);
++    SceneKeeps(typhonPieces, sizeof pieces);
++    for (index = 0; index < 300; index++) {
++        if (!typhonPieceRoutines[index] && routines[index] && pieces[index].frame == 1) {
++            typhonPieceRoutines[index] = routines[index];
++            typhonPieces[index] = pieces[index];
++            typhonPieces[index].frame = 0;
++        }
++        if (typhonPieceRoutines[index]) {
++            (AT(int (*)(int), typhonPieceRoutines[index]))(index * 28 + REF(&typhonPieces[0].state));
++        }
++    }
++    *(Block30 *)typhonViewMatrix = view;
++}
++
+ /* WHAT IT DOES: Runs the pieces of the ground and the puffs of smoke of Typhon, which are too
+  *      many for the effect tasks.
+  * HOW: Calls the routine of every place that has one and frees the place when the state of its
+@@ -410,6 +472,13 @@
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     pieceCount = 0;
++    if (sceneBetween) {
++        DrawTyphonPiecesBetween();
++        return;
++    }
++    typhonPiecesView = *(Block30 *)typhonViewMatrix;
++    SceneKeeps(typhonPieceRoutines, 300 * sizeof *typhonPieceRoutines);
++    SceneKeeps(typhonPieces, 300 * sizeof *typhonPieces);
+     for (index = 0; index < 300; index++) {
+         if (typhonPieceRoutines[index]) {
+             (AT(int (*)(int), typhonPieceRoutines[index]))(index * 28 + REF(&typhonPieces[0].state));
+@@ -451,6 +520,7 @@
+ 
+     theTask = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&typhonSceneMatrix, (PsxMatrixNode *)typhonViewMatrix);
++    SceneDraws();                                /* between two beats too: the pictures hang on this matrix */
+     if (battlePaused) {
+     } else {
+         frames = theTask->frame;
+@@ -674,7 +744,7 @@
+             white->script = 0;
+         }
+     }
+-    brightness = (u8)(white->level >> 8);
++    brightness = (u8)(WithinNow(white->level + PartNow(white->script), 0xffff) >> 8);
+     typhonWhiteBlue = brightness;
+     typhonWhiteGreen = typhonWhiteBlue;
+     typhonWhiteRed = typhonWhiteGreen;
+@@ -835,6 +905,7 @@
+         typhonWindWorkReady |= 1;
+         typhonWindWork = (EffectScratchVector *)GetScratchpad(0);
+     }
++    SceneMoves(&task->y);
+     typhonWindModel = GetDrawingOfSet(2, typhonDrawings);
+     if (task->frame + task->state >= 90) {
+         frames = task->frame + task->state + (-90);
+@@ -842,7 +913,7 @@
+             task->state = 0xffff;
+             return;
+         }
+-        theProgress = (frames << 12) / 10;
++        theProgress = FrameBy(frames, 0x1000) / 10;
+         typhonWindFade = theProgress;
+         for (pass = 0; pass < 3; pass++) {
+             theProgress = PsxSin(theProgress / 4);
+@@ -853,7 +924,7 @@
+     } else {
+         frames = task->frame;
+         if (frames < 5) {
+-            theProgress = (frames << 12) / 5;
++            theProgress = FrameBy(frames, 0x1000) / 5;
+             typhonWindFade = 0x1000 - theProgress;
+         } else {
+             frames -= 5;
+@@ -862,7 +933,7 @@
+             } else {
+                 frames -= 5;
+                 if (frames < 5) {
+-                    theProgress = (frames << 12) / 5;
++                    theProgress = FrameBy(frames, 0x1000) / 5;
+                     typhonWindFade = theProgress;
+                 } else {
+                     task->state = 0xffff;
+@@ -870,13 +941,13 @@
+                 }
+             }
+         }
+-        theProgress = (task->frame << 12) / 15;
++        theProgress = FrameBy(task->frame, 0x1000) / 15;
+         typhonWindWork->scaleZ = task->size * ((theProgress * -0x800 >> 12) + 0x1000) >> 12;
+         typhonWindWork->scaleY = typhonWindWork->scaleZ;
+         typhonWindWork->scaleX = typhonWindWork->scaleY;
+     }
+     typhonWindWork->x = task->turnX * 16;
+-    typhonWindWork->y = task->turnY * 16;
++    typhonWindWork->y = task->turnY * 16 + PartNow(16 * 16);
+     typhonWindWork->z = task->turnZ * 16;
+     PsxRotMatrixYXZ(typhonWindWork, AT(PsxMatrix *, (REF(typhonWindWork) + 24)));
+     PsxScaleMatrix(AT(PsxMatrix *, (REF(typhonWindWork) + 24)), AT(ScaleWork *, (REF(typhonWindWork) + 8)));
+@@ -993,6 +1064,7 @@
+         typhonWindRingWorkReady |= 1;
+         typhonWindRingWork = (ScaleWork *)GetScratchpad(0);
+     }
++    SceneTurns(&task->stepY);
+     typhonWindRingModel = GetDrawingOfSet(3, typhonDrawings);
+     if (task->frame + task->state >= 90) {
+         frames = task->frame + task->state + (-90);
+@@ -1000,7 +1072,7 @@
+             task->state = 0xffff;
+             return;
+         }
+-        theProgress = (frames << 12) / 10;
++        theProgress = FrameBy(frames, 0x1000) / 10;
+         typhonWindRingFade = theProgress;
+         for (pass = 0; pass < 3; pass++) {
+             theProgress = PsxSin(theProgress / 4);
+@@ -1011,7 +1083,7 @@
+     } else {
+         frames = task->frame;
+         if (frames < 10) {
+-            theProgress = (frames << 12) / 10;
++            theProgress = FrameBy(frames, 0x1000) / 10;
+             typhonWindRingFade = 0x1000 - theProgress;
+         } else {
+             frames -= 10;
+@@ -1020,7 +1092,7 @@
+             } else {
+                 frames -= 10;
+                 if (frames < 10) {
+-                    theProgress = (frames << 12) / 10;
++                    theProgress = FrameBy(frames, 0x1000) / 10;
+                     typhonWindRingFade = theProgress;
+                 } else {
+                     task->state = 0xffff;
+@@ -1064,13 +1136,13 @@
+     typhonEyeModel = GetDrawingOfSet(0, typhonDrawings);
+     frames = task->frame;
+     if (frames < 3) {
+-        theProgress = (frames << 12) / 3;
++        theProgress = FrameBy(frames, 0x1000) / 3;
+         size = theProgress * 0x800 >> 12;
+         typhonEyeFade = 0;
+     } else {
+         frames -= 3;
+         if (frames < 12) {
+-            theProgress = (frames << 12) / 12;
++            theProgress = FrameBy(frames, 0x1000) / 12;
+             size = (0x1000 - theProgress) * 0x800 >> 12;
+             typhonEyeFade = theProgress;
+         } else {
+@@ -1192,7 +1264,7 @@
+     }
+     myFrames = puff->frame;
+     if (myFrames < 16) {
+-        progress = (myFrames << 12) / 16;
++        progress = FrameBy(myFrames, 0x1000) / 16;
+         typhonBreathPlaceWork->x = puff->x + (puff->stepX * progress >> 12);
+         typhonBreathPlaceWork->y = puff->y + (puff->stepY * progress >> 12);
+         typhonBreathPlaceWork->z = puff->z + (puff->stepZ * progress >> 12);
+@@ -1209,6 +1281,35 @@
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&typhonBreathAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (!battlePaused) {
+         puff->frame++;
++    }
++}
++
++static void PlaceTyphonFunnelRing(TyphonFunnelRing *ring, int heightShare, int height, int radius, int sway, int wavePhase);
++
++/* WHAT IT DOES: Brings the rings of the funnel on their way to where the next step will put them.
++ * HOW: Each will have the tilt of the one below it; the small random change of the next step is not known yet.
++ * Entry: the frame of the funnel.
++ * Exit: nothing. */
++static void MoveTyphonFunnelBetween(int frame)
++{
++    const int progress = frame < 49 ? (frame + 1 << 12) / 50 : 0x1000;
++    const int wave = (0x1000 - PsxSin((0x1000 - progress) / 4)) * -0x800 / 0x1000 + 0x800;
++    TyphonFunnelRing next, *ring;
++    int i;
++
++    for (i = 15; i >= 0; i--) {
++        ring = &typhonFunnelRings[i];
++        next = typhonFunnelRings[i ? i - 1 : 0];
++        if (!i) {
++            next.tiltPhaseX = typhonTiltPhaseX;
++            next.tiltPhaseY = typhonTiltPhaseY;
++            next.tiltPhaseZ = typhonTiltPhaseZ;
++        }
++        PlaceTyphonFunnelRing(&next, (i << 12) / 15, (progress * 0x4a38 >> 12) + 1000, (progress * 0xbb8 >> 12) + 1000, (progress * 900 >> 12) + 100, wave);
++        ring->x = WayNow(ring->x, next.x);
++        ring->y = WayNow(ring->y, next.y);
++        ring->z = WayNow(ring->z, next.z);
++        ring->radius = WayNow(ring->radius, next.radius);
+     }
+ }
+ 
+@@ -1242,7 +1343,7 @@
+         InitTyphonFunnelPackets();
+     }
+     if (theTask->frame < 10) {
+-        brightness = theTask->frame * 128 / 10;
++        brightness = FrameBy(theTask->frame, 128) / 10;
+     } else {
+         brightness = 128;
+     }
+@@ -1284,7 +1385,13 @@
+         }
+         MoveTyphonFunnel(height, funnelRadius, curSway, wavePhase);
+     }
+-    DrawTyphonFunnel(theTask->frame * 128, brightness);
++    if (sceneQuarter) {
++        if (theTask->frame >= 170) {
++            brightness = 128 - FrameBy(theTask->frame - 170, 128) / 15;
++        }
++        MoveTyphonFunnelBetween(theTask->frame);
++    }
++    DrawTyphonFunnel(FrameBy(theTask->frame, 128), brightness);
+     if (!battlePaused) {
+         theTask->frame++;
+     }
+@@ -1431,6 +1538,32 @@
+     typhonFunnelSet ^= 1;
+ }
+ 
++/* WHAT IT DOES: Works out the centre and the radius of one ring of the funnel.
++ * Entry: the ring with its tilt, how high it lies (0x1000 the highest), and the shape of the funnel.
++ * Exit: nothing; the ring is set. */
++static void PlaceTyphonFunnelRing(TyphonFunnelRing *ring, int heightShare, int height, int radius, int sway, int wavePhase)
++{
++    int pass;
++    int narrowing;
++
++    typhonFunnelTiltWork->x = PsxSin(ring->tiltPhaseX) * 512 >> 12;
++    typhonFunnelTiltWork->y = PsxSin(ring->tiltPhaseY) * 512 >> 12;
++    typhonFunnelTiltWork->z = PsxSin(ring->tiltPhaseZ) * 512 >> 12;
++    PsxRotMatrixYXZ((EffectScratchVector *)typhonFunnelTiltWork, AT(PsxMatrix *, (REF(typhonFunnelTiltWork) + 24)));
++    typhonFunnelTiltWork->x = sway * ((heightShare * 0xe00 >> 12) + 512) >> 12;
++    typhonFunnelTiltWork->y = 0;
++    typhonFunnelTiltWork->z = 0;
++    PsxApplyMatrixSV(AT(PsxMatrix *, (REF(typhonFunnelTiltWork) + 24)), (EffectScratchVector *)typhonFunnelTiltWork, typhonFunnelTiltWork);
++    ring->x = typhonFunnelTiltWork->x;
++    ring->y = -(height * heightShare >> 12) + (typhonFunnelTiltWork->y >> 4);
++    ring->z = typhonFunnelTiltWork->z + 0x1b58;
++    narrowing = PsxSin((heightShare * 0x800 >> 12) + wavePhase);
++    for (pass = 0; pass < 1; pass++) {
++        narrowing = PsxSin(narrowing / 4);
++    }
++    ring->radius = radius * (0x1000 - (narrowing * 0x800 >> 12)) >> 12;
++}
++
+ /* WHAT IT DOES: Works out the centres and the radii of the 16 rings of the funnel.
+  * HOW: Goes from the highest ring to the lowest. Each ring takes over the tilt of the one below
+  *      it, changed by a small random amount, so that a movement runs up the funnel; the lowest
+@@ -1444,9 +1577,7 @@
+ void MoveTyphonFunnel(int height, int radius, int sway, int wavePhase)
+ {
+     int theHeightShare;
+-    int pass;
+     int ringHeld;
+-    int narrowing;
+ 
+     if (!(typhonFunnelTiltWorkReady & 1)) {
+         typhonFunnelTiltWorkReady |= 1;
+@@ -1469,22 +1600,7 @@
+             typhonTiltPhaseY += PsxSin(typhonTiltSpeedPhaseY) * 512 >> 12;
+             typhonTiltPhaseZ += PsxSin(typhonTiltSpeedPhaseZ) * 512 >> 12;
+         }
+-        typhonFunnelTiltWork->x = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseX) * 512 >> 12;
+-        typhonFunnelTiltWork->y = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseY) * 512 >> 12;
+-        typhonFunnelTiltWork->z = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseZ) * 512 >> 12;
+-        PsxRotMatrixYXZ((EffectScratchVector *)typhonFunnelTiltWork, AT(PsxMatrix *, (REF(typhonFunnelTiltWork) + 24)));
+-        typhonFunnelTiltWork->x = sway * ((theHeightShare * 0xe00 >> 12) + 512) >> 12;
+-        typhonFunnelTiltWork->y = 0;
+-        typhonFunnelTiltWork->z = 0;
+-        PsxApplyMatrixSV(AT(PsxMatrix *, (REF(typhonFunnelTiltWork) + 24)), (EffectScratchVector *)typhonFunnelTiltWork, typhonFunnelTiltWork);
+-        typhonFunnelRings[ringHeld].x = typhonFunnelTiltWork->x;
+-        typhonFunnelRings[ringHeld].y = -(height * theHeightShare >> 12) + (typhonFunnelTiltWork->y >> 4);
+-        typhonFunnelRings[ringHeld].z = typhonFunnelTiltWork->z + 0x1b58;
+-        narrowing = PsxSin((theHeightShare * 0x800 >> 12) + wavePhase);
+-        for (pass = 0; pass < 1; pass++) {
+-            narrowing = PsxSin(narrowing / 4);
+-        }
+-        typhonFunnelRings[ringHeld].radius = radius * (0x1000 - (narrowing * 0x800 >> 12)) >> 12;
++        PlaceTyphonFunnelRing(&typhonFunnelRings[ringHeld], theHeightShare, height, radius, sway, wavePhase);
+     }
+ }
+ 
+@@ -1654,12 +1770,12 @@
+         typhonShardWorkReady |= 1;
+         typhonShardWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+-    typhonShardWork->x = task->turnX * 16;
+-    typhonShardWork->y = task->turnY * 16;
+-    typhonShardWork->z = task->turnZ * 16;
++    typhonShardWork->x = task->turnX * 16 + PartNow(16);
++    typhonShardWork->y = task->turnY * 16 + PartNow(16 * 16);
++    typhonShardWork->z = task->turnZ * 16 + PartNow(32 * 16);
+     PsxRotMatrixYXZ(typhonShardWork, AT(PsxMatrix *, (REF(typhonShardWork) + 24)));
+     typhonShardWork->farMatrixX = task->x;
+-    typhonShardWork->farMatrixY = task->y;
++    typhonShardWork->farMatrixY = task->y + PartNow(task->stepY);
+     typhonShardWork->farMatrixZ = task->z;
+     typhonShardWork->scaleZ = task->size;
+     typhonShardWork->scaleY = typhonShardWork->scaleZ;
+@@ -1787,6 +1903,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -14,7 +368,43 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
-@@ -2445,6 +2447,7 @@
+@@ -1952,6 +2069,9 @@
+         typhonSkyMatrixWorkReady |= 1;
+         typhonSkyMatrixWork = (EffectScratchWork *)GetScratchpad(0);
+     }
++    if (sceneQuarter) {                          /* it has turned on already, but in its last step */
++        PsxRotMatrixY(PartNow(16) - (task->frame < 119 ? 16 : 0), (PsxMatrix *)typhonSkyMatrix);
++    }
+     typhonSkyModel = GetDrawingOfSet(1, typhonDrawings);
+     PsxCompMatrix((PsxMatrix *)typhonViewMatrix, typhonSkyMatrix, (PsxMatrixNode *)typhonSkyMatrixWork);
+     PsxSetRotMatrix((PsxTurnMatrix *)typhonSkyMatrixWork);
+@@ -2204,14 +2324,17 @@
+         SLOT ref<TyphonPiece> smoke;
+     } L;
+     TyphonFallingPiece * piece = (TyphonFallingPiece *)piece_in;
++    int part;
+ 
+     if (!(typhonPieceWorkReady & 1)) {
+         typhonPieceWorkReady |= 1;
+         typhonPieceWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+-    typhonPieceWork->x = piece->turnX * 16;
+-    typhonPieceWork->y = piece->turnY * 16;
+-    typhonPieceWork->z = piece->turnZ * 16;
++    part = piece->y + piece->stepY > -0x4e20 ? PartNow(16) : 0;    /* where it hits the sky it does not turn on */
++    piece->y += PartNow(piece->y + piece->stepY > -0x4e20 ? piece->stepY : -0x4e20 - piece->y);
++    typhonPieceWork->x = piece->turnX * 16 + part;
++    typhonPieceWork->y = piece->turnY * 16 + part * 8;
++    typhonPieceWork->z = piece->turnZ * 16 + part * 16;
+     PsxRotMatrixYXZ(typhonPieceWork, AT(PsxMatrix *, (REF(typhonPieceWork) + 24)));
+     typhonPieceWork->farMatrixX = piece->x;
+     typhonPieceWork->farMatrixY = piece->y;
+@@ -2441,10 +2564,11 @@
+     typhonBackdropHeight = battleViewHeight;
+     frames = task->frame;
+     if (frames < 20) {
+-        curProgress = (frames << 12) / 20;
++        curProgress = FrameBy(frames, 0x1000) / 20;
          PsxSetFarColour(255, 255, 255);
          PsxDpqColour((ColourBytes *)typhonBackdropFirstColour, curProgress, AT(ColourBytes *, (packetSet * 16 + REF(typhonBackdropColour))));
          SetPrimitiveDepth(0.9999f, 1.0f);

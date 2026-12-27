@@ -7,6 +7,7 @@
 #include "records.h"
 #include "dev.h"
 #include "kept.h"
+#include "scene_tick.h"
 #include "darken.h"
 
 struct Darkens { const char *requests; unsigned entries; };      /* a bit for each entry */
@@ -91,6 +92,7 @@ static KEPT int s_stage;                         /* 0xRRGGBB */
 
 void DarkenStage(int red, int green, int blue)
 {
+    SceneDraws();                                /* its task runs in every tick */
     s_stage = red << 16 | green << 8 | blue;
 }
 

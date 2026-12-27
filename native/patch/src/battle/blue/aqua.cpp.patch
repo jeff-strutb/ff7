@@ -1,0 +1,16 @@
+--- a/src/battle/blue/aqua.cpp
++++ b/src/battle/blue/aqua.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Aqualung, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -167,6 +168,7 @@
+     aqualungBubbleAnimation = GetSecondOfSet(0, aqualungDrawings);
+     aqualungBubbleTexture = GetSpriteOfSet(0, aqualungDrawings);
+     for (i = 0; i < 2; i++) {
++        SceneMoves(&aqualungBubbles[bubble].size);
+         PlaceScaledBillboard(AT(EffectScratchVector *, (bubble * 16 + REF(&aqualungBubbles[0].x))), aqualungBubbles[bubble].size, -(aqualungBubbles[bubble].size >> 2));
+         effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&aqualungBubbleAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+         if (!battlePaused) {

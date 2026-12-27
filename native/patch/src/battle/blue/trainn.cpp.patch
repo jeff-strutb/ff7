@@ -1,0 +1,56 @@
+--- a/src/battle/blue/trainn.cpp
++++ b/src/battle/blue/trainn.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Trine, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -122,6 +123,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueD);
++    SceneTurns(&L.task->stepX, &L.task->stepZ, &L.task->valueC);
+     L.turns[0] = L.task->stepX;
+     L.turns[1] = L.task->stepZ;
+     L.angleZ = L.task->valueC;
+@@ -144,7 +147,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 44) {
+-        L.request->fade -= (L.task->frame - 44) * 10;
++        L.request->fade -= FrameBy(L.task->frame - 44, 10);
+         if (L.request->fade < 0) {
+             L.request->fade = 0;
+         }
+@@ -154,9 +157,9 @@
+         stageColourGreen = 48;
+         stageColourRed = stageColourGreen;
+         stageColourBlue = 0;
+-        L.darkness = L.task->frame * 384;
++        L.darkness = FrameBy(L.task->frame, 384);
+     } else if (L.task->frame >= 52) {
+-        L.darkness = 0xc00 - (L.task->frame - 52) * 384;
++        L.darkness = 0xc00 - FrameBy(L.task->frame - 52, 384);
+         if (L.darkness < 0) {
+             L.darkness = 0;
+         }
+@@ -212,6 +215,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueD);
++    SceneTurns(&L.task->stepX, &L.task->stepZ, &L.task->valueC);
+     L.turns[0] = L.task->stepX;
+     L.turns[1] = L.task->stepZ;
+     L.angleZ = L.task->valueC;
+@@ -234,7 +239,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= 44) {
+-        L.request->fade -= (L.task->frame - 44) * 10;
++        L.request->fade -= FrameBy(L.task->frame - 44, 10);
+         if (L.request->fade < 0) {
+             L.request->fade = 0;
+         }

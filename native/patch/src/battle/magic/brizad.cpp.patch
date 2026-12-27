@@ -1,0 +1,25 @@
+--- a/src/battle/magic/brizad.cpp
++++ b/src/battle/magic/brizad.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model of the spell Ice.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -111,14 +112,14 @@
+     } L;
+ 
+     L.crystalKept = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    L.thisSize = L.crystalKept->frame * 877 * L.crystalKept->valueD >> 12;
++    L.thisSize = FrameBy(L.crystalKept->frame, 877) * L.crystalKept->valueD >> 12;
+     L.scaleZ = L.thisSize <= 0x7fff ? L.thisSize : 0x7fff;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     if (L.crystalKept->frame < 0) {
+         L.fadeLevel = 0;
+     } else {
+-        L.fadeLevel = L.crystalKept->frame * 292;
++        L.fadeLevel = WithinNow(FrameBy(L.crystalKept->frame, 292), 0x1000);
+     }
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.crystalKept) + 8)), (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);

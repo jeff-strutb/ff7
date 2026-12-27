@@ -1,0 +1,68 @@
+--- a/src/battle/special/frog.cpp
++++ b/src/battle/special/frog.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the frog rays: 3 models and 3 sprites from the folder
+  *      SPECIAL/FROG.
+@@ -234,7 +235,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.flash) + 4)), (EffectScratchWork *)((char *)L.scaleTail + 2), &L.projectionFlagsKept);
+-    L.scaleTail[0] = L.flash->frame * 1000 + 0x400;
++    L.scaleTail[0] = FrameBy(L.flash->frame, 1000) + 0x400;
+     L.matrixMiddle = L.scaleTail[0];
+     L.thisMatrix = L.matrixMiddle;
+     PsxRotMatrixYXZ((EffectScratchVector *)frogRayFlashTurn, (PsxMatrix *)L.turnMatrix);
+@@ -242,7 +243,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    frogRayFlashFade = L.flash->frame * 256;
++    frogRayFlashFade = FrameBy(L.flash->frame, 256);
+     frogRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&frogRayFlashModel, battleOrderingTable + 112, 12, frogRayPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -285,12 +286,13 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int nextLevel, level;
+ 
+     L.taskUsed = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     L.curSign = (L.taskUsed->stepD >> 1) * 2 + (-1);
+-    L.theSwing[0] = PsxSin(L.taskUsed->frame * 256) / 40 * L.curSign;
++    L.theSwing[0] = PsxSin(FrameBy(L.taskUsed->frame, 256)) / 40 * L.curSign;
+     L.theEndSwing[0] = L.theSwing[0];
+-    L.theSwing[1] = (PsxSin(L.taskUsed->frame * 128) >> 5) * L.curSign;
++    L.theSwing[1] = (PsxSin(FrameBy(L.taskUsed->frame, 128)) >> 5) * L.curSign;
+     L.theEndSwing[1] = L.theSwing[1];
+     L.swingZ = 0;
+     L.sparkTurnZ = L.swingZ;
+@@ -313,7 +315,11 @@
+     } else {
+         frogRayModel = GetDrawingOfSet(0, frogRayDrawings);
+     }
+-    frogRayFade = !(L.taskUsed->stepD % 2) ? 0x1000 - frogRayBrightness * 96 : 0x1000 - frogRayBrightness * 32;
++    /* for each target its own; the four rays of a target change it one after the other */
++    frogRayBrightness = L.taskUsed->frame < 8 ? L.taskUsed->frame * 4 + L.taskUsed->stepD : L.taskUsed->frame < 25 ? 32 : 132 - L.taskUsed->frame * 4 - L.taskUsed->stepD;
++    nextLevel = L.taskUsed->frame < 7 ? frogRayBrightness + 4 : L.taskUsed->frame < 24 ? 32 : 128 - L.taskUsed->frame * 4 - L.taskUsed->stepD;
++    level = WayNow(frogRayBrightness, nextLevel);
++    frogRayFade = !(L.taskUsed->stepD % 2) ? 0x1000 - level * 96 : 0x1000 - level * 32;
+     frogRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&frogRayModel, battleOrderingTable + 112, 12, frogRayPacketPointer);
+     if (battlePaused) {
+         return;
+@@ -339,12 +345,6 @@
+         L.spark->stepZ = 0;
+         L.spark->stepD = 0;
+     }
+-    if (L.taskUsed->frame < 8) {
+-        frogRayBrightness++;
+-    }
+-    if (L.taskUsed->frame > 24) {
+-        frogRayBrightness--;
+-    }
+     L.taskUsed->frame++;
+     if (L.taskUsed->frame == 32) {
+         L.taskUsed->state = 0xffff;

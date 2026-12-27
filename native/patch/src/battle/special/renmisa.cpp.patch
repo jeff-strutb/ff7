@@ -1,0 +1,135 @@
+--- a/src/battle/special/renmisa.cpp
++++ b/src/battle/special/renmisa.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that fires missiles one after
+  *      the other.
+@@ -159,6 +166,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->stepC);
+     missileVolleyFragmentAnimation = GetSecondOfSet(6, missileVolleySet);
+     missileVolleyFragmentTexture = GetSpriteOfSet(6, missileVolleySet);
+     for (L.i = 0; L.i < 3; L.i++) {
+@@ -182,7 +191,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     missileVolleyFragmentFrame = L.oneTask->valueD;
+     missileVolleyFragmentPacketCode = L.curBrightness - 8 ? 46 : 44;
+-    missileVolleyFragmentBlue = L.curBrightness * 16;
++    missileVolleyFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 22 ? 0 : PartNow(16));
+     missileVolleyFragmentGreen = missileVolleyFragmentBlue;
+     missileVolleyFragmentRed = missileVolleyFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&missileVolleyFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -228,7 +237,7 @@
+     L.ownTask = &effectTasks[currentEffectTask];
+     missileVolleyRingModel = GetDrawingOfSet(1, missileVolleySet);
+     PsxRotMatrix((EffectScratchVector *)missileVolleyRingAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.curScaleZ = L.ownTask->frame * 0x5dc;
++    L.curScaleZ = FrameBy(L.ownTask->frame, 0x5dc);
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scale);
+@@ -238,7 +247,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    missileVolleyRingFade = L.ownTask->frame * 256;
++    missileVolleyRingFade = FrameBy(L.ownTask->frame, 256);
+     missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyRingModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -283,11 +292,11 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    L.turnAngles[1] = L.task->frame * 64;
++    L.turnAngles[1] = FrameBy(L.task->frame, 64);
+     L.curAngleZ = 0;
+     L.turnAngles[0] = L.curAngleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 300 + 0x1000;
++    L.scaleZ = FrameBy(L.task->frame, 300) + 0x1000;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -298,18 +307,18 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     missileVolleyDomeFlags = 40;
+-    missileVolleyDomeFade = missileVolleyDomeLight * 8;
++    missileVolleyDomeFade = LightNow(missileVolleyDomeLight, L.task->frame > 14 ? -1 : 0, 8);
+     missileVolleyDomeModel = GetDrawingOfSet(2, missileVolleySet);
+     missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+     missileVolleyDomeFlags = 168;
+     missileVolleyDomeModel = GetDrawingOfSet(3, missileVolleySet);
+-    missileVolleyDomeFade = 0x1000 - missileVolleyDomeLight * 512;
++    missileVolleyDomeFade = 0x1000 - LightNow(missileVolleyDomeLight, L.task->frame > 14 ? -1 : 0, 512);
+     missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+-    L.turnAngles[1] = -L.task->frame * 64;
++    L.turnAngles[1] = -FrameBy(L.task->frame, 64);
+     L.curAngleZ = 0;
+     L.turnAngles[0] = L.curAngleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 280 + 0x800;
++    L.scaleZ = FrameBy(L.task->frame, 280) + 0x800;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -320,7 +329,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     missileVolleyDomeFlags = 40;
+-    missileVolleyDomeFade = missileVolleyDomeLight * 8;
++    missileVolleyDomeFade = LightNow(missileVolleyDomeLight, L.task->frame > 14 ? -1 : 0, 8);
+     missileVolleyDomeModel = GetDrawingOfSet(2, missileVolleySet);
+     missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+     if (battlePaused) {
+@@ -407,6 +416,7 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
+     volleyMissileModel = GetDrawingOfSet(0, missileVolleySet);
+     volleyFlameAnimation = GetSecondOfSet(4, missileVolleySet);
+     volleyFlameTexture = GetSpriteOfSet(4, missileVolleySet);
+@@ -445,8 +455,8 @@
+         L.curPlace[0] = L.flame[0];
+         L.curPlace[1] = L.flame[1];
+         L.placeZHeld = L.flameDepth;
+-        L.tailStepX = -PsxSin(L.taskNow->valueC) * (L.taskNow->frame % 2 * 80 + 80) >> 12;
+-        L.tailStepZ = -PsxCos(L.taskNow->valueC) * (L.taskNow->frame % 2 * 80 + 80) >> 12;
++        L.tailStepX = -PsxSin(L.taskNow->valueC) * (WayNow(L.taskNow->frame % 2 * 80 + 80, (L.taskNow->frame + 1) % 2 * 80 + 80)) >> 12;
++        L.tailStepZ = -PsxCos(L.taskNow->valueC) * (WayNow(L.taskNow->frame % 2 * 80 + 80, (L.taskNow->frame + 1) % 2 * 80 + 80)) >> 12;
+         for (L.iNow = 0; L.iNow < 12; L.iNow++) {
+             PlaceScaledBillboard((EffectScratchVector *)L.curPlace, 0x2000, 0);
+             volleyTailFrame = L.iNow >> 1;
+@@ -455,8 +465,7 @@
+             L.placeZHeld += L.tailStepZ;
+         }
+     }
+-    if (battlePaused) {
+-    } else {
++    if (!battlePaused || sceneQuarter) {
+         PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+         UpdateGteMatrices();
+@@ -476,6 +485,9 @@
+                 DrawPsxPrimitive(L.dot);
+             }
+         }
++    }
++    if (battlePaused) {
++    } else {
+         if (L.taskNow->frame < 6) {
+             L.taskNow->x += L.taskNow->stepX >> 2;
+             L.taskNow->y += (L.taskNow->stepY >> 2) + L.taskNow->stepD;

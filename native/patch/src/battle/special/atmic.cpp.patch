@@ -1,6 +1,12 @@
 --- a/src/battle/special/atmic.cpp
 +++ b/src/battle/special/atmic.cpp
-@@ -18,6 +18,8 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the atomic blast: 26 models and sprites from the folder
+  *      SPECIAL/ATMIC.
+@@ -18,6 +19,8 @@
          SLOT ref<void> files;
      } L;
  
@@ -9,3 +15,121 @@
      if (battleResources && !atomicDrawings) {
          L.fileCount = 26;
          L.files = atomicFiles;
+@@ -303,6 +306,7 @@
+     L.oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     atomicSparkAnimation = GetSecondOfSet(20, atomicDrawings);
+     atomicSparkTexture = GetSpriteOfSet(20, atomicDrawings);
++    SceneTurns(&L.oneTask->valueC);
+     L.level = L.oneTask->frame < 22 ? 8 : 30 - L.oneTask->frame;
+     L.point[0] = PsxCos(L.oneTask->valueC) * 800 >> 12;
+     L.pointZUsed = PsxSin(L.oneTask->valueC) * 800 >> 12;
+@@ -315,7 +319,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxRotTransSV((EffectScratchVector *)L.point, (EffectScratchVector *)L.point, &L.projectionFlagsKept);
+     PlaceScaledBillboard((EffectScratchVector *)L.point, L.oneTask->valueD, 0);
+-    atomicSparkBlue = L.level * 16;
++    atomicSparkBlue = L.level * 16 - (L.oneTask->frame < 22 ? 0 : PartNow(16));
+     atomicSparkGreen = atomicSparkBlue;
+     atomicSparkRed = atomicSparkGreen;
+     atomicPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&atomicSparkAnimation, battleOrderingTable + 112, 12, atomicPacketPointer);
+@@ -383,9 +387,9 @@
+     atomicDomeBrightness = L.task->frame < 20 ? 8 : 28 - L.task->frame;
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+-    L.theTurn[1] = L.task->frame * 64;
++    L.theTurn[1] = FrameBy(L.task->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    atomicDomeScaleZ = L.task->frame * 400;
++    atomicDomeScaleZ = FrameBy(L.task->frame, 400);
+     atomicDomeScaleY = atomicDomeScaleZ;
+     atomicDomeScaleX = atomicDomeScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&atomicDomeScaleX);
+@@ -396,13 +400,13 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     atomicDomeModelFlags = 8;
+-    atomicDomeFade = atomicDomeBrightness * 16;
++    atomicDomeFade = atomicDomeBrightness * 16 - (L.task->frame < 20 ? 0 : PartNow(16));
+     atomicDomeModel = GetDrawingOfSet(7, atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicDomeModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     atomicDomeModel = GetDrawingOfSet(8, atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicDomeModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     atomicDomeModelFlags = 136;
+-    atomicDomeFade = 0x1000 - atomicDomeBrightness * 512;
++    atomicDomeFade = 0x1000 - atomicDomeBrightness * 512 + (L.task->frame < 20 ? 0 : PartNow(512));
+     atomicDomeModel = GetDrawingOfSet(9, atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicDomeModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.task) + 4)), L.task->frame % 2 * 0x400 + 0x1000, 0);
+@@ -468,11 +472,11 @@
+     atomicSmokeRingModel = GetDrawingOfSet(12, atomicDrawings);
+     L.myTurnZ = 0;
+     L.ownTurn[0] = L.myTurnZ;
+-    L.ownTurn[1] = L.task->frame * 64;
++    L.ownTurn[1] = FrameBy(L.task->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.ownTurn, (PsxMatrix *)L.ringMatrix);
+-    atomicSmokeRingScaleZ = L.task->frame * 250 + 0x800;
++    atomicSmokeRingScaleZ = FrameBy(L.task->frame, 250) + 0x800;
+     atomicSmokeRingScaleX = atomicSmokeRingScaleZ;
+-    atomicSmokeRingScaleY = 0x4000 - L.task->frame * 800;
++    atomicSmokeRingScaleY = 0x4000 - FrameBy(L.task->frame, 800);
+     PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&atomicSmokeRingScaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+@@ -480,7 +484,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.ringMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    atomicSmokeRingFade = 128 - L.task->frame * 4;
++    atomicSmokeRingFade = 128 - FrameBy(L.task->frame, 4);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicSmokeRingModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -518,6 +522,8 @@
+     } L;
+ 
+     L.ball = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ball->y);
++    SceneKeeps(&atomicBallFadeSteps, sizeof atomicBallFadeSteps);
+     L.shells = 2;
+     L.shellB = 3;
+     L.thirdShell = 4;
+@@ -534,17 +540,17 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    atomicShellFade = (8 - atomicBallFadeSteps) * 16;
++    atomicShellFade = (8 - atomicBallFadeSteps) * 16 - (L.ball->frame > 72 ? PartNow(16) : 0);
+     atomicShellModel = GetDrawingOfSet(*(int *)((char *)&L.shells + atomicShellOrder[atomicShellStep] * 4), atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicShellModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     PsxSetFarColour(0, 0, 0);
+-    atomicCoreFade = atomicBallFadeSteps * 512;
++    atomicCoreFade = atomicBallFadeSteps * 512 + (L.ball->frame > 72 ? PartNow(512) : 0);
+     atomicCoreModel = GetDrawingOfSet(10, atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicCoreModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     atomicCoreModel = GetDrawingOfSet(11, atomicDrawings);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicCoreModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     L.ownTurn[0] = 0;
+-    L.myTurnZ = L.ball->frame * 64;
++    L.myTurnZ = FrameBy(L.ball->frame, 64);
+     L.ownTurn[1] = L.myTurnZ;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.ownTurn, (PsxMatrix *)L.thisMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)atomicCoreScale);
+@@ -595,7 +601,7 @@
+     L.task = &effectTasks[currentEffectTask];
+ 
+     atomicGroundModel = GetDrawingOfSet(0, atomicDrawings);
+-    atomicGroundScaleZ = L.task->frame < 8 ? L.task->frame * 0x600 : 0x3000;
++    atomicGroundScaleZ = L.task->frame < 8 ? FrameBy(L.task->frame, 0x600) : 0x3000;
+     atomicGroundScaleY = atomicGroundScaleZ;
+     atomicGroundScaleX = atomicGroundScaleY;
+     PsxScaleMatrix((PsxMatrix *)&L.matrix, (ScaleWork *)&atomicGroundScaleX);
+@@ -606,7 +612,8 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    atomicGroundFade = atomicGroundFadeSteps * 512;
++    SceneKeeps(&atomicGroundFadeSteps, sizeof atomicGroundFadeSteps);
++    atomicGroundFade = atomicGroundFadeSteps * 512 + (L.task->frame > 92 ? PartNow(512) : 0);
+     atomicPacketPointer = DrawEffectModel((ModelDrawRequest *)&atomicGroundModel, battleOrderingTable + 112, 12, atomicPacketPointer);
+     if (battlePaused) {
+         return;

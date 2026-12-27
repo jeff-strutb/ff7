@@ -1,0 +1,34 @@
+--- a/src/battle/limit/blaver.cpp
++++ b/src/battle/limit/blaver.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/BLAVER.
+@@ -204,6 +205,17 @@
+         if (L.trail->frame >= 1) {
+             L.edge = braverTrailIndex & 0xf;
+             L.thisPrevious = braverTrailIndex - 1 & 0xf;
++            const TrailEdge kept = braverTrail[L.thisPrevious];
++            if (sceneQuarter) {                  /* its end comes after from the point before */
++                const TrailEdge *before = &braverTrail[braverTrailIndex - 2 & 0xf];
++                TrailEdge *end = &braverTrail[L.thisPrevious];
++                end->point0X = WayNow(before->point0X, kept.point0X);
++                end->point0Y = WayNow(before->point0Y, kept.point0Y);
++                end->point0Z = WayNow(before->point0Z, kept.point0Z);
++                end->point1X = WayNow(before->point1X, kept.point1X);
++                end->point1Y = WayNow(before->point1Y, kept.point1Y);
++                end->point1Z = WayNow(before->point1Z, kept.point1Z);
++            }
+             L.packet = (PsxQuadShorts *)braverPacketPointer;
+             PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+@@ -221,6 +233,7 @@
+                 L.packet->texturePage = 45;
+                 DrawPsxPrimitive((PsxPacket *)L.packet);
+             }
++            braverTrail[L.thisPrevious] = kept;
+         }
+     } else {
+         L.trail->state = 0xffff;

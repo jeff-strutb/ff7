@@ -1,0 +1,55 @@
+--- a/src/battle/magic/wall.cpp
++++ b/src/battle/magic/wall.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the one model of the spell Wall.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -136,7 +137,7 @@
+     L.wall = &effectTasks[currentEffectTask];
+     wallModel = GetDrawingOfSet(0, wallDrawings);
+     if (L.wall->frame < 16) {
+-        L.thisScale = L.wall->frame * -0x2000 / 16 + 0x3000;
++        L.thisScale = FrameBy(L.wall->frame, -0x2000) / 16 + 0x3000;
+     } else {
+         L.thisScale = 0x1000;
+     }
+@@ -145,7 +146,7 @@
+     L.curScaleX = L.myScaleY;
+     L.time = L.wall->frame;
+     if (L.time < 8) {
+-        L.curDarkness = 0x1000 - (L.time << 12) / 8;
++        L.curDarkness = 0x1000 - FrameBy(L.time, 0x1000) / 8;
+     } else {
+         L.time -= 8;
+         if (L.time < 16) {
+@@ -153,7 +154,7 @@
+         } else {
+             L.time -= 16;
+             if (L.time < 8) {
+-                L.curDarkness = (L.time << 12) / 8;
++                L.curDarkness = FrameBy(L.time, 0x1000) / 8;
+             }
+         }
+     }
+@@ -200,16 +201,16 @@
+     } L;
+ 
+     L.echo = &effectTasks[currentEffectTask];
+-    L.scaleZ = (L.echo->frame * -0x2000 / 16 + 0x3000) * wallSize >> 12;
++    L.scaleZ = (FrameBy(L.echo->frame, -0x2000) / 16 + 0x3000) * wallSize >> 12;
+     L.myScaleY = L.scaleZ;
+     L.curScaleX = L.myScaleY;
+     L.time = L.echo->frame;
+     if (L.time < 8) {
+-        L.curDarkness = 0x1000 - (L.time << 12) / 8;
++        L.curDarkness = 0x1000 - FrameBy(L.time, 0x1000) / 8;
+     } else {
+         L.time -= 8;
+         if (L.time < 8) {
+-            L.curDarkness = (L.time << 12) / 8;
++            L.curDarkness = FrameBy(L.time, 0x1000) / 8;
+         }
+     }
+     L.curDarkness += (0x1000 - L.curDarkness) * wallFadeFloor >> 12;

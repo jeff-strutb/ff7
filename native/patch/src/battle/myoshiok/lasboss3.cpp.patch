@@ -1,0 +1,615 @@
+--- a/src/battle/myoshiok/lasboss3.cpp
++++ b/src/battle/myoshiok/lasboss3.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures, models and sounds of Super Nova, the great attack of the
+  *      last boss.
+@@ -1207,7 +1208,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    *(s16 *)&L.whiteness = PsxSin(superNovaWhiteFadeStep * 51) * 255 >> 12;
++    SceneKeeps(&superNovaWhiteFadeStep, sizeof superNovaWhiteFadeStep);
++    *(s16 *)&L.whiteness = PsxSin(superNovaWhiteFadeStep * 51 - (L.task->frame >= L.task->stepC - 20 ? PartNow(51) : 0)) * 255 >> 12;
+     battlePacketPointer = AddScreenColour(L.whiteness, L.whiteness, L.whiteness);
+     if (battlePaused) {
+     } else {
+@@ -1236,7 +1238,9 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    *(s16 *)&L.whiteness = PsxSin(superNovaWhiteFlashStep * 51) * 255 >> 12;
++    SceneKeeps(&superNovaWhiteFlashStep, sizeof superNovaWhiteFlashStep);
++    *(s16 *)&L.whiteness = PsxSin(superNovaWhiteFlashStep * 51 + (L.task->frame < 20 ? PartNow(51) : 0)
++                                  - (L.task->frame >= L.task->stepC - 20 ? PartNow(51) : 0)) * 255 >> 12;
+     battlePacketPointer = AddScreenColour(L.whiteness, L.whiteness, L.whiteness);
+     if (battlePaused) {
+     } else {
+@@ -1280,15 +1284,17 @@
+     if (L.brightness < 0) {
+         L.brightness = 128;
+     } else {
+-        L.brightness = PsxCos(L.brightness * 102) * 128 >> 12;
++        L.brightness = PsxCos(FrameBy(L.brightness, 102)) * 128 >> 12;
+     }
+     PsxReadGeomOffset(&L.screenMiddleX, &L.oldOffsetYHere);
+     PsxSetGeomOffset(160, 90);
+     PsxSetRotMatrix((PsxTurnMatrix *)superNovaSpeckMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)superNovaSpeckMatrix);
+     UpdateGteMatrices();
++    SceneKeeps(superNovaSpecks, 256 * sizeof *superNovaSpecks);
+     for (L.i = 0; L.i < 256; L.i++) {
+         if (superNovaSpecks[L.i].state == 1) {
++            superNovaSpecks[L.i].z -= PartNow(600);
+             L.packet = (PsxPacket *)superNovaPacketBuffer;
+             L.speckDepth = PsxRotTransPers(AT(EffectScratchVector *, (L.i * 12 + REF(&superNovaSpecks[0].x))), AT(EffectScratchVector *, (REF(L.packet) + 8)), &L.screenDepth, &L.myClipFlag);
+             if (L.speckDepth > 0) {
+@@ -1374,8 +1380,7 @@
+  *      to the given point first.
+  * HOW: The first frame sets the triangles' ages, speeds and offsets to 0. Each later frame
+  *      finds the next 64 by looking through all that are left; the ages serve as marks and are
+- *      cleared at the end. By a slip the second and third corner are read from the work memory
+- *      and not from the model, so only the first corner counts.
++ *      cleared at the end. The distance is that of the triangle's middle.
+  * Entry: none; reads the running effect task.
+  * Exit: superNovaTriangleOrder is filled. */
+ /* @implements 0x0043D0EE ff7 SortSuperNovaTriangles */
+@@ -1429,6 +1434,8 @@
+             for (candidate = 0; candidate < superNovaTriangleCount; candidate++) {
+                 if (!superNovaPieceAges[candidate]) {
+                     cornerA = AT(ScratchCorners *, (corners + triangleWords[candidate * 8]));
++                    ownCornerB = AT(PsxShortVector *, (corners + triangleWords[candidate * 8 + 1]));
++                    cornerC = AT(PsxShortVector *, (corners + triangleWords[candidate * 8 + 2]));
+                     centre->x = (cornerA->corner0X + ownCornerB->x + cornerC->x) / 3;
+                     centre->y = (cornerA->corner0Y + ownCornerB->y + cornerC->y) / 3;
+                     centre->z = (cornerA->corner0Z + ownCornerB->z + cornerC->z) / 3;
+@@ -1481,7 +1488,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.myModelMatrix);
+     superNovaFormulaAnimation = GetSecondOfSet(superNovaFormulaDrawings[L.picture->stepC], superNovaDrawings);
+     superNovaFormulaTexture = GetSpriteOfSet(superNovaFormulaDrawings[L.picture->stepC], superNovaDrawings);
+-    L.brightness = PsxSin(0x800 / L.picture->valueC * L.picture->frame) * 128 >> 12;
++    L.brightness = PsxSin(FrameBy(L.picture->frame, 0x800 / L.picture->valueC)) * 128 >> 12;
+     if (L.brightness > 128) {
+         L.brightness = 128;
+     }
+@@ -1554,7 +1561,7 @@
+     superNovaFormulaRowAnimation = GetSecondOfSet(52, superNovaDrawings);
+     superNovaFormulaRowTexture = GetSpriteOfSet(52, superNovaDrawings);
+     superNovaFormulaRowFrame = L.row->stepC;
+-    L.brightness = PsxSin(L.row->frame * 68) * 128 >> 12;
++    L.brightness = PsxSin(FrameBy(L.row->frame, 68)) * 128 >> 12;
+     if (L.brightness > 128) {
+         L.brightness = 128;
+     }
+@@ -1622,6 +1629,7 @@
+     } L;
+ 
+     L.row = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.row->x);
+     PsxRotMatrix((EffectScratchVector *)superNovaSlidingRowTurn, (PsxTurnMatrix *)L.myModelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.myModelMatrix, (ScaleWork *)superNovaSlidingRowScale);
+     *(int *)((char *)L.shiftXY + 2) = L.row->x;
+@@ -1633,7 +1641,7 @@
+     superNovaSlidingRowAnimation = GetSecondOfSet(50, superNovaDrawings);
+     superNovaSlidingRowTexture = GetSpriteOfSet(50, superNovaDrawings);
+     superNovaSlidingRowFrame = L.row->stepC;
+-    L.brightness = PsxCos(L.row->frame * 20) * 256 >> 12;
++    L.brightness = PsxCos(FrameBy(L.row->frame, 20)) * 256 >> 12;
+     if (L.brightness > 128) {
+         L.brightness = 128;
+     }
+@@ -1677,11 +1685,11 @@
+     if (L.brightnessNow < 0) {
+         L.brightnessNow = 128;
+     } else {
+-        L.brightnessNow = PsxCos(L.brightnessNow * 102) * 128 >> 12;
++        L.brightnessNow = PsxCos(FrameBy(L.brightnessNow, 102)) * 128 >> 12;
+     }
+     PsxReadGeomOffset(&L.myOldOffsetX, &L.oldOffsetY);
+     PsxSetGeomOffset(160, 90);
+-    superNovaCoreTurnZ = L.oneTask->frame * 4;
++    superNovaCoreTurnZ = FrameBy(L.oneTask->frame, 4);
+     PsxRotMatrix((EffectScratchVector *)superNovaCoreTurn, (PsxTurnMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)superNovaCoreScale);
+     *(int *)((char *)L.matrixShift + 2) = 0;
+@@ -1703,9 +1711,8 @@
+ }
+ 
+ /* WHAT IT DOES: Draws two layers of the nova's glow that turn against each other.
+- * HOW: The same sprite twice, 6000 away, without the camera. The colour is set between the two,
+- *      so the first layer fades one frame later than the second. Fades from frame 60 and ends
+- *      on frame 70.
++ * HOW: The same sprite twice, 6000 away, without the camera. Fades from frame 60 and
++ *      ends on frame 70.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x0043DBFD ff7 DrawSuperNovaClouds */
+@@ -1728,13 +1735,16 @@
+     if (L.brightnessNow < 0) {
+         L.brightnessNow = 128;
+     } else {
+-        L.brightnessNow = PsxCos(L.brightnessNow * 102) * 128 >> 12;
+-    }
++        L.brightnessNow = PsxCos(FrameBy(L.brightnessNow, 102)) * 128 >> 12;
++    }
++    superNovaCloudsBlue = L.brightnessNow;
++    superNovaCloudsGreen = superNovaCloudsBlue;
++    superNovaCloudsRed = superNovaCloudsGreen;
+     PsxReadGeomOffset(&L.myOldOffsetX, &L.oldOffsetY);
+     PsxSetGeomOffset(160, 90);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+-    L.angleZ = L.oneTask->frame * 8;
++    L.angleZ = FrameBy(L.oneTask->frame, 8);
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)superNovaCloudsScale);
+     *(int *)((char *)L.matrixShift + 2) = 0;
+@@ -1747,7 +1757,7 @@
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaCloudsAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+-    L.angleZ = -L.oneTask->frame * 8;
++    L.angleZ = -FrameBy(L.oneTask->frame, 8);
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)superNovaCloudsScale);
+     *(int *)((char *)L.matrixShift + 2) = 0;
+@@ -1755,9 +1765,6 @@
+     *(int *)((char *)L.shiftZ + 2) = 0x1770;
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+-    superNovaCloudsBlue = L.brightnessNow;
+-    superNovaCloudsGreen = superNovaCloudsBlue;
+-    superNovaCloudsRed = superNovaCloudsGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaCloudsAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+     PsxSetGeomOffset(L.myOldOffsetX, L.oldOffsetY);
+     if (battlePaused) {
+@@ -1793,7 +1800,7 @@
+     if (L.brightnessNow < 0) {
+         L.brightnessNow = 128;
+     } else {
+-        L.brightnessNow = PsxCos(L.brightnessNow * 102) * 128 >> 12;
++        L.brightnessNow = PsxCos(FrameBy(L.brightnessNow, 102)) * 128 >> 12;
+     }
+     PsxReadGeomOffset(&L.myOldOffsetX, &L.oldOffsetY);
+     PsxSetGeomOffset(160, 90);
+@@ -1912,9 +1919,10 @@
+     } L;
+ 
+     L.ownRock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+-    L.theTurn[0] = L.ownRock->frame * -256;
+-    L.theTurn[1] = L.ownRock->frame * 100;
+-    L.angleZ = L.ownRock->frame * 20;
++    SceneMoves(&L.ownRock->x, &L.ownRock->y, &L.ownRock->z);
++    L.theTurn[0] = FrameBy(L.ownRock->frame, -256);
++    L.theTurn[1] = FrameBy(L.ownRock->frame, 100);
++    L.angleZ = FrameBy(L.ownRock->frame, 20);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     L.scaleZ = L.ownRock->valueD;
+     L.curScaleY = L.scaleZ;
+@@ -1933,7 +1941,7 @@
+     } else {
+         L.framesLeft = L.ownRock->valueC - L.ownRock->frame;
+         superNovaRockFlags = 8;
+-        superNovaRockFade = PsxSin(L.framesLeft * 128) * 128 >> 12;
++        superNovaRockFade = PsxSin(L.framesLeft * 128 - PartNow(128)) * 128 >> 12;
+     }
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaRockModel, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+@@ -1982,8 +1990,9 @@
+     } L;
+ 
+     L.theSun = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    L.ownTurn[0] = L.theSun->frame * 32;
+-    L.ownTurn[1] = L.theSun->frame * 16;
++    SceneMoves(&L.theSun->valueD);
++    L.ownTurn[0] = FrameBy(L.theSun->frame, 32);
++    L.ownTurn[1] = FrameBy(L.theSun->frame, 16);
+     L.myTurnZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.ownTurn, (PsxMatrix *)L.myModelMatrix);
+     L.scaleZ = L.theSun->valueD;
+@@ -2000,8 +2009,8 @@
+     superNovaPartySunFlags = 0;
+     superNovaPartySunFade = 128;
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPartySunModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+-    L.ownTurn[0] = L.theSun->frame * 32;
+-    L.ownTurn[1] = L.theSun->frame * -32;
++    L.ownTurn[0] = FrameBy(L.theSun->frame, 32);
++    L.ownTurn[1] = FrameBy(L.theSun->frame, -32);
+     L.myTurnZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.ownTurn, (PsxMatrix *)L.myModelMatrix);
+     L.scaleZ = L.theSun->valueD;
+@@ -2057,6 +2066,7 @@
+     MovingEffectTask *spark;
+ 
+     spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&spark->x, &spark->y, &spark->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(spark) + 4)), 0x1000, 0);
+     superNovaSunSparkAnimation = GetSecondOfSet(37, superNovaDrawings);
+     superNovaSunSparkTexture = GetSpriteOfSet(37, superNovaDrawings);
+@@ -2164,6 +2174,29 @@
+         L.venus->frame++;
+         if (L.venus->frame == 90) {
+             L.venus->state = 0xffff;
++        }
++    }
++}
++
++/* Between two steps the triangles are on the way from where they were drawn to where the step has put them. How much
++ * older it has made them is given apart, as the age also says how they are drawn. */
++enum { SUPER_NOVA_PIECES = 512 };
++static void ShowSuperNovaPieces(int count, SuperNovaPieceOffset *offset, s16 *ages, int *grown)
++{
++    SuperNovaPieceOffset next[SUPER_NOVA_PIECES];
++    s16 nextAges[SUPER_NOVA_PIECES];
++    int i;
++
++    ff7_copy(next, offset, count * sizeof *next);
++    ff7_copy(nextAges, ages, count * sizeof *nextAges);
++    SceneKeeps(offset, count * sizeof *offset);
++    SceneKeeps(ages, count * sizeof *ages);
++    for (i = 0; i < count; i++) {
++        grown[i] = nextAges[i] - ages[i];
++        if (sceneQuarter) {
++            offset[i].x = WayNow(offset[i].x, next[i].x);
++            offset[i].y = WayNow(offset[i].y, next[i].y);
++            offset[i].z = WayNow(offset[i].z, next[i].z);
+         }
+     }
+ }
+@@ -2202,6 +2235,7 @@
+         SLOT ref<PsxShortVector> cornerA;
+         SLOT int work_end_now;
+     } L;
++    int grown[SUPER_NOVA_PIECES];
+ 
+     L.theCorners = GetScratchpad(0);
+     L.turnMatrix = AT(PsxTurnMatrix *, (REF(L.theCorners) + 40));
+@@ -2214,12 +2248,13 @@
+     *(int *)&L.triangle += 2;
+     L.thePageBits = L.triangle->corner0 & 0x19f | request->texturePage;
+     *(int *)&L.triangle += 2;
++    ShowSuperNovaPieces(L.count, offset, ages, grown);
+     for (L.index = 0; L.index < L.count; L.index++) {
+         L.cornerA = AT(PsxShortVector *, (L.vertices + L.triangle->corner0));
+         L.cornerB = AT(PsxShortVector *, (L.vertices + L.triangle->corner1));
+         L.cornerCHeld = AT(PsxShortVector *, (L.vertices + L.triangle->corner2));
+-        L.theCorners->corner0X = ages[L.index] * 256;
+-        L.theCorners->corner0Y = ages[L.index] * 128;
++        L.theCorners->corner0X = ages[L.index] * 256 + PartNow(grown[L.index] * 256);
++        L.theCorners->corner0Y = ages[L.index] * 128 + PartNow(grown[L.index] * 128);
+         L.theCorners->corner0Z = 0;
+         PsxRotMatrix((EffectScratchVector *)L.theCorners, L.turnMatrix);
+         L.theCorners->centerX = (L.cornerA->x + L.cornerB->x + L.cornerCHeld->x) / 3;
+@@ -2417,7 +2452,7 @@
+     EffectTask *ring;
+ 
+     ring = &effectTasks[currentEffectTask];
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ring) + 4)), PsxSin(ring->frame * 128) * 0x3000 >> 12, -1000);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ring) + 4)), PsxSin(FrameBy(ring->frame, 128)) * 0x3000 >> 12, -1000);
+     superNovaShockRingFade = 0;
+     superNovaShockRingModel = GetDrawingOfSet(27, superNovaDrawings);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaShockRingModel, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -2447,8 +2482,8 @@
+     } L;
+ 
+     L.streak = &effectTasks[currentEffectTask];
+-    L.scaleX = PsxSin(L.streak->frame * 128) << 12 >> 12;
+-    L.streakHeight = PsxCos(L.streak->frame * 128) * 32 >> 12;
++    L.scaleX = PsxSin(FrameBy(L.streak->frame, 128)) << 12 >> 12;
++    L.streakHeight = PsxCos(FrameBy(L.streak->frame, 128)) * 32 >> 12;
+     L.scaleZ = 0;
+     PlaceTurnedSpriteScaled(AT(EffectScratchVector *, (REF(L.streak) + 4)), (EffectScratchVector *)superNovaStreakTurn, (ScaleWork *)&L.scaleX, -1000);
+     superNovaStreakFade = 0;
+@@ -2488,8 +2523,9 @@
+     } L;
+ 
+     L.curSun = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    L.theTurn[0] = L.curSun->frame * 32;
+-    L.theTurn[1] = L.curSun->frame * 16;
++    SceneMoves(&L.curSun->valueD);
++    L.theTurn[0] = FrameBy(L.curSun->frame, 32);
++    L.theTurn[1] = FrameBy(L.curSun->frame, 16);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     L.scaleZ = L.curSun->valueD;
+@@ -2506,8 +2542,8 @@
+     superNovaSwellingSunFlags = 0;
+     superNovaSwellingSunFade = 128;
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 240, 12, battlePacketPointer);
+-    L.theTurn[0] = L.curSun->frame * 32;
+-    L.theTurn[1] = L.curSun->frame * -32;
++    L.theTurn[0] = FrameBy(L.curSun->frame, 32);
++    L.theTurn[1] = FrameBy(L.curSun->frame, -32);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     L.scaleZ = L.curSun->valueD;
+@@ -2526,14 +2562,14 @@
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 80, 12, battlePacketPointer);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+-    L.angleZ = L.curSun->frame * 16;
++    L.angleZ = FrameBy(L.curSun->frame, 16);
+     PlaceTurnedSprite(AT(EffectScratchVector *, (REF(L.curSun) + 4)), (EffectScratchVector *)L.theTurn, L.curSun->valueD * 0xf80 >> 12, 0);
+     superNovaSwellingSunModel = GetDrawingOfSet(21, superNovaDrawings);
+     superNovaSwellingSunFade = 64;
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 112, 12, battlePacketPointer);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+-    L.angleZ = L.curSun->frame * -16;
++    L.angleZ = FrameBy(L.curSun->frame, -16);
+     PlaceTurnedSprite(AT(EffectScratchVector *, (REF(L.curSun) + 4)), (EffectScratchVector *)L.theTurn, L.curSun->valueD * 0xf80 >> 12, 0);
+     superNovaSwellingSunModel = GetDrawingOfSet(22, superNovaDrawings);
+     superNovaSwellingSunFade = 64;
+@@ -2570,6 +2606,21 @@
+     shownPlace->x = (float)(fromPlace->x + (theToPlace->x - fromPlace->x) * thirds / 3);
+     shownPlace->y = (float)(fromPlace->y + (theToPlace->y - fromPlace->y) * thirds / 3);
+     shownPlace->z = (float)(fromPlace->z + (theToPlace->z - fromPlace->z) * thirds / 3);
++}
++
++/* the same while no step is done: on the way from the third that the last step has set to the next one, up to the last */
++static void BendSuperNovaSunVertexOn(int vertexIndex, int modelPlace, refarg<FloatVector> shownPlace_in)
++{
++    FloatVector *shownPlace = (FloatVector *)shownPlace_in;
++    const PsxShortVector *fromPlace = AT(PsxShortVector *, (superNovaSunShapes[superNovaSunShape] + vertexIndex * 8));
++    const PsxShortVector *toPlace = AT(PsxShortVector *, (superNovaSunNextShapes[superNovaSunShape] + vertexIndex * 8));
++    const int thirds = superNovaSunShapeStep;
++    const int nextThirds = superNovaSunShape * 3 + thirds < 19 ? thirds + 1 : thirds;
++    const int x = toPlace->x - fromPlace->x, y = toPlace->y - fromPlace->y, z = toPlace->z - fromPlace->z;
++
++    shownPlace->x = fromPlace->x + WayNowF((float)(x * thirds / 3), (float)(x * nextThirds / 3));
++    shownPlace->y = fromPlace->y + WayNowF((float)(y * thirds / 3), (float)(y * nextThirds / 3));
++    shownPlace->z = fromPlace->z + WayNowF((float)(z * thirds / 3), (float)(z * nextThirds / 3));
+ }
+ 
+ /* WHAT IT DOES: Draws the sun while it changes its shape, with its corona.
+@@ -2609,7 +2660,10 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     superNovaSunFlags = 0;
+     superNovaSunModel = GetDrawingOfSet(18, superNovaDrawings);
+-    superNovaSunFade = (PsxSin(L.curSun->frame * 46) * 128 >> 12) + 127;
++    superNovaSunFade = (PsxSin(FrameBy(L.curSun->frame, 46)) * 128 >> 12) + 127;
++    if (battlePaused && superNovaSunModel) {     /* the model is drawn after the tasks, bent for the next step already */
++        ForEachVertexWithNormal(REF(BendSuperNovaSunVertexOn), AT(DrawnPolygonSet *, superNovaSunModel->contents));
++    }
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSunModel, battleOrderingTable + 112, 12, battlePacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)superNovaCoronaTurn, (PsxMatrix *)L.matrix);
+     L.scaleZ = 0x3c00;
+@@ -2665,6 +2719,7 @@
+     } L;
+ 
+     L.flareHere = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.flareHere->x, &L.flareHere->y, &L.flareHere->z);
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTransSV((EffectScratchVector *)superNovaFlareSource, (EffectScratchVector *)L.sunSeen, &L.myClipFlag);
+@@ -2680,7 +2735,7 @@
+         superNovaFlareTexture = GetSpriteOfSet(17, superNovaDrawings);
+         superNovaFlareFrame = superNovaFlarePictures[L.indexKept] - 1 | 0x8000;
+         superNovaFlarePalette = (superNovaFlarePictures[L.indexKept] - 1) * 64;
+-        superNovaFlareBlue = PsxCos(L.flareHere->frame * 34) * 128 >> 12;
++        superNovaFlareBlue = PsxCos(FrameBy(L.flareHere->frame, 34)) * 128 >> 12;
+         superNovaFlareGreen = superNovaFlareBlue;
+         superNovaFlareRed = superNovaFlareGreen;
+         battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaFlareAnimation, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+@@ -2839,7 +2894,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.flash) + 4)), (EffectScratchWork *)((char *)L.shiftRoom + 2), &L.curFlag);
+     PsxRotMatrixYXZ((EffectScratchVector *)superNovaJupiterFlashTurn, (PsxMatrix *)L.matrix);
+-    L.scaleZ = PsxSin(L.flash->frame * 51) * L.flash->valueD >> 12;
++    L.scaleZ = PsxSin(FrameBy(L.flash->frame, 51)) * L.flash->valueD >> 12;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -2882,13 +2937,13 @@
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.flash) + 4)), (EffectScratchWork *)((char *)L.shiftRoom + 2), &L.curFlag);
+     PsxRotMatrixYXZ((EffectScratchVector *)superNovaPlutoFlashTurn, (PsxMatrix *)L.matrix);
+-    L.scaleZ = PsxSin(L.flash->frame * 34) * L.flash->valueD >> 12;
++    L.scaleZ = PsxSin(FrameBy(L.flash->frame, 34)) * L.flash->valueD >> 12;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+-    superNovaPlutoFlashFade = PsxSin(L.flash->frame * 34) << 12 >> 12;
++    superNovaPlutoFlashFade = PsxSin(FrameBy(L.flash->frame, 34)) << 12 >> 12;
+     superNovaPlutoFlashModel = GetDrawingOfSet(11, superNovaDrawings);
+     PsxSetFarColour(0, 0, 0);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPlutoFlashModel, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+@@ -2922,11 +2977,11 @@
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.rayHere) + 4)), (EffectScratchWork *)((char *)L.matrixShift + 2), &L.flag);
+     PsxRotMatrixZYX(AT(ShownEffectTask *, (REF(L.rayHere) + 12)), (PsxMatrixNode *)L.modelMatrix);
+-    superNovaRayScale = PsxSin(L.rayHere->frame * 45) * L.rayHere->valueD >> 12;
++    superNovaRayScale = PsxSin(FrameBy(L.rayHere->frame, 45)) * L.rayHere->valueD >> 12;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&superNovaRayScale);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+-    superNovaRayFade = PsxSin(L.rayHere->frame * 22) << 12 >> 12;
++    superNovaRayFade = PsxSin(FrameBy(L.rayHere->frame, 22)) << 12 >> 12;
+     superNovaRayModel = GetDrawingOfSet(10, superNovaDrawings);
+     PsxSetFarColour(0, 0, 0);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaRayModel, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -2983,17 +3038,18 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int bend;
+ 
+     L.jupiter = &effectTasks[currentEffectTask];
+     L.oneStep = L.jupiter->frame < 70 ? L.jupiter->frame : 70;
+-    L.scaleX = (L.oneStep << 14) / 70;
+-    L.curScaleY = (L.oneStep << 14) / 70;
+-    L.scaleZ = (L.oneStep << 14) / 70;
++    L.scaleX = (L.jupiter->frame < 70 ? FrameBy(L.oneStep, 0x4000) : 0x4000 * 70) / 70;
++    L.curScaleY = (L.jupiter->frame < 70 ? FrameBy(L.oneStep, 0x4000) : 0x4000 * 70) / 70;
++    L.scaleZ = (L.jupiter->frame < 70 ? FrameBy(L.oneStep, 0x4000) : 0x4000 * 70) / 70;
+     L.oneStep = L.jupiter->frame - 70;
+-    if (L.oneStep > 0) {
+-        L.scaleX += L.oneStep * 128;
+-        L.curScaleY += L.oneStep * 128;
+-        L.scaleZ += L.oneStep * 128;
++    if (L.oneStep >= 0) {
++        L.scaleX += FrameBy(L.oneStep, 128);
++        L.curScaleY += FrameBy(L.oneStep, 128);
++        L.scaleZ += FrameBy(L.oneStep, 128);
+     }
+     PsxRotMatrixZYX((ShownEffectTask *)superNovaJupiterTurn, (PsxMatrixNode *)L.myModelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.myModelMatrix, (ScaleWork *)&L.scaleX);
+@@ -3004,10 +3060,17 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.myModelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.myModelMatrix);
+     if (L.jupiter->frame >= 85) {
+-        superNovaJupiterFade = (L.jupiter->frame - 85) * 127 / 54 + 128;
++        superNovaJupiterFade = FrameBy(L.jupiter->frame - 85, 127) / 54 + 128;
+     }
+     superNovaJupiterModel = GetDrawingOfSet(9, superNovaDrawings);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaJupiterModel, battleOrderingTable + 112, 12, battlePacketPointer);
++    if (battlePaused && L.jupiter->frame >= 69 && superNovaJupiterModel) {
++        /* the model is drawn after the tasks, bent for the next step already: from there to the one after it */
++        bend = superNovaJupiterBend;
++        superNovaJupiterBend += PartNow((256 - bend) / 2);
++        ForEachVertexWithNormal(REF(BendSuperNovaJupiterVertex), AT(DrawnPolygonSet *, superNovaJupiterModel->contents));
++        superNovaJupiterBend = bend;
++    }
+     if (battlePaused) {
+     } else {
+         if (L.jupiter->frame >= 70) {
+@@ -3028,9 +3091,8 @@
+ 
+ /* WHAT IT DOES: Draws one block of ice of Saturn's ring until the comet reaches it, then starts
+  *      its explosion.
+- * HOW: Stands still for the time given at the start. Its turn is not read from its own record
+- *      but from that of the last explosion, or from an empty record before the first one, so
+- *      the chance turn it was given is not used.
++ * HOW: Stands still for the time given at the start. Its turn is the chance one that
++ *      it was given.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x004409DC ff7 DrawSuperNovaIceBlock */
+@@ -3046,7 +3108,7 @@
+     if (!superNovaIceTask->frame) {
+         superNovaLastExplosion = (ShownEffectTask *)superNovaEmptyExplosion;
+     }
+-    PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(superNovaLastExplosion) + 12)), (PsxMatrix *)L.modelMatrix);
++    PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(superNovaIceTask) + 12)), (PsxMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)superNovaIceScale);
+     *(int *)((char *)L.matrixShift + 2) = superNovaIceTask->x;
+     *(int *)((char *)L.matrixShift + 6) = superNovaIceTask->y;
+@@ -3082,6 +3144,7 @@
+     ShownEffectTask *explosion;
+ 
+     explosion = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&explosion->valueD);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(explosion) + 4)), explosion->valueD, -500);
+     superNovaIceExplosionModel = GetDrawingOfSet(8, superNovaDrawings);
+     superNovaIceExplosionFade = 0;
+@@ -3229,7 +3292,7 @@
+     *(int *)((char *)L.shiftZ + 2) = L.captionNow->z;
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+-    L.brightness = PsxSin(L.captionNow->frame * 68) * 512 >> 12;
++    L.brightness = PsxSin(FrameBy(L.captionNow->frame, 68)) * 512 >> 12;
+     if (L.brightness > 128) {
+         L.brightness = 128;
+     }
+@@ -3329,13 +3392,14 @@
+     } L;
+ 
+     L.theComet = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theComet->x, &L.theComet->y, &L.theComet->z);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.theComet) + 12)), (PsxMatrix *)L.directionMatrixHere);
+-    superNovaCometTurnZ = L.theComet->frame * 32;
++    superNovaCometTurnZ = FrameBy(L.theComet->frame, 32);
+     PsxRotMatrixYXZ((EffectScratchVector *)superNovaCometTurn, (PsxMatrix *)L.myModelMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.directionMatrixHere, (PsxMatrix *)L.myModelMatrix, (PsxTurnMatrix *)L.myModelMatrix);
+-    L.scaleX = superNovaCometStartScaleX + (superNovaCometEndScaleX - superNovaCometStartScaleX) * L.theComet->frame / L.theComet->stepD;
+-    L.curScaleY = superNovaCometStartScaleY + (superNovaCometEndScaleY - superNovaCometStartScaleY) * L.theComet->frame / L.theComet->stepD;
+-    L.scaleZ = superNovaCometStartScaleZ + (superNovaCometEndScaleZ - superNovaCometStartScaleZ) * L.theComet->frame / L.theComet->stepD;
++    L.scaleX = superNovaCometStartScaleX + FrameBy(L.theComet->frame, superNovaCometEndScaleX - superNovaCometStartScaleX) / L.theComet->stepD;
++    L.curScaleY = superNovaCometStartScaleY + FrameBy(L.theComet->frame, superNovaCometEndScaleY - superNovaCometStartScaleY) / L.theComet->stepD;
++    L.scaleZ = superNovaCometStartScaleZ + FrameBy(L.theComet->frame, superNovaCometEndScaleZ - superNovaCometStartScaleZ) / L.theComet->stepD;
+     PsxScaleMatrix((PsxMatrix *)L.myModelMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.theComet->x;
+     *(int *)((char *)L.shiftXY + 6) = L.theComet->y;
+@@ -3345,7 +3409,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.myModelMatrix);
+     superNovaCometModel = GetDrawingOfSet(48, superNovaDrawings);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaCometModel, battleOrderingTable + 112, 12, battlePacketPointer);
+-    superNovaCometTurnZ = -L.theComet->frame * 32;
++    superNovaCometTurnZ = -FrameBy(L.theComet->frame, 32);
+     PsxRotMatrixYXZ((EffectScratchVector *)superNovaCometTurn, (PsxMatrix *)L.myModelMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.directionMatrixHere, (PsxMatrix *)L.myModelMatrix, (PsxTurnMatrix *)L.myModelMatrix);
+     L.scaleX -= L.scaleX / 3;
+@@ -3396,10 +3460,11 @@
+     } L;
+ 
+     L.galaxy = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.galaxy->stepY, &superNovaGalaxyTiltX, &superNovaGalaxyTiltZ);
+     L.growTimeNow = L.galaxy->frame < 90 ? L.galaxy->frame : 90;
+-    L.theScaleX = L.growTimeNow * 0x6000 / 90;
+-    L.sizeYWord = L.growTimeNow * 0x6000 / 90;
+-    L.scaleZ = L.growTimeNow * 0x6000 / 90;
++    L.theScaleX = (L.galaxy->frame < 90 ? FrameBy(L.growTimeNow, 0x6000) : 0x6000 * 90) / 90;
++    L.sizeYWord = (L.galaxy->frame < 90 ? FrameBy(L.growTimeNow, 0x6000) : 0x6000 * 90) / 90;
++    L.scaleZ = (L.galaxy->frame < 90 ? FrameBy(L.growTimeNow, 0x6000) : 0x6000 * 90) / 90;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.galaxy) + 12)), (PsxMatrix *)L.myModelMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)&superNovaGalaxyTiltX, (PsxMatrix *)L.tiltMatrix);
+     PsxMulMatrix2((PsxMatrix *)L.tiltMatrix, (PsxMatrixNode *)L.myModelMatrix);
+@@ -3444,6 +3509,7 @@
+     } L;
+ 
+     L.chartUsed = &effectTasks[currentEffectTask];
++    SceneMoves(&L.chartUsed->y);
+     PsxRotMatrix((EffectScratchVector *)superNovaChartTurn, (PsxTurnMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)superNovaChartScale);
+     *(int *)((char *)L.matrixShift + 2) = L.chartUsed->x;
+@@ -3451,7 +3517,7 @@
+     *(int *)((char *)L.shiftZ + 2) = L.chartUsed->z;
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+-    L.brightness = PsxSin(L.chartUsed->frame * 34) * 128 >> 12;
++    L.brightness = PsxSin(FrameBy(L.chartUsed->frame, 34)) * 128 >> 12;
+     if (L.brightness > 128) {
+         L.brightness = 128;
+     }
+@@ -3744,7 +3810,7 @@
+     int unused[8];
+ 
+     effect = &effectTasks[currentEffectTask];
+-    stageNode3TurnZ += 4;
++    stageNode3TurnZ += FrameBy(1, 4);
+     stagePart3Height = 0xf63c;
+     PsxRotMatrixYXZ((EffectScratchVector *)stagePart3Turn, (PsxMatrix *)stagePart3Matrix);
+     JoinSuperNovaStageMatrix((PsxMatrixNode *)stagePart3Matrix);
+@@ -3874,6 +3940,7 @@
+         SLOT ref<PsxShortVector> cornerA;
+         SLOT ref<ScaleWork> pieceScale;
+     } L;
++    int grown[SUPER_NOVA_PIECES];
+ 
+     L.theCorners = GetScratchpad(0);
+     L.turnMatrix = AT(PsxTurnMatrix *, (REF(L.theCorners) + 40));
+@@ -3886,16 +3953,17 @@
+     *(int *)&L.triangle += 2;
+     L.thePageBits = L.triangle->corner0 & 0x19f | request->texturePage;
+     *(int *)&L.triangle += 2;
++    ShowSuperNovaPieces(L.count, offset, ages, grown);
+     for (L.index = 0; L.index < L.count; L.index++) {
+         L.cornerA = AT(PsxShortVector *, (L.vertices + L.triangle->corner0));
+         L.cornerB = AT(PsxShortVector *, (L.vertices + L.triangle->corner1));
+         L.cornerCHeld = AT(PsxShortVector *, (L.vertices + L.triangle->corner2));
+         if (ages[L.index] < 20) {
+-            L.theCorners->corner0X = ages[L.index] * 256;
+-            L.theCorners->corner0Y = ages[L.index] * 128;
++            L.theCorners->corner0X = ages[L.index] * 256 + PartNow(grown[L.index] * 256);
++            L.theCorners->corner0Y = ages[L.index] * 128 + PartNow(grown[L.index] * 128);
+             L.theCorners->corner0Z = 0;
+             PsxRotMatrix((EffectScratchVector *)L.theCorners, L.turnMatrix);
+-            L.pieceScale->scaleZ = 0x1000 - ages[L.index] * 200;
++            L.pieceScale->scaleZ = 0x1000 - ages[L.index] * 200 - PartNow(grown[L.index] * 200);
+             L.pieceScale->scaleY = L.pieceScale->scaleZ;
+             L.pieceScale->scaleX = L.pieceScale->scaleY;
+             PsxScaleMatrix((PsxMatrix *)L.turnMatrix, L.pieceScale);

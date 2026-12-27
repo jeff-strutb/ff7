@@ -1,0 +1,16 @@
+--- a/src/battle/special/tan.cpp
++++ b/src/battle/special/tan.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the attack Refuse of the Brain Pod.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -152,6 +153,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     refuseLumpTexture = GetSpriteOfSet(0, refuseSet);
+     refuseLumpAnimation = GetSecondOfSet(0, refuseSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), refuseLumpSizes[task->valueC], 0);

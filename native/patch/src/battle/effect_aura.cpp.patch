@@ -1,6 +1,84 @@
 --- a/src/battle/effect_aura.cpp
 +++ b/src/battle/effect_aura.cpp
-@@ -687,7 +687,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Takes the next place in the ring of messages that effects send to the battle.
+  * HOW: The ring has 16 places. The kind of the message is noted in a list of its own; 4 is a
+@@ -76,7 +77,7 @@
+             L.task->script = 0;
+         }
+     }
+-    *(int *)&L.shade = (u8)(L.task->level >> 8);
++    *(int *)&L.shade = (u8)(WithinNow(L.task->level + PartNow(L.task->script), 0xffff) >> 8);
+     battlePacketPointer = AddScreenColour(L.shade, L.shade, L.shade);
+ }
+ 
+@@ -440,13 +441,13 @@
+         spreadingAuraReady |= 1;
+         spreadingAuraWork = (EffectScratchWork *)GetScratchpad(0);
+     }
+-    spreadingAuraScaleY = PsxSin(task->frame * 128) + 0x1000;
+-    spreadingAuraScaleZ = task->frame * 0x400;
++    spreadingAuraScaleY = PsxSin(FrameBy(task->frame, 128)) + 0x1000;
++    spreadingAuraScaleZ = FrameBy(task->frame, 0x400);
+     spreadingAuraScaleX = spreadingAuraScaleZ;
+     if (task->frame < 8) {
+         limitAuraFade = 0;
+     } else {
+-        limitAuraFade = (task->frame - 8 << 12) / 8;
++        limitAuraFade = FrameBy(task->frame - 8, 0x1000) / 8;
+     }
+     spreadingAuraX = task->framesLeft;
+     spreadingAuraY = 0;
+@@ -501,14 +502,14 @@
+         risingAuraReady |= 1;
+         risingAuraWork = (EffectScratchWork *)GetScratchpad(0);
+     }
+-    risingAuraScaleZ = task->frame * 0x600;
++    risingAuraScaleZ = FrameBy(task->frame, 0x600);
+     risingAuraScaleX = risingAuraScaleZ;
+     if (task->frame < 8) {
+-        risingAuraScaleY = task->frame * 0xc00;
++        risingAuraScaleY = FrameBy(task->frame, 0xc00);
+         limitAuraFade = 0;
+     } else if (task->frame < 16) {
+         risingAuraScaleY = 0x6000;
+-        limitAuraFade = (task->frame - 8) * 512;
++        limitAuraFade = FrameBy(task->frame - 8, 512);
+     }
+     risingAuraX = task->framesLeft;
+     risingAuraY = 0;
+@@ -541,13 +542,13 @@
+     if (0) {
+         ff7_OutputDebugStringA(REF("BLUE \n"));
+     }
+-    closingAuraScaleY = PsxSin((14 - task->frame) * 128) + 0x1000;
+-    closingAuraScaleZ = (14 - task->frame) * 0x400;
++    closingAuraScaleY = PsxSin((14 - task->frame) * 128 - PartNow(128)) + 0x1000;
++    closingAuraScaleZ = (14 - task->frame) * 0x400 - PartNow(0x400);
+     closingAuraScaleX = closingAuraScaleZ;
+     if (task->frame < 8) {
+-        limitAuraFade = task->frame * -0x1000 / 8 + 0x1000;
+-    } else {
+-        limitAuraFade = (task->frame - 8 << 12) / 8;
++        limitAuraFade = FrameBy(task->frame, -0x1000) / 8 + 0x1000;
++    } else {
++        limitAuraFade = FrameBy(task->frame - 8, 0x1000) / 8;
+     }
+     closingAuraX = task->framesLeft;
+     closingAuraY = 0;
+@@ -620,7 +621,7 @@
+     L.theTask = (PictureEffectTask *)&drawTasks[currentDrawTask];
+     limitSparkRequest = GetSecondOfSet(3, limitEffectSet);
+     limitSparkTexture = GetBattleTexture(1, battleResources);
+-    L.nearness = 0x1000 - (L.theTask->frame << 12) / 8;
++    L.nearness = 0x1000 - FrameBy(L.theTask->frame, 0x1000) / 8;
+     L.theCurve = PsxSin(L.nearness / 2);
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+@@ -687,7 +688,7 @@
  {
      OverlayTask *task;
  

@@ -1,0 +1,19 @@
+--- a/src/battle/blue/magikal.cpp
++++ b/src/battle/blue/magikal.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Magic Breath, unless they are loaded
+  *      already.
+@@ -162,8 +163,9 @@
+     u8 brightness;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z, &task->valueC);
+     if (task->frame >= 10) {
+-        brightness = 128 - (task->frame - 10) * 16;
++        brightness = WithinNow(128 - FrameBy(task->frame - 10, 16), 128);
+     } else {
+         brightness = 128;
+     }

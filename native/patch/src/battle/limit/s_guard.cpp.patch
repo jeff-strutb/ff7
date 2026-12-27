@@ -1,0 +1,92 @@
+--- a/src/battle/limit/s_guard.cpp
++++ b/src/battle/limit/s_guard.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 1 models and sprites from the folder
+  *      LIMIT/S_GUARD.
+@@ -56,6 +58,10 @@
+     StartEffectTask(REF(PlayPlanetProtectorSound));
+ }
+ 
++/* The stars as the last step has drawn them: the places of those that end are taken again in the same step. */
++static KEPT PlanetProtectorTrailStar planetProtectorTrailsDrawn[150];
++static KEPT int planetProtectorTrailsDrawnCount;
++
+ /* WHAT IT DOES: Draws all stars of the trails and lets them get smaller and darker.
+  * HOW: Goes through the 150 entries of the list. Size and light follow the frames an entry has
+  *      left, 8 being full; each entry loses 2 per frame, even while the battle is paused. The
+@@ -73,6 +79,7 @@
+     s16 *taskStateUsed;
+     ScaleWork *scale;
+     int usedCount;
++    int left;                                    /* in 4096ths of a frame */
+ 
+     taskStateUsed = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     planetProtectorTrailAnimation = GetSecondOfSet(0, planetProtectorDrawings);
+@@ -81,31 +88,39 @@
+     flags = AT(int *, (REF(matrix) + 30));
+     turn = AT(EffectScratchVector *, (REF(flags) + 4));
+     scale = AT(ScaleWork *, (REF(turn) + 8));
+-    thisStar = (PlanetProtectorTrailStar *)&planetProtectorTrailStars[0].framesLeft;
++    thisStar = sceneBetween ? planetProtectorTrailsDrawn : (PlanetProtectorTrailStar *)&planetProtectorTrailStars[0].framesLeft;
+     usedCount = 0;
+     turn->y = 0;
+     turn->x = 0;
+-    for (i = 0; i < 150; i++) {
+-        if (thisStar->framesLeft > 0) {
++    for (i = 0; i < (sceneBetween ? planetProtectorTrailsDrawnCount : 150); i++) {
++        if (thisStar->framesLeft > 0 && (left = (thisStar->framesLeft << 12) - PartNow(2 << 12)) > 0) {
++            if (!sceneBetween) {
++                planetProtectorTrailsDrawn[usedCount] = *thisStar;
++            }
+             PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+             PsxRotTrans(AT(EffectScratchVector *, (REF(thisStar) + 4)), AT(EffectScratchWork *, (REF(matrix) + 18)), flags);
+             turn->z = thisStar->roll;
+             PsxRotMatrixYXZ(turn, (PsxMatrix *)matrix);
+-            scale->scaleZ = thisStar->size * ((thisStar->framesLeft << 12) / 8) >> 12;
++            scale->scaleZ = thisStar->size * (left / 8) >> 12;
+             scale->scaleY = scale->scaleZ;
+             scale->scaleX = scale->scaleY;
+             PsxScaleMatrix((PsxMatrix *)matrix, scale);
+             PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+             PsxSetTransMatrix((PsxMatrixNode *)matrix);
+-            planetProtectorTrailBlue = thisStar->framesLeft * 128 / 8;
++            planetProtectorTrailBlue = left * 128 / 8 >> 12;
+             planetProtectorTrailGreen = planetProtectorTrailBlue;
+             planetProtectorTrailRed = planetProtectorTrailGreen;
+             planetProtectorPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&planetProtectorTrailAnimation, battleOrderingTable + 112, 12, planetProtectorPacketPointer);
+-            thisStar->framesLeft -= 2;
++            if (!sceneBetween) {
++                thisStar->framesLeft -= 2;
++            }
+             usedCount++;
+         }
+         thisStar++;
++    }
++    if (!sceneBetween) {
++        planetProtectorTrailsDrawnCount = usedCount;
+     }
+     if (!usedCount && effectTaskCount <= 2) {
+         *taskStateUsed = 0xffff;
+@@ -311,6 +326,8 @@
+     int frames;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
++    SceneTurns(&task->target);
+     planetProtectorSparkAnimation = GetSecondOfSet(0, planetProtectorDrawings);
+     planetProtectorSparkTexture = GetSpriteOfSet(0, planetProtectorDrawings);
+     anglesHere = (EffectScratchVector *)GetScratchpad(0);
+@@ -322,7 +339,7 @@
+     } else {
+         frames -= task->state;
+         if (frames < 5) {
+-            planetProtectorSparkBlue = frames * -128 / 5 + 128;
++            planetProtectorSparkBlue = FrameBy(frames, -128) / 5 + 128;
+             planetProtectorSparkGreen = planetProtectorSparkBlue;
+             *(u8 *)&planetProtectorSparkColour = planetProtectorSparkGreen;
+         } else {

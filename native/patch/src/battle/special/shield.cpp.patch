@@ -1,6 +1,18 @@
 --- a/src/battle/special/shield.cpp
 +++ b/src/battle/special/shield.cpp
-@@ -17,6 +17,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models of the enemy attack that shoots from the arms of the attacker.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -17,6 +24,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,58 @@
      if (battleResources && !armShotSet) {
          L.myDrawingCount = 4;
          L.drawings = armShotFiles;
+@@ -143,7 +151,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(0, armShotFlashLight * 16, armShotFlashLight * 16);
++    battlePacketPointer = AddScreenColour(0, LightNow(armShotFlashLight, -2, 16), LightNow(armShotFlashLight, -2, 16));
+     if (battlePaused) {
+     } else {
+         cameraTargetY += (4 - task->frame) * 20 * (1 - task->frame % 2 * 2);
+@@ -187,6 +195,23 @@
+     }
+ }
+ 
++/* WHAT IT DOES: Tells whether the shot that an image shows flies on in the next step.
++ * HOW: Looks for the task that has moved it there and has not ended.
++ * Entry: the task of the image.
++ * Exit: 1 if it flies on. */
++static int ArmShotFliesOn(const ShownEffectTask *image)
++{
++    int slot;
++
++    for (slot = 0; slot < 100; slot++) {
++        const MovingEffectTask *shot = (const MovingEffectTask *)&effectTasks[slot];
++        if (effectTaskRoutines[slot] == REF(MoveArmShot) && shot->stepC == image->stepC && shot->x == image->x && shot->y == image->y && shot->z == image->z) {
++            return 1;
++        }
++    }
++    return 0;
++}
++
+ /* WHAT IT DOES: Draws one image of an arm shot.
+  * HOW: The model points along its flight. The first frame shows the solid model, the later ones
+  *      the blended model of the same kind, which fades. Ends after four frames.
+@@ -210,6 +235,12 @@
+     } L;
+ 
+     L.ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    if (sceneQuarter && !L.ownTask->frame && ArmShotFliesOn(L.ownTask)) {
++        MovingEffectTask *shot = (MovingEffectTask *)L.ownTask;
++        shot->x += PartNow(shot->stepX);     /* the solid shot goes on to its next image */
++        shot->y += PartNow(shot->stepY);
++        shot->z += PartNow(shot->stepZ);
++    }
+     L.scale = 0x1000;
+     L.scaleY = 0x1000;
+     L.curScaleZ = 0x1000;
+@@ -227,7 +258,7 @@
+     PsxSetFarColour(0, 0, 0);
+     armShotFlags = 128;
+     armShotFlags |= L.ownTask->frame ? 8 : 0;
+-    armShotFade = L.ownTask->frame * 768;
++    armShotFade = FrameBy(L.ownTask->frame, 768);
+     armShotModel = GetDrawingOfSet(armShotModels[L.ownTask->stepC + (L.ownTask->frame ? 0 : 2)], armShotSet);
+     armShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&armShotModel, battleOrderingTable + 112, 12, armShotPacketPointer);
+     if (battlePaused) {

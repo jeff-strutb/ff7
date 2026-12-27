@@ -1,0 +1,16 @@
+--- a/src/battle/special/mgbeam.cpp
++++ b/src/battle/special/mgbeam.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MGBEAM,
+  *      unless they are there already.
+@@ -251,6 +252,7 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
+     mgbeamRayModel = GetDrawingOfSet(0, mgbeamSet);
+     PsxRotMatrix((EffectScratchVector *)mgbeamRayTurn, (PsxTurnMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)mgbeamMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);

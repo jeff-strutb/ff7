@@ -1,0 +1,81 @@
+--- a/src/battle/magic/hitmark.cpp
++++ b/src/battle/magic/hitmark.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the puff sprite for shots that strike the walls.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -85,6 +86,9 @@
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     usedCount = 0;
+     for (index = 0; index < 600; index++) {
++        if (sceneBetween || wallShards[index].framesLeft) {
++            SceneMoves(&wallShards[index].framesLeft);       /* the one that was drawn */
++        }
+         if (wallShards[index].framesLeft) {
+             DrawWallShotShard(&wallShards[index]);
+             usedCount++;
+@@ -114,6 +118,12 @@
+     shardMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+     depth = AT(int *, (REF(shardMatrix) + 30));
+     flags = AT(int *, (REF(depth) + 4));
++    SceneMoves(&shard->x, &shard->y, &shard->z);
++    if (sceneQuarter) {                          /* the turns have gone a whole step on */
++        shard->turnX += PartNow(shard->turnStepX) - shard->turnStepX;
++        shard->turnY += PartNow(shard->turnStepY) - shard->turnStepY;
++        shard->turnZ += PartNow(shard->turnStepZ) - shard->turnStepZ;
++    }
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(shard) + 20)), (PsxMatrix *)shardMatrix);
+     shardMatrix->transX = shard->x;
+     shardMatrix->transY = shard->y;
+@@ -127,14 +137,14 @@
+     GteTransformTriangle();
+     GteStoreFlag(flags);
+     if (!(*flags & 0x60000)) {
+-        oneGrey = shard->framesLeft * 128 / 15;
++        oneGrey = (shard->framesLeft * 128 - PartNow(128)) / 15;
+         oneGrey = oneGrey << 16 | 0x22000000 | oneGrey * 256 | oneGrey;
+         GteStoreAverageDepth(depth);
+         thisPacket->tag = 0x4000000;
+         thisPacket->colour = oneGrey;
+         DrawPsxPrimitive((PsxPacket *)thisPacket);
+     }
+-    if (1) {
++    if (!sceneBetween) {
+         shard->x += shard->speedX;
+         shard->y += shard->speedY;
+         shard->z += shard->speedZ;
+@@ -167,7 +177,12 @@
+     int distance;
+ 
+     effect = &effectTasks[currentEffectTask];
+-    if (0) {
++    if (sceneBetween) {                          /* the two marks once more, after the numbers of the shot and its shards */
++        for (angle = 0; angle < 201; angle++) {
++            ff7_rand();
++        }
++        DrawWallShotMark((EffectScratchVector *)&wallShotX);
++        DrawWallShotMark((EffectScratchVector *)wallShotFarPlace);
+     } else {
+         if (effect->frame < 45 && !(effect->frame % 1)) {
+             angle = effect->frame * 0x500 / 45;
+@@ -225,7 +240,7 @@
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(puff) + 4)), puff->valueC, puff->valueC * -32 >> 12);
+     wallPuffFrame = puff->frame + 4 | 0x8000;
+     wallShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&wallPuffAnimation, battleOrderingTable + 112, 12, wallShotPacketPointer);
+-    if (1) {
++    if (!sceneBetween) {
+         puff->y = puff->y;
+         puff->frame++;
+         if (puff->frame >= 4) {
+@@ -340,7 +355,8 @@
+             return &wallShards[i];
+         }
+     }
+-    return (WallShard *)&wallShards[0].framesLeft;
++    wallShards[0].framesLeft = 15;
++    return &wallShards[0];
+ }
+ 
+ /* WHAT IT DOES: Works out where a shot goes into the round wall and where it comes out.

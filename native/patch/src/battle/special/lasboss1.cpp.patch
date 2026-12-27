@@ -1,0 +1,85 @@
+--- a/src/battle/special/lasboss1.cpp
++++ b/src/battle/special/lasboss1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      LASBOSS1, last boss, unless they are there already.
+@@ -545,8 +546,8 @@
+     EffectTask *current;
+ 
+     current = &effectTasks[currentEffectTask];
+-    red = (60 - current->frame) * 4;
+-    greenBlue = (60 - current->frame * 3) * 4;
++    red = (60 - current->frame) * 4 - PartNow(4);
++    greenBlue = (60 - current->frame * 3) * 4 - PartNow(12);
+     if (greenBlue < 0) {
+         greenBlue = 0;
+     }
+@@ -636,6 +637,7 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->valueD);
+     lasboss1OrbModel = GetDrawingOfSet(2, lasboss1Set);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.effect) + 4)), L.effect->valueD, -400);
+     PsxSetFarColour(0, 0, 0);
+@@ -704,6 +706,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     lasboss1SparkSprite = GetSecondOfSet(4, lasboss1Set);
+     lasboss1SparkTexture = GetSpriteOfSet(4, lasboss1Set);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1000, 0);
+@@ -760,6 +763,8 @@
+     } L;
+ 
+     L.theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theTask->y, &L.theTask->valueD);
++    SceneTurns(&L.theTask->valueC);
+     lasboss1DustSprite = GetSecondOfSet(7, lasboss1Set);
+     lasboss1DustTexture = GetSpriteOfSet(7, lasboss1Set);
+     L.place[0] = L.theTask->x + (PsxSin(L.theTask->valueC) * L.theTask->valueD >> 12);
+@@ -794,6 +799,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     if (task->frame < 2) {
+         lasboss1DebrisFrame = task->frame;
+         lasboss1DebrisSprite = GetSecondOfSet(8, lasboss1Set);
+@@ -840,8 +846,8 @@
+ 
+     L.task = &effectTasks[currentEffectTask];
+     lasboss1ShellModel = GetDrawingOfSet(3, lasboss1Set);
+-    L.spin[0] = L.task->frame * 256;
+-    L.spin[1] = L.task->frame * 256;
++    L.spin[0] = FrameBy(L.task->frame, 256);
++    L.spin[1] = FrameBy(L.task->frame, 256);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)lasboss1ShellScale);
+@@ -883,7 +889,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     lasboss1BeamModel = GetDrawingOfSet(0, lasboss1Set);
+     PsxRotMatrixYXZ((EffectScratchVector *)lasboss1BeamTurn, (PsxMatrix *)L.turnMatrix);
+-    lasboss1BeamLength = L.task->frame * 0x640;
++    lasboss1BeamLength = FrameBy(L.task->frame, 0x640);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)lasboss1BeamScale);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+@@ -959,10 +965,11 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    SceneMoves(&L.task->z);
+     lasboss1RingModel = GetDrawingOfSet(1, lasboss1Set);
+     PsxRotMatrixYXZ((EffectScratchVector *)lasboss1RingTurn, (PsxMatrix *)L.turnMatrix);
+     L.curScaleY = 0x5000;
+-    L.scaleZ = lasboss1RingWidth;
++    L.scaleZ = lasboss1RingWidth - (lasboss1RingWidth < 0x3000 && lasboss1RingWidth > 600 ? PartNow(600) : 0);
+     L.scaleX = L.scaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;

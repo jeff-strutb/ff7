@@ -1,0 +1,34 @@
+--- a/src/battle/special/smog.cpp
++++ b/src/battle/special/smog.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the enemy attack that blows smog at the target.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -203,9 +204,11 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
++    SceneTurns(&task->stepC);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1800, 0);
+     UpdateGteMatrices();
+-    DrawSmogRibbon(8, task->stepC, 800, 120 - task->frame * 6);
++    DrawSmogRibbon(8, task->stepC, 800, 120 - FrameBy(task->frame, 6));
+     task->stepC += 256;
+     if (battlePaused) {
+     } else {
+@@ -320,10 +323,11 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     smogPuffAnimation = GetSecondOfSet(0, smogSet);
+     smogPuffTexture = GetSpriteOfSet(0, smogSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), smogPuffSizes[task->valueC] * 6 >> 2, 0);
+-    smogPuffBlue = 128 - task->frame * 4;
++    smogPuffBlue = 128 - FrameBy(task->frame, 4);
+     smogPuffGreen = smogPuffBlue;
+     smogPuffRed = smogPuffGreen;
+     smogPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&smogPuffAnimation, battleOrderingTable + 112, 12, smogPacketPointer);

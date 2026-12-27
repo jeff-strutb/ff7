@@ -1,0 +1,86 @@
+--- a/src/battle/limit3/dynamite.cpp
++++ b/src/battle/limit3/dynamite.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Dynamite, one of Cid's limit breaks.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -67,6 +68,7 @@
+         SLOT int present;
+         SLOT int ownModel;
+     } L;
++    SkeletonAnimation *pose;
+ 
+     bone--;
+     angles->x = 0;
+@@ -85,11 +87,14 @@
+             L.animation = *(int *)(AT(char *, *(int *)(AT(char *, L.ownModel) + 12)) + L.motionIndex * 4);
+         }
+         if (L.animation) {
+-            *(int *)&L.degrees = *(int *)(AT(char *, *(int *)(AT(char *, *(int *)(AT(char *, L.animation) + 20)) + battleActorStates[actor].animationFrame * 8 + 4)) + bone * 12);
++            PoseOfActor(actor);
++            pose = PoseBetween(battleActorStates[actor].weaponAnimationSet, L.motionIndex, &L.present, L.ownModel, AT(SkeletonAnimation *, L.animation));
++            PoseOfActor(-1);
++            *(int *)&L.degrees = *(int *)(AT(char *, pose->frames[L.present].boneAngles) + bone * 12);
+             angles->x = (int)(int)(long long)((L.degrees * 11.377778f));
+-            *(int *)&L.degrees = *(int *)(AT(char *, *(int *)(AT(char *, *(int *)(AT(char *, L.animation) + 20)) + battleActorStates[actor].animationFrame * 8 + 4)) + bone * 12 + 4);
++            *(int *)&L.degrees = *(int *)(AT(char *, pose->frames[L.present].boneAngles) + bone * 12 + 4);
+             angles->y = (int)(int)(long long)((L.degrees * 11.377778f));
+-            *(int *)&L.degrees = *(int *)(AT(char *, *(int *)(AT(char *, *(int *)(AT(char *, L.animation) + 20)) + battleActorStates[actor].animationFrame * 8 + 4)) + bone * 12 + 8);
++            *(int *)&L.degrees = *(int *)(AT(char *, pose->frames[L.present].boneAngles) + bone * 12 + 8);
+             angles->z = (int)(int)(long long)((L.degrees * 11.377778f));
+         }
+     }
+@@ -198,8 +203,9 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
+     dynamiteThrownModel = GetDrawingOfSet(0, dynamiteDrawings);
+-    dynamiteThrownTurnZ = -L.current->frame * 512;
++    dynamiteThrownTurnZ = -FrameBy(L.current->frame, 512);
+     dynamiteThrownTurnY = L.current->valueC + 0x400;
+     PsxRotMatrix((EffectScratchVector *)dynamiteThrownAngles, (PsxTurnMatrix *)L.turnMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)dynamiteThrownScale);
+@@ -428,6 +434,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->stepC);
+     dynamitePieceAnimation = GetSecondOfSet(2, dynamiteDrawings);
+     dynamitePieceTexture = GetSpriteOfSet(2, dynamiteDrawings);
+     for (L.theI = 0; L.theI < 3; L.theI++) {
+@@ -451,7 +459,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.diagonalX);
+     dynamitePieceFrame = L.oneTask->stepD;
+     dynamitePieceCode = L.light - 8 ? 46 : 44;
+-    dynamitePieceBlue = L.light * 16;
++    dynamitePieceBlue = L.oneTask->frame < 22 ? L.light * 16 : L.light * 16 - PartNow(16);
+     dynamitePieceGreen = dynamitePieceBlue;
+     dynamitePieceRed = dynamitePieceGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&dynamitePieceAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -500,11 +508,11 @@
+ 
+     L.current = &effectTasks[currentEffectTask];
+     dynamiteBlastModel = GetDrawingOfSet(1, dynamiteDrawings);
+-    L.turns[1] = L.current->frame * 32;
++    L.turns[1] = FrameBy(L.current->frame, 32);
+     L.angleZ = 0;
+     L.turns[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turns, (PsxTurnMatrix *)L.matrix);
+-    L.scaleZ = L.current->frame * 200 + 0x400;
++    L.scaleZ = FrameBy(L.current->frame, 200) + 0x400;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -514,7 +522,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixRoom);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+-    dynamiteBlastFade = L.current->frame * 120;
++    dynamiteBlastFade = FrameBy(L.current->frame, 120);
+     dynamitePacketPointer = DrawEffectModel((ModelDrawRequest *)&dynamiteBlastModel, battleOrderingTable + 112, 12, dynamitePacketPointer);
+     if (battlePaused) {
+     } else {

@@ -1,0 +1,25 @@
+--- a/src/battle/blue/hanmmer.cpp
++++ b/src/battle/blue/hanmmer.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Magic Hammer, unless they are loaded
+  *      already.
+@@ -125,6 +126,8 @@
+     } L;
+ 
+     L.running = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.running->valueB);
++    SceneTurns(&L.running->stepX);
+     L.swingAnglesArea[0] = 0;
+     L.swingAnglesArea[1] = 0;
+     L.swingAngleZ = L.running->stepX;
+@@ -232,6 +235,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     magicHammerDustTexture = GetBattleTexture(3, battleResources);
+     magicHammerDustColumn = task->frame * 32;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueB, 0);

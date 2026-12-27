@@ -1,0 +1,81 @@
+--- a/src/battle/special/joker2.cpp
++++ b/src/battle/special/joker2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named JOKER2,
+  *      the joker of a pack of cards, unless they are there already.
+@@ -202,8 +203,9 @@
+     } L;
+ 
+     L.thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.thisTask->y);
+     if (L.thisTask->frame <= 8) {
+-        L.swing = L.thisTask->frame * 128;
++        L.swing = WithinNow(FrameBy(L.thisTask->frame, 128), 0x400);
+     } else {
+         L.swing = 0x400;
+     }
+@@ -280,6 +282,8 @@
+     } L;
+ 
+     L.thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.thisTask->y);
++    SceneTurns(&L.thisTask->valueC);
+     L.leanRoom[0] = 0x400;
+     L.leanRoom[1] = 0;
+     L.cardTurnZ = 0;
+@@ -355,6 +359,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -378,7 +383,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 20) {
+@@ -579,6 +584,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
++    SceneTurns(&L.task->stepX);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.task->stepY;
+     L.angleZ = L.task->stepX;
+@@ -659,6 +666,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC, &L.task->stepZ);
++    SceneTurns(&L.task->stepX);
+     if (L.task->frame < 3) {
+         if (!battlePaused) {
+             L.task->frame++;
+@@ -747,6 +756,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC, &L.task->stepZ);
++    SceneTurns(&L.task->stepX);
+     if (L.task->frame < 15) {
+         if (!battlePaused) {
+             L.task->frame++;
+@@ -789,7 +800,7 @@
+             if (L.oneValue < 0x800 || L.oneValue >= 0x1000) {
+                 continue;
+             }
+-            L.angleZ = L.oneValue;
++            L.angleZ = L.oneValue + PartNow(256);
+             PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.curMatrix);
+             L.oneValue = L.scaleX + L.task->stepC;
+             L.oneValue = L.oneValue > L.task->valueD ? L.task->valueD : L.oneValue;

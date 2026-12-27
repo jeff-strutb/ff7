@@ -1,0 +1,142 @@
+--- a/src/battle/battle_camera.cpp
++++ b/src/battle/battle_camera.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model of an effect creature, such as a summon.
+  * HOW: Fills in the options for the fifth kind of model and reads the data file, or builds the
+@@ -390,6 +391,10 @@
+ /* @implements 0x005C1AF1 ff7 RunEffectCreatureTask */
+ void RunEffectCreatureTask(void)
+ {
++    if (sceneBetween) {
++        QueueActorModel(1, 0, 3);
++        return;
++    }
+     if (creatureStep == 255) {
+         effectTasks[currentEffectTask].state = 0xffff;
+         if (!specialActionRunning) {
+@@ -428,6 +433,10 @@
+ /* @implements 0x005C1BFF ff7 FadeOutEffectCreatureTask */
+ void FadeOutEffectCreatureTask(void)
+ {
++    if (sceneBetween) {
++        QueueActorModel(1, 0, 3);
++        return;
++    }
+     switch (drawTasks[currentDrawTask].frame) {
+     case 0:
+         creatureRequestFlags = creatureRequestFlags | 2;
+@@ -674,6 +683,7 @@
+ /* @implements 0x005C222D ff7 UseFixedCamera */
+ void UseFixedCamera(void)
+ {
++    TakeCamera(CAMERA_FIXED);
+     cameraEyeX = formationCameras[fixedCameraNumber].eyeX;
+     cameraEyeY = formationCameras[fixedCameraNumber].eyeY;
+     cameraEyeZ = formationCameras[fixedCameraNumber].eyeZ;
+@@ -689,6 +699,7 @@
+ /* @implements 0x005C22C0 ff7 UseCameraView */
+ void UseCameraView(s16 view)
+ {
++    TakeCamera(view == 3 ? CAMERA_GLIDES : view);
+     cameraEyeX = cameraEyeTracks[view].x;
+     cameraEyeY = cameraEyeTracks[view].y;
+     cameraEyeZ = cameraEyeTracks[view].z;
+@@ -778,6 +789,7 @@
+             cameraEyeTracks[view].z = cameraEyeZ;
+             break;
+         case 225:
++            PlaceCamera(view);
+             cameraEyeTracks[view].x = formationCameras[fixedCameraNumber].eyeX;
+             cameraEyeTracks[view].y = formationCameras[fixedCameraNumber].eyeY;
+             cameraEyeTracks[view].z = formationCameras[fixedCameraNumber].eyeZ;
+@@ -811,6 +823,7 @@
+             }
+             break;
+         case 249:
++            PlaceCamera(view);
+             cameraEyeTracks[view].x = ReadCameraEyeWord(theWork->script, view);
+             cameraEyeTracks[view].y = ReadCameraEyeWord(theWork->script, view);
+             cameraEyeTracks[view].z = ReadCameraEyeWord(theWork->script, view);
+@@ -851,6 +864,7 @@
+             *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+             theWork->valueB = 0x1000 - (battleActorStates[cameraSubject].turnY + 0x800) + *battleWorkC;
+             theWork->valueA = (battleActorStates[actingActor].bodyRadius * battleActorStates[actingActor].scale >> 12) + (battleActorStates[cameraSubject].bodyRadius * battleActorStates[cameraSubject].scale >> 12);
++            PlaceCamera(view);
+             cameraEyeTracks[view].x = battleActorStates[cameraSubject].x - (PsxSin(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+             cameraEyeTracks[view].z = battleActorStates[cameraSubject].z + (PsxCos(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+             cameraEyeTracks[view].y = cameraTargetTracks[view].y - ReadCameraEyeWord(theWork->script, view);
+@@ -861,6 +875,7 @@
+             *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+             theWork->valueB = 0x1000 - (battleActorStates[actingActor].turnY + 0x800) + *battleWorkC;
+             theWork->valueA = (battleActorStates[actingActor].bodyRadius * battleActorStates[actingActor].scale >> 12) + (battleActorStates[cameraSubject].bodyRadius * battleActorStates[cameraSubject].scale >> 12);
++            PlaceCamera(view);
+             cameraEyeTracks[view].x = battleActorStates[actingActor].x - (PsxSin(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+             cameraEyeTracks[view].z = battleActorStates[actingActor].z + (PsxCos(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+             cameraEyeTracks[view].y = cameraTargetTracks[view].y - ReadCameraEyeWord(theWork->script, view);
+@@ -873,6 +888,7 @@
+             *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkC = ReadCameraEyeWord(theWork->script, view);
++            PlaceCamera(view);
+             PutEyeAtActor(*battleWorkD, *battleWorkF, view, 0);
+             theWork->isRunning = 0;
+             break;
+@@ -882,6 +898,7 @@
+             *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkC = ReadCameraEyeWord(theWork->script, view);
++            PlaceCamera(view);
+             PutEyeAtActor(cameraSubject, *battleWorkF, view, 1);
+             theWork->isRunning = 0;
+             break;
+@@ -891,6 +908,7 @@
+             *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+             *battleWorkC = ReadCameraEyeWord(theWork->script, view);
++            PlaceCamera(view);
+             PutEyeAtActor(actingActor, *battleWorkF, view, 0);
+             theWork->isRunning = 0;
+             break;
+@@ -1117,6 +1135,7 @@
+             }
+             break;
+         case 250:
++            PlaceCamera(view);
+             cameraTargetTracks[view].x = ReadCameraTargetWord(work->script, view);
+             cameraTargetTracks[view].y = ReadCameraTargetWord(work->script, view);
+             cameraTargetTracks[view].z = ReadCameraTargetWord(work->script, view);
+@@ -1146,6 +1165,7 @@
+             *battleWorkA = ReadCameraTargetWord(work->script, view);
+             *battleWorkB = ReadCameraTargetWord(work->script, view);
+             *battleWorkC = ReadCameraTargetWord(work->script, view);
++            PlaceCamera(view);
+             PutTargetAtActor(*battleWorkD, *battleWorkF, view);
+             work->isRunning = 0;
+             break;
+@@ -1155,6 +1175,7 @@
+             *battleWorkA = ReadCameraTargetWord(work->script, view);
+             *battleWorkB = ReadCameraTargetWord(work->script, view);
+             *battleWorkC = ReadCameraTargetWord(work->script, view);
++            PlaceCamera(view);
+             PutTargetAtActor(cameraSubject, *battleWorkF, view);
+             work->isRunning = 0;
+             break;
+@@ -1172,6 +1193,7 @@
+             *battleWorkA = ReadCameraTargetWord(work->script, view);
+             *battleWorkB = ReadCameraTargetWord(work->script, view);
+             *battleWorkC = ReadCameraTargetWord(work->script, view);
++            PlaceCamera(view);
+             PutTargetAtActor(actingActor, *battleWorkF, view);
+             work->isRunning = 0;
+             break;
+@@ -1223,6 +1245,7 @@
+             cameraTargetTracks[view].scriptPlace++;
+             break;
+         case 225:
++            PlaceCamera(view);
+             cameraTargetTracks[view].x = formationCameras[fixedCameraNumber].targetX;
+             cameraTargetTracks[view].y = formationCameras[fixedCameraNumber].targetY;
+             cameraTargetTracks[view].z = formationCameras[fixedCameraNumber].targetZ;

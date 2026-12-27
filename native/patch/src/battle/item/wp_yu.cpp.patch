@@ -1,0 +1,93 @@
+--- a/src/battle/item/wp_yu.cpp
++++ b/src/battle/item/wp_yu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of Yuffie's weapons for the throw command, and the coin for
+  *      the command Coin.
+@@ -357,6 +358,8 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC);
+     L.turn[0] = 0;
+     L.turn[1] = L.weaponUsed->valueC;
+     L.oneTurnZ = 0xfc00;
+@@ -387,7 +390,7 @@
+     if (L.weaponUsed->frame >= 22) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(yuffieThrowModel + 15, yuffieThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 22) * 512;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 22, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -477,6 +480,8 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC);
+     L.turn[0] = 0;
+     L.turn[1] = L.weaponUsed->valueC;
+     L.oneTurnZ = 0xfc00;
+@@ -623,6 +628,8 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC);
+     L.turn[0] = L.weaponUsed->valueC;
+     L.turn[1] = 0;
+     L.oneTurnZ = 0;
+@@ -653,7 +660,7 @@
+     if (L.weaponUsed->frame >= 2) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(yuffieThrowModel + 15, yuffieThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 2) * 512;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 2, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -698,6 +705,8 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC);
+     L.turn[0] = L.weaponUsed->valueC;
+     L.turn[1] = 0;
+     L.oneTurnZ = 0;
+@@ -728,11 +737,11 @@
+     if (L.weaponUsed->frame < 4) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(yuffieThrowModel + 15, yuffieThrowModelSet);
+-        L.ownModel->fade = 0x1000 - L.weaponUsed->frame * 0x400;
++        L.ownModel->fade = 0x1000 - FrameBy(L.weaponUsed->frame, 0x400);
+     } else if (L.weaponUsed->frame >= L.weaponUsed->target - 4) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(yuffieThrowModel + 15, yuffieThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - (L.weaponUsed->target - 4)) * 0x400;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - (L.weaponUsed->target - 4), 0x400), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -915,6 +924,7 @@
+     } L;
+ 
+     L.coin = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.coin->x, &L.coin->y, &L.coin->z);
+     L.turnLocal[0] = 0;
+     L.turnLocal[1] = 0;
+     L.turnZ = 0x400;
+@@ -953,7 +963,7 @@
+     if (L.coin->frame >= 6) {
+         L.request->flags |= 8;
+         L.request->model = GetDrawingOfSet(yuffieThrowModel + 15, yuffieThrowModelSet);
+-        L.request->fade = (L.coin->frame - 6) * 0x400;
++        L.request->fade = WithinNow(FrameBy(L.coin->frame - 6, 0x400), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

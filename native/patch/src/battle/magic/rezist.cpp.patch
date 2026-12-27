@@ -1,0 +1,25 @@
+--- a/src/battle/magic/rezist.cpp
++++ b/src/battle/magic/rezist.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the one sprite of the spell Resist.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -150,7 +151,7 @@
+     } else {
+         L.time -= 13;
+         if (L.time < 4) {
+-            L.colour_store[2] = L.time * -128 / 4 + 128;
++            L.colour_store[2] = FrameBy(L.time, -128) / 4 + 128;
+             L.colour_store[1] = L.colour_store[2];
+             L.colour_store[0] = L.colour_store[1];
+         } else {
+@@ -158,6 +159,7 @@
+             return;
+         }
+     }
++    SceneMoves(&L.spark->z, &L.spark->valueA, &L.spark->stepX);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.spark) + 8)), L.spark->stepD, 0);
+     battlePacketPointer = DrawEffectSprite((SpriteRectRequest *)L.cornerOffset, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (!battlePaused) {

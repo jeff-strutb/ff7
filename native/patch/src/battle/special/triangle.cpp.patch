@@ -1,6 +1,18 @@
 --- a/src/battle/special/triangle.cpp
 +++ b/src/battle/special/triangle.cpp
-@@ -30,6 +30,8 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Starts the effect of the attack Triangle Attack of the Mover.
+  * HOW: Hands on to the routine that loads and starts it.
+@@ -30,6 +37,8 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -9,3 +21,95 @@
      if (battleResources && !triangleAttackSet) {
          L.myDrawingCount = 21;
          L.drawings = triangleAttackFiles;
+@@ -219,7 +228,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.light) + 4)), (EffectScratchWork *)((char *)L.scaleZZ + 2), &L.projectionFlagsKept);
+-    L.scaleZZ[0] = L.light->frame * 600 + 0x800;
++    L.scaleZZ[0] = FrameBy(L.light->frame, 600) + 0x800;
+     L.scaleYY = L.scaleZZ[0];
+     L.thisMatrix = L.scaleYY;
+     PsxRotMatrixYXZ((EffectScratchVector *)triangleAttackLightAngles, (PsxMatrix *)L.turnMatrix);
+@@ -227,7 +236,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    triangleAttackLightFade = L.light->frame * 256;
++    triangleAttackLightFade = FrameBy(L.light->frame, 256);
+     triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackLightRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -271,11 +280,16 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int levelStep;
+ 
+     L.myPyramid = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.myPyramid->x, &L.myPyramid->y, &L.myPyramid->z, &L.myPyramid->valueD);
++    SceneTurns(&L.myPyramid->stepC);
++    levelStep = L.myPyramid->frame < 15 ? 8 : L.myPyramid->frame >= 25 ? -4 : 0;
+     triangleAttackBodyRequest = GetDrawingOfSet(6, triangleAttackSet);
+     triangleAttackFaceRequest = GetDrawingOfSet(7, triangleAttackSet);
+-    if (L.myPyramid->frame >= 15 || !(L.myPyramid->frame % 2)) {
++    /* shrunk to nothing it is not drawn: its size goes on below 0, which would turn it inside out */
++    if (L.myPyramid->valueD > 0 && (L.myPyramid->frame >= 15 || !(L.myPyramid->frame % 2))) {
+         L.turns[0] = L.myPyramid->stepC;
+         L.turns[1] = L.myPyramid->stepC + 0x800;
+         L.angleZ = 0;
+@@ -291,12 +305,12 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.finalMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.finalMatrix);
+         PsxSetFarColour(0, 0, 0);
+-        triangleAttackElectricFade = triangleAttackPyramidLevel;
++        triangleAttackElectricFade = LightNow(triangleAttackPyramidLevel, levelStep, 1);
+         triangleAttackElectricRequest = GetDrawingOfSet(triangleAttackElectricModels[L.myPyramid->frame % 6], triangleAttackSet);
+         triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackElectricRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+-        triangleAttackBodyFade = 0x1000 - triangleAttackPyramidLevel * 32;
++        triangleAttackBodyFade = 0x1000 - LightNow(triangleAttackPyramidLevel, levelStep, 32);
+         triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackBodyRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+-        triangleAttackFaceFade = 0x1000 - triangleAttackPyramidLevel * 32;
++        triangleAttackFaceFade = 0x1000 - LightNow(triangleAttackPyramidLevel, levelStep, 32);
+         triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackFaceRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+         L.turns[0] = L.myPyramid->stepC;
+         L.turns[1] = L.myPyramid->stepC + 0x800;
+@@ -315,7 +329,7 @@
+             PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.theSideMatrix, (PsxMatrixNode *)L.theSideMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)L.theSideMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.theSideMatrix);
+-            triangleAttackFaceFade = 0x1000 - triangleAttackPyramidLevel * 32;
++            triangleAttackFaceFade = 0x1000 - LightNow(triangleAttackPyramidLevel, levelStep, 32);
+             triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackFaceRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+         }
+     }
+@@ -366,7 +380,7 @@
+     } L;
+ 
+     L.theTask = &effectTasks[currentEffectTask];
+-    L.turns[1] = L.theTask->frame * 64;
++    L.turns[1] = FrameBy(L.theTask->frame, 64);
+     L.angleZ = 0;
+     L.turns[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turns, (PsxTurnMatrix *)L.matrix);
+@@ -379,10 +393,10 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.matrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+-    triangleAttackGroundFade = triangleAttackGroundLevel * 4;
++    triangleAttackGroundFade = LightNow(triangleAttackGroundLevel, L.theTask->frame < 8 ? 1 : L.theTask->frame > 12 ? -1 : 0, 4);
+     triangleAttackGroundRequest = GetDrawingOfSet(triangleAttackGroundModels[L.theTask->frame % 4], triangleAttackSet);
+     triangleAttackPacketPointer = DrawEffectModel((ModelDrawRequest *)&triangleAttackGroundRequest, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+-    L.turns[1] = -L.theTask->frame * 64;
++    L.turns[1] = -FrameBy(L.theTask->frame, 64);
+     L.angleZ = 0;
+     L.turns[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.turns, (PsxTurnMatrix *)L.matrix);
+@@ -427,7 +441,7 @@
+     theTask = &effectTasks[currentEffectTask];
+     triangleAttackGlowAnimation = GetSecondOfSet(20, triangleAttackSet);
+     triangleAttackGlowTexture = GetSpriteOfSet(20, triangleAttackSet);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(theTask) + 4)), PsxSin(theTask->frame * 102) << 14 >> 12, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(theTask) + 4)), PsxSin(FrameBy(theTask->frame, 102)) << 14 >> 12, 0);
+     triangleAttackGlowFrame = theTask->frame % 2;
+     triangleAttackPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&triangleAttackGlowAnimation, battleOrderingTable + 112, 12, triangleAttackPacketPointer);
+     if (battlePaused) {

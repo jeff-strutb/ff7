@@ -1,0 +1,43 @@
+--- a/src/battle/blue/lv5deth.cpp
++++ b/src/battle/blue/lv5deth.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill L5 Death, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -152,9 +153,9 @@
+     request->texturePage = 0;
+     request->palette = 0;
+     if (effect->frame < 8) {
+-        request->fade = 0x1000 - effect->frame * 256;
++        request->fade = 0x1000 - FrameBy(effect->frame, 256);
+     } else if (effect->frame >= 37) {
+-        request->fade += (effect->frame - 37) * 256;
++        request->fade = WithinNow(request->fade + FrameBy(effect->frame - 37, 256), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -182,9 +183,9 @@
+     task = &effectTasks[currentEffectTask];
+     level5DeathFrame = task->frame & 7;
+     if (task->frame < 8) {
+-        brightness = task->frame * 16;
++        brightness = FrameBy(task->frame, 16);
+     } else if (task->frame >= 37) {
+-        brightness = 128 - (task->frame - 37) * 16;
++        brightness = WithinNow(128 - FrameBy(task->frame - 37, 16), 128);
+     } else {
+         brightness = 128;
+     }
+@@ -196,7 +197,9 @@
+     level5DeathTexture = GetSpriteOfSet(0, level5DeathDrawings);
+     effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&level5DeathAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (task->frame >= 45) {
+-        level5DeathRemaining--;
++        if (!sceneBetween) {
++            level5DeathRemaining--;
++        }
+         task->state = 0xffff;
+     }
+     if (battlePaused) {

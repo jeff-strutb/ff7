@@ -1,0 +1,96 @@
+--- a/src/battle/special/hakugek1.cpp
++++ b/src/battle/special/hakugek1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the twin mortar: 5 models and 3 sprites from the folder
+  *      SPECIAL/HAKUGEK1.
+@@ -226,6 +227,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     L.myDrawings = 6;
+     L.pictureB = 6;
+     L.thirdSprite = 5;
+@@ -251,7 +254,7 @@
+     twinMortarFragmentFrame = L.oneTask->stepC % 3;
+     twinMortarFragmentAnimation = GetSecondOfSet(*(int *)((char *)&L.myDrawings + (L.oneTask->stepC / 3) * 4), twinMortarDrawings);
+     twinMortarFragmentTexture = GetSpriteOfSet(*(int *)((char *)&L.myDrawings + (L.oneTask->stepC / 3) * 4), twinMortarDrawings);
+-    twinMortarFragmentBlue = L.ownLevel * 16;
++    twinMortarFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     twinMortarFragmentGreen = twinMortarFragmentBlue;
+     twinMortarFragmentRed = twinMortarFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&twinMortarFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -292,6 +295,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y, &L.task->valueD);
++    SceneTurns(&L.task->valueC);
+     twinMortarRingModel = GetDrawingOfSet(3, twinMortarDrawings);
+     L.myTurnZ = 0;
+     L.ownTurn[0] = L.myTurnZ;
+@@ -308,7 +313,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    twinMortarRingFade = L.task->frame * 200;
++    twinMortarRingFade = FrameBy(L.task->frame, 200);
+     twinMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&twinMortarRingModel, battleOrderingTable + 112, 12, twinMortarPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -348,9 +353,9 @@
+     L.blast = &effectTasks[currentEffectTask];
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+-    L.theTurn[1] = L.blast->frame * 64;
++    L.theTurn[1] = FrameBy(L.blast->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.curScaleZ = L.blast->frame * 240 + 0x600;
++    L.curScaleZ = FrameBy(L.blast->frame, 240) + 0x600;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -363,10 +368,10 @@
+     PsxSetFarColour(0, 0, 0);
+     twinMortarBlastModelFlags = 40;
+     twinMortarBlastModel = GetDrawingOfSet(0, twinMortarDrawings);
+-    twinMortarBlastFade = 128 - L.blast->frame * 6;
++    twinMortarBlastFade = 128 - FrameBy(L.blast->frame, 6);
+     twinMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&twinMortarBlastModel, battleOrderingTable + 112, 12, twinMortarPacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.curScaleZ = L.blast->frame * 320 + 0x800;
++    L.curScaleZ = FrameBy(L.blast->frame, 320) + 0x800;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -378,10 +383,10 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     twinMortarBlastModelFlags = 40;
+     twinMortarBlastModel = GetDrawingOfSet(2, twinMortarDrawings);
+-    twinMortarBlastFade = 128 - L.blast->frame * 6;
++    twinMortarBlastFade = 128 - FrameBy(L.blast->frame, 6);
+     twinMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&twinMortarBlastModel, battleOrderingTable + 112, 12, twinMortarPacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.curScaleZ = L.blast->frame * 240 + 0x600;
++    L.curScaleZ = FrameBy(L.blast->frame, 240) + 0x600;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -393,11 +398,11 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     twinMortarBlastModelFlags = 168;
+     twinMortarBlastModel = GetDrawingOfSet(1, twinMortarDrawings);
+-    twinMortarBlastFade = L.blast->frame * 48 + 0xc00;
++    twinMortarBlastFade = FrameBy(L.blast->frame, 48) + 0xc00;
+     twinMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&twinMortarBlastModel, battleOrderingTable + 112, 12, twinMortarPacketPointer);
+     twinMortarBlastModelFlags = 168;
+     twinMortarBlastModel = GetDrawingOfSet(4, twinMortarDrawings);
+-    twinMortarBlastFade = L.blast->frame * 96;
++    twinMortarBlastFade = FrameBy(L.blast->frame, 96);
+     twinMortarPacketPointer = DrawEffectModel((ModelDrawRequest *)&twinMortarBlastModel, battleOrderingTable + 112, 12, twinMortarPacketPointer);
+     if (battlePaused) {
+     } else {

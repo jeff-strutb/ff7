@@ -1,0 +1,34 @@
+--- a/src/battle/effect/s_baria.cpp
++++ b/src/battle/effect/s_baria.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of the barriers that flash up in front of an actor.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -110,7 +111,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     L.time = L.task->frame;
+     if (L.time < 4) {
+-        L.fadePart = (L.time << 12) / 4;
++        L.fadePart = FrameBy(L.time, 0x1000) / 4;
+         L.ownFade = 0x1000 - L.fadePart;
+     } else {
+         L.time -= 4;
+@@ -119,7 +120,7 @@
+         } else {
+             L.time -= 8;
+             if (L.time < 4) {
+-                L.fadePart = (L.time << 12) / 4;
++                L.fadePart = FrameBy(L.time, 0x1000) / 4;
+                 L.ownFade = L.fadePart;
+             } else {
+                 L.task->flags = 0xffff;
+@@ -127,6 +128,7 @@
+             }
+         }
+     }
++    SceneDraws();
+     if (!battlePaused) {
+         L.task->frame++;
+     }

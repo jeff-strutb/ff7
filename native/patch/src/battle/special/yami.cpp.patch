@@ -1,6 +1,28 @@
 --- a/src/battle/special/yami.cpp
 +++ b/src/battle/special/yami.cpp
-@@ -295,8 +295,8 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attack Confu Missile.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -189,6 +190,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     matrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);
+     confuMissileExplosionFrame = task->frame;
+     if (matrix->transZ > 0) {
+@@ -246,6 +248,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.turns[0] = 0xfc00;
+     L.turns[1] = 0xfc00;
+     L.turnZHeld = 0;
+@@ -295,14 +298,14 @@
          for (L.puff = 0; L.puff < 12; L.puff++) {
              PlaceScaledBillboard((EffectScratchVector *)L.strewnPlace, 0x2000, 0);
              confuMissileSmokeFrame = L.puff >> 1;
@@ -11,3 +33,20 @@
              confuMissilePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)confuMissileSmokeRequest, battleOrderingTable + 112, 12, confuMissilePacketPointer);
              L.strewnPlace[0] += L.puffStepX;
              L.puffZLocal += L.theStepZ;
+         }
+     }
+-    if (battlePaused) {
++    if (battlePaused && !sceneQuarter) {
+     } else {
+         PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+@@ -323,6 +326,9 @@
+                 DrawPsxPrimitive(L.dotPacket);
+             }
+         }
++    }
++    if (battlePaused) {
++    } else {
+         if (L.oneTask->frame < 20) {
+             L.oneTask->x += L.oneTask->stepX >> 3;
+             L.oneTask->y += (L.oneTask->stepY >> 3) + L.oneTask->stepD;

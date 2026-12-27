@@ -1,0 +1,57 @@
+--- a/src/battle/limit/kodou.cpp
++++ b/src/battle/limit/kodou.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 5 models and sprites from the folder
+  *      LIMIT/KODOU.
+@@ -144,7 +145,7 @@
+         if (!frames) {
+             FadeStageBrightness(0x800, 15);
+         }
+-        pulseOfLifeGlowFade = frames * -0x800 / 15 + 0x1000;
++        pulseOfLifeGlowFade = FrameBy(frames, -0x800) / 15 + 0x1000;
+     } else {
+         frames -= 15;
+         if (frames < 25) {
+@@ -155,7 +156,7 @@
+                 if (!frames) {
+                     FadeStageBrightness(0, 15);
+                 }
+-                pulseOfLifeGlowFade = frames * 0x800 / 15 + 0x800;
++                pulseOfLifeGlowFade = FrameBy(frames, 0x800) / 15 + 0x800;
+             } else {
+                 task->state = 0xffff;
+                 return;
+@@ -216,6 +217,8 @@
+     int frames;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
++    SceneTurns(&task->stepZ);
+     if (!(pulseOfLifeFlakeWorkReady & 1)) {
+         pulseOfLifeFlakeWorkReady |= 1;
+         pulseOfLifeFlakeWork = (PsxMatrix *)GetScratchpad(0);
+@@ -224,7 +227,7 @@
+     pulseOfLifeFlakeTexture = GetSpriteOfSet(2, pulseOfLifeDrawings);
+     frames = task->frame;
+     if (frames < 5) {
+-        pulseOfLifeFlakeBlue = frames * 128 / 5;
++        pulseOfLifeFlakeBlue = FrameBy(frames, 128) / 5;
+         pulseOfLifeFlakeGreen = pulseOfLifeFlakeBlue;
+         pulseOfLifeFlakeRed = pulseOfLifeFlakeGreen;
+         theSize = task->valueC;
+@@ -236,10 +239,10 @@
+         } else {
+             frames -= 20;
+             if (frames < 5) {
+-                pulseOfLifeFlakeBlue = frames * -128 / 5 + 128;
++                pulseOfLifeFlakeBlue = FrameBy(frames, -128) / 5 + 128;
+                 pulseOfLifeFlakeGreen = pulseOfLifeFlakeBlue;
+                 pulseOfLifeFlakeRed = pulseOfLifeFlakeGreen;
+-                theSize = task->valueC + (0 - task->valueC) * frames / 5;
++                theSize = task->valueC + FrameBy(frames, 0 - task->valueC) / 5;
+             } else {
+                 task->state = 0xffff;
+                 return;

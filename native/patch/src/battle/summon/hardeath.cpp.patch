@@ -1,0 +1,502 @@
+--- a/src/battle/summon/hardeath.cpp
++++ b/src/battle/summon/hardeath.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, pictures and sounds of the summon Hades.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -460,6 +461,7 @@
+ 
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, hadesSceneMatrix, (PsxMatrixNode *)hadesSceneView);
+     PsxCompMatrix((PsxMatrix *)hadesSceneView, hadesCauldronMatrix, (PsxMatrixNode *)hadesCauldronView);
++    SceneDraws();                                /* the matrices all is drawn with follow the camera */
+     if (battlePaused) {
+     } else {
+         scene = &effectTasks[currentEffectTask];
+@@ -602,6 +604,7 @@
+ 
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, hadesSceneMatrix, (PsxMatrixNode *)hadesSceneView);
+     PsxCompMatrix((PsxMatrix *)hadesSceneView, hadesCauldronMatrix, (PsxMatrixNode *)hadesCauldronView);
++    SceneDraws();                                /* the matrices all is drawn with follow the camera */
+     if (battlePaused) {
+     } else {
+         lightening = &effectTasks[currentEffectTask];
+@@ -690,6 +693,7 @@
+     } L;
+ 
+     L.flame = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.flame->stepD);
+     L.theFlameIndex = L.flame->valueE;
+     L.turnAnglesKept[0] = 0;
+     L.turnAnglesKept[1] = hadesFlameAngles[L.theFlameIndex].angle;
+@@ -703,9 +707,10 @@
+     PsxCompMatrix((PsxMatrix *)L.viewMatrixRoom, (char *)L.theSpriteMatrix, (PsxMatrixNode *)L.theSpriteMatrix);
+     hadesFlameFrame = (L.flame->frame + L.flame->valueD) % 8;
+     if (L.flame->frame < 8) {
+-        L.light = L.flame->frame * 10;
++        L.light = FrameBy(L.flame->frame, 10);
+     } else if (L.flame->frame >= hadesFlameTimes[L.theFlameIndex] - 8) {
+         L.light = 80 - (L.flame->frame - (hadesFlameTimes[L.theFlameIndex] - 8)) * 10;
++        L.light = WithinNow(L.light - PartNow(10), 255);
+     } else {
+         L.light = 80;
+     }
+@@ -840,6 +845,9 @@
+     HadesRibbonWork *work;
+     int slot;
+     int thisBandIndex;
++    int first;
++    int gone = 0;                                /* quarters of the last piece that have gone */
++    PointWork *next;
+ 
+     task = &effectTasks[currentEffectTask];
+     thisBandIndex = task->target;
+@@ -857,6 +865,18 @@
+         PsxApplyMatrixSV(AT(PsxMatrix *, (REF(work) + 208)), AT(EffectScratchVector *, (REF(work) + 40)), AT(PointWork *, (thePoints + *curTrail * 8)));
+         AddHadesTrailPoint(curTrail, thePoints + *curTrail * 8);
+     }
++    first = curTrail[1];
++    SceneMoves(&curTrail[1], &curTrail[2]);
++    if (sceneQuarter) {                          /* the head is on its way to the next point, the end to the one after the next */
++        gone = curTrail[1] != first ? sceneQuarter * 2 % 4 : 0;
++        work->turnY += PartNow(80);
++        PsxRotMatrix(AT(EffectScratchVector *, (REF(work) + 200)), AT(PsxTurnMatrix *, (REF(work) + 208)));
++        work->sideAX = 0;
++        work->sideAY = 0;
++        work->sideAZ = 0xf448;
++        PsxApplyMatrixSV(AT(PsxMatrix *, (REF(work) + 208)), AT(EffectScratchVector *, (REF(work) + 40)), AT(PointWork *, (thePoints + *curTrail * 8)));
++        AddHadesTrailPoint(curTrail, thePoints + *curTrail * 8);
++    }
+     if (!task->frame) {
+         task->frame++;
+     } else {
+@@ -872,6 +892,12 @@
+         slot = curTrail[1];
+         pieceCount = curTrail[2] - 1;
+         *(Block8 *)((char *)work + 72) = *AT(Block8 *, curTrail[slot + 5]);
++        if (gone) {
++            next = AT(PointWork *, curTrail[(slot + 1) % curTrail[3] + 5]);
++            work->cornerAX += (next->x - work->cornerAX) * gone / 4;
++            work->cornerAY += (next->y - work->cornerAY) * gone / 4;
++            work->cornerAZ += (next->z - work->cornerAZ) * gone / 4;
++        }
+         work->cornerBX = work->cornerAX;
+         work->cornerBY = work->cornerAY - 1000;
+         work->cornerBZ = work->cornerAZ;
+@@ -898,7 +924,12 @@
+             work->cornerBY = work->cornerAY - 1000;
+             work->cornerBZ = work->cornerAZ;
+             ProjectHadesRibbonEdge(work, AT(ScratchCorners *, (REF(work) + 72)), AT(TracedPoint *, (REF(work) + 80)), AT(TracedPoint *, (REF(work) + 72)));
+-            DrawHadesBandPiece(work, thisPiece, pieceCount);
++            if (sceneQuarter) {                  /* in quarters of a piece */
++                following = (pieceCount - 1) * 4 + sceneQuarter - gone;
++                DrawHadesBandPiece(work, thisPiece < pieceCount ? thisPiece * 4 - gone : following, following);
++            } else {
++                DrawHadesBandPiece(work, thisPiece, pieceCount);
++            }
+         }
+         if (task->frame >= 60) {
+             task->state = 0xffff;
+@@ -943,7 +974,7 @@
+     int lowerColour;
+     int newUpper;
+ 
+-    blend = 0x1000 / pieceCount * piece;
++    blend = sceneQuarter ? 0x1000 * piece / pieceCount : 0x1000 / pieceCount * piece;
+     farColour = AT(HadesBandColour *, (REF(ribbon) + 168));
+     PsxSetFarColour(farColour->red, farColour->green, farColour->blue);
+     PsxDpqColour(AT(ColourBytes *, (REF(ribbon) + 172)), blend, AT(ColourBytes *, (REF(ribbon) + 176)));
+@@ -1105,18 +1136,19 @@
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     L.curPuffs = AT(HadesGroundDust *, (REF(hadesParticles) + L.task->valueE * 0x1c20));
++    SceneKeeps(L.curPuffs, 300 * sizeof(HadesGroundDust));
+     hadesGroundDustRequest = GetSecondOfSet(6, hadesSet);
+     hadesGroundDustTexture = GetSpriteOfSet(6, hadesSet);
+     for (L.puff = 0; L.puff < 300; L.puff++) {
+         if (L.curPuffs[L.puff].active) {
+             hadesGroundDustFrame = L.curPuffs[L.puff].frame | 0x8000;
+             hadesGroundDustPalette = 64;
+-            hadesGroundDustScaleZ = L.curPuffs[L.puff].size;
++            hadesGroundDustScaleZ = L.curPuffs[L.puff].size + PartNow(16);
+             hadesGroundDustScaleY = hadesGroundDustScaleZ;
+             hadesGroundDustMatrix = hadesGroundDustScaleY;
+-            hadesGroundDustX = L.curPuffs[L.puff].x;
++            hadesGroundDustX = L.curPuffs[L.puff].x + PartNow(L.curPuffs[L.puff].stepX);
+             hadesGroundDustY = L.curPuffs[L.puff].y;
+-            hadesGroundDustZ = L.curPuffs[L.puff].z;
++            hadesGroundDustZ = L.curPuffs[L.puff].z + PartNow(L.curPuffs[L.puff].stepZ);
+             PsxCompMatrix((PsxMatrix *)hadesSceneView, (char *)&hadesGroundDustMatrix, (PsxMatrixNode *)L.viewMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)&hadesGroundDustMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+@@ -1199,6 +1231,7 @@
+     } L;
+ 
+     L.ground = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ground->stepY, &L.ground->valueC, &L.ground->valueD);
+     L.myTurnAngles[0] = 0;
+     L.myTurnAngles[1] = L.ground->stepY + 100;
+     L.turnZ = 0;
+@@ -1211,7 +1244,14 @@
+     L.curScaleX = L.scaleZ;
+     L.myScaleY = L.ground->valueD;
+     PsxScaleMatrix((PsxMatrix *)L.drawMatrixNow, (ScaleWork *)&L.curScaleX);
++    L.time = L.ground->frame - 22;
++    if (sceneQuarter && L.time > 0 && L.time < 32) {
++        hadesGroundY = FrameBy(L.time - 1, -12);
++    }
+     PsxCompMatrix((PsxMatrix *)hadesSceneView, hadesGroundMatrix, (PsxMatrixNode *)hadesGroundView);
++    if (sceneQuarter && L.time >= 0 && L.time < 32) { /* for the flames, which see it after it has risen */
++        hadesGroundY = L.time < 31 ? FrameBy(L.time, -12) : L.time * -12;
++    }
+     PsxCompMatrix((PsxMatrix *)hadesSceneView, (char *)L.drawMatrixNow, (PsxMatrixNode *)L.drawMatrixNow);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.drawMatrixNow);
+     PsxSetTransMatrix((PsxMatrixNode *)L.drawMatrixNow);
+@@ -1492,18 +1532,19 @@
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     L.curPuffs = AT(HadesPillarDust *, (REF(hadesParticles) + L.task->valueE * 0x1c20));
++    SceneKeeps(L.curPuffs, 300 * sizeof(HadesPillarDust));
+     hadesPillarDustRequest = GetSecondOfSet(6, hadesSet);
+     hadesPillarDustTexture = GetSpriteOfSet(6, hadesSet);
+     for (L.puff = 0; L.puff < 300; L.puff++) {
+         if (L.curPuffs[L.puff].active) {
+             hadesPillarDustFrame = L.curPuffs[L.puff].frame | 0x8000;
+             hadesPillarDustPalette = 64;
+-            hadesPillarDustScaleZ = L.curPuffs[L.puff].size;
++            hadesPillarDustScaleZ = L.curPuffs[L.puff].size + PartNow(-8);
+             hadesPillarDustScaleY = hadesPillarDustScaleZ;
+             hadesPillarDustMatrix = hadesPillarDustScaleY;
+-            hadesPillarDustX = L.curPuffs[L.puff].x;
++            hadesPillarDustX = L.curPuffs[L.puff].x + PartNow(L.curPuffs[L.puff].stepX);
+             hadesPillarDustY = L.curPuffs[L.puff].y;
+-            hadesPillarDustZ = L.curPuffs[L.puff].z;
++            hadesPillarDustZ = L.curPuffs[L.puff].z + PartNow(L.curPuffs[L.puff].stepZ);
+             PsxCompMatrix((PsxMatrix *)hadesSceneView, (char *)&hadesPillarDustMatrix, (PsxMatrixNode *)L.viewMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)&hadesPillarDustMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+@@ -1585,6 +1626,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y, &L.task->valueD);
+     L.pillarIndexValue = L.task->valueE;
+     L.myTurnAngles[0] = 0;
+     L.myTurnAngles[1] = hadesPillarTurns[L.pillarIndexValue].angle;
+@@ -1862,6 +1904,7 @@
+     } L;
+ 
+     L.flame = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.flame->stepD);
+     L.theFlameIndex = L.flame->valueE;
+     L.offsetHere[0] = hadesHolderFlameX[L.theFlameIndex].x;
+     L.offsetHere[1] = 10;
+@@ -1872,7 +1915,7 @@
+     *(int *)((char *)L.turnedYZ + 6) += hadesHolderViewZ;
+     hadesHolderFlameFrame = (L.flame->frame + L.flame->valueD) % 8;
+     if (L.flame->frame < 8) {
+-        L.light = L.flame->frame * 10;
++        L.light = FrameBy(L.flame->frame, 10);
+     } else {
+         L.light = 80;
+     }
+@@ -1981,6 +2024,7 @@
+     } L;
+ 
+     L.holder = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.holder->stepX);
+     L.myTurnAngles[0] = 0;
+     L.myTurnAngles[1] = 612;
+     L.turnZ = 0;
+@@ -2011,7 +2055,7 @@
+     L.request->palette = 0;
+     if (L.holder->frame < 12) {
+         L.request->flags |= 8;
+-        L.request->fade = 0x1000 - L.holder->frame * 341;
++        L.request->fade = 0x1000 - FrameBy(L.holder->frame, 341);
+         L.request->model = GetDrawingOfSet(9, hadesSet);
+     }
+     PsxSetFarColour(0, 0, 0);
+@@ -2111,6 +2155,7 @@
+     int slot;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueC);
+     work = (HadesRibbonWork *)GetScratchpad(0);
+     curTrail = AT(int *, (task->valueE * 276 + REF(&hadesTrails[0].head)));
+     trailPointsAt = AT(HadesShaftPoint *, (task->valueE * 512 + REF(hadesTrailPoints)));
+@@ -2118,7 +2163,7 @@
+     work->turnY = task->stepY;
+     work->turnZ = 0;
+     PsxRotMatrix(AT(EffectScratchVector *, (REF(work) + 200)), AT(PsxTurnMatrix *, (REF(work) + 208)));
+-    if (!task->frame) {
++    if (!task->frame && !sceneBetween) {
+         work->sideAX = 0;
+         work->sideAY = 0;
+         work->sideAZ = -task->valueD;
+@@ -2300,9 +2345,17 @@
+         *(Block8 *)(AT(char *, onePoints) + *curTrail * 8) = *(Block8 *)((char *)task + 4);
+         AddHadesTrailPoint(curTrail, onePoints + *curTrail * 8);
+     }
++    if (sceneQuarter && task->frame >= 2 && task->frame < 4) { /* on its way to the next height */
++        task->y += PartNow(task->pictureIndex);
++        *(Block8 *)(AT(char *, onePoints) + *curTrail * 8) = *(Block8 *)((char *)task + 4);
++        AddHadesTrailPoint(curTrail, onePoints + *curTrail * 8);
++    }
+     if (!task->frame) {
+         task->frame++;
+     } else {
++        for (slot = 0; slot < 3; slot++) {
++            SceneMoves((u8 *)&hadesWallHighColour + slot, (u8 *)&hadesWallLowColour + slot);
++        }
+         work->headColour = hadesWallHighColour;
+         work->edgeColourNow = hadesWallLowColour;
+         work->tailColour = hadesWallLowColour;
+@@ -2332,7 +2385,12 @@
+                 hadesWallCorners[ownCorner].y = work->lineY;
+             }
+             ProjectHadesWallRing(work, 32);
+-            DrawHadesWallPiece(work, pieceKept, pieceCount, 32);
++            if (sceneQuarter && task->frame >= 2 && task->frame < 4) { /* in quarters of a piece */
++                following = (pieceCount - 1) * 4 + sceneQuarter;
++                DrawHadesWallPiece(work, pieceKept < pieceCount ? pieceKept * 4 : following, following, 32);
++            } else {
++                DrawHadesWallPiece(work, pieceKept, pieceCount, 32);
++            }
+         }
+         if (battlePaused) {
+         } else {
+@@ -2392,7 +2450,7 @@
+     int theOldColour;
+     int newColour;
+ 
+-    corner = 0x1000 / pieceCount * piece;
++    corner = sceneQuarter ? 0x1000 * piece / pieceCount : 0x1000 / pieceCount * piece;
+     myFarColour = AT(HadesWallColour *, (REF(ribbon) + 168));
+     PsxSetFarColour(myFarColour->red, myFarColour->green, myFarColour->blue);
+     PsxDpqColour(AT(ColourBytes *, (REF(ribbon) + 172)), corner, AT(ColourBytes *, (REF(ribbon) + 176)));
+@@ -2549,18 +2607,22 @@
+ 
+     L.smoke = &effectTasks[currentEffectTask];
+     L.puffs = hadesParticles + 1500;
++    SceneKeeps(L.puffs, 200 * sizeof(HadesSmokePuff));
+     hadesSmokeRequest = GetSecondOfSet(6, hadesSet);
+     hadesSmokeTexture = GetSpriteOfSet(6, hadesSet);
+     for (L.puff = 0; L.puff < 200; L.puff++) {
+         if (L.puffs[L.puff].active) {
+             hadesSmokeFrame = L.puffs[L.puff].frame;
+             hadesSmokeColour = hadesSmokeColours[L.puffs[L.puff].colourIndex];
+-            hadesSmokeScaleZ = L.puffs[L.puff].size;
++            hadesSmokeScaleZ = L.puffs[L.puff].size - PartNow(L.puffs[L.puff].shrinkStep);
++            if (sceneQuarter && hadesSmokeScaleZ < 0) {
++                hadesSmokeScaleZ = 0;
++            }
+             hadesSmokeScaleY = hadesSmokeScaleZ;
+             hadesSmokeMatrix = hadesSmokeScaleY;
+-            hadesSmokeX = L.puffs[L.puff].x;
+-            hadesSmokeY = L.puffs[L.puff].y;
+-            hadesSmokeZ = L.puffs[L.puff].z;
++            hadesSmokeX = L.puffs[L.puff].x + PartNow(L.puffs[L.puff].stepX);
++            hadesSmokeY = L.puffs[L.puff].y + PartNow(L.puffs[L.puff].stepY);
++            hadesSmokeZ = L.puffs[L.puff].z + PartNow(L.puffs[L.puff].stepZ);
+             PsxCompMatrix((PsxMatrix *)hadesCauldronView, (char *)&hadesSmokeMatrix, (PsxMatrixNode *)L.viewMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)&hadesSmokeMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+@@ -2667,7 +2729,8 @@
+     } L;
+ 
+     L.column = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    if (hadesSceneEnded < 0) {
++    SceneMoves(&L.column->valueC);
++    if (hadesSceneEnded < 0 && !sceneBetween) {
+         L.column->state = 0xffff;
+     } else {
+         L.myTurnAngles[0] = 0;
+@@ -2691,7 +2754,7 @@
+         L.request->texturePage = 32;
+         L.request->palette = 0;
+         if (L.column->frame >= 8) {
+-            L.request->fade -= (L.column->frame - 8) * 21;
++            L.request->fade = WithinNow(128 - FrameBy(L.column->frame - 8, 21), 128);
+         }
+         L.request->model = GetDrawingOfSet(7, hadesSet);
+         battlePacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -2732,6 +2795,16 @@
+         }
+         starter->frame++;
+     }
++}
++
++/* the colour of a puff on its way from red to blue or back */
++static int GetHadesPuffColour(int red, int blue, int colourStep, int turningBlue)
++{
++    const int part = PartNow(turningBlue ? colourStep : -colourStep);
++
++    red -= part;
++    blue += part;
++    return (red < 0 ? 0 : red) | (blue < 0 ? 0 : blue) << 16;
+ }
+ 
+ /* WHAT IT DOES: Moves and draws the clouds that are thrown up out of the cauldron.
+@@ -2757,18 +2830,22 @@
+ 
+     L.task = &effectTasks[currentEffectTask];
+     L.onePuffs = AT(HadesSprayPuff *, (REF(hadesParticles) + 0x9f60));
++    SceneKeeps(L.onePuffs, 300 * sizeof(HadesSprayPuff));
+     hadesSprayRequest = GetSecondOfSet(6, hadesSet);
+     hadesSprayTexture = GetSpriteOfSet(6, hadesSet);
+     for (L.puff = 0; L.puff < 300; L.puff++) {
+         if (L.onePuffs[L.puff].active) {
+             hadesSprayFrame = L.onePuffs[L.puff].frame & 0xf;
+             hadesSprayColour = *(int *)((char *)L.onePuffs + L.puff * 32 + 20) | 0x2e000000;
+-            hadesSprayScaleZ = L.onePuffs[L.puff].size;
++            if (sceneQuarter) {
++                hadesSprayColour = GetHadesPuffColour(L.onePuffs[L.puff].red, L.onePuffs[L.puff].blue, L.onePuffs[L.puff].colourStep, L.onePuffs[L.puff].turningBlue) | 0x2e000000;
++            }
++            hadesSprayScaleZ = L.onePuffs[L.puff].size + PartNow(L.onePuffs[L.puff].growStep);
+             hadesSprayScaleY = hadesSprayScaleZ;
+             hadesSprayMatrix = hadesSprayScaleY;
+-            hadesSprayX = L.onePuffs[L.puff].x;
+-            hadesSprayY = L.onePuffs[L.puff].y;
+-            hadesSprayZ = L.onePuffs[L.puff].z;
++            hadesSprayX = L.onePuffs[L.puff].x + PartNow(L.onePuffs[L.puff].stepX);
++            hadesSprayY = L.onePuffs[L.puff].y + PartNow(L.onePuffs[L.puff].stepY);
++            hadesSprayZ = L.onePuffs[L.puff].z + PartNow(L.onePuffs[L.puff].stepZ);
+             PsxCompMatrix((PsxMatrix *)hadesCauldronView, (char *)&hadesSprayMatrix, (PsxMatrixNode *)L.viewMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)&hadesSprayMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+@@ -2849,9 +2926,8 @@
+ }
+ 
+ /* WHAT IT DOES: Starts the smoke that goes over to the targets.
+- * HOW: Waits until frame 2. It empties the first word of 300 records of 32 bytes in the block
+- *      of the spray, although the cloud keeps its particles in the first blocks with 24 bytes
+- *      each. The record of the new task is worked out but not used.
++ * HOW: Waits until frame 2 and empties the 430 particles of the cloud, which lie in the first
++ *      blocks. The record of the new task is worked out but not used.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x004BD38F ff7 StartHadesSmokeCloud */
+@@ -2866,8 +2942,8 @@
+         starter = &effectTasks[currentEffectTask];
+         if (starter->frame == 2) {
+             cloudTask = StartEffectTask(REF(RunHadesSmokeCloud)) * 32 + REF(&effectTasks[0].state);
+-            for (indexKept = 0; indexKept < 300; indexKept++) {
+-                *(s16 *)((char *)hadesParticles + indexKept * 32 + 0x9f60) = 0;
++            for (indexKept = 0; indexKept < 430; indexKept++) {
++                *(s16 *)((char *)hadesParticles + indexKept * 24) = 0;
+             }
+             starter->state = 0xffff;
+         }
+@@ -2898,6 +2974,7 @@
+ 
+     cloud = &effectTasks[currentEffectTask];
+     puffs = hadesParticles;
++    SceneKeeps(puffs, 430 * sizeof(HadesSmokePuff));
+     work = (HadesCloudWork *)GetScratchpad(0);
+     *(Block30 *)((char *)work + 32) = *(Block30 *)hadesCauldronView;
+     work->m21 = 0;
+@@ -2947,6 +3024,37 @@
+     }
+ }
+ 
++/* The way a puff takes next at a place: that of the nearest point of the current with a half of that of the second. */
++static void GetHadesCurrent(HadesCloudWork *work, const int *place, int slowness, int *way)
++{
++    const s16 *point;
++    const s16 *nearest = 0;
++    const s16 *second = 0;
++    int nearestDistance = 0x7fffffff;
++    int secondDistance = 0x7fffffff;
++    int distance;
++    int index;
++
++    for (index = 0; index < 20; index++) {
++        point = (const s16 *)((char *)work + index * 16 + 140);
++        distance = ff7_abs(place[0] - point[0]) + ff7_abs(place[1] - point[1]) + ff7_abs(place[2] - point[2]);
++        if (distance < nearestDistance) {
++            if (nearestDistance < secondDistance) {
++                secondDistance = nearestDistance;
++                second = nearest;
++            }
++            nearestDistance = distance;
++            nearest = point;
++        }
++    }
++    if (!second) {                               /* as DrawHadesSmokeCloud: the first point */
++        second = (const s16 *)((char *)work + 140);
++    }
++    for (index = 0; index < 3; index++) {
++        way[index] = nearest[4 + index] / slowness + (second[4 + index] >> 1) / slowness;
++    }
++}
++
+ /* WHAT IT DOES: Moves and draws the puffs of the smoke that goes over to the targets.
+  * HOW: For each puff the two nearest of the 20 points of the current are looked for, with the
+  *      sum of the distances along the three axes. The puff moves with the current of the
+@@ -2968,6 +3076,9 @@
+     int placeZValue;
+     int placeY;
+     int theStepZ;
++    int place[3];
++    int way[3];
++    s16 *sizeNow;
+ 
+     for (puff = 0; puff < 430; puff++) {
+         if (!*(s16 *)((char *)puffs + puff * 24)) {
+@@ -3000,7 +3111,26 @@
+         slowness = *(s16 *)((char *)puffs + puff * 24 + 20);
+         work->pictureFrame = *(s16 *)((char *)puffs + puff * 24) & 0xf;
+         work->colour = *(int *)((char *)puffs + puff * 24 + 12) | 0x2e000000;
+-        if (battlePaused) {
++        if (sceneQuarter) {                      /* it moves before it is drawn: that step and a part of the next */
++            place[0] = puffX;
++            place[1] = placeY;
++            place[2] = placeZValue;
++            GetHadesCurrent(work, place, slowness, way);
++            stepX = way[0];
++            stepY = way[1];
++            theStepZ = way[2];
++            place[0] += stepX;
++            place[1] += stepY;
++            place[2] += theStepZ;
++            GetHadesCurrent(work, place, slowness > 5 ? slowness - 1 : slowness, way);
++            stepX += PartNow(way[0]);
++            stepY += PartNow(way[1]);
++            theStepZ += PartNow(way[2]);
++            sizeNow = (s16 *)((char *)puffs + puff * 24 + 22);
++            *sizeNow += *sizeNow >> 5;
++            *sizeNow += PartNow(*sizeNow >> 5);
++            work->colour = GetHadesPuffColour(sizeNow[-5], sizeNow[-4], sizeNow[-3], sizeNow[-2]) | 0x2e000000;
++        } else if (battlePaused) {
+             theStepZ = 0;
+             stepY = theStepZ;
+             stepX = stepY;
+@@ -3160,6 +3290,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneDraws();                                /* its colour may change before it is drawn */
++    SceneMoves(&L.task->stepY, &L.task->valueC);
+     L.myTurnAngles[0] = 0;
+     L.myTurnAngles[1] = L.task->stepY;
+     L.turnZ = 0;
+@@ -3187,7 +3319,7 @@
+         if (L.following >= 4) {
+             L.following = 0;
+         }
+-        L.progress = 0x1000 / L.task->stepD * L.remainder;
++        L.progress = FrameBy(L.remainder, 0x1000 / L.task->stepD);
+         L.drawing->ringColour = hadesRingColours[L.myColourIndex];
+         L.drawing->nextRingColour = hadesRingColours[L.following];
+         if (L.remainder == L.task->stepD - 1 && !battlePaused) {
+@@ -3211,7 +3343,7 @@
+         *(u8 *)((char *)L.drawing + 314) = 0;
+         *(u8 *)((char *)L.drawing + 313) = 0;
+         *(u8 *)((char *)L.drawing + 312) = 0;
+-        L.progress = (L.task->frame - 22) * 682;
++        L.progress = WithinNow(FrameBy(L.task->frame - 22, 682), 0x1000);
+     }
+     battlePacketPointer = DrawHadesRing(L.drawing, L.progress);
+     if (L.task->frame >= 28) {

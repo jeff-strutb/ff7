@@ -1,0 +1,56 @@
+--- a/src/battle/limit3/hiwind.cpp
++++ b/src/battle/limit3/hiwind.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Highwind, Cid's last limit break, in which his
+  *      airship fires its missiles.
+@@ -167,6 +169,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&highwindLimitScreenLight);
+     battlePacketPointer = AddScreenColour(highwindLimitScreenLight, highwindLimitScreenLight, highwindLimitScreenLight);
+     if (battlePaused) {
+     } else {
+@@ -229,6 +232,7 @@
+         SLOT ref<EffectTask> effect;
+         SLOT int screenMatrix[8];
+     } L;
++    static KEPT s16 shifts[100];                      /* the row of colours each flame has */
+ 
+     L.effect = &effectTasks[currentEffectTask];
+     highwindLimitFlameAnimation = GetSecondOfSet(3, highwindLimitDrawings);
+@@ -242,7 +246,12 @@
+     PsxScaleMatrix((PsxMatrix *)L.screenMatrix, (ScaleWork *)highwindLimitFlameScale);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    highwindLimitFlamePaletteShift++;
++    if (battlePaused) {
++        highwindLimitFlamePaletteShift = shifts[currentEffectTask];
++    } else {
++        highwindLimitFlamePaletteShift++;
++        shifts[currentEffectTask] = highwindLimitFlamePaletteShift;
++    }
+     highwindLimitFlameFrame = L.effect->frame;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&highwindLimitFlameAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+@@ -273,6 +282,7 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z, &L.current->stepY);
+     highwindLimitMissileModel = GetDrawingOfSet(0, highwindLimitDrawings);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.current) + 12)), (PsxMatrix *)L.modelMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)highwindLimitMissileAngles, (PsxMatrix *)L.otherMatrix);
+@@ -379,7 +389,7 @@
+     L.effect = &effectTasks[currentEffectTask];
+     highwindLimitPillarModel = GetDrawingOfSet(1, highwindLimitDrawings);
+     PsxRotMatrix((EffectScratchVector *)highwindLimitPillarAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    highwindLimitPillarDepth = (20 - L.effect->frame) * 0x640;
++    highwindLimitPillarDepth = (20 - L.effect->frame) * 0x640 - PartNow(0x640);
+     highwindLimitPillarWidth = highwindLimitPillarDepth;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&highwindLimitPillarWidth);
+     *(int *)((char *)L.shiftXY + 2) = L.effect->x;

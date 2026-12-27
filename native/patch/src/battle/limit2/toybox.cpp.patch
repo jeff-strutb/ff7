@@ -1,0 +1,41 @@
+--- a/src/battle/limit2/toybox.cpp
++++ b/src/battle/limit2/toybox.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Toy Box, the limit break of Cait Sith's slots
+  *      that drops things on the enemies.
+@@ -198,6 +199,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->valueB);
+     L.turns[0] = 0;
+     L.turns[1] = 0;
+     L.angleZ = L.task->stepX;
+@@ -309,6 +312,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     toyBoxHammerPuffTexture = GetSpriteOfSet(0, toyBoxDrawings);
+     toyBoxHammerPuffColumn = task->frame * 32;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueB, 0);
+@@ -388,6 +392,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepC);
+     L.curAngles[0] = 0;
+     L.curAngles[1] = L.task->stepX;
+     L.turnAboutZ = 0;
+@@ -489,6 +494,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     toyBoxDropPuffAnimation = GetSecondOfSet(0, toyBoxDrawings);
+     toyBoxDropPuffTexture = GetSpriteOfSet(0, toyBoxDrawings);
+     toyBoxDropPuffFrame = task->frame;

@@ -1,0 +1,46 @@
+--- a/src/battle/magic/baria.cpp
++++ b/src/battle/magic/baria.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of the spell Barrier.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -189,10 +190,10 @@
+             return;
+         }
+         modelFlagsHere = *(u16 *)&task->valueD | 8;
+-        scale->scaleZ = (theEndFrame * 0xc00 / 8 + 0xc00) * barrierSpellSize >> 12;
++        scale->scaleZ = (FrameBy(theEndFrame, 0xc00) / 8 + 0xc00) * barrierSpellSize >> 12;
+         scale->scaleY = scale->scaleZ;
+         scale->scaleX = scale->scaleY;
+-        thisFade = (theEndFrame << 12) / 8;
++        thisFade = FrameBy(theEndFrame, 0x1000) / 8;
+         barrierSpellRequestA = GetDrawingOfSet(2, barrierSpellSet);
+     }
+     PsxSetFarColour(0, 0, 0);
+@@ -240,7 +241,7 @@
+     theEndFrame = task->frame + task->state + (-17);
+     if (theEndFrame < 0) {
+         if (task->frame < 6) {
+-            scale->scaleZ = task->frame * 0xc00 / 6 * barrierSpellSize >> 12;
++            scale->scaleZ = FrameBy(task->frame, 0xc00) / 6 * barrierSpellSize >> 12;
+             scale->scaleY = scale->scaleZ;
+             scale->scaleX = scale->scaleY;
+         } else {
+@@ -260,13 +261,13 @@
+             return;
+         }
+         modelFlagsHere = *(u16 *)&task->valueD | 8;
+-        placeScale->scaleZ = (theEndFrame * 0xc00 / 8 + 0xc00) * barrierSpellSize >> 12;
++        placeScale->scaleZ = (FrameBy(theEndFrame, 0xc00) / 8 + 0xc00) * barrierSpellSize >> 12;
+         placeScale->scaleY = placeScale->scaleZ;
+         placeScale->scaleX = placeScale->scaleY;
+         scale->scaleZ = placeScale->scaleX;
+         scale->scaleY = scale->scaleZ;
+         scale->scaleX = scale->scaleY;
+-        thisFade = (theEndFrame << 12) / 8;
++        thisFade = FrameBy(theEndFrame, 0x1000) / 8;
+         barrierSpellRequestB = GetDrawingOfSet(3, barrierSpellSet);
+     }
+     PsxSetFarColour(0, 0, 0);

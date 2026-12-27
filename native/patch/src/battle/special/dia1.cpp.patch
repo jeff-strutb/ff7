@@ -1,0 +1,63 @@
+--- a/src/battle/special/dia1.cpp
++++ b/src/battle/special/dia1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the first diamond card: 4 models and 2 sprites from the
+  *      folder SPECIAL/DIA1.
+@@ -203,8 +204,9 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
+     if (L.card->frame <= 8) {
+-        L.tipAngle = L.card->frame * 128;
++        L.tipAngle = WithinNow(FrameBy(L.card->frame, 128), 0x400);
+     } else {
+         L.tipAngle = 0x400;
+     }
+@@ -280,6 +282,8 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
++    SceneTurns(&L.card->valueC);
+     L.tilt[0] = 0x400;
+     L.tilt[1] = 0;
+     L.tiltAngleZ = 0;
+@@ -355,6 +359,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -378,7 +383,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+         L.request->model = GetDrawingOfSet(1, diamondCoinDrawings);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -674,6 +679,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
++    SceneTurns(&L.task->valueC, &L.task->valueD);
+     L.thisTurn[0] = L.task->valueC;
+     L.thisTurn[1] = 0;
+     L.turnZ = L.task->valueD;
+@@ -697,7 +704,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 24) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 24) * 21;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 24, 21), 128);
+         L.request->model = GetDrawingOfSet(5, diamondCoinDrawings);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

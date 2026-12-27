@@ -1,0 +1,18 @@
+--- a/src/battle/special/hikari3.cpp
++++ b/src/battle/special/hikari3.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      HIKARI3, light, unless they are there already.
+@@ -183,7 +184,8 @@
+     s16 *task;
+ 
+     task = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+-    battlePacketPointer = AddScreenColour(hikari3Red, 0, 0);
++    SceneMoves(&hikari3Red);
++    battlePacketPointer = AddScreenColour(WithinNow(hikari3Red, 255), 0, 0);
+     if (battlePaused) {
+     } else {
+         hikari3Red += hikari3RedStep;

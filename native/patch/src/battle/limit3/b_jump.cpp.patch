@@ -1,0 +1,16 @@
+--- a/src/battle/limit3/b_jump.cpp
++++ b/src/battle/limit3/b_jump.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of Boost Jump, Cid's first limit break.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -149,6 +150,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     boostJumpDustAnimation = GetSecondOfSet(0, boostJumpDrawings);
+     boostJumpDustTexture = GetSpriteOfSet(0, boostJumpDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);

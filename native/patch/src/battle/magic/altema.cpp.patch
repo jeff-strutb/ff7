@@ -1,0 +1,134 @@
+--- a/src/battle/magic/altema.cpp
++++ b/src/battle/magic/altema.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings and the sounds of the spell Ultima.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -143,6 +144,7 @@
+     int unused;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     ultimaSparkTexture = GetBattleTexture(1, battleResources);
+     if (task->stepC) {
+         ultimaSparkColumn = (15 - task->frame >> 2) * 32;
+@@ -193,6 +195,7 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepX);
+     L.thisAngles[0] = 0;
+     L.thisAngles[1] = 0;
+     L.angleZ = 0;
+@@ -252,7 +255,7 @@
+         bandWork->depthShift = REF(GetPrimitiveBuffer());
+         bandWork->bandHeight = 6;
+         bandWork->bandCount = 30;
+-        bandWork->bandColour = oneTask->level;
++        bandWork->bandColour = oneTask->level + PartNow(8) * 0x10101;
+         effectPacketPointer = (PsxTexturedPacket *)DrawUltimaWhiteBands(bandWork, oneTask->frame);
+     } else {
+         bandWork = (ModelDrawWork *)GetScratchpad(0);
+@@ -262,6 +265,9 @@
+         bandWork->bandCount = 30;
+         bandWork->bandColour = oneTask->levelStep;
+         effectPacketPointer = (PsxTexturedPacket *)DrawUltimaOpeningBands(bandWork, oneTask->frame - 32);
++    }
++    if (battlePaused) {                          /* the rest starts and frees things */
++        return;
+     }
+     if (oneTask->frame == 32) {
+         tunnel = (MovingEffectTask *)&effectTasks[StartEffectTask(REF(RunUltimaTunnel))];
+@@ -353,7 +359,7 @@
+     PsxScaleMatrix((PsxMatrix *)ultimaTunnelMatrix, (ScaleWork *)&L.curScaleX);
+     ultimaTunnelTurnZ = 0;
+     ultimaTunnelTurn = ultimaTunnelTurnZ;
+-    ultimaTunnelTurnY = L.tunnel->frame * -L.tunnel->valueC - 500;
++    ultimaTunnelTurnY = FrameBy(L.tunnel->frame, -L.tunnel->valueC) - 500;
+     PsxRotMatrix((EffectScratchVector *)&ultimaTunnelTurn, (PsxTurnMatrix *)ultimaTunnelMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)ultimaTunnelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)ultimaTunnelMatrix);
+@@ -369,7 +375,7 @@
+         L.tunnel->state = 0xffff;
+     }
+     if (L.tunnel->frame >= 28) {
+-        L.request->fade -= (L.tunnel->frame - 28) * 10;
++        L.request->fade -= FrameBy(L.tunnel->frame - 28, 10);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (battlePaused) {
+@@ -434,6 +440,32 @@
+     return packetNow;
+ }
+ 
++/* The colour of the outer edge of an opening band, counted from the first one drawn. The step of the brightness gets
++ * smaller by 2 a frame, down to 1. */
++static int OpeningBandColour(int step, int number, int innerColour)
++{
++    if (sceneQuarter) {
++        const int grey = step & 0xff, next = grey > 3 ? grey - 2 : 1;
++        const int light = number * (grey * 4 + (next - grey) * sceneQuarter) / 4;
++
++        return (light > 255 ? 255 : light) * 0x10101;
++    }
++    innerColour += step;
++    return innerColour > 0xffffff ? 0xffffff : innerColour;
++}
++
++/* the middle opens by one band of 6 lines in a frame; the screen ends at 0 and 360 */
++static void MoveOpeningBand(PsxShadedQuadShorts *band, int direction)
++{
++    s16 *const heights[4] = {&band->y0, &band->y1, &band->y2, &band->y3};
++
++    for (int i = 0; i < 4 && sceneQuarter; i++) {
++        const int height = *heights[i] + PartNow(6) * direction;
++
++        *heights[i] = height < 0 ? 0 : height > 360 ? 360 : height;
++    }
++}
++
+ /* WHAT IT DOES: Draws bands from the middle line of the screen up and then down, dark in the
+  *      middle and brighter to the edges.
+  * HOW: The middle line is row 90. Bands whose number is below the frame are left out, so that
+@@ -481,10 +513,7 @@
+         *(int *)((char *)packetNow + 16) = right;
+         packetNow->colour3 = oneColour;
+         packetNow->colour2 = oneColour;
+-        oneColour += shadeStep;
+-        if (oneColour > 0xffffff) {
+-            oneColour = 0xffffff;
+-        }
++        oneColour = OpeningBandColour(shadeStep, band - frame + 1, oneColour);
+         packetNow->colour1 = oneColour;
+         packetNow->colour0 = oneColour;
+         packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+@@ -497,6 +526,7 @@
+         packetNow->y0 <<= 1;
+         packetNow->x3 <<= 1;
+         packetNow->y3 <<= 1;
++        MoveOpeningBand(packetNow, -1);
+         SetPrimitiveDepth(0.2f, 1.0f);
+         DrawPsxPrimitive((PsxPacket *)packetNow);
+     }
+@@ -518,10 +548,7 @@
+         *(int *)((char *)packetNow + 32) = right;
+         packetNow->colour1 = oneColour;
+         packetNow->colour0 = oneColour;
+-        oneColour += shadeStep;
+-        if (oneColour > 0xffffff) {
+-            oneColour = 0xffffff;
+-        }
++        oneColour = OpeningBandColour(shadeStep, band - frame + 1, oneColour);
+         packetNow->colour3 = oneColour;
+         packetNow->colour2 = oneColour;
+         packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+@@ -534,6 +561,7 @@
+         packetNow->y0 <<= 1;
+         packetNow->x3 <<= 1;
+         packetNow->y3 <<= 1;
++        MoveOpeningBand(packetNow, 1);
+         SetPrimitiveDepth(0.2f, 1.0f);
+         DrawPsxPrimitive((PsxPacket *)packetNow);
+     }

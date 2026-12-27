@@ -1,0 +1,59 @@
+--- a/src/battle/special/daisenp.cpp
++++ b/src/battle/special/daisenp.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the great whirlwind: one sprite from the folder
+  *      special/daisenp.
+@@ -254,6 +255,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y, &L.task->stepZ, &L.task->valueB);
++    SceneTurns(&L.task->stepX);
+     greatWhirlwindPuffFrame = L.task->frame;
+     L.turn[0] = 0;
+     L.turn[1] = L.task->stepX;
+@@ -303,6 +306,7 @@
+         SLOT int curPlace;
+         SLOT int indexKept;
+     } L;
++    GreatWhirlwindDust dust;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     greatWhirlwindDustFrame = L.task->frame;
+@@ -310,17 +314,27 @@
+     greatWhirlwindDustAnimation = GetSecondOfSet(0, whirlwindDrawings);
+     greatWhirlwindDustTexture = GetSpriteOfSet(0, whirlwindDrawings);
+     for (L.indexKept = 0; L.indexKept < 4; L.indexKept++) {
+-        if (!battlePaused) {
++        if (!battlePaused || sceneQuarter) {
+             L.directionX = greatWhirlwindMiddleX - greatWhirlwindDustPlaces[L.curPlace].x;
+             L.directionY = greatWhirlwindMiddleY - greatWhirlwindDustPlaces[L.curPlace].y;
+             L.inwardZ = greatWhirlwindMiddleZ - greatWhirlwindDustPlaces[L.curPlace].z;
+             L.distance = PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+             L.distance = PsxSquareRoot0(L.distance) >> 5;
+-            greatWhirlwindDustPlaces[L.curPlace].x += L.distance * L.directionX >> 12;
+-            greatWhirlwindDustPlaces[L.curPlace].y += L.distance * L.directionY >> 12;
+-            greatWhirlwindDustPlaces[L.curPlace].z += L.distance * L.inwardZ >> 12;
+-        }
+-        PlaceScaledBillboard(AT(EffectScratchVector *, (REF(&greatWhirlwindDustPlaces[0].x) + L.curPlace * 8)), greatWhirlwindDustPlaces[L.curPlace].size, -(greatWhirlwindDustPlaces[L.curPlace].size >> 2));
++            dust = greatWhirlwindDustPlaces[L.curPlace];
++            if (sceneQuarter) {                  /* a part of the next step */
++                dust.x += PartNow(L.distance * L.directionX >> 12);
++                dust.y += PartNow(L.distance * L.directionY >> 12);
++                dust.z += PartNow(L.distance * L.inwardZ >> 12);
++            } else {
++                greatWhirlwindDustPlaces[L.curPlace].x += L.distance * L.directionX >> 12;
++                greatWhirlwindDustPlaces[L.curPlace].y += L.distance * L.directionY >> 12;
++                greatWhirlwindDustPlaces[L.curPlace].z += L.distance * L.inwardZ >> 12;
++                dust = greatWhirlwindDustPlaces[L.curPlace];
++            }
++        } else {
++            dust = greatWhirlwindDustPlaces[L.curPlace];
++        }
++        PlaceScaledBillboard((EffectScratchVector *)&dust, dust.size, -(dust.size >> 2));
+         effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greatWhirlwindDustAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+         L.curPlace++;
+         if (L.curPlace >= 311) {

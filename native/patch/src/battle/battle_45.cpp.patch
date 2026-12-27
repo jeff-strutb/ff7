@@ -1,6 +1,12 @@
 --- a/src/battle/battle_45.cpp
 +++ b/src/battle/battle_45.cpp
-@@ -104,6 +104,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the effect of limit attack 58, Cait Sith's Toy Soldier, with its targets
+  *      and its actor.
+@@ -104,6 +105,9 @@
              PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 204);
          }
          if (thisTask->frame == 58) {
@@ -10,3 +16,28 @@
              flashTask = StartEffectTask(REF(DrawToySoldierFlashes)) * 32 + REF(&effectTasks[0].state);
              PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 454);
          }
+@@ -147,6 +151,14 @@
+     L.task = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, toySoldierMatrix, (PsxMatrixNode *)toySoldierViewMatrix);
+     for (L.gunVal = 0; L.gunVal < 6; L.gunVal++) {
++        if (sceneQuarter) {                      /* the guns that flashed on the beat, whatever they do next */
++            const int after = toySoldierGunStates[L.gunVal];
++            SceneMoves(&toySoldierGunStates[L.gunVal]);
++            if (toySoldierGunStates[L.gunVal] == after) {
++                continue;
++            }
++            toySoldierGunStates[L.gunVal] = after >= 32 ? after : (toySoldierGunStates[L.gunVal] * SCENE_TICKS - after * sceneQuarter) / (SCENE_TICKS - sceneQuarter);
++        }
+         if (toySoldierGunStates[L.gunVal]) {
+             if (toySoldierGunStates[L.gunVal] == 1) {
+                 L.chance = ff7_rand() % 2;
+@@ -154,6 +166,9 @@
+                     toySoldierGunStates[L.gunVal] = (ff7_rand() % 6 + 1) * 32;
+                 }
+             } else {
++                if (!sceneBetween) {
++                    SceneMoves(&toySoldierGunStates[L.gunVal]);
++                }
+                 toySoldierFlashColumn = toySoldierGunStates[L.gunVal] & ~0xf;
+                 toySoldierGunX = toySoldierGunPlaces[L.gunVal];
+                 toySoldierGunY = -50;

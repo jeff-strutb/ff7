@@ -1,0 +1,159 @@
+--- a/src/battle/special/syaku.cpp
++++ b/src/battle/special/syaku.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attacks Wave Artillery and Golem Laser.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -201,7 +208,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(waveArtilleryRedLevel, 0, 0);
++    battlePacketPointer = AddScreenColour(LightNow(waveArtilleryRedLevel, task->frame < 16 ? 15 : task->frame > 34 ? -15 : 0, 1), 0, 0);
+     if (battlePaused) {
+     } else {
+         if (task->frame < 16) {
+@@ -242,7 +249,7 @@
+     waveArtilleryFlashRequest = GetDrawingOfSet(6, waveArtillerySet);
+     PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryFlashAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -253,7 +260,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveArtilleryFlashFade = L.task->frame * 256;
++    waveArtilleryFlashFade = FrameBy(L.task->frame, 256);
+     waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryFlashRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -275,6 +282,7 @@
+     SmokeEffectTask *task;
+ 
+     task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     waveArtilleryExplosionAnimation = GetSecondOfSet(14, waveArtillerySet);
+     waveArtilleryExplosionTexture = GetSpriteOfSet(14, waveArtillerySet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);
+@@ -308,7 +316,7 @@
+     waveArtilleryLightAnimation = GetSecondOfSet(11, waveArtillerySet);
+     waveArtilleryLightTexture = GetSpriteOfSet(11, waveArtillerySet);
+     swell = PsxSin(light->frame * 51) * 128 >> 12;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), swell * 128 + 0x1000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), WayNow(swell * 128, (PsxSin((light->frame + 1) * 51) * 128 >> 12) * 128) + 0x1000, 0);
+     waveArtilleryLightFrame = light->frame % 2;
+     waveArtilleryPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryLightAnimation, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     if (!battlePaused) {
+@@ -345,9 +353,9 @@
+     L.task = &effectTasks[currentEffectTask];
+     PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryWaveAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = 0x4000 - L.task->frame * 300;
++    L.scaleZ = 0x4000 - FrameBy(L.task->frame, 300);
+     L.scaleX = L.scaleZ;
+-    L.curScaleY = L.task->frame * 900;
++    L.curScaleY = FrameBy(L.task->frame, 900);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+@@ -356,7 +364,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveArtilleryWaveFade = 0x1000 - waveArtilleryWaveLevel * 256;
++    waveArtilleryWaveFade = 0x1000 - LightNow(waveArtilleryWaveLevel, L.task->frame > 12 ? -1 : 0, 256);
+     waveArtilleryWaveRequest = GetDrawingOfSet(0, waveArtillerySet);
+     waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryWaveRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     waveArtilleryWaveRequest = GetDrawingOfSet(1, waveArtillerySet);
+@@ -395,6 +403,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     waveArtilleryBallLightAnimation = GetSecondOfSet(11, waveArtillerySet);
+     waveArtilleryBallLightTexture = GetSpriteOfSet(11, waveArtillerySet);
+     PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryBallAngles, (PsxMatrix *)L.turnMatrix);
+@@ -406,7 +415,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    waveArtilleryBallFade = waveArtilleryBallLevel * 16;
++    waveArtilleryBallFade = LightNow(waveArtilleryBallLevel, L.task->frame > 12 ? -1 : 0, 16);
+     waveArtilleryBallRequest = GetDrawingOfSet(2, waveArtillerySet);
+     waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryBallRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     waveArtilleryBallRequest = GetDrawingOfSet(3, waveArtillerySet);
+@@ -414,7 +423,7 @@
+     waveArtilleryBallRequest = GetDrawingOfSet(4, waveArtillerySet);
+     waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryBallRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.task) + 4)), 0x4000, 0);
+-    waveArtilleryBallLightBlue = waveArtilleryBallLevel * 20;
++    waveArtilleryBallLightBlue = LightNow(waveArtilleryBallLevel, L.task->frame > 12 ? -1 : 0, 20);
+     waveArtilleryBallLightGreen = waveArtilleryBallLightBlue;
+     waveArtilleryBallLightRed = waveArtilleryBallLightGreen;
+     waveArtilleryBallLightFrame = L.task->frame % 2;
+@@ -484,6 +493,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     waveArtilleryFragmentAnimation = GetSecondOfSet(13, waveArtillerySet);
+     waveArtilleryFragmentTexture = GetSpriteOfSet(13, waveArtillerySet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -507,7 +518,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     waveArtilleryFragmentFrame = L.oneTask->stepC;
+     waveArtilleryFragmentCode = L.curBrightness - 8 ? 46 : 44;
+-    waveArtilleryFragmentBlue = L.curBrightness * 16;
++    waveArtilleryFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     waveArtilleryFragmentGreen = waveArtilleryFragmentBlue;
+     waveArtilleryFragmentRed = waveArtilleryFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -548,6 +559,8 @@
+     } L;
+ 
+     L.stone = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.stone->y);
++    SceneTurns(&L.stone->valueC);
+     L.turns[1] = 0;
+     L.turns[0] = L.turns[1];
+     L.angleZ = L.stone->valueC;
+@@ -559,7 +572,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+-    waveArtilleryRockFade = 128 - L.stone->frame * 6;
++    waveArtilleryRockFade = 128 - FrameBy(L.stone->frame, 6);
+     waveArtilleryRockRequest = GetDrawingOfSet(waveArtilleryRockModels[L.stone->stepC], waveArtillerySet);
+     waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryRockRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     if (battlePaused) {
+@@ -600,7 +613,7 @@
+     if (L.task->frame > 2) {
+         PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryRingAngles, (PsxMatrix *)L.turnMatrix);
+         PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-        L.scaleZ = 0x4000 - L.task->frame * 400;
++        L.scaleZ = 0x4000 - FrameBy(L.task->frame, 400);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -611,7 +624,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+         PsxSetFarColour(0, 0, 0);
+-        waveArtilleryRingFade = L.task->frame * 200;
++        waveArtilleryRingFade = FrameBy(L.task->frame, 200);
+         waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryRingRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+     }
+     if (battlePaused) {

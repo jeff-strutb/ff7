@@ -1,6 +1,12 @@
 --- a/src/battle/special/b_2.cpp
 +++ b/src/battle/special/b_2.cpp
-@@ -18,6 +18,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the blaster: 23 models and sprites from the folder
+  *      SPECIAL/B_2.
+@@ -18,6 +19,9 @@
          SLOT ref<void> files;
      } L;
  
@@ -10,3 +16,199 @@
      if (battleResources && !blasterDrawings) {
          L.fileCount = 23;
          L.files = blasterFiles;
+@@ -105,6 +109,9 @@
+ 
+     taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     if (battlePaused) {
++        if (sceneBetween && taskNow->frame == 30) {
++            battlePacketPointer = AddScreenColour(128, 128, 128);    /* the flash lasts the whole step */
++        }
+         return;
+     }
+     if (taskNow->frame >= 0 && (taskNow->frame <= 10 && !(taskNow->frame % 4))) {
+@@ -209,6 +216,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.drawings = 21;
+     L.explosionPicture = 22;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.oneTask) + 4)), L.oneTask->stepC ? 0x5000 : 0x4000, 0);
+@@ -251,7 +259,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     blasterRingModel = GetDrawingOfSet(0, blasterDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)blasterRingTurn, (PsxMatrix *)L.ringMatrix);
+-    blasterRingScaleZ = 0x4000 - L.task->frame * 800;
++    blasterRingScaleZ = 0x4000 - FrameBy(L.task->frame, 800);
+     blasterRingScaleY = blasterRingScaleZ;
+     blasterRingScaleX = blasterRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&blasterRingScaleX);
+@@ -261,7 +269,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.ringMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    blasterRingFade = L.task->frame * 6;
++    blasterRingFade = FrameBy(L.task->frame, 6);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterRingModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -293,8 +301,12 @@
+         SLOT ref<ShownEffectTask> taskNow;
+         SLOT int curViewMatrix[8];
+     } L;
++    int growing;                                 /* what the step adds to the brightness */
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(&blasterChargeBrightness, sizeof blasterChargeBrightness);
++    SceneMoves(&L.taskNow->valueD);
++    growing = L.taskNow->frame <= 8 ? 1 : L.taskNow->frame > 22 ? -1 : 0;
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+     L.angleZ = 0;
+@@ -310,11 +322,12 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     blasterChargeFade = 0x1000 - blasterChargeBrightness * 512;
++    blasterChargeFade -= PartNow(growing * 512);
+     blasterChargeModel = GetDrawingOfSet(2, blasterDrawings);
+     PsxSetFarColour(0, 0, 0);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterChargeModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+-    L.theTurn[0] = L.taskNow->frame * 256;
+-    L.theTurn[1] = L.taskNow->frame * 512;
++    L.theTurn[0] = FrameBy(L.taskNow->frame, 256);
++    L.theTurn[1] = FrameBy(L.taskNow->frame, 512);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+     blasterChargeScaleZ = L.taskNow->valueD;
+@@ -330,7 +343,7 @@
+     blasterChargeModel = GetDrawingOfSet(3, blasterDrawings);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterChargeModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.taskNow) + 4)), 0x2000, 0);
+-    blasterChargeLightBlue = blasterChargeBrightness * 16;
++    blasterChargeLightBlue = blasterChargeBrightness * 16 + PartNow(growing * 16);
+     blasterChargeLightGreen = blasterChargeLightBlue;
+     blasterChargeLightRed = blasterChargeLightGreen;
+     blasterChargeLightFrame = L.taskNow->frame % 2;
+@@ -364,7 +377,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
+-    if (battlePaused) {
++    if (battlePaused && !sceneBetween) {
+     } else {
+         if (task->frame == 2) {
+             PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+@@ -403,15 +416,18 @@
+         SLOT int curScaleZ;
+         SLOT int spareVar;
+     } L;
++    int part;                                    /* of the next step of the reach, in 4096ths */
+ 
+     L.beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(&blasterBeamBrightness, sizeof blasterBeamBrightness);
+     blasterBeamModel = GetDrawingOfSet(9, blasterDrawings);
+     L.reach = L.beam->frame < 6 ? L.beam->frame : 6;
++    part = L.beam->frame < 6 ? PartNow(0x1000) : 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)blasterBeamTurn, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = 0x4000 - L.reach * 0x400;
++    L.curScaleZ = 0x4000 - L.reach * 0x400 - part / 4;
+     L.scale = L.curScaleZ;
+-    L.scaleY = L.beam->valueD * L.reach / 6;
++    L.scaleY = (L.beam->valueD * L.reach + (L.beam->valueD * part >> 12)) / 6;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+     *(int *)((char *)L.matrixPlace + 2) = L.beam->x;
+     *(int *)((char *)L.matrixPlace + 6) = L.beam->y;
+@@ -420,13 +436,13 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    blasterBeamFade = 0x1000 - blasterBeamBrightness * 128;
++    blasterBeamFade = 0x1000 - blasterBeamBrightness * 128 + (L.beam->frame > 6 ? PartNow(256) : 0);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterBeamModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)blasterBeamTurn, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = 0x2000 - L.reach * 512;
++    L.curScaleZ = 0x2000 - L.reach * 512 - part / 8;
+     L.scale = L.curScaleZ;
+-    L.scaleY = L.beam->valueD * L.reach / 6;
++    L.scaleY = (L.beam->valueD * L.reach + (L.beam->valueD * part >> 12)) / 6;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+     *(int *)((char *)L.matrixPlace + 2) = L.beam->x;
+     *(int *)((char *)L.matrixPlace + 6) = L.beam->y;
+@@ -470,10 +486,11 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(&blasterShotBrightness, sizeof blasterShotBrightness);
+     L.step = L.task->frame < 6 ? L.task->frame : 6;
+     blasterShotX = 0;
+     blasterShotY = 0;
+-    blasterShotZ = L.task->valueD * L.step / 6;
++    blasterShotZ = (L.task->valueD * L.step + (L.task->frame < 6 ? PartNow(L.task->valueD) : 0)) / 6;
+     blasterAimPlaceX = L.task->x;
+     blasterAimPlaceY = L.task->y;
+     blasterAimPlaceZ = L.task->z;
+@@ -489,7 +506,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    blasterShotFade = 0x1000 - blasterShotBrightness * 512;
++    blasterShotFade = 0x1000 - blasterShotBrightness * 512 + (L.task->frame > 6 ? PartNow(1024) : 0);
+     PsxSetFarColour(0, 0, 0);
+     blasterShotModel = GetDrawingOfSet(4, blasterDrawings);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterShotModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+@@ -498,7 +515,7 @@
+     blasterShotModel = GetDrawingOfSet(6, blasterDrawings);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterShotModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     PlaceScaledBillboard((EffectScratchVector *)&blasterShotX, 0x3000, 0);
+-    blasterShotLightBlue = blasterShotBrightness * 20;
++    blasterShotLightBlue = blasterShotBrightness * 20 - (L.task->frame > 6 ? PartNow(40) : 0);
+     blasterShotLightGreen = blasterShotLightBlue;
+     blasterShotLightRed = blasterShotLightGreen;
+     blasterShotLightFrame = L.task->frame % 2;
+@@ -546,7 +563,7 @@
+     if (L.task->frame > 1) {
+         PsxRotMatrixYXZ((EffectScratchVector *)blasterTrailRingTurn, (PsxMatrix *)L.ringMatrix);
+         PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)L.ringMatrix, (PsxTurnMatrix *)L.ringMatrix);
+-        L.scaleZ = 0x2000 - L.task->frame * 800;
++        L.scaleZ = 0x2000 - FrameBy(L.task->frame, 800);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&L.scaleX);
+@@ -557,7 +574,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+         PsxSetFarColour(0, 0, 0);
+-        blasterTrailRingFade = L.task->frame * 400;
++        blasterTrailRingFade = FrameBy(L.task->frame, 400);
+         blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterTrailRingModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     }
+     if (battlePaused) {
+@@ -615,7 +632,7 @@
+     L.theTurn[1] = L.angleZ;
+     L.theTurn[0] = L.theTurn[1];
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.matrix);
+-    L.scaleZ = PsxSin(L.fireballAt->frame * 51) * 0x3000 >> 12;
++    L.scaleZ = PsxSin(FrameBy(L.fireballAt->frame, 51)) * 0x3000 >> 12;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -665,7 +682,7 @@
+     blasterMuzzleFlashModel = GetDrawingOfSet(1, blasterDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)blasterMuzzleFlashTurn, (PsxMatrix *)L.thisMatrix);
+     PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)L.thisMatrix, (PsxTurnMatrix *)L.thisMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)&L.scaleX);
+@@ -676,7 +693,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    blasterMuzzleFlashFade = L.task->frame * 256;
++    blasterMuzzleFlashFade = FrameBy(L.task->frame, 256);
+     blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterMuzzleFlashModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+     if (battlePaused) {
+     } else {

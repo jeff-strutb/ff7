@@ -1,6 +1,67 @@
 --- a/src/battle/summon/alexand.cpp
 +++ b/src/battle/summon/alexand.cpp
-@@ -1172,6 +1172,7 @@
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 */
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings and the sounds of Alexander's summon.
+  * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+@@ -399,6 +400,14 @@
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     aliveCount = 0;
++    for (index = 0; index < 9; index++) {        /* it runs before the scene, so the beat has the view of the last step */
++        SceneMoves((s16 *)alexanderViewMatrix + index);
++    }
++    for (index = 0; index < 3; index++) {
++        SceneMoves((int *)((s16 *)alexanderViewMatrix + 9) + index);
++    }
++    SceneKeeps(alexanderParticles, 200 * sizeof(AlexanderParticle));
++    SceneKeeps(alexanderParticleRoutines, 200 * sizeof(int));
+     for (index = 0; index < 200; index++) {
+         if (alexanderParticleRoutines[index]) {
+             (AT(int (*)(int), alexanderParticleRoutines[index]))(index * 24 + REF(&alexanderParticles[0].state));
+@@ -472,6 +481,7 @@
+         alexanderSceneWork = GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&alexanderSceneMatrix, (PsxMatrixNode *)alexanderViewMatrix);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+         return;
+     }
+@@ -989,7 +999,15 @@
+     if (!time) {
+     } else {
+         time--;
+-        if (time < 40) {
++        if (sceneQuarter && time < 40) {
++            if (time % 4 != 3) {
++                MoveAlexanderGround((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4]), (AlexanderPointOffset *)alexanderGroundOffsets, FrameBy(time % 4 + 1, 0x1000) / 4);
++            } else if (time < 39) {              /* on to the next shape */
++                GetAlexanderGroundOffsets((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4 + 1]), (AlexanderPointOffset *)alexanderGroundOffsets);
++                MoveAlexanderGround((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4 + 1]), (AlexanderPointOffset *)alexanderGroundOffsets, PartNow(0x1000) / 4);
++            }
++        } else if (sceneBetween) {
++        } else if (time < 40) {
+             if (!(time % 4)) {
+                 GetAlexanderGroundOffsets((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4]), (AlexanderPointOffset *)alexanderGroundOffsets);
+             }
+@@ -1013,6 +1031,13 @@
+         SetPrimitiveSprite(11, 1, REF(GetEffectTexture(alexanderQuadPicture)));
+         PsxSetFarColour(0, 0, 0);
+         battlePacketPointer = (PsxTexturedPacket *)DrawAlexanderGround((AlexanderGroundRequest *)alexanderGroundRequest, tableNumber * 0x400 + REF(alexanderGroundDepthTable), 8, REF(battlePacketPointer));
++        if (sceneQuarter && time < 39) {         /* back to where the beat has left it */
++            if (time % 4 != 3) {
++                MoveAlexanderGround((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4]), (AlexanderPointOffset *)alexanderGroundOffsets, (time % 4 + 1 << 12) / 4);
++            } else {
++                MoveAlexanderGround((int *)alexanderGround, AT(AlexanderShapePoint *, alexanderGroundShapes[time / 4 + 1]), (AlexanderPointOffset *)alexanderGroundOffsets, 0);
++            }
++        }
+         alexanderGroundWork->corner3Y = 0;
+         alexanderGroundWork->corner2Y = 0;
+         alexanderGroundWork->corner1Y = 0;
+@@ -1172,6 +1197,7 @@
                          L.texturedTriangle->colour = L.brightness[0];
                      }
                  } else {
@@ -8,7 +69,7 @@
                      L.texturedTriangle->colour = L.brightness[0] << 16 | 0x24000000 | L.brightness[0] * 256 | L.brightness[0];
                  }
                  if (request->drawFlags & 8) {
-@@ -1312,7 +1313,7 @@
+@@ -1312,7 +1338,7 @@
                  L.myColourQuad->tag = 0x8000000;
                  if (request->fade) {
                      PsxDpqColour3(AT(ColourBytes *, (REF(L.entry) + 8)), AT(ColourBytes *, (REF(L.entry) + 12)), AT(ColourBytes *, (REF(L.entry) + 16)), request->fade, AT(ColourBytes *, (REF(L.myColourQuad) + 4)), AT(ColourBytes *, (REF(L.myColourQuad) + 12)), AT(ColourBytes *, (REF(L.myColourQuad) + 20)));
@@ -17,7 +78,53 @@
                  } else {
                      L.myColourQuad->colour0 = L.entry->colour0;
                      L.myColourQuad->colour1 = L.entry->colour1;
-@@ -1723,6 +1724,7 @@
+@@ -1438,6 +1464,15 @@
+     int turnSine;
+     int cosine;
+ 
++    if (sceneQuarter) {                          /* the part of the step that is below */
++        turnSine = PsxSin(puff->turnStep);
++        cosine = PsxCos(puff->turnStep);
++        puff->y += PartNow(puff->stepY);
++        const int nextX = cosine * puff->x + turnSine * puff->z >> 12;
++        puff->z = WayNow(puff->z, -turnSine * nextX + cosine * puff->z >> 12);
++        puff->x = WayNow(puff->x, nextX);
++    }
++
+     DrawAlexanderSmoke(AT(EffectScratchVector *, (REF(puff) + 4)), puff->frame, puff->size);
+     if (!battlePaused) {
+         puff->frame++;
+@@ -1582,6 +1617,7 @@
+     int phaseFrame;
+ 
+     task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     if (!(alexanderFallingPieceWorkReady & 1)) {
+         alexanderFallingPieceWorkReady |= 1;
+         alexanderFallingPieceWork = (EffectScratchVector *)GetScratchpad(0);
+@@ -1596,7 +1632,7 @@
+         phaseFrame -= 10;
+         if (phaseFrame < 5) {
+             alexanderFallingPieceFlags = 136;
+-            alexanderFallingPieceFade = (phaseFrame << 12) / 5;
++            alexanderFallingPieceFade = FrameBy(phaseFrame, 0x1000) / 5;
+             SetPrimitiveSprite(9, 1, REF(GetEffectTexture(alexanderTrianglePictureAdded)));
+             SetPrimitiveSprite(11, 1, REF(GetEffectTexture(alexanderQuadPictureAdded)));
+         } else {
+@@ -1604,9 +1640,9 @@
+             return;
+         }
+     }
+-    alexanderFallingPieceWork->x = task->turnX * 16;
+-    alexanderFallingPieceWork->y = task->turnY * 16;
+-    alexanderFallingPieceWork->z = task->turnZ * 16;
++    alexanderFallingPieceWork->x = task->turnX * 16 + PartNow(8 * 16);
++    alexanderFallingPieceWork->y = task->turnY * 16 + PartNow(16 * 16);
++    alexanderFallingPieceWork->z = task->turnZ * 16 + PartNow(32 * 16);
+     PsxRotMatrix(alexanderFallingPieceWork, AT(PsxTurnMatrix *, (REF(alexanderFallingPieceWork) + 24)));
+     alexanderFallingPieceWork->farMatrixX = task->x;
+     alexanderFallingPieceWork->farMatrixY = task->y;
+@@ -1723,6 +1759,7 @@
                          L.texturedTriangle->colour = L.brightness[0];
                      }
                  } else {
@@ -25,3 +132,121 @@
                      L.texturedTriangle->colour = L.brightness[0] << 16 | 0x24000000 | L.brightness[0] * 256 | L.brightness[0];
                  }
                  if (request->drawFlags & 8) {
+@@ -1927,6 +1964,7 @@
+ void RunAlexanderBodySmoke(refarg<AlexanderBodyPuff> puff_in)
+ {
+     AlexanderBodyPuff * puff = (AlexanderBodyPuff *)puff_in;
++    SceneMoves(&puff->y);
+     DrawAlexanderSmoke(AT(EffectScratchVector *, (REF(puff) + 4)), puff->frame, puff->size);
+     if (!battlePaused) {
+         puff->frame++;
+@@ -1980,6 +2018,7 @@
+     MovingEffectTask *puff;
+ 
+     puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&puff->x, &puff->y, &puff->z);
+     DrawAlexanderSmoke(AT(EffectScratchVector *, (REF(puff) + 4)), puff->frame, puff->valueD);
+     if (!battlePaused) {
+         puff->frame++;
+@@ -2087,6 +2126,9 @@
+ void RunAlexanderSpark(refarg<AlexanderSparkPuff> spark_in)
+ {
+     AlexanderSparkPuff * spark = (AlexanderSparkPuff *)spark_in;
++    spark->x += PartNow(spark->stepX);
++    spark->y += PartNow(spark->stepY);
++    spark->z += PartNow(spark->stepZ);
+     alexanderSparkCuts = GetSecondOfSet(2, alexanderDrawings);
+     alexanderSparkPicture = GetSpriteOfSet(2, alexanderDrawings);
+     SetAlexanderSpriteMatrix(AT(EffectScratchVector *, (REF(spark) + 4)), spark->size, 0);
+@@ -2204,9 +2246,9 @@
+     UpdateGteMatrices();
+     PsxRotAverage3(AT(ScratchCorners *, (REF(alexanderRayPoints) + task->state * 8)), AT(TracedPoint *, (REF(task) + 4)), AT(TracedPoint *, (REF(task) + 12)), REF(alexanderRayWork) + 4, AT(int *, (REF(alexanderRayWork) + 8)));
+     if (!(alexanderRayWork->z & 0x60000)) {
+-        ageShare = (task->frame << 12) / 6;
++        ageShare = (task->frame * 0x1000 + PartNow(0x2000)) / 6;
+         myNewerShare = task->target + ((0x1000 - task->target) * ageShare >> 12);
+-        ageShare = (task->frame + 1 << 12) / 6;
++        ageShare = ((task->frame + 1) * 0x1000 + PartNow(0x2000)) / 6;
+         laterShare = task->otherActor + ((0x1000 - task->otherActor) * ageShare >> 12);
+         theNewerColour = GetAlexanderRayColour(myNewerShare);
+         tipColour = theNewerColour;
+@@ -2297,7 +2339,7 @@
+     } else {
+         theAge -= 15;
+         if (theAge < 15) {
+-            growShare = (theAge << 12) / 15;
++            growShare = FrameBy(theAge, 0x1000) / 15;
+             stripWidth = (growShare * 900 >> 12) + 100;
+             colour = (0 * theAge >> 12) + 128 | ((growShare * -128 >> 12) + 128) * 256 | (growShare * -128 >> 12) + 128 << 16;
+         } else {
+@@ -2376,7 +2418,7 @@
+             return;
+         }
+     }
+-    theShare = (task->frame << 12) / 5;
++    theShare = FrameBy(task->frame, 0x1000) / 5;
+     size = (theShare * 0x5b00 >> 12) + 0x500;
+     SetAlexanderSpriteMatrix(AT(EffectScratchVector *, (REF(task) + 4)), size, 0);
+     PsxSetFarColour(0, 0, 0);
+@@ -2452,13 +2494,13 @@
+     alexanderBeamWork->scaleY = 0x1000;
+     ownPhaseFrame = beam->frame;
+     if (ownPhaseFrame < 5) {
+-        share = (ownPhaseFrame << 12) / 5;
++        share = FrameBy(ownPhaseFrame, 0x1000) / 5;
+         alexanderBeamWork->scaleX = beam->valueD * share >> 12;
+         alexanderBeamFade = 0;
+     } else {
+         ownPhaseFrame -= 5;
+         if (ownPhaseFrame < 5) {
+-            share = (ownPhaseFrame << 12) / 5;
++            share = FrameBy(ownPhaseFrame, 0x1000) / 5;
+             alexanderBeamWork->scaleX = beam->valueD;
+             alexanderBeamFade = share << 12 >> 12;
+         } else {
+@@ -2508,13 +2550,13 @@
+     } else {
+         phaseFrame -= 15;
+         if (phaseFrame < 10) {
+-            alexanderBlastFade = (phaseFrame << 12) / 10;
++            alexanderBlastFade = FrameBy(phaseFrame, 0x1000) / 10;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    theShare = (task->frame << 12) / 25;
++    theShare = FrameBy(task->frame, 0x1000) / 25;
+     thisEasedShare = theShare;
+     for (pass = 0; pass < 4; pass++) {
+         thisEasedShare = PsxSin(thisEasedShare / 4);
+@@ -2572,6 +2614,7 @@
+     int phaseFrame;
+ 
+     task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     if (!(alexanderBlastPieceWorkReady & 1)) {
+         alexanderBlastPieceWorkReady |= 1;
+         alexanderBlastPieceWork = (EffectScratchVector *)GetScratchpad(0);
+@@ -2586,7 +2629,7 @@
+         phaseFrame -= 8;
+         if (phaseFrame < 6) {
+             alexanderBlastPieceFlags = 136;
+-            alexanderBlastPieceFade = (phaseFrame << 12) / 6;
++            alexanderBlastPieceFade = FrameBy(phaseFrame, 0x1000) / 6;
+             SetPrimitiveSprite(9, 1, REF(GetEffectTexture(alexanderTrianglePictureAdded)));
+             SetPrimitiveSprite(11, 1, REF(GetEffectTexture(alexanderQuadPictureAdded)));
+         } else {
+@@ -2594,9 +2637,9 @@
+             return;
+         }
+     }
+-    alexanderBlastPieceWork->x = task->turnX * 16;
+-    alexanderBlastPieceWork->y = task->turnY * 16;
+-    alexanderBlastPieceWork->z = task->turnZ * 16;
++    alexanderBlastPieceWork->x = task->turnX * 16 + PartNow(4 * 16);
++    alexanderBlastPieceWork->y = task->turnY * 16 + PartNow(8 * 16);
++    alexanderBlastPieceWork->z = task->turnZ * 16 + PartNow(21 * 16);
+     PsxRotMatrix(alexanderBlastPieceWork, AT(PsxTurnMatrix *, (REF(alexanderBlastPieceWork) + 24)));
+     alexanderBlastPieceWork->farMatrixX = task->x;
+     alexanderBlastPieceWork->farMatrixY = task->y;

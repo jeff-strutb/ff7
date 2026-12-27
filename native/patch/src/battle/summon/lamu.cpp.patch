@@ -1,6 +1,154 @@
 --- a/src/battle/summon/lamu.cpp
 +++ b/src/battle/summon/lamu.cpp
-@@ -981,6 +981,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this summon: 18 lightning sprites, stones, smoke and
+  *      pictures of rock from the folder SUMMON/LAMU.
+@@ -390,6 +391,9 @@
+ 
+     L.taskUsed = &effectTasks[currentEffectTask];
+     if (battlePaused) {
++        if (sceneQuarter) {                      /* the staff is on its way */
++            FindRamuhStaffTip();
++        }
+         return;
+     }
+     L.point = (EffectScratchVector *)GetScratchpad(0);
+@@ -483,10 +487,12 @@
+                                         if (!L.frames) {
+                                             ramuhBoltPoint = (PsxShortVector *)&ramuhStaffTipX;
+                                         }
++                                        SceneDraws();
+                                         FindRamuhStaffTip();
+                                     } else {
+                                         L.frames -= 30;
+                                         if (L.frames < 10) {
++                                            SceneDraws();
+                                             FindRamuhStaffTip();
+                                             if (!L.frames) {
+                                                 L.newTask = (MovingEffectTask *)&effectTasks[StartEffectTask(REF(DrawRamuhStaffBurst))];
+@@ -610,6 +616,48 @@
+     }
+ }
+ 
++/* The point the lightning strikes. While it is the top of the rock, the rock moves it after it has drawn itself, so
++ * that a bolt that ran before the rock has seen it a step behind. */
++static void GetRamuhBoltPoint(PsxShortVector *place)
++{
++    const int top = (REF(ramuhRockTop) - REF(ramuhRockPoints)) / (int)sizeof(RamuhRockPoint);
++    const RamuhRockStep *step = (RamuhRockStep *)ramuhRockSteps + top;
++    const RamuhRockGoal *goal;
++    const EffectTask *rock;
++    int slot;
++    int frames;
++
++    *place = *ramuhBoltPoint;
++    if (!sceneQuarter || REF(ramuhBoltPoint) != REF(ramuhRockTop)) {
++        return;
++    }
++    for (slot = 0; slot < 100 && effectTaskRoutines[slot] != REF(RunRamuhRock); slot++) {
++    }
++    if (slot >= 100 || effectTasks[slot].state < 0) {
++        return;
++    }
++    rock = &effectTasks[slot];
++    if (slot > currentEffectTask) {
++        if (rock->state & 1) {
++            place->x += PartNow(step->x) - step->x;
++            place->y += PartNow(step->y) - step->y;
++            place->z += PartNow(step->z) - step->z;
++        }
++    } else if (rock->state & 1) {
++        if (rock->frame) {
++            place->x += PartNow(step->x);
++            place->y += PartNow(step->y);
++            place->z += PartNow(step->z);
++        }
++    } else if (!rock->frame && rock->state < 8 && ramuhRockFrames[rock->state]) { /* it sets out anew */
++        goal = AT(RamuhRockGoal *, ramuhRockShapes[rock->state >> 1]) + top;
++        frames = ramuhRockFrames[rock->state];
++        place->x += PartNow((goal->x - place->x) / frames);
++        place->y += PartNow((goal->y - place->y) / frames);
++        place->z += PartNow((goal->z - place->z) / frames);
++    }
++}
++
+ /* WHAT IT DOES: Draws a spark where a bolt strikes the rock.
+  * HOW: A picture that faces the camera at four times its size. Its height is that of the point
+  *      the lightning strikes. The picture moves on 32 columns in the texture each frame; the
+@@ -620,10 +668,12 @@
+ void DrawRamuhGroundSpark(void)
+ {
+     EffectTask *task;
++    PsxShortVector place;
+ 
+     task = &effectTasks[currentEffectTask];
+     ramuhGroundSparkTexture = GetBattleTexture(3, battleResources);
+-    task->y = ramuhBoltPoint->y;
++    GetRamuhBoltPoint(&place);
++    task->y = place.y;
+     ramuhGroundSparkColumn = task->frame * 32;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, -128);
+     battlePacketPointer = DrawEffectSprite((SpriteRectRequest *)ramuhGroundSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -648,13 +698,15 @@
+ {
+     PsxTurnMatrix *matrix;
+     EffectTask *task;
++    PsxShortVector place;
+ 
+     task = &effectTasks[currentEffectTask];
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(task) + 12)), (PsxMatrix *)matrix);
+-    matrix->transX = ramuhBoltPoint->x;
+-    matrix->transY = ramuhBoltPoint->y;
+-    matrix->transZ = ramuhBoltPoint->z;
++    GetRamuhBoltPoint(&place);
++    matrix->transX = place.x;
++    matrix->transY = place.y;
++    matrix->transZ = place.z;
+     PsxCompMatrix((PsxMatrix *)ramuhSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+     OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+@@ -815,6 +867,21 @@
+     }
+ }
+ 
++/* whether the rock takes a part of its way in the step it is about to end */
++static int IsRamuhRockMoving(const EffectTask *rock)
++{
++    int state = rock->state;
++    int frame = rock->frame;
++
++    while (!frame) {
++        if (state == 8) {
++            return 0;
++        }
++        frame = ramuhRockFrames[state++];
++    }
++    return state & 1;
++}
++
+ /* WHAT IT DOES: Raises the rock Ramuh stands on, and throws stones and dust while it does.
+  * HOW: The rock has 136 points and four shapes, each higher than the last. A list gives in turn
+  *      the frames to reach a shape and the frames to rest in it: 15 and 5, none for the second
+@@ -850,6 +917,14 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     UpdateGteMatrices();
++    SceneKeeps(ramuhRockPoints, 136 * sizeof(RamuhRockPoint));
++    if (sceneQuarter && IsRamuhRockMoving(L.taskUsed)) {
++        for (L.i = 0; L.i < 136; L.i++) {
++            ((RamuhRockPoint *)ramuhRockPoints)[L.i].x += PartNow(((RamuhRockStep *)ramuhRockSteps)[L.i].x);
++            ((RamuhRockPoint *)ramuhRockPoints)[L.i].y += PartNow(((RamuhRockStep *)ramuhRockSteps)[L.i].y);
++            ((RamuhRockPoint *)ramuhRockPoints)[L.i].z += PartNow(((RamuhRockStep *)ramuhRockSteps)[L.i].z);
++        }
++    }
+     SetPrimitiveSprite(9, 4, REF(GetSpriteOfSet(14, ramuhDrawings)));
+     SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(15, ramuhDrawings)));
+     SetPrimitiveSprite(11, 4, REF(GetSpriteOfSet(16, ramuhDrawings)));
+@@ -981,6 +1056,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +156,90 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -1137,6 +1213,7 @@
+     int frames_used;
+ 
+     stone = (DebrisEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&stone->x, &stone->y, &stone->z);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     turn = AT(EffectScratchVector *, (REF(matrix) + 30));
+     scale = AT(ScaleWork *, (REF(turn) + 8));
+@@ -1149,16 +1226,16 @@
+         frames_used -= 8;
+         if (frames_used < 4) {
+             ramuhStoneFlags = 136;
+-            ramuhStoneFade = (frames_used << 12) / 4;
++            ramuhStoneFade = FrameBy(frames_used, 0x1000) / 4;
+             ramuhStoneModel = GetDrawingOfSet(3, ramuhDrawings);
+         } else {
+             stone->state = 0xffff;
+             return;
+         }
+     }
+-    turn->x = stone->turnX * 16;
+-    turn->y = stone->turnY * 16;
+-    turn->z = stone->turnZ * 16;
++    turn->x = stone->turnX * 16 + PartNow((s8)stone->turnStepX * 16);
++    turn->y = stone->turnY * 16 + PartNow((s8)stone->turnStepY * 16);
++    turn->z = stone->turnZ * 16 + PartNow((s8)stone->turnStepZ * 16);
+     PsxRotMatrixYXZ(turn, (PsxMatrix *)matrix);
+     scale->scaleZ = stone->size;
+     scale->scaleY = scale->scaleZ;
+@@ -1261,7 +1338,7 @@
+     task = &effectTasks[currentEffectTask];
+     frames = task->frame;
+     if (frames < 5) {
+-        size = frames * 0x800 / 5;
++        size = FrameBy(frames, 0x800) / 5;
+     } else {
+         task->state = 0xffff;
+         return;
+@@ -1384,12 +1461,12 @@
+     task = &effectTasks[currentEffectTask];
+     frames = task->frame;
+     if (frames < 10) {
+-        size = frames * 0x800 / 5;
++        size = FrameBy(frames, 0x800) / 5;
+         glowColour = 0x3200ffff;
+     } else {
+         frames -= 10;
+         if (frames < 5) {
+-            glowColour = frames * -255 / 5 + 255;
++            glowColour = FrameBy(frames, -255) / 5 + 255;
+             glowColour = glowColour * 256 | 0x32000000 | glowColour;
+             size = 0x2000;
+         } else {
+@@ -1503,13 +1580,14 @@
+     } L;
+ 
+     L.taskUsed = &effectTasks[currentEffectTask];
++    SceneMoves(&L.taskUsed->stepY);
+     ramuhBoltEndTexture = GetBattleTexture(3, battleResources);
+     L.matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     L.curScale = AT(ScaleWork *, (REF(L.matrix) + 30));
+     L.endPoint = AT(EffectScratchVector *, (REF(L.curScale) + 16));
+     L.frames = L.taskUsed->frame;
+     if (L.frames < 2) {
+-        L.curScale->scaleZ = L.frames * 0x7000 / 2;
++        L.curScale->scaleZ = FrameBy(L.frames, 0x7000) / 2;
+         L.curScale->scaleY = L.curScale->scaleZ;
+         L.curScale->scaleX = L.curScale->scaleY;
+         ramuhJudgmentBlue = 128;
+@@ -1530,7 +1608,7 @@
+                 L.curScale->scaleZ = 0x7000;
+                 L.curScale->scaleY = 0x7000;
+                 L.curScale->scaleX = 0x7000;
+-                ramuhJudgmentBlue = L.frames * -128 / 5 + 128;
++                ramuhJudgmentBlue = FrameBy(L.frames, -128) / 5 + 128;
+                 ramuhJudgmentGreen = ramuhJudgmentBlue;
+                 ramuhJudgmentRed = ramuhJudgmentGreen;
+             } else {
+@@ -1597,7 +1675,7 @@
+     } else {
+         frames = frames;
+         if (frames < 20) {
+-            ramuhShockBlue = frames * -128 / 20 + 128;
++            ramuhShockBlue = FrameBy(frames, -128) / 20 + 128;
+             ramuhShockGreen = ramuhShockBlue;
+             ramuhShockRed = ramuhShockGreen;
+         } else {

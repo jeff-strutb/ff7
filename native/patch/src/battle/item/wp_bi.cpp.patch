@@ -1,0 +1,31 @@
+--- a/src/battle/item/wp_bi.cpp
++++ b/src/battle/item/wp_bi.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of Vincent's weapons for the throw command.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -340,6 +341,13 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC, &L.weaponUsed->valueD);
++    if (L.weaponUsed->frame != 16) {
++        SceneMoves(&L.weaponUsed->valueA);
++    } else {                                     /* it comes down to the end of the arc; the next one begins at 0 */
++        L.weaponUsed->valueA = WayNow(L.weaponUsed->valueA, 0x800);
++    }
+     L.angle = AngleBetweenVectors((ScaleWork *)vincentThrowFacing, (ScaleWork *)&vincentThrowDirectionX, (EffectScratchWork *)L.theAxis);
+     L.heightFactorKept = L.angle / 190 + 1;
+     L.theHeight = (PsxSin(L.weaponUsed->valueA) * -500 >> 12) * L.heightFactorKept;
+@@ -370,7 +378,7 @@
+     if (L.weaponUsed->frame >= 22) {
+         L.request->flags |= 8;
+         L.request->model = GetDrawingOfSet(vincentThrowModel + 13, vincentThrowModelSet);
+-        L.request->fade = (L.weaponUsed->frame - 22) * 512;
++        L.request->fade = WithinNow(FrameBy(L.weaponUsed->frame - 22, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

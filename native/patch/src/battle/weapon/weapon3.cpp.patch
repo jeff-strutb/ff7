@@ -1,0 +1,131 @@
+--- a/src/battle/weapon/weapon3.cpp
++++ b/src/battle/weapon/weapon3.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attack Emerald Beam.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -97,7 +98,7 @@
+     int theI;
+     s16 darkness;
+ 
+-    if (battlePaused) {
++    if (battlePaused && !sceneBetween) {
+         return;
+     }
+     task = &effectTasks[currentEffectTask];
+@@ -108,6 +109,10 @@
+         emeraldBeamDirectionY = emeraldBeamCentreY - emeraldBeamMuzzleY;
+         emeraldBeamDirectionZ = emeraldBeamCentreZ - emeraldBeamMuzzleZ;
+         PsxVectorNormal((EffectScratchWork *)&emeraldBeamDirectionX, (EffectScratchWork *)&emeraldBeamDirectionX);
++        SceneDraws();                            /* between two beats too: the lines stay at the attacker */
++    }
++    if (sceneBetween) {
++        return;
+     }
+     if (task->frame >= 6 && task->frame <= 40) {
+         if (task->frame < 20) {
+@@ -235,6 +240,7 @@
+     int unused[4];
+ 
+     flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&flash->valueC);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(flash) + 4)), flash->valueC, -(flash->valueC >> 4));
+     request = (ModelDrawRequest *)GetScratchpad(0);
+     request->model = GetDrawingOfSet(4, emeraldBeamSet);
+@@ -244,7 +250,7 @@
+     request->texturePage = 0;
+     request->palette = 0;
+     if (flash->frame >= 1) {
+-        request->fade = (flash->frame - 1) * 819;
++        request->fade = WithinNow(FrameBy(flash->frame - 1, 819), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -292,6 +298,8 @@
+             L.theTask->target--;
+         }
+     } else {
++        SceneTurns(&L.theTask->stepX, &L.theTask->stepZ);
++        SceneMoves(&L.theTask->valueC);
+         L.myTurns[0] = L.theTask->stepX;
+         L.myTurns[1] = 0;
+         L.turnZ = L.theTask->stepZ;
+@@ -314,7 +322,7 @@
+         L.request->texturePage = 32;
+         L.request->palette = 0;
+         if (L.theTask->frame >= 36) {
+-            L.request->fade = 128 - (L.theTask->frame - 36) * 16;
++            L.request->fade = WithinNow(128 - FrameBy(L.theTask->frame - 36, 16), 128);
+         }
+         effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+         if (L.theTask->frame >= 44) {
+@@ -353,8 +361,9 @@
+     u8 light;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     if (task->frame >= 10) {
+-        light = 128 - (task->frame - 10) * 21;
++        light = WithinNow(128 - FrameBy(task->frame - 10, 21), 128);
+     } else {
+         light = 128;
+     }
+@@ -532,6 +541,9 @@
+     int ballSize;
+     int theIndex;
+     int unused[5];
++    int count, size;
++    PsxShortVector place;
++    PsxShortVector *from, *to;
+ 
+     thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     places = AT(int *, (thisTask->valueD * 64 + REF(&emeraldBeamTails[0].nextPoint)));
+@@ -540,6 +552,21 @@
+     emeraldBeamShotBallAnimation = GetSecondOfSet(3, emeraldBeamSet);
+     emeraldBeamShotBallTexture = GetSpriteOfSet(3, emeraldBeamSet);
+     theIndex = places[1];
++    if (sceneQuarter) {                          /* each on its way to the next place; the tail holds one more already */
++        count = thisTask->frame < 5 ? thisTask->frame + 1 : 5;
++        for (i = 0; i < count; i++) {
++            from = AT(PsxShortVector *, places[(places[4] + 6 - count + i) % 6 + 6]);
++            to = AT(PsxShortVector *, places[(places[4] + 7 - count + i) % 6 + 6]);
++            place.x = WayNow(from->x, to->x);
++            place.y = WayNow(from->y, to->y);
++            place.z = WayNow(from->z, to->z);
++            size = count < 5 ? ballSize + PartNow(ballSize / 3) : ballSize;
++            PlaceScaledBillboard((EffectScratchVector *)&place, size, -(size >> 4));
++            effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&emeraldBeamShotBallAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
++            ballSize += ballSize / 3;
++        }
++        return;
++    }
+     for (i = 0; i < places[2]; theIndex++, i++) {
+         if (theIndex >= places[3]) {
+             theIndex = 0;
+@@ -593,6 +620,7 @@
+     *(int *)((char *)L.placeXY + 2) = L.theTask->x;
+     *(int *)((char *)L.placeXY + 6) = L.theTask->y;
+     *(int *)((char *)L.placeZ + 2) = L.theTask->z;
++    SceneMoves(&L.theTask->valueC);
+     L.scaleZ = L.theTask->valueC;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+@@ -608,7 +636,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.theTask->frame >= 4) {
+-        L.request->fade = (L.theTask->frame - 4) * 682;
++        L.request->fade = WithinNow(FrameBy(L.theTask->frame - 4, 682), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -703,6 +731,7 @@
+     *(int *)((char *)L.matrixEnd + 2) = emeraldBeamMuzzleX;
+     *(int *)((char *)L.matrixEnd + 6) = emeraldBeamMuzzleY;
+     *(int *)((char *)L.placeZArea + 2) = emeraldBeamMuzzleZ;
++    SceneMoves(&L.taskUsed->valueC, &L.taskUsed->valueD);
+     L.scaleZ = L.taskUsed->valueC;
+     L.scaleX = L.scaleZ;
+     L.curScaleY = L.taskUsed->valueD;

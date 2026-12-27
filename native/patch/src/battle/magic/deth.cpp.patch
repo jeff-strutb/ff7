@@ -1,0 +1,305 @@
+--- a/src/battle/magic/deth.cpp
++++ b/src/battle/magic/deth.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprite for the spell Death.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -261,7 +262,7 @@
+  * HOW: On frame 1 it reports the place and turn of the creature to the battle, which shows it,
+  *      and on frame 55 it ends it. The trail of the scythe is drawn on frames 24 to 39 and
+  *      grows until frame 30. On frame 40 the targets show their hits; the last sound is only
+- *      played when one is really hit. The task ends on frame 65. It does not halt while the
++ *      played when one is really hit. The task ends on frame 65. It halts while the
+  *      battle is paused.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+@@ -277,6 +278,12 @@
+     ImpactRecord *report;
+ 
+     reaper = &effectTasks[currentEffectTask];
++    if (battlePaused) {                          /* only the trail is drawn */
++        if (reaper->frame > 23 && reaper->frame < 40) {
++            DrawDeathScytheTrail(reaper->frame < 30);
++        }
++        return;
++    }
+     if (reaper->frame == 1) {
+         report = NewEffectMessage(1);
+         *(Block8 *)((char *)report + 4) = *(Block8 *)((char *)reaper + 4);
+@@ -320,6 +327,63 @@
+         reaper->state = 0xffff;
+     }
+     reaper->frame++;
++}
++
++static int deathTrailFalls;                      /* 1 when the next step lets the oldest edge fall out */
++static int deathTrailNextCount;                  /* the edges that are counted then */
++
++/* Called where the ring is as it is drawn on the beat. Between two beats it takes the ring on towards the next step:
++ * the present place of the blade is one more edge at the head while the trail grows, the edges of the sweep (those
++ * with a direction) fly outwards, and the oldest piece of the trail gets shorter when it is to fall out. */
++static void KeepDeathTrail(int growing, const s16 *inner, const s16 *outer, const Block16 *direction)
++{
++    const int second = deathTrailOldest + 1 & 7, last = deathTrailNext + 7 & 7;
++
++    SceneKeeps(deathTrail, 8 * sizeof deathTrail[0]);
++    deathTrailFalls = 0;
++    if (!sceneQuarter) {
++        return;
++    }
++    deathTrailFalls = growing ? (deathTrailNext + 1 & 7) == deathTrailOldest : deathTrailOldest != deathTrailNext;
++    deathTrailNextCount = growing ? deathTrailCount + 1 - deathTrailFalls : deathTrailCount;
++    for (int i = 0; i < 8 && direction; i++) {
++        const int *way = AT(int *, (REF(deathTrailDirections) + i * 32));
++
++        if (deathTrail[i].inUse && i != last) {
++            deathTrail[i].innerX += PartNow(way[0] * 800 >> 12);
++            deathTrail[i].innerZ += PartNow(way[2] * 800 >> 12);
++            deathTrail[i].outerX += PartNow(way[0] * 0x640 >> 12);
++            deathTrail[i].outerZ += PartNow(way[2] * 0x640 >> 12);
++        }
++    }
++    if (growing) {
++        s16 *head = (s16 *)&deathTrail[deathTrailNext];
++
++        for (int i = 0; i < 3; i++) {
++            head[i] = inner[i];
++            head[i + 4] = outer[i];
++        }
++        deathTrail[deathTrailNext].inUse = 1;
++        if (direction) {
++            *(Block16 *)((char *)deathTrailDirections + deathTrailNext * 32) = *direction;
++        }
++    }
++    if (deathTrailFalls && !direction && deathTrail[second].inUse) {
++        s16 *from = (s16 *)&deathTrail[deathTrailOldest], *to = (s16 *)&deathTrail[second];
++
++        for (int i = 0; i < 7; i++) {
++            from[i] = i == 3 ? from[i] : WayNow(from[i], to[i]);
++        }
++    }
++}
++
++/* how far the colour of an edge has gone from the dark to the red: by its number in the trail */
++static int DeathTrailBlend(int number, int count)
++{
++    if (!sceneQuarter) {
++        return 0x1000 / count * number;
++    }
++    return WithinNow(WayNow(0x1000 / count * number, 0x1000 / deathTrailNextCount * (number - deathTrailFalls)), 0x1000);
+ }
+ 
+ /* WHAT IT DOES: Keeps the last eight places of the scythe's blade and draws the trail between
+@@ -350,7 +414,7 @@
+     L.work = (TracedPoint *)GetScratchpad(0);
+     GetDeathBonePoint(3, 6, (EffectScratchVector *)deathBladeStart, (PointWork *)&L.curBladeStart);
+     GetDeathBonePoint(3, 6, (EffectScratchVector *)deathBladeEnd, (PointWork *)&L.theBladeEnd);
+-    if (growing) {
++    if (growing && !battlePaused) {
+         L.edge = deathTrailNext;
+         L.thisFollowing = deathTrailOldest;
+         L.used = deathTrailCount;
+@@ -379,7 +443,7 @@
+         deathTrailNext = L.edge;
+         deathTrailOldest = L.thisFollowing;
+         deathTrailCount = L.used;
+-    } else if (deathTrailOldest != deathTrailNext) {
++    } else if (!battlePaused && deathTrailOldest != deathTrailNext) {
+         L.thisFollowing = deathTrailOldest;
+         deathTrail[L.thisFollowing].inUse = 0;
+         L.thisFollowing++;
+@@ -388,6 +452,7 @@
+         }
+         deathTrailOldest = L.thisFollowing;
+     }
++    KeepDeathTrail(growing, (s16 *)&L.curBladeStart, (s16 *)&L.theBladeEnd, 0);
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+@@ -406,7 +471,7 @@
+         if (L.thisFollowing >= 8) {
+             L.thisFollowing = 0;
+         }
+-        if (!deathTrail[L.thisFollowing].inUse) {
++        if (!deathTrail[L.thisFollowing].inUse || L.step > 7) {
+             break;
+         }
+         L.work->lastScreenPoint = L.work->screenPoint;
+@@ -438,7 +503,7 @@
+     int lastColour;
+     int newColour;
+ 
+-    blend = 0x1000 / stepCount * step;
++    blend = DeathTrailBlend(step, stepCount);
+     PsxDpqColour(AT(ColourBytes *, (REF(work) + 212)), blend, AT(ColourBytes *, (REF(work) + 216)));
+     newColour = work->edgeColour;
+     lastColour = work->lastEdgeColour;
+@@ -509,8 +574,8 @@
+ /* WHAT IT DOES: Shows the reaper of Death that strikes all targets, the sweep of its scythe,
+  *      the sounds and the hits.
+  * HOW: As with one target, but the creature is not turned round, the sweep is drawn on frames
+- *      25 to 43, and the last sound is played in any case. The task ends on frame 65. It does
+- *      not halt while the battle is paused.
++ *      25 to 43, and the last sound is played in any case. The task ends on frame 65. It
++ *      halts while the battle is paused.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x00562BD0 ff7 RunDeathReaperOnAll */
+@@ -524,6 +589,12 @@
+     ImpactRecord *report;
+ 
+     reaper = &effectTasks[currentEffectTask];
++    if (battlePaused) {                          /* only the trail is drawn */
++        if (reaper->frame > 24 && reaper->frame < 44) {
++            DrawDeathSweep(reaper->frame < 30);
++        }
++        return;
++    }
+     if (reaper->frame == 1) {
+         report = NewEffectMessage(1);
+         *(Block8 *)((char *)report + 4) = *(Block8 *)((char *)reaper + 4);
+@@ -605,7 +676,7 @@
+     L.oneOuterZ = deathReaperZ + (L.sweepWork->directionZ * 0x1130 >> 12);
+     L.outerEnd[1] = deathReaperY - 700;
+     L.ownInnerEnd[1] = L.outerEnd[1];
+-    if (growing) {
++    if (growing && !sceneBetween) {
+         if (!battlePaused) {
+             L.edgeIndex = deathTrailNext;
+             L.theOldest = deathTrailOldest;
+@@ -637,7 +708,7 @@
+             deathTrailOldest = L.theOldest;
+             deathTrailCount = L.theUsed;
+         }
+-    } else if (deathTrailOldest != deathTrailNext) {
++    } else if (!sceneBetween && deathTrailOldest != deathTrailNext) {
+         L.theOldest = deathTrailOldest;
+         deathTrail[L.theOldest].inUse = 0;
+         L.theOldest++;
+@@ -646,6 +717,7 @@
+         }
+         deathTrailOldest = L.theOldest;
+     }
++    KeepDeathTrail(growing, L.ownInnerEnd, L.outerEnd, (Block16 *)((char *)L.sweepWork + 270));
+     L.sweepWork->edgeColour = 16;
+     L.sweepWork->baseColour = 16;
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+@@ -662,7 +734,7 @@
+         if (L.theOldest >= 8) {
+             L.theOldest = 0;
+         }
+-        if (!deathTrail[L.theOldest].inUse) {
++        if (!deathTrail[L.theOldest].inUse || L.step > 7) {
+             break;
+         }
+         *(Block8 *)deathSweepBetweenEdges = *(Block8 *)((char *)deathTrail + L.edgeIndex * 32);
+@@ -735,7 +807,7 @@
+         deathTrail[L.edgeIndex].outerX += L.sweepWork->directionX * 0x640 >> 12;
+         deathTrail[L.edgeIndex].outerZ += L.sweepWork->directionZ * 0x640 >> 12;
+         L.sweepWork->lastEdgeColour = L.sweepWork->edgeColour;
+-        L.blend = 0x1000 / L.myEdgeCount * L.step;
++        L.blend = DeathTrailBlend(L.step, L.myEdgeCount);
+         PsxSetFarColour(120, 26, 26);
+         PsxDpqColour(AT(ColourBytes *, (REF(L.sweepWork) + 212)), L.blend, AT(ColourBytes *, (REF(L.sweepWork) + 216)));
+         PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+@@ -755,7 +827,9 @@
+             L.blend = L.betweenIndexHere * L.i;
+             PsxSetFarColour(*(u8 *)((char *)L.sweepWork + 216), *(u8 *)((char *)L.sweepWork + 217), *(u8 *)((char *)L.sweepWork + 218));
+             PsxDpqColour(AT(ColourBytes *, (REF(L.sweepWork) + 220)), L.blend, (ColourBytes *)&L.angle);
+-            DrawDeathSweepStrip(L.sweepWork, L.angle, L.theUsed);
++            if (L.step > 1 || L.i > PartNow(L.partCount - 1) * deathTrailFalls) {
++                DrawDeathSweepStrip(L.sweepWork, L.angle, L.theUsed);
++            }
+         }
+     }
+ }
+@@ -850,6 +924,7 @@
+         SLOT int distance;
+         SLOT int puffIndex;
+         SLOT int theI;
++        SLOT s16 place[4];
+     } L;
+ 
+     L.theSmoke = (ShownEffectTask *)&effectTasks[currentEffectTask];
+@@ -858,17 +933,27 @@
+     deathSpreadingAnimation = GetSecondOfSet(0, deathSet);
+     deathSpreadingTexture = GetSpriteOfSet(0, deathSet);
+     for (L.theI = 0; L.theI < 4; L.theI++) {
+-        if (!battlePaused) {
++        if (!battlePaused || sceneQuarter) {
+             L.directionX = deathPuffs[L.puffIndex].x - deathReaperX;
+             L.directionY = deathPuffs[L.puffIndex].y - deathReaperY;
+             L.myDirectionZ = deathPuffs[L.puffIndex].z - deathReaperZ;
+             L.distance = PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+             L.distance = PsxSquareRoot0(L.distance) >> 5;
++        }
++        if (!battlePaused) {
+             deathPuffs[L.puffIndex].x += L.distance * L.directionX >> 12;
+             deathPuffs[L.puffIndex].y += L.distance * L.directionY >> 12;
+             deathPuffs[L.puffIndex].z += L.distance * L.myDirectionZ >> 12;
+         }
+-        L.matrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(&deathPuffs[0].x) + L.puffIndex * 8)), deathPuffs[L.puffIndex].size, 0);
++        L.place[0] = deathPuffs[L.puffIndex].x;
++        L.place[1] = deathPuffs[L.puffIndex].y;
++        L.place[2] = deathPuffs[L.puffIndex].z;
++        if (sceneQuarter) {                      /* drawn after its step: a part of the next one */
++            L.place[0] += PartNow(L.distance * L.directionX >> 12);
++            L.place[1] += PartNow(L.distance * L.directionY >> 12);
++            L.place[2] += PartNow(L.distance * L.myDirectionZ >> 12);
++        }
++        L.matrix = PlaceScaledBillboard((EffectScratchVector *)L.place, deathPuffs[L.puffIndex].size, 0);
+         if (0) {
+             /* left out by the compiler */
+         }
+@@ -909,8 +994,10 @@
+     } L;
+ 
+     L.smoke = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.smoke->y, &L.smoke->stepZ, &L.smoke->valueB);
++    SceneTurns(&L.smoke->stepX);
+     deathSinkingFrame = L.smoke->frame;
+-    L.brightnessNow = 48 - L.smoke->frame * 4;
++    L.brightnessNow = 48 - FrameBy(L.smoke->frame, 4);
+     deathSinkingBlue = L.brightnessNow;
+     deathSinkingGreen = deathSinkingBlue;
+     deathSinkingRed = deathSinkingGreen;
+@@ -965,6 +1052,7 @@
+         SLOT int distance;
+         SLOT int puffIndex;
+         SLOT int theI;
++        SLOT s16 place[4];
+     } L;
+ 
+     L.theSmoke = (ShownEffectTask *)&effectTasks[currentEffectTask];
+@@ -973,17 +1061,27 @@
+     deathGatheringAnimation = GetSecondOfSet(0, deathSet);
+     deathGatheringTexture = GetSpriteOfSet(0, deathSet);
+     for (L.theI = 0; L.theI < 4; L.theI++) {
+-        if (!battlePaused) {
++        if (!battlePaused || sceneQuarter) {
+             L.directionX = deathReaperX - deathPuffs[L.puffIndex].x;
+             L.directionY = deathReaperY - deathPuffs[L.puffIndex].y;
+             L.myDirectionZ = deathReaperZ - deathPuffs[L.puffIndex].z;
+             L.distance = PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+             L.distance = PsxSquareRoot0(L.distance) >> 6;
++        }
++        if (!battlePaused) {
+             deathPuffs[L.puffIndex].x += L.distance * L.directionX >> 12;
+             deathPuffs[L.puffIndex].y += L.distance * L.directionY >> 12;
+             deathPuffs[L.puffIndex].z += L.distance * L.myDirectionZ >> 12;
+         }
+-        L.matrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(&deathPuffs[0].x) + L.puffIndex * 8)), deathPuffs[L.puffIndex].size, 0);
++        L.place[0] = deathPuffs[L.puffIndex].x;
++        L.place[1] = deathPuffs[L.puffIndex].y;
++        L.place[2] = deathPuffs[L.puffIndex].z;
++        if (sceneQuarter) {                      /* drawn after its step: a part of the next one */
++            L.place[0] += PartNow(L.distance * L.directionX >> 12);
++            L.place[1] += PartNow(L.distance * L.directionY >> 12);
++            L.place[2] += PartNow(L.distance * L.myDirectionZ >> 12);
++        }
++        L.matrix = PlaceScaledBillboard((EffectScratchVector *)L.place, deathPuffs[L.puffIndex].size, 0);
+         if (0) {
+             /* left out by the compiler */
+         }

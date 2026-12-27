@@ -1,0 +1,105 @@
+--- a/src/battle/magic/full.cpp
++++ b/src/battle/magic/full.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and the light for the spell FullCure.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -209,7 +210,7 @@
+     fullCureWaveModel = GetDrawingOfSet(0, fullCureSet);
+     age = effect->frame;
+     if (age < 15) {
+-        theProgress = (age << 12) / 15;
++        theProgress = FrameBy(age, 0x1000) / 15;
+         fullCureWaveScaleZ = (theProgress * 0x780 >> 12) + 128;
+         fullCureWaveScaleY = fullCureWaveScaleZ;
+         fullCureWaveScaleX = fullCureWaveScaleY;
+@@ -317,8 +318,11 @@
+     int progress;
+     int theAge;
+ 
++    if (sceneQuarter && !light->frame) {         /* it has started after the drawing */
++        return;
++    }
+     fullCureRisingTexture = GetSpriteOfSet(2, fullCureSet);
+-    theAge = light->frame;
++    theAge = light->frame - (sceneQuarter > 0);  /* its numbers have moved on */
+     if (theAge < 10) {
+         fullCureRisingBlue = 128;
+         fullCureRisingGreen = fullCureRisingBlue;
+@@ -326,7 +330,7 @@
+     } else {
+         theAge -= 10;
+         if (theAge < 5) {
+-            progress = (theAge << 12) / 5;
++            progress = FrameBy(theAge, 0x1000) / 5;
+             fullCureRisingBlue = (progress * -128 >> 12) + 128;
+             fullCureRisingGreen = fullCureRisingBlue;
+             fullCureRisingRed = fullCureRisingGreen;
+@@ -335,6 +339,7 @@
+             return;
+         }
+     }
++    SceneMoves(&light->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), light->size, 0);
+     fullCurePacketPointer = DrawEffectSprite((SpriteRectRequest *)fullCureRisingRequest, battleOrderingTable + 112, 12, fullCurePacketPointer);
+     if (!battlePaused) {
+@@ -425,10 +430,13 @@
+         fullCureFallingReady |= 1;
+         fullCureFallingWork = (PointWork *)GetScratchpad(0);
+     }
++    if (sceneQuarter && !light->frame) {         /* it has started after the drawing */
++        return;
++    }
+     fullCureFallingTexture = GetSpriteOfSet(2, fullCureSet);
+-    theAge = light->frame;
++    theAge = light->frame - (sceneQuarter > 0);  /* its numbers have moved on */
+     if (theAge < 5) {
+-        progress = (theAge << 12) / 5;
++        progress = FrameBy(theAge, 0x1000) / 5;
+         fullCureFallingBlue = progress * 128 >> 12;
+         fullCureFallingGreen = fullCureFallingBlue;
+         fullCureFallingRed = fullCureFallingGreen;
+@@ -441,7 +449,7 @@
+         } else {
+             theAge -= 25;
+             if (theAge < 5) {
+-                progress = (theAge << 12) / 5;
++                progress = FrameBy(theAge, 0x1000) / 5;
+                 fullCureFallingBlue = (progress * -128 >> 12) + 128;
+                 fullCureFallingGreen = fullCureFallingBlue;
+                 fullCureFallingRed = fullCureFallingGreen;
+@@ -451,6 +459,8 @@
+             }
+         }
+     }
++    SceneMoves(&light->y);
++    SceneTurns(&light->turnX, &light->turnY, &light->turnZ);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(light) + 12)), AT(PsxMatrix *, (REF(fullCureFallingWork) + 8)));
+     fullCureFallingWork->x = light->circleRadius;
+     fullCureFallingWork->z = 0;
+@@ -491,20 +501,20 @@
+     fullCurePillarModel = GetDrawingOfSet(1, fullCureSet);
+     age = effect->frame;
+     if (age < 10) {
+-        theProgress = (age << 12) / 10;
++        theProgress = FrameBy(age, 0x1000) / 10;
+         fullCurePillarScaleZ = 0x1000;
+         fullCurePillarScaleX = fullCurePillarScaleZ;
+         fullCurePillarFade = 0x1000 - theProgress;
+     } else {
+         age -= 10;
+         if (age < 40) {
+-            theProgress = (age << 12) / 40;
++            theProgress = FrameBy(age, 0x1000) / 40;
+             fullCurePillarScaleZ = (theProgress * -0x1000 >> 12) + 0x1000;
+             fullCurePillarScaleX = fullCurePillarScaleZ;
+             if (age < 20) {
+                 fullCurePillarFade = 0;
+             } else {
+-                theProgress = (age - 20 << 12) / 20;
++                theProgress = FrameBy(age - 20, 0x1000) / 20;
+                 fullCurePillarFade = theProgress;
+             }
+         } else {

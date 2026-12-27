@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 86. Resolved: 80. Open: 6.** Open and harmless: 6.
+**Listed: 113. Resolved: 107. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -99,6 +99,33 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Demi3 | A pointer for four-cornered faces is never set. The shape has none | As it was | `src/battle/magic/grav5.cpp` | Open: harmless |
 | Phoenix off-centre | For fifteen frames the camera hangs on a part of the bird whose place was never fetched | The place is fetched first | `patch/src/battle/summon/fenic.cpp.patch` | Resolved |
 | Dying Sephiroth without eyes and mouth | They lie in one plane with the skin, and the skin wins by depth | They are drawn a little nearer | `patch/src/battle/yasui/deadsef.cpp.patch` | Resolved |
+| Sword trails that come and go | Climhazzard and Odin never set one byte of the colour of the sword's trail. It is drawn when what lies in memory happens to fit | Always drawn | `patch/src/battle/limit/hazard.cpp.patch`, `patch/src/battle/summon/odin2.cpp.patch` | Resolved |
+| Lights brighter than full | The PlayStation takes a light above its full brightness for full. Here the number goes round and the light is almost gone, as with the ball of attack 38 | Full brightness | `patch/src/battle/b3ddata.cpp.patch` | Resolved |
+| Energy Shot | Dome, beam and ball stay at full light and end at once | They fade | `patch/src/battle/special/energy.cpp.patch` | Resolved |
+| Triangle Attack closing | The pyramid turns inside out when its size goes below 0 | It stops at 0 | `patch/src/battle/special/triangle.cpp.patch` | Resolved |
+| Time Damage | The bent picture of the screen is given back 10 frames before its end, so the last ripples are missing | It stays to the end | `patch/src/battle/special/timedmg.cpp.patch` | Resolved |
+| Livewire | The axis of the streaks is never set and they are never drawn | They are there | `patch/src/battle/limit2/spark.cpp.patch` | Resolved |
+| Fire3 on all | The light jumps from one brightness to another | It goes evenly | `patch/src/battle/magic/faiga3.cpp.patch` | Resolved |
+| Fire2 on several | All flames share one count through their models, so with several targets some are passed over | Each has its own count | `patch/src/battle/magic/faira.cpp.patch` | Resolved |
+| First drop of lava | Starts with an angle and a distance that were never set | Both are set | `patch/src/battle/special/magma2.cpp.patch` | Resolved |
+| Pink rings | The way of the widest rings overflows late in the attack, and they leap away | They go on evenly | `patch/src/battle/special/pink.cpp.patch` | Resolved |
+| Smoke of Hades | Clears the wrong list before it starts | The right one | `patch/src/battle/summon/hardeath.cpp.patch` | Resolved |
+| One light for all targets | Snow Breath, frog rays and Wave Shot count one brightness for all targets together, so with several it runs too fast | Each target has its own | `patch/src/battle/special/cold1.cpp.patch`, `patch/src/battle/special/frog.cpp.patch`, `patch/src/battle/special/hado.cpp.patch` | Resolved |
+| Tifa's rings and trails | The ring of Waterkick changes its size in a jump, and lines of the Beat Rush trail go astray | Even, and in their place | `patch/src/battle/limit2/tifa1.cpp.patch` | Resolved |
+| Nightmare | The wind is drawn twice | Once | `patch/src/battle/limit2/night.cpp.patch` | Resolved |
+| Clear Tranquil | Writes through a pointer that is 0 when its picture is missing | Checked | `patch/src/battle/limit2/meikyo.cpp.patch` | Resolved |
+| Thrown greens | A leaf takes its fade from the one drawn before it | Each its own | `patch/src/battle/item/veget.cpp.patch` | Resolved |
+| Frog Song | A note takes its light from the one drawn before it | Each its own | `patch/src/battle/blue/kaeru.cpp.patch` | Resolved |
+| Shadow Flare | The ring is placed with the matrix of the effect before it | With its own | `patch/src/battle/blue/sflea.cpp.patch` | Resolved |
+| Domes of napalm and rockets | A whole-number division leaves them in their first shape | They rise into a mushroom cloud, as on the PlayStation | `patch/src/battle/special/naparm.cpp.patch`, `patch/src/battle/special/roket.cpp.patch` | Resolved |
+| Kueisa | Ring and ball share one brightness | Each its own | `patch/src/battle/special/kueisa.cpp.patch` | Resolved |
+| Kiengiri | The flash is placed with a matrix that was not set | It is set | `patch/src/battle/special/kiengiri.cpp.patch` | Resolved |
+| Haste | The clocks jump as they turn | They turn evenly | `patch/src/battle/magic/heist.cpp.patch` | Resolved |
+| Quake2 and Quake3 | A piece or stone takes the darkness of the one drawn before it | Its own | `patch/src/battle/magic/queir.cpp.patch`, `patch/src/battle/magic/queig.cpp.patch` | Resolved |
+| Super Nova | The ice turns in jumps, the clouds do not fade, and faces are drawn in the wrong order | Put right | `patch/src/battle/myoshiok/lasboss3.cpp.patch` | Resolved |
+| Neo Bahamut's stones | The stones that break loose turn a sixteenth of their way and snap back again and again | They turn round, as those that fall later do | `patch/src/battle/summon/vahamut2.cpp.patch` | Resolved |
+| Aire Tam Storm | The pillars of light stand at the first actors of the battle, not at the targets | At the targets | `patch/src/battle/weapon/weapon4.cpp.patch` | Resolved |
+| Wall Shot | When all places for shards are taken, the next one is written at a wrong address | It takes the first place | `patch/src/battle/magic/hitmark.cpp.patch` | Resolved |
 
 ## Battles: attacks that go wrong from the second use on
 

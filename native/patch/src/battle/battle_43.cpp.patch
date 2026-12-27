@@ -1,0 +1,16 @@
+--- a/src/battle/battle_43.cpp
++++ b/src/battle/battle_43.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the effect of a Remedy.
+  * HOW: Hands its values on.
+@@ -95,6 +96,7 @@
+     int unused;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->z, &task->valueA, &task->stepX);
+     step = (PointWork *)GetScratchpad(0);
+     turnMatrix = AT(PsxMatrix *, (REF(step) + 8));
+     remedySpriteColumn = remedySparkleColumns[task->frame];

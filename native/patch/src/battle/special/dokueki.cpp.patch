@@ -1,0 +1,16 @@
+--- a/src/battle/special/dokueki.cpp
++++ b/src/battle/special/dokueki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the poison fluid: 3 sprites from the folder
+  *      SPECIAL/DOKUEKI.
+@@ -222,6 +223,7 @@
+     int unusedKept;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     poisonFluidDropAnimation = GetSecondOfSet(0, poisonFluidDrawings);
+     poisonFluidDropTexture = GetSpriteOfSet(0, poisonFluidDrawings);
+     size = task->valueD;

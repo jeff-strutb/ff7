@@ -1,6 +1,18 @@
 --- a/src/battle/special/magma2.cpp
 +++ b/src/battle/special/magma2.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MAGMA2,
+  *      unless they are there already.
+@@ -18,6 +25,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,63 @@
      if (battleResources && !magma2Set) {
          L.fileCount = 1;
          L.drawings = magma2Files;
+@@ -79,7 +87,7 @@
+     EffectTask *effect;
+ 
+     effect = &effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(magma2Light, 0, 0);
++    battlePacketPointer = AddScreenColour(LightNow(magma2Light, effect->frame < 16 ? 8 : effect->frame > 64 ? -8 : 0, 1), 0, 0);
+     if (battlePaused) {
+     } else {
+         if (!effect->frame) {
+@@ -122,15 +130,25 @@
+     s16 i;
+     s16 oldStepYNow;
+     EffectTask *effect;
+-    s16 distance;
+-    s16 oneAngle;
++    s16 distance = 0;
++    s16 oneAngle = 0;
++    int isFading;
++    int isFirst = 1;
++    s16 placeAngle;
++    s16 placeDistance;
+ 
+     effect = &effectTasks[currentEffectTask];
+     magma2DropSprite = GetSecondOfSet(0, magma2Set);
+     magma2DropTexture = GetSpriteOfSet(0, magma2Set);
++    SceneKeeps(magma2Drops, 300 * sizeof *magma2Drops);
+     for (i = 0; i < 300; i++) {
+         if (magma2Drops[i].inUse == 1) {
+-            magma2DropBlue = 128 - magma2Drops[i].fallFrames * 8;
++            magma2Drops[i].x += PartNow(magma2Drops[i].stepX);
++            magma2Drops[i].y += PartNow(magma2Drops[i].stepY);
++            magma2Drops[i].z += PartNow(magma2Drops[i].stepZ);
++            /* it begins to fade in the step in which it turns back down */
++            isFading = magma2Drops[i].fallFrames || (magma2Drops[i].stepY < 0 && magma2Drops[i].stepY >= -20);
++            magma2DropBlue = 128 - magma2Drops[i].fallFrames * 8 - (isFading ? PartNow(8) : 0);
+             magma2DropGreen = magma2DropBlue;
+             magma2DropRed = magma2DropGreen;
+             PlaceScaledBillboard(AT(EffectScratchVector *, (i * 24 + REF(magma2DropPlaces))), magma2Drops[i].size, 0);
+@@ -143,11 +161,18 @@
+             for (i = 0; i < (60 - effect->frame) / 5 + 1; i++) {
+                 dropUsed = TakeMagma2Drop();
+                 if ((u32)REF(dropUsed) > 0) {
+-                    dropUsed->x = magma2StartX + (PsxCos(oneAngle) * distance >> 12);
+-                    dropUsed->z = magma2StartZ + (PsxSin(oneAngle) * distance >> 12);
+-                    dropUsed->y = magma2StartY;
++                    placeAngle = oneAngle;
++                    placeDistance = distance;
+                     oneAngle = ff7_rand() % 0x1000;
+                     distance = ff7_rand() % 200;
++                    if (isFirst) {               /* none before it in this step: it starts on its own way */
++                        placeAngle = oneAngle;
++                        placeDistance = distance;
++                        isFirst = 0;
++                    }
++                    dropUsed->x = magma2StartX + (PsxCos(placeAngle) * placeDistance >> 12);
++                    dropUsed->z = magma2StartZ + (PsxSin(placeAngle) * placeDistance >> 12);
++                    dropUsed->y = magma2StartY;
+                     dropUsed->stepX = PsxCos(oneAngle) * distance >> 12;
+                     dropUsed->stepZ = PsxSin(oneAngle) * distance >> 12;
+                     dropUsed->stepY = (PsxSin(effect->frame * 0x400) * 20 >> 12) + effect->frame * 2 + (-350);

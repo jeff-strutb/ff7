@@ -1,6 +1,67 @@
 --- a/src/battle/magic/bio3.cpp
 +++ b/src/battle/magic/bio3.cpp
-@@ -282,6 +282,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model, the sprite and the pictures of the blobs of the spell Bio3 on
+  *      single targets.
+@@ -61,13 +62,15 @@
+ {
+     FloatVector * place = (FloatVector *)place_in;
+     PsxShortVector *point;
++    PsxShortVector *next;
+     int shape;
+ 
+     shape = bio3MassShapes[bio3MassShapeNumber];
+     point = AT(PsxShortVector *, (shape + vertex * 8));
+-    place->x = (float)point->x;
+-    place->y = (float)point->y;
+-    place->z = (float)point->z;
++    next = AT(PsxShortVector *, (bio3MassShapes[bio3MassShapeNumber + 1 & 0xf] + vertex * 8));
++    place->x = WayNowF((float)point->x, (float)next->x);
++    place->y = WayNowF((float)point->y, (float)next->y);
++    place->z = WayNowF((float)point->z, (float)next->z);
+ }
+ 
+ /* WHAT IT DOES: Starts Bio3 for each target and plays the sound.
+@@ -162,20 +165,20 @@
+     int ownPhaseFrame;
+ 
+     blob = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    bio3BlobMatrix = (PsxSin((blob->frame + blob->state * 3) * 273) * 512 >> 12) + 0x1200;
+-    bio3BlobScaleY = (PsxSin((blob->frame + blob->state * 3) * 409) * 512 >> 12) + 0x1200;
++    bio3BlobMatrix = (PsxSin(FrameBy(blob->frame + blob->state * 3, 273)) * 512 >> 12) + 0x1200;
++    bio3BlobScaleY = (PsxSin(FrameBy(blob->frame + blob->state * 3, 409)) * 512 >> 12) + 0x1200;
+     ownPhaseFrame = blob->frame;
+     if (ownPhaseFrame < 5) {
+-        bio3BlobMatrix = bio3BlobMatrix * blob->frame / 5;
+-        bio3BlobScaleY = bio3BlobScaleY * blob->frame / 5;
++        bio3BlobMatrix = bio3BlobMatrix * FrameBy(blob->frame, 4) / 20;
++        bio3BlobScaleY = bio3BlobScaleY * FrameBy(blob->frame, 4) / 20;
+     } else {
+         ownPhaseFrame -= 5;
+         if (ownPhaseFrame < 20) {
+         } else {
+             ownPhaseFrame -= 20;
+             if (ownPhaseFrame < 10) {
+-                bio3BlobMatrix = bio3BlobMatrix * (10 - ownPhaseFrame) / 10;
+-                bio3BlobScaleY = bio3BlobScaleY * (10 - ownPhaseFrame) / 10;
++                bio3BlobMatrix = bio3BlobMatrix * (40 - FrameBy(ownPhaseFrame, 4)) / 40;
++                bio3BlobScaleY = bio3BlobScaleY * (40 - FrameBy(ownPhaseFrame, 4)) / 40;
+             } else {
+                 blob->state = 0xffff;
+                 return;
+@@ -190,7 +193,7 @@
+     restPoints = AT(Bio3BlobRestPoint *, (bio3BlobRestModels[blob->state] + 4));
+     onePointCount = *AT(int *, bio3BlobModels[blob->state]) / 8;
+     for (i = 0; i < onePointCount; i++) {
+-        points[i].x = restPoints[i].x + (PsxSin(i * 500 + blob->frame * 300) * 50 >> 12);
++        points[i].x = restPoints[i].x + (PsxSin(i * 500 + FrameBy(blob->frame, 300)) * 50 >> 12);
+         points[i].y = restPoints[i].y + (PsxCos(0) * 0 >> 12);
+     }
+     PlaceBillboard(AT(EffectScratchVector *, (REF(blob) + 8)), 0, (PsxMatrix *)&bio3BlobMatrix);
+@@ -282,6 +285,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +69,51 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -447,10 +451,10 @@
+     bio3MassRequest = GetDrawingOfSet(0, bio3Set);
+     matrix = (EffectScratchWork *)GetScratchpad(0);
+     scale = AT(ScaleWork *, (REF(matrix) + 30));
+-    size = (PsxSin(task->frame * 273) * 256 >> 13) + 0xe80;
++    size = (PsxSin(FrameBy(task->frame, 273)) * 256 >> 13) + 0xe80;
+     ownPhaseFrame = task->frame;
+     if (ownPhaseFrame < 10) {
+-        growth = (ownPhaseFrame << 12) / 10;
++        growth = FrameBy(ownPhaseFrame, 0x1000) / 10;
+     } else {
+         ownPhaseFrame -= 10;
+         if (ownPhaseFrame < 20) {
+@@ -458,7 +462,7 @@
+         } else {
+             ownPhaseFrame -= 20;
+             if (ownPhaseFrame < 10) {
+-                growth = ownPhaseFrame * -0x1000 / 10 + 0x1000;
++                growth = FrameBy(ownPhaseFrame, -0x1000) / 10 + 0x1000;
+             } else {
+                 task->state = 0xffff;
+                 return;
+@@ -474,7 +478,7 @@
+     scale->scaleZ = heldSize;
+     scale->scaleY = heldSize;
+     scale->scaleX = heldSize;
+-    if (!battlePaused) {
++    if (!battlePaused || sceneQuarter) {
+         bio3MassShapeNumber = task->frame & 0xf;
+         ForEachVertexWithNormal(REF(SetBio3MassVertex), AT(DrawnPolygonSet *, bio3MassRequest->contents));
+     }
+@@ -536,6 +540,7 @@
+     int phaseFrame;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueA);
+     bio3FumeAnimation = GetSecondOfSet(1, bio3Set);
+     bio3FumeTexture = GetSpriteOfSet(1, bio3Set);
+     phaseFrame = task->frame;
+@@ -545,7 +550,7 @@
+         phaseFrame -= 10;
+         if (phaseFrame < 10) {
+             bio3FumeCode = 46;
+-            bio3FumeBlue = phaseFrame * -128 / 10 + 128;
++            bio3FumeBlue = FrameBy(phaseFrame, -128) / 10 + 128;
+             bio3FumeGreen = bio3FumeBlue;
+             *(u8 *)&bio3FumeColour = bio3FumeGreen;
+         } else {

@@ -1,0 +1,140 @@
+--- a/src/battle/summon/taitan.cpp
++++ b/src/battle/summon/taitan.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of Titan's summon.
+  * HOW: Loads the set of drawings from the folder SUMMON/TAITAN, with keep kind 0, unless it is
+@@ -793,7 +794,7 @@
+     theTask = &effectTasks[currentEffectTask];
+     titanHollowModel = GetDrawingOfSet(0, titanDrawings);
+     matrix = (EffectScratchWork *)GetScratchpad(0);
+-    if (!theTask->frame) {
++    if (!theTask->frame && !sceneBetween) {
+         cornerList = REF(titanGroundCorners);
+         for (i = 0; i < 101; i++) {
+             *(Block8 *)((char *)titanFlatCorners + i * 8) = (AT(Block8 *, cornerList))[i];
+@@ -804,6 +805,13 @@
+     PsxCompMatrix((PsxMatrix *)titanSceneMatrix, titanGroundMatrix, (PsxMatrixNode *)matrix);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+     time = theTask->frame;
++    if (sceneQuarter && time < 10) {             /* the corners are those of the next step: back to between the two */
++        SceneMoves(&theTask->stepX);
++        cornerList = REF(titanGroundCorners);
++        for (i = 0; i < 101; i++) {
++            MixTitanPoints(AT(PsxShortVector *, (REF(titanFlatCorners) + i * 8)), AT(PsxShortVector *, (REF(titanBulgeCorners) + i * 8)), theTask->stepX, 0x1000 - theTask->stepX, AT(PsxShortVector *, (i * 8 + cornerList)));
++        }
++    }
+     if (time < 15) {
+         PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+         PsxSetTransMatrix((PsxMatrixNode *)matrix);
+@@ -815,6 +823,10 @@
+         time -= 15;
+         if (time < 60) {
+             PsxSetFarColour(0, 0, 0);
++            for (i = 0; i < 171; i++) {
++                SceneMoves(&titanGroundPieces[i].fade, &titanGroundPieces[i].x, &titanGroundPieces[i].y, &titanGroundPieces[i].z);
++                SceneTurns(&titanGroundPieces[i].turnX, &titanGroundPieces[i].turnY, &titanGroundPieces[i].turnZ);
++            }
+             if (time > 19) {
+                 SetPrimitiveSprite(9, 4, REF(GetEffectTexture(titanBlendedTriangleTexture)));
+                 SetPrimitiveSprite(9, 1, REF(GetEffectTexture(titanBlendedTriangleTexture)));
+@@ -1295,27 +1307,34 @@
+     flag = AT(int *, (REF(turnedPlace) + 16));
+     time = taskUsed->frame;
+     if (time < 10) {
+-        if (!time) {
++        if (!time && !sceneBetween) {
+             theClod = (TitanClodTask *)&effectTasks[StartEffectTask(REF(RaiseTitanSlabDustTask))];
+             *(Block8 *)((char *)theClod + 4) = *(Block8 *)((char *)taskUsed + 4);
+         }
+         titanSlabAngleX = -((time + 1) * 176 / 10);
+-        TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
+-        titanSlabAngleX = -(time * 176 / 10);
++        if (!sceneBetween) {
++            TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
++        }
++        titanSlabAngleX = -(FrameBy(time, 176) / 10);
+     } else {
+         time -= 10;
+         if (time < 20) {
+             titanSlabAngleX = 0xff50;
+-            TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
++            if (!sceneBetween) {
++                TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
++            }
+         } else {
+             time -= 20;
+             if (time < 35) {
+                 titanSlabAngleX = -((time + 1) * (time + 1) * 3 / 2 + 176);
+-                TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, time);
+-                titanSlabAngleX = -(time * time * 3 / 2 + 176);
++                if (!sceneBetween) {
++                    TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, time);
++                }
++                i = time < 34 ? time + 1 : time;         /* it does not turn on when it has burst */
++                titanSlabAngleX = -(WayNow(time * time * 3 / 2, i * i * 3 / 2) + 176);
+             } else {
+                 time -= 35;
+-                if (!time) {
++                if (!time && !sceneBetween) {
+                     theClod = (TitanClodTask *)&effectTasks[StartEffectTask(REF(BlowTitanSmokeTask))];
+                     *(Block8 *)((char *)theClod + 4) = *(Block8 *)((char *)taskUsed + 4);
+                 }
+@@ -1344,10 +1363,14 @@
+         time -= 65;
+         if (time < 15) {
+             PsxSetFarColour(0, 0, 0);
++            for (i = 0; i < 204; i++) {
++                SceneMoves(&titanSlabPieces[i].fade, &titanSlabPieces[i].x, &titanSlabPieces[i].y, &titanSlabPieces[i].z);
++                SceneTurns(&titanSlabPieces[i].turnX, &titanSlabPieces[i].turnY, &titanSlabPieces[i].turnZ);
++            }
+             SetPrimitiveSprite(9, 1, REF(GetEffectTexture(titanBlendedTriangleTexture)));
+             SetPrimitiveSprite(11, 1, REF(GetEffectTexture(titanBlendedQuadTexture)));
+             battlePacketPointer = (PsxTexturedPacket *)DrawTitanSlabPieces((TitanMeshRequest *)titanSlabRequest, battleOrderingTable + 112, 12, REF(battlePacketPointer), (PsxMatrix *)cameraMatrix, (TitanSlabShard *)&titanSlabPieces[0].fade);
+-            titanPitFade = (time << 12) / 15;
++            titanPitFade = FrameBy(time, 0x1000) / 15;
+         } else {
+             taskUsed->state = 0xffff;
+         }
+@@ -1692,6 +1715,7 @@
+     TitanClodTask *clod;
+     ScaleWork *scale;
+     int thisTime;
++    int height;
+ 
+     clod = (TitanClodTask *)&effectTasks[currentEffectTask];
+     curAngles = (EffectScratchVector *)GetScratchpad(0);
+@@ -1719,7 +1743,7 @@
+         thisTime -= 10;
+         if (thisTime < 5) {
+             titanClodFlags = 136;
+-            titanClodFade = thisTime * 0x800 / 5 + 0x800;
++            titanClodFade = FrameBy(thisTime, 0x800) / 5 + 0x800;
+             SetPrimitiveSprite(9, 1, REF(GetEffectTexture(titanBlendedTriangleTexture)));
+             SetPrimitiveSprite(11, 1, REF(GetEffectTexture(titanBlendedQuadTexture)));
+         } else {
+@@ -1727,16 +1751,17 @@
+             return;
+         }
+     }
+-    curAngles->x = clod->turnX * 16;
+-    curAngles->y = clod->turnY * 16;
+-    curAngles->z = clod->turnZ * 16;
++    curAngles->x = clod->turnX * 16 + PartNow((s8)clod->turnSpeedX * 16);
++    curAngles->y = clod->turnY * 16 + PartNow((s8)clod->turnSpeedY * 16);
++    curAngles->z = clod->turnZ * 16 + PartNow((s8)clod->turnSpeedZ * 16);
+     PsxRotMatrixYXZ(curAngles, (PsxMatrix *)matrix);
+     scale->scaleZ = clod->size;
+     scale->scaleY = scale->scaleZ;
+     scale->scaleX = scale->scaleY;
+     PsxScaleMatrix((PsxMatrix *)matrix, scale);
+-    matrix->transX = clod->x;
+-    matrix->transY = clod->y;
++    matrix->transX = clod->x + PartNow(clod->speedX);
++    height = clod->y + PartNow(clod->speedY);
++    matrix->transY = sceneQuarter && height > 0 ? -height : height;
+     matrix->transZ = clod->z;
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+     PsxSetRotMatrix(matrix);

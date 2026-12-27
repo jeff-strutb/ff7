@@ -1,0 +1,50 @@
+--- a/src/battle/special/renbaku.cpp
++++ b/src/battle/special/renbaku.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the enemy attack that sets off a chain of explosions.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -195,6 +196,7 @@
+         SLOT int curPlace;
+         SLOT int countWord;
+     } L;
++    s16 place[4];
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     chainExplosionFrame = L.task->frame;
+@@ -206,17 +208,27 @@
+         *(int *)((char *)chainExplosionAnimation + 36) = REF(GetSpriteOfSet(1, chainExplosionSet));
+     }
+     for (L.countWord = 0; L.countWord < 4; L.countWord++) {
+-        if (!battlePaused) {
++        place[0] = place[1] = place[2] = 0;
++        if (!battlePaused || sceneQuarter) {
+             L.wayX = chainExplosionPointX - chainExplosions[L.curPlace].x;
+             L.thisWayY = chainExplosionPointY - chainExplosions[L.curPlace].y;
+             L.toPointZ = chainExplosionPointZ - chainExplosions[L.curPlace].z;
+             L.distance = PsxVectorNormal((EffectScratchWork *)&L.wayX, (EffectScratchWork *)&L.wayX);
+             L.distance = PsxSquareRoot0(L.distance) >> 5;
+-            chainExplosions[L.curPlace].x += L.distance * L.wayX >> 12;
+-            chainExplosions[L.curPlace].y += L.distance * L.thisWayY >> 12;
+-            chainExplosions[L.curPlace].z += L.distance * L.toPointZ >> 12;
+-        }
+-        PlaceScaledBillboard(AT(EffectScratchVector *, (REF(&chainExplosions[0].x) + L.curPlace * 8)), chainExplosions[L.curPlace].size, -(chainExplosions[L.curPlace].size >> 3));
++            if (sceneQuarter) {              /* the beat has moved it before it drew: on into the next step */
++                place[0] = PartNow(L.distance * L.wayX >> 12);
++                place[1] = PartNow(L.distance * L.thisWayY >> 12);
++                place[2] = PartNow(L.distance * L.toPointZ >> 12);
++            } else {
++                chainExplosions[L.curPlace].x += L.distance * L.wayX >> 12;
++                chainExplosions[L.curPlace].y += L.distance * L.thisWayY >> 12;
++                chainExplosions[L.curPlace].z += L.distance * L.toPointZ >> 12;
++            }
++        }
++        place[0] += chainExplosions[L.curPlace].x;
++        place[1] += chainExplosions[L.curPlace].y;
++        place[2] += chainExplosions[L.curPlace].z;
++        PlaceScaledBillboard((EffectScratchVector *)place, chainExplosions[L.curPlace].size, -(chainExplosions[L.curPlace].size >> 3));
+         effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&chainExplosionAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+         L.curPlace++;
+         if (L.curPlace >= 311) {

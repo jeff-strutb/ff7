@@ -1,0 +1,99 @@
+--- a/src/battle/special/sekika.cpp
++++ b/src/battle/special/sekika.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* The four beams count one light together: `step` in a frame for each beam, after it has drawn. */
++static int BeamLightNow(int light, int beam, int step, int by)
++{
++    return (light - (sceneQuarter ? (4 - beam) * step : 0)) * by + PartNow(4 * step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack whose rays turn the target to
+  *      stone.
+@@ -217,6 +224,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1800, 0);
+     petrifyGlimmerFrame = task->frame;
+     petrifyGlimmerAnimation = GetSecondOfSet(petrifyGlimmerSprites[task->stepD], petrifyRaySet);
+@@ -267,7 +275,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.ownTask) + 4)), (EffectScratchWork *)((char *)L.lastScale + 2), &L.curDepthFlag);
+-    L.lastScale[0] = L.ownTask->frame * 600 + 0x800;
++    L.lastScale[0] = FrameBy(L.ownTask->frame, 600) + 0x800;
+     L.ownMiddleScale = L.lastScale[0];
+     L.matrix = L.ownMiddleScale;
+     PsxRotMatrixYXZ((EffectScratchVector *)petrifyLightAngles, (PsxMatrix *)L.turnMatrix);
+@@ -275,7 +283,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    petrifyLightFade = L.ownTask->frame * 256;
++    petrifyLightFade = FrameBy(L.ownTask->frame, 256);
+     petrifyRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&petrifyLightModel, battleOrderingTable + 112, 12, petrifyRayPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -332,6 +340,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y);
++    SceneTurns(&L.task->stepC);
+     petrifyDustAnimation = GetSecondOfSet(16, petrifyRaySet);
+     petrifyDustTexture = GetBattleTexture(1, battleResources);
+     L.puffPlace[0] = L.task->x + (PsxCos(L.task->stepC) * L.task->valueD >> 12);
+@@ -387,10 +397,13 @@
+         petrifyStoneModel = GetDrawingOfSet(petrifyStoneModels[L.theSelf->frame < 16 ? L.theSelf->frame >> 1 : 7], petrifyRaySet);
+         petrifyRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&petrifyStoneModel, battleOrderingTable + 112, 12, petrifyRayPacketPointer);
+     } else {
+-        petrifyBurstFade = 128 - (L.theSelf->frame * 8 + (-240));
++        petrifyBurstFade = 128 - (FrameBy(L.theSelf->frame, 8) + (-240));
+         PsxRotMatrixYXZ((EffectScratchVector *)petrifyStoneAngles, (PsxMatrix *)L.spinMatrix);
+-        PsxRotMatrixX((L.theSelf->frame - 30) * 256, (PsxMatrix *)L.spinMatrix);
++        PsxRotMatrixX(FrameBy(L.theSelf->frame - 30, 256), (PsxMatrix *)L.spinMatrix);
+         SetPrimitiveSprite(9, 4, REF(GetSpriteOfSet(17, petrifyRaySet)));
++        for (L.theI = 0; L.theI < 128; L.theI++) {
++            SceneMoves(&petrifyPieces[L.theI].movedX, &petrifyPieces[L.theI].movedY, &petrifyPieces[L.theI].movedZ);
++        }
+         petrifyRayPacketPointer = DrawPetrifyStonePieces((PetrifyBurstRequest *)&petrifyBurstRequest, battleOrderingTable + 112, 12, REF(petrifyRayPacketPointer), (PetrifyPiece *)&petrifyPieces[0].movedX, (PsxMatrix *)L.modelMatrix, (PsxMatrix *)L.spinMatrix);
+     }
+     if (battlePaused) {
+@@ -567,6 +580,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     petrifySmokeAnimation = GetSecondOfSet(16, petrifyRaySet);
+     petrifySmokeTexture = GetBattleTexture(1, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x3000, 0);
+@@ -641,12 +655,14 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int lightStep;
+ 
+     L.ownTaskHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    lightStep = L.ownTaskHeld->frame < 8 ? 1 : L.ownTaskHeld->frame > 24 ? -1 : 0;
+     L.sweepSide = (L.ownTaskHeld->stepD >> 1) * 2 + (-1);
+-    L.turnAngles[0] = PsxSin(L.ownTaskHeld->frame * 256) / 40 * L.sweepSide;
++    L.turnAngles[0] = PsxSin(FrameBy(L.ownTaskHeld->frame, 256)) / 40 * L.sweepSide;
+     L.sweepAngles[0] = L.turnAngles[0];
+-    L.turnAngles[1] = (PsxSin(L.ownTaskHeld->frame * 128) >> 5) * L.sweepSide;
++    L.turnAngles[1] = (PsxSin(FrameBy(L.ownTaskHeld->frame, 128)) >> 5) * L.sweepSide;
+     L.sweepAngles[1] = L.turnAngles[1];
+     L.angleZ = 0;
+     L.sweepZWord = L.angleZ;
+@@ -669,7 +685,7 @@
+     } else {
+         petrifyRayModel = GetDrawingOfSet(0, petrifyRaySet);
+     }
+-    petrifyRayFade = !(L.ownTaskHeld->stepD % 2) ? 0x1000 - petrifyRayLight * 32 : 0x1000 - petrifyRayLight * 24;
++    petrifyRayFade = !(L.ownTaskHeld->stepD % 2) ? 0x1000 - BeamLightNow(petrifyRayLight, L.ownTaskHeld->stepD, lightStep, 32) : 0x1000 - BeamLightNow(petrifyRayLight, L.ownTaskHeld->stepD, lightStep, 24);
+     petrifyRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&petrifyRayModel, battleOrderingTable + 112, 12, petrifyRayPacketPointer);
+     if (battlePaused) {
+         return;

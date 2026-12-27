@@ -1,0 +1,67 @@
+--- a/src/battle/magic/faiga3.cpp
++++ b/src/battle/magic/faiga3.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models for the spell Fire3 on many targets.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -189,9 +190,10 @@
+     int darkness;
+ 
+     effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&effect->valueB);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(effect) + 4)), effect->valueB, 0);
+     if (effect->frame >= 12) {
+-        darkness = (effect->frame - 12) * 341;
++        darkness = WithinNow(FrameBy(effect->frame - 12, 341), 0x1000);
+     } else {
+         darkness = 0;
+     }
+@@ -444,6 +446,7 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->valueB);
+     L.theTurn[0] = 0xfc00;
+     L.theTurn[1] = 0;
+     L.angleZ = 0;
+@@ -465,9 +468,9 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.effect->frame < 6) {
+-        L.request->fade = 0x1000 - L.effect->frame * 597;
++        L.request->fade = 0x1000 - FrameBy(L.effect->frame, 597);
+     } else if (L.effect->frame >= 12) {
+-        L.request->fade = (L.effect->frame - 12) * 298;
++        L.request->fade = WithinNow(512 + FrameBy(L.effect->frame - 12, 298), 0x1000);
+     } else {
+         L.request->fade = 512;
+     }
+@@ -500,6 +503,9 @@
+     int unused[4];
+ 
+     flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    if (flash->frame != 4) {                     /* then it is big again at once */
++        SceneMoves(&flash->valueB);
++    }
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(flash) + 4)), flash->valueB, -(flash->valueB >> 3));
+     request = (ModelDrawRequest *)GetScratchpad(0);
+     request->model = GetDrawingOfSet(2, fire3AllSet);
+@@ -608,6 +614,7 @@
+     int unused[4];
+ 
+     light = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&light->valueB);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), light->valueB, -(light->valueB >> 3));
+     request = (ModelDrawRequest *)GetScratchpad(0);
+     request->model = GetDrawingOfSet(2, fire3AllSet);
+@@ -616,7 +623,7 @@
+     request->fade = 0;
+     request->texturePage = 0;
+     request->palette = 0;
+-    request->fade = light->frame * 682;
++    request->fade = FrameBy(light->frame, 682);
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (light->frame >= 5) {

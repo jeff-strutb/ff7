@@ -1,0 +1,35 @@
+--- a/src/battle/special/tunami.cpp
++++ b/src/battle/special/tunami.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the attacks Big Wave and Huge Tidal Wave.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -202,7 +203,11 @@
+     } L;
+ 
+     L.oneTask = &effectTasks[currentEffectTask];
++    SceneMoves(&bigWaveBrightness);
+     L.way = L.oneTask->frame * bigWaveSpeed - 1000;
++    if (sceneQuarter) {                          /* the speed has fallen since the beat */
++        L.way = WayNow(L.oneTask->frame * (bigWaveSpeed + 3), (L.oneTask->frame + 1) * bigWaveSpeed) - 1000;
++    }
+     L.theTexturePage = 0;
+     L.thePalette = 0x7808;
+     L.myPacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+@@ -223,10 +228,10 @@
+             L.farLeftZ = (L.way + (L.waterRow - 8) * 1000 + 1000) * bigWaveDirection;
+             L.cornerD[0] = (L.column - 8) * 1000 + 1000;
+             L.cornerDZNow = (L.way + (L.waterRow - 8) * 1000 + 1000) * bigWaveDirection;
+-            L.cornerA[1] = GetBigWaveHeight(L.oneTask->frame * 160 - L.waterRow * 400, L.column) - 200;
+-            L.farLeft[1] = GetBigWaveHeight(L.oneTask->frame * 160 - (L.waterRow + 1) * 400, L.column) - 200;
+-            L.nearRight[1] = GetBigWaveHeight(L.oneTask->frame * 160 - L.waterRow * 400, L.column + 1) - 200;
+-            L.cornerD[1] = GetBigWaveHeight(L.oneTask->frame * 160 - (L.waterRow + 1) * 400, L.column + 1) - 200;
++            L.cornerA[1] = GetBigWaveHeight(FrameBy(L.oneTask->frame, 160) - L.waterRow * 400, L.column) - 200;
++            L.farLeft[1] = GetBigWaveHeight(FrameBy(L.oneTask->frame, 160) - (L.waterRow + 1) * 400, L.column) - 200;
++            L.nearRight[1] = GetBigWaveHeight(FrameBy(L.oneTask->frame, 160) - L.waterRow * 400, L.column + 1) - 200;
++            L.cornerD[1] = GetBigWaveHeight(FrameBy(L.oneTask->frame, 160) - (L.waterRow + 1) * 400, L.column + 1) - 200;
+             GteLoadVertices((ScratchCorners *)L.cornerA, (TracedPoint *)L.farLeft, (TracedPoint *)L.nearRight);
+             GteTransformTriangle();
+             GteLoadVertex3((ScratchCorners *)L.cornerD);

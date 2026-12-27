@@ -1,0 +1,29 @@
+--- a/src/battle/limit2/beast.cpp
++++ b/src/battle/limit2/beast.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Beast Flare into the battle's drawings, unless
+  *      they are there already.
+@@ -213,6 +214,8 @@
+             L.ball->target++;
+         }
+     } else {
++        SceneMoves(&L.ball->x, &L.ball->y, &L.ball->z, &L.ball->valueD);
++        SceneTurns(&L.ball->valueC);
+         L.turn[0] = 0;
+         L.turn[1] = L.ball->valueC;
+         L.turnZNow = 0;
+@@ -257,9 +260,9 @@
+             L.work->farRed = 192;
+             L.work->farBlue = 64;
+             L.work->farGreen = 64;
+-            L.work->firstBlend = (L.ball->frame - 20) * 186;
++            L.work->firstBlend = WithinNow(FrameBy(L.ball->frame - 20, 186), 0x1000);
+             if (L.ball->frame >= 26) {
+-                L.work->secondBlend = (L.ball->frame - 26) * 256;
++                L.work->secondBlend = WithinNow(FrameBy(L.ball->frame - 26, 256), 0x1000);
+             } else {
+                 L.work->secondBlend = 0;
+             }

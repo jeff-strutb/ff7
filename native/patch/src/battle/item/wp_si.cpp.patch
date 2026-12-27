@@ -1,0 +1,103 @@
+--- a/src/battle/item/wp_si.cpp
++++ b/src/battle/item/wp_si.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of Cid's weapons for the throw command.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -367,6 +368,8 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z, &L.weaponUsed->valueA);
++    SceneMoves(&cidThrowLastX, &cidThrowLastY, &cidThrowLastZ);
+     L.oneAngle = AngleBetweenVectors((ScaleWork *)cidThrowFacing, (ScaleWork *)&cidThrowDirectionX, (EffectScratchWork *)L.axis);
+     L.heightFactor = L.oneAngle / 190 + 1;
+     L.thisHeight = (PsxSin(L.weaponUsed->valueA) * -300 >> 12) * L.heightFactor;
+@@ -409,7 +412,7 @@
+     if (L.weaponUsed->frame >= 22) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(cidThrowModel + 14, cidThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 22) * 512;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 22, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -498,6 +501,7 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
+     L.turn[0] = 0;
+     L.turn[1] = 0;
+     L.oneTurnZ = 0;
+@@ -528,7 +532,7 @@
+     if (L.weaponUsed->frame >= 22) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(cidThrowModel + 14, cidThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 22) * 512;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 22, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -661,6 +665,22 @@
+     oneRing = AT(int *, (trailTask->target * 108 + REF(&spiritLanceTrailRings[0].nextSlot)));
+     settings = (SpiritLanceTrailLook *)&spiritLanceTrailLooks[trailTask->target];
+     pointStore = AT(SpiritLanceTrailPoint *, (trailTask->target * 192 + REF(spiritLanceTrailPoints)));
++    const SpiritLanceTrailRingEntry keptRing = spiritLanceTrailRings[trailTask->target];
++    SpiritLanceTrailPoint keptPoints[24];
++    ff7_copy(keptPoints, pointStore, sizeof keptPoints);
++    if (sceneQuarter) {                          /* the first of the four points that the next step puts on */
++        const s16 *place = (const s16 *)&spiritLancePlace, *last = &cidThrowLastX;
++        const int isShorter = trailTask->frame > 12;
++        int point;
++        oneRing[2] += isShorter * 2;
++        for (point = 1; point <= sceneQuarter; point++) {
++            pointStore[*oneRing].x = place[0] + (place[0] - last[0]) * point / SCENE_TICKS;
++            pointStore[*oneRing].y = place[1] + (place[1] - last[1]) * point / SCENE_TICKS;
++            pointStore[*oneRing].z = place[2] + (place[2] - last[2]) * point / SCENE_TICKS;
++            AddSpiritLanceTrailPoint(oneRing, AT(PsxShortVector *, (REF(pointStore) + *oneRing * 8)));
++        }
++        oneRing[2] -= isShorter * PartNow(2);
++    }
+     if (!battlePaused) {
+         *(Block8 *)((char *)work + 16) = *(Block8 *)&spiritLancePlace;
+         *(Block8 *)((char *)work + 24) = *(Block8 *)&cidThrowLastX;
+@@ -689,7 +709,7 @@
+     PsxSetFarColour(settings->brightRed, settings->brightGreen, settings->brightBlue);
+     work->edgeColour = settings->darkColour;
+     work->darkColour = work->edgeColour;
+-    roll = settings->startRoll + trailTask->frame * settings->rollStep;
++    roll = settings->startRoll + FrameBy(trailTask->frame, settings->rollStep);
+     work->previousDepth = settings->startOffset;
+     work->sectionColour = settings->startWidth;
+     backShift = settings->backShift;
+@@ -742,6 +762,10 @@
+         ProjectSpiritLanceTrailEdge(work, AT(EffectScratchVector *, (REF(work) + 48)), AT(EffectScratchVector *, (REF(work) + 56)));
+         DrawSpiritLanceTrailSection(work, sectionCount - thisSection, sectionCount);
+     }
++    if (sceneBetween) {
++        spiritLanceTrailRings[trailTask->target] = keptRing;
++        ff7_copy(pointStore, keptPoints, sizeof keptPoints);
++    }
+     if (trailTask->frame >= 30) {
+         trailTask->state = 0xffff;
+     }
+@@ -877,6 +901,7 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
+     L.turn[0] = 0;
+     L.turn[1] = 0;
+     L.oneTurnZ = 0;
+@@ -907,7 +932,7 @@
+     if (L.weaponUsed->frame >= 12) {
+         L.ownModel->flags |= 8;
+         L.ownModel->model = GetDrawingOfSet(cidThrowModel + 14, cidThrowModelSet);
+-        L.ownModel->fade = (L.weaponUsed->frame - 12) * 227;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 12, 227), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);

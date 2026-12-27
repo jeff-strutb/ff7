@@ -1,0 +1,68 @@
+--- a/src/battle/special/bakyu.cpp
++++ b/src/battle/special/bakyu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the vacuum: one model and one sprite from the folder
+  *      SPECIAL/BAKYU.
+@@ -103,6 +104,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(vacuumStreaks, 200 * sizeof *vacuumStreaks);     /* all 200 places */
+     L.streakCount = DrawVacuumStreaks();
+     if (battlePaused) {
+         return;
+@@ -213,10 +215,11 @@
+         SLOT s16 endHeightUsed;
+         SLOT int interpolation;
+     } L;
++    int shade;
+ 
+     L.theStreakColour = 0x3a000000;
+-    L.startWidthHeld = (streak->age + 1) * 30 + 30;
+-    L.endHeightUsed = streak->age * 30 + 30;
++    L.startWidthHeld = FrameBy(streak->age + 1, 30) + 30;
++    L.endHeightUsed = FrameBy(streak->age, 30) + 30;
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+@@ -235,9 +238,10 @@
+     L.quad = vacuumPacketPointer;
+     L.faceDepth = PsxRotAverage4((QuadCorners *)L.ownStartTop, (SmokeEffectTask *)L.startBottomSpace, (TrailEdge *)L.oneEndTop, (SmokeEffectTask *)L.cornerD, REF(&L.interpolation), &L.flags);
+     if (REF(L.faceDepth) > 0) {
+-        L.theStreakColour += (8 - streak->age) * 0x101010;
++        shade = WithinNow((7 - streak->age) * 16 - PartNow(16), 255);
++        L.theStreakColour += ((8 - streak->age) * 16 - PartNow(16)) * 0x10101;
+         L.quad->tag = 0x8000000;
+-        L.quad->colour2 = L.theStreakColour - 0x101010;
++        L.quad->colour2 = 0x3a000000 + shade * 0x10101;
+         L.quad->colour0 = L.quad->colour2;
+         L.quad->colour3 = L.theStreakColour;
+         L.quad->colour1 = L.theStreakColour;
+@@ -272,6 +276,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->stepX, &L.oneTask->stepY, &L.oneTask->stepZ);
+     vacuumBallAnimation = GetSecondOfSet(1, vacuumDrawings);
+     vacuumBallTexture = GetSpriteOfSet(1, vacuumDrawings);
+     L.point[0] = L.oneTask->stepX;
+@@ -396,6 +401,7 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    SceneKeeps(&vacuumFunnelBrightness, sizeof vacuumFunnelBrightness);
+     vacuumFunnelModel = GetDrawingOfSet(0, vacuumDrawings);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.task) + 20)), (PsxMatrix *)L.thisMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.thisMatrix, (ScaleWork *)vacuumFunnelScale);
+@@ -406,7 +412,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     vacuumFunnelPalette = L.task->frame % 5 * 3 * 64;
+-    vacuumFunnelFade = vacuumFunnelBrightness * 112 / 6;
++    vacuumFunnelFade = (vacuumFunnelBrightness * 112 + PartNow(L.task->frame < 6 ? 112 : L.task->frame > 30 ? -112 : 0)) / 6;
+     vacuumPacketPointer = (PsxShadedQuad *)DrawEffectModel((ModelDrawRequest *)&vacuumFunnelModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)vacuumPacketPointer);
+     if (battlePaused) {
+     } else {

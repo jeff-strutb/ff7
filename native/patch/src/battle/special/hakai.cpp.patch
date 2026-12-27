@@ -1,0 +1,17 @@
+--- a/src/battle/special/hakai.cpp
++++ b/src/battle/special/hakai.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the crackle of destruction: 2 sprites from the folder
+  *      SPECIAL/HAKAI.
+@@ -126,7 +127,7 @@
+     destructionCrackleSparkTexture = GetSpriteOfSet(*(int *)((char *)&L.pictures + L.theTask->stepC * 4), destructionCrackleDrawings);
+     destructionCrackleSparkFrame = L.theTask->frame;
+     destructionCracklePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&destructionCrackleSparkAnimation, battleOrderingTable + 112, 12, destructionCracklePacketPointer);
+-    if (destructionCrackleSparkAnimation) {
++    if (!sceneBetween && destructionCrackleSparkAnimation) {
+         L.theTask->frame++;
+         if (L.theTask->frame >= destructionCrackleSparkAnimation->kind->frameCount) {
+             L.theTask->state = 0xffff;

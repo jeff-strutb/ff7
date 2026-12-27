@@ -1,0 +1,31 @@
+--- a/src/battle/limit/kyogiri.cpp
++++ b/src/battle/limit/kyogiri.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/KYOGIRI.
+@@ -152,11 +153,11 @@
+     GetSecondOfSet(0, crossSlashDrawings);
+     L.picture = 0;
+     if (L.taskNow->frame < 4) {
+-        L.colour[2] = L.taskNow->frame * 128 / 4;
++        L.colour[2] = FrameBy(L.taskNow->frame, 128) / 4;
+         L.colour[1] = L.colour[2];
+         L.colour[0] = L.colour[1];
+         L.colour[3] = 46;
+-        L.size = L.taskNow->frame * -0x3000 / 4 + 0x4000;
++        L.size = FrameBy(L.taskNow->frame, -0x3000) / 4 + 0x4000;
+         PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.taskNow) + 8)), L.size, L.taskNow->offsetOrSize);
+         crossSlashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&L.theAnimation, battleOrderingTable + 112, 12, crossSlashPacketPointer);
+     } else {
+@@ -222,7 +223,7 @@
+     L.myTexture = L.echo->textureOrMatrix;
+     GetSecondOfSet(0, crossSlashDrawings);
+     L.picture = 0;
+-    L.colour[2] = L.echo->frame * -128 / 8 + 128;
++    L.colour[2] = FrameBy(L.echo->frame, -128) / 8 + 128;
+     L.colour[1] = L.colour[2];
+     L.colour[0] = L.colour[1];
+     L.colour[3] = 46;

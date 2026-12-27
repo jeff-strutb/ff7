@@ -1,0 +1,86 @@
+--- a/src/battle/limit3/e_r.cpp
++++ b/src/battle/limit3/e_r.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Earth Rave, one of the limit breaks of Red
+  *      XIII.
+@@ -99,11 +100,11 @@
+ 
+     L.thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     if (L.thisTask->frame < 1) {
+-        L.light = 0;
++        L.light = PartNow(3);
+     } else if (L.thisTask->frame < 17) {
+-        L.light = L.thisTask->frame * 3;
++        L.light = WithinNow(FrameBy(L.thisTask->frame, 3), 48);
+     } else if (L.thisTask->frame >= 119) {
+-        L.light = 48 - (L.thisTask->frame - 119) * 3;
++        L.light = WithinNow(48 - FrameBy(L.thisTask->frame - 119, 3), 48);
+     } else {
+         L.light = 48;
+     }
+@@ -294,11 +295,15 @@
+     earthRaveLavaAnimation = GetSecondOfSet(1, earthRaveDrawings);
+     earthRaveLavaTexture = GetSpriteOfSet(1, earthRaveDrawings);
+     for (ownI = 0; ownI < 100; ownI++) {
+-        if (lavaDrops[ownI].inUse) {
+-            earthRaveLavaBlue = 128 - lavaDrops[ownI].age * 8;
++        /* the two numbers that change by one stay as they were drawn; a drop of age 0 is one that was started after it */
++        const int isNew = !lavaDrops[ownI].age;
++        SceneMoves(&lavaDrops[ownI].inUse, &lavaDrops[ownI].age);
++        if (lavaDrops[ownI].inUse && !(sceneQuarter && isNew)) {
++            SceneMoves(&lavaDrops[ownI].x, &lavaDrops[ownI].y, &lavaDrops[ownI].z, &lavaDrops[ownI].size);
++            earthRaveLavaBlue = 128 - FrameBy(lavaDrops[ownI].age, 8);
+             earthRaveLavaGreen = earthRaveLavaBlue;
+             earthRaveLavaRed = earthRaveLavaGreen;
+-            PlaceScaledBillboard(AT(EffectScratchVector *, (REF(lavaDrops) + ownI * 24 + 4)), lavaDrops[ownI].size, -(lavaDrops[ownI].size >> 3));
++            PlaceScaledBillboard(AT(EffectScratchVector *, (REF(lavaDrops) + ownI * 24 + 4)), WithinNow(lavaDrops[ownI].size, 0x7fff), -(lavaDrops[ownI].size >> 3));
+             effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&earthRaveLavaAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+             if (!battlePaused) {
+                 lavaDrops[ownI].x += lavaDrops[ownI].stepX;
+@@ -383,6 +388,7 @@
+     } L;
+ 
+     L.thisTask = &effectTasks[currentEffectTask];
++    SceneMoves(&L.thisTask->x, &L.thisTask->y, &L.thisTask->z, &L.thisTask->otherActor);
+     *(Block16 *)&L.directionX = *(Block16 *)((char *)L.thisTask + 12);
+     L.angle = AngleBetweenVectors((ScaleWork *)earthRaveSmokeAxis, (ScaleWork *)&L.directionX, (EffectScratchWork *)L.turnAxis);
+     BuildAxisAngleMatrix(L.angle, (PsxMatrix *)L.turnMatrix, (EffectScratchWork *)L.turnAxis);
+@@ -436,6 +442,8 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.effect->stepX);
++    SceneMoves(&L.effect->stepZ);
+     L.curAngles[0] = 0;
+     L.curAngles[1] = L.effect->stepX;
+     L.turnAboutZ = 0;
+@@ -443,7 +451,7 @@
+     *(int *)((char *)L.shiftXY + 2) = L.effect->x;
+     *(int *)((char *)L.shiftXY + 6) = L.effect->y;
+     *(int *)((char *)L.moveZ + 2) = L.effect->z;
+-    L.scaleZ = L.effect->stepZ;
++    L.scaleZ = sceneBetween && L.effect->stepZ < 0 ? 0 : L.effect->stepZ;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -497,6 +505,8 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->y);
++    SceneTurns(&L.effect->valueC, &L.effect->valueD);
+     L.curAngles[0] = L.effect->valueC;
+     L.curAngles[1] = 0;
+     L.turnAboutZ = L.effect->valueD;
+@@ -520,7 +530,7 @@
+     L.request->palette = 0;
+     if (L.effect->frame >= 10) {
+         L.request->flags |= 8;
+-        L.request->fade = 128 - (L.effect->frame - 10) * 21;
++        L.request->fade = WithinNow(128 - FrameBy(L.effect->frame - 10, 21), 128);
+         L.request->model = GetDrawingOfSet(earthRaveFadingRocks[L.effect->valueF], earthRaveDrawings);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

@@ -1,6 +1,12 @@
 --- a/src/battle/special/kueisa.cpp
 +++ b/src/battle/special/kueisa.cpp
-@@ -19,6 +19,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KUEISA,
+  *      quasar, unless they are there already.
+@@ -19,6 +20,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +14,179 @@
      kueisaCoreBrightness = 0;
      kueisaBallBrightness = 16;
      if (battleResources && !kueisaSet) {
+@@ -130,11 +132,15 @@
+     } L;
+ 
+     L.ball = &effectTasks[currentEffectTask];
++    SceneMoves(&L.ball->y);
+     kueisaBallSprite = GetSecondOfSet(20, kueisaSet);
+     kueisaBallTexture = GetSpriteOfSet(20, kueisaSet);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.ball) + 4)), (PsxSin(L.ball->frame * 768) * 0x800 >> 12) + 0x3000, 0);
+-    kueisaBallFrame = kueisaBallPicture;
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.ball) + 4)), (PsxSin(FrameBy(L.ball->frame, 768)) * 0x800 >> 12) + 0x3000, 0);
++    kueisaBallFrame = kueisaBallPicture - (sceneQuarter && L.ball->frame == 15);
+     kueisaBallBlue = kueisaBallBrightness * 8;
++    if (sceneQuarter && L.ball->frame > 15) {    /* the step has already taken 1 */
++        kueisaBallBlue += 8 - PartNow(8);
++    }
+     kueisaBallGreen = kueisaBallBlue;
+     kueisaBallRed = kueisaBallGreen;
+     kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaBallSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+@@ -225,7 +231,7 @@
+         kueisaRayTexture = GetSpriteOfSet(24, kueisaSet);
+     }
+     kueisaRayFrame = *(s16 *)(AT(char *, kueisaRayFrames[L.taskNow->stepC]) + L.taskNow->valueC * 2);
+-    kueisaRayBlue = L.brightness * 16;
++    kueisaRayBlue = L.brightness * 16 - (L.taskNow->frame >= 47 ? PartNow(16) : 0);
+     kueisaRayGreen = kueisaRayBlue;
+     kueisaRayRed = kueisaRayGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaRaySprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -270,8 +276,15 @@
+         SLOT ref<EffectTask> taskNow;
+         SLOT int screenMatrix[8];
+     } L;
++    int light;
++    int change;
+ 
+     L.taskNow = &effectTasks[currentEffectTask];
++    light = kueisaCoreBrightness * 16;
++    if (sceneQuarter) {                          /* the step has already changed it */
++        change = L.taskNow->frame < 8 ? 16 : L.taskNow->frame > 42 ? -16 : 0;
++        light += PartNow(change) - change;
++    }
+     L.angleZ = 0;
+     L.spin[1] = L.angleZ;
+     L.spin[0] = L.spin[1];
+@@ -287,12 +300,12 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     kueisaCoreFlags = 8;
+-    kueisaCoreFade = kueisaCoreBrightness * 16;
++    kueisaCoreFade = light;
+     kueisaCoreModel = GetDrawingOfSet(kueisaCoreDrawings[L.taskNow->frame % 10], kueisaSet);
+     kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+     L.spin[0] = 0;
+-    L.spin[1] = L.taskNow->frame * 512;
+-    L.angleZ = L.taskNow->frame * 256;
++    L.spin[1] = FrameBy(L.taskNow->frame, 512);
++    L.angleZ = FrameBy(L.taskNow->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+     kueisaCoreScaleZ = 0x1000;
+     kueisaCoreScaleY = kueisaCoreScaleZ;
+@@ -305,11 +318,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     kueisaCoreModel = GetDrawingOfSet(11, kueisaSet);
+-    kueisaCoreFade = (ff7_rand() % 64 + 64) * kueisaCoreBrightness / 8;
++    kueisaCoreFade = (ff7_rand() % 64 + 64) * light / 128;
+     kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+     L.spin[0] = 0;
+-    L.spin[1] = L.taskNow->frame * 64;
+-    L.angleZ = L.taskNow->frame * 64;
++    L.spin[1] = FrameBy(L.taskNow->frame, 64);
++    L.angleZ = FrameBy(L.taskNow->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+     kueisaCoreScaleZ = 0x1000;
+     kueisaCoreScaleY = kueisaCoreScaleZ;
+@@ -322,7 +335,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    kueisaCoreFade = 0x1000 - kueisaCoreBrightness * 512;
++    kueisaCoreFade = 0x1000 - light * 32;
+     kueisaCoreFlags = 128;
+     kueisaCoreModel = GetDrawingOfSet(0, kueisaSet);
+     kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+@@ -396,11 +409,12 @@
+     MovingEffectTask *current;
+ 
+     current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&current->x, &current->y, &current->z);
+     kueisaSparkSprite = GetSecondOfSet(22, kueisaSet);
+     kueisaSparkTexture = GetSpriteOfSet(22, kueisaSet);
+     brightness = current->frame < 7 ? 8 : 15 - current->frame;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(current) + 4)), current->valueD, 0);
+-    kueisaSparkBlue = brightness * 16;
++    kueisaSparkBlue = brightness * 16 - (current->frame >= 7 ? PartNow(16) : 0);
+     kueisaSparkGreen = kueisaSparkBlue;
+     kueisaSparkRed = kueisaSparkGreen;
+     kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaSparkSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+@@ -439,11 +453,12 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z, &L.task->valueD);
+     L.curBrightness = 0;
+     L.curBrightness = L.task->frame < 12 ? 8 : 20 - L.task->frame;
+     L.spin[0] = 0;
+-    L.spin[1] = L.task->frame * 512;
+-    L.angleZ = L.task->frame * 256;
++    L.spin[1] = FrameBy(L.task->frame, 512);
++    L.angleZ = FrameBy(L.task->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+     kueisaRockScaleZ = L.task->valueD;
+     kueisaRockScaleY = kueisaRockScaleZ;
+@@ -456,7 +471,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     kueisaRockModel = GetDrawingOfSet(kueisaRockDrawings[L.task->stepC], kueisaSet);
+-    kueisaRockFade = L.curBrightness * 16;
++    kueisaRockFade = L.curBrightness * 16 - (L.task->frame >= 12 ? PartNow(16) : 0);
+     kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaRockModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -500,10 +515,10 @@
+     L.task = &effectTasks[currentEffectTask];
+     kueisaBurstModel = GetDrawingOfSet(18, kueisaSet);
+     L.spin[0] = 0;
+-    L.spin[1] = L.task->frame * 256;
++    L.spin[1] = FrameBy(L.task->frame, 256);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    kueisaBurstScaleZ = L.task->frame * 256 + 0x1000;
++    kueisaBurstScaleZ = FrameBy(L.task->frame, 256) + 0x1000;
+     kueisaBurstScaleY = kueisaBurstScaleZ;
+     kueisaBurstScaleX = kueisaBurstScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&kueisaBurstScaleX);
+@@ -513,7 +528,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    kueisaBurstFade = 128 - L.task->frame * 6;
++    kueisaBurstFade = 128 - FrameBy(L.task->frame, 6);
+     kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaBurstModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -526,27 +541,27 @@
+ 
+ /* WHAT IT DOES: Draws the ring of light that spreads when the ball of the Kueisa attack bursts.
+  * HOW: One picture that faces the camera and grows by half its size a frame. It gets darker by
+- *      one step a frame and ends after 16; the ball uses the same brightness and lowers it as
+- *      well. Stands still while the battle is paused.
++ *      one step a frame and ends after 16. Stands still while the battle is paused.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x005472C8 ff7 DrawKueisaRing */
+ void DrawKueisaRing(void)
+ {
+     ShownEffectTask *task;
++    int size;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     kueisaRingSprite = GetSecondOfSet(21, kueisaSet);
+     kueisaRingTexture = GetSpriteOfSet(21, kueisaSet);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, 0);
+-    kueisaRingBlue = kueisaBallBrightness * 8;
++    size = (u16)task->valueD + PartNow(0x800);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), size > 0x7fff ? 0x7fff : size, 0);
++    kueisaRingBlue = (16 - task->frame) * 8 - PartNow(8);
+     kueisaRingGreen = kueisaRingBlue;
+     kueisaRingRed = kueisaRingGreen;
+     kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaRingSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+     if (battlePaused) {
+     } else {
+         task->valueD += 0x800;
+-        kueisaBallBrightness--;
+         task->frame++;
+         if (task->frame == 16) {
+             task->state = 0xffff;

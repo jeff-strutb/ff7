@@ -1,0 +1,106 @@
+--- a/src/battle/limit/hakou.cpp
++++ b/src/battle/limit/hakou.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 4 models and sprites from the folder
+  *      LIMIT/HAKOU.
+@@ -228,6 +229,7 @@
+     int shareCur;
+ 
+     beam = (DriftingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&beam->z, &beam->placeY, &beam->stepX);
+     bladeBeamModel = GetDrawingOfSet(0, bladeBeamDrawings);
+     cameraMatrixHere = (EffectScratchWork *)GetScratchpad(0);
+     afterMatrix = REF(cameraMatrixHere) + 30;
+@@ -241,7 +243,7 @@
+                 beam->state = 0xffff;
+                 return;
+             }
+-            fade = (myFrames << 12) / 4;
++            fade = FrameBy(myFrames, 0x1000) / 4;
+         } else {
+             beam->state = 0xffff;
+             return;
+@@ -407,7 +409,7 @@
+     } L;
+ 
+     L.sparks = &drawTasks[currentDrawTask];
+-    L.colour[2] = L.sparks->frame * -255 / 10 + 255;
++    L.colour[2] = FrameBy(L.sparks->frame, -255) / 10 + 255;
+     L.colour[1] = L.colour[2];
+     L.colour[0] = L.colour[1];
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+@@ -442,6 +444,14 @@
+         SLOT int interpolation;
+     } L;
+ 
++    const BladeBeamSpark after = *spark;
++    if (sceneQuarter) {                          /* the beat has moved it already, but for its last step */
++        const int back = after.state == -1 ? 0 : 1;
++        spark->frame--;
++        spark->x += PartNow(spark->stepX) - spark->stepX * back;
++        spark->y += PartNow(spark->stepY) - spark->stepY * back;
++        spark->z += PartNow(spark->stepZ) - spark->stepZ * back;
++    }
+     L.line = (PsxShadedQuadBytes *)GetPrimitiveBuffer();
+     L.curTail = (TracedPoint *)GetScratchpad(0);
+     L.curTail->x = spark->x;
+@@ -450,6 +460,11 @@
+     L.tailSteps = spark->frame;
+     if (L.tailSteps > 3) {
+         L.tailSteps = 3;
++    }
++    if (L.tailSteps < 3) {                       /* the end stays at the start until the line is three steps long */
++        L.curTail->x -= PartNow(spark->stepX);
++        L.curTail->y -= PartNow(spark->stepY);
++        L.curTail->z -= PartNow(spark->stepZ);
+     }
+     for (L.i = 0; L.i < L.tailSteps; L.i++) {
+         L.curTail->x -= spark->stepX;
+@@ -469,6 +484,9 @@
+         L.line->blue1 = 0;
+         DrawPsxPrimitive((PsxPacket *)L.line);
+     }
++    if (sceneBetween) {
++        *spark = after;
++    }
+     if (!battlePaused) {
+         spark->frame++;
+         if (spark->frame >= 10) {
+@@ -520,7 +538,7 @@
+     task = &drawTasks[currentDrawTask];
+     bladeBeamFlashAnimation = GetSecondOfSet(3, bladeBeamDrawings);
+     bladeBeamFlashTexture = GetSpriteOfSet(3, bladeBeamDrawings);
+-    size = (task->frame << 14) / 8;
++    size = FrameBy(task->frame, 0x4000) / 8;
+     frames = task->frame;
+     if (frames < 0) {
+         bladeBeamFlashBlue = 128;
+@@ -529,7 +547,7 @@
+     } else {
+         frames = frames;
+         if (frames < 8) {
+-            bladeBeamFlashBlue = frames * -128 / 8 + 128;
++            bladeBeamFlashBlue = FrameBy(frames, -128) / 8 + 128;
+             bladeBeamFlashGreen = bladeBeamFlashBlue;
+             bladeBeamFlashRed = bladeBeamFlashGreen;
+         } else {
+@@ -559,7 +577,7 @@
+     } L;
+ 
+     L.puffs = &drawTasks[currentDrawTask];
+-    L.colour[2] = L.puffs->frame * -128 / 15 + 128;
++    L.colour[2] = FrameBy(L.puffs->frame, -128) / 15 + 128;
+     L.colour[1] = L.colour[2];
+     L.colour[0] = L.colour[1];
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+@@ -582,6 +600,7 @@
+ /* @implements 0x0046FAB9 ff7 DrawBladeBeamPuff */
+ void DrawBladeBeamPuff(BladeBeamPuff *puff, BladeBeamPuffColour *colour)
+ {
++    SceneMoves(&puff->x, &puff->y, &puff->z);
+     bladeBeamPuffAnimation = GetSecondOfSet(3, bladeBeamDrawings);
+     bladeBeamPuffTexture = GetSpriteOfSet(3, bladeBeamDrawings);
+     bladeBeamPuffFrame = puff->picture;

@@ -1,0 +1,27 @@
+--- a/src/battle/magic/thundera.cpp
++++ b/src/battle/magic/thundera.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the four sprites and one model of the spell Bolt2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -141,7 +142,8 @@
+ 
+     L.ringUsed = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     L.curDrawRequest = (ModelDrawRequest *)GetScratchpad(0);
+-    L.brightness = 128 - L.ringUsed->frame * 16;
++    L.brightness = 128 - FrameBy(L.ringUsed->frame, 16);
++    SceneMoves(&L.ringUsed->stepY);
+     L.matrixTerms3[1] = L.ringUsed->stepY;
+     L.theRingMatrix[0] = L.matrixTerms3[1];
+     L.termsC[1] = -L.ringUsed->stepY;
+@@ -189,7 +191,7 @@
+     drawRequest->animation = GetSecondOfSet(0, bolt2Drawings);
+     drawRequest->texture = GetSpriteOfSet(0, bolt2Drawings);
+     drawRequest->frame = 0;
+-    drawRequest->blue = 255 - flash->frame * 64;
++    drawRequest->blue = 255 - FrameBy(flash->frame, 64);
+     drawRequest->green = drawRequest->blue;
+     drawRequest->red = drawRequest->green;
+     drawRequest->code = 44;

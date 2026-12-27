@@ -1,0 +1,132 @@
+--- a/src/battle/special/reza2.cpp
++++ b/src/battle/special/reza2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the enemy attack that shoots a bundle of blue rays.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -154,56 +155,77 @@
+         SLOT ref<BlueLaserPiece> piece;
+         SLOT ref<ScreenPoint> corner;
+     } L;
++    BlueLaserPiece laid[100];                    /* ten rays for each target */
++    int laidCount = 0;
++    int isNew;
++    s16 headX;
++    s16 headY;
++    s16 headZ;
+ 
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     UpdateGteMatrices();
+-    for (L.ownI = 0; L.ownI < 500; L.ownI++) {
+-        if (blueLaserPieces[L.ownI].used) {
+-            L.piece = &blueLaserPieces[L.ownI];
+-            L.ownPacket = blueLaserPacketPointer;
+-            L.oldBottom[0] = L.piece->oldX;
+-            L.oldBottom[1] = L.piece->oldY + 20;
+-            L.myCornerAZ = L.piece->oldZ;
+-            L.thisCornerC[0] = L.piece->oldX;
+-            L.thisCornerC[1] = L.piece->oldY - 20;
+-            L.oldTopZ = L.piece->oldZ;
+-            L.newBottom[0] = L.piece->newX;
+-            L.newBottom[1] = L.piece->newY + 20;
+-            L.cornerBZKept = L.piece->newZ;
+-            L.ownNewTop[0] = L.piece->newX;
+-            L.ownNewTop[1] = L.piece->newY - 20;
+-            L.newTopZ = L.piece->newZ;
+-            L.averageDepth = PsxRotAverage4ToScreen((QuadCorners *)L.oldBottom, (SmokeEffectTask *)L.newBottom, (TrailEdge *)L.thisCornerC, (SmokeEffectTask *)L.ownNewTop, AT(int *, (REF(L.ownPacket) + 8)), AT(int *, (REF(L.ownPacket) + 16)), AT(int *, (REF(L.ownPacket) + 24)), AT(int *, (REF(L.ownPacket) + 32)), REF(&L.interpolationUsed), L.thisFlag);
+-            L.corner = GetScreenCorner(0);
+-            L.cornerDepthAUsed = L.corner->screenZ;
+-            L.curInverseA = L.corner->inverseW;
+-            L.corner = GetScreenCorner(1);
+-            L.corner_depth_b_var = L.corner->screenZ;
+-            L.oneInverseB = L.corner->inverseW;
+-            L.corner = GetScreenCorner(2);
+-            L.cornerDepthC = L.corner->screenZ;
+-            L.theCornerInverseC = L.corner->inverseW;
+-            L.corner = GetScreenCorner(3);
+-            L.cornerDepthD = L.corner->screenZ;
+-            L.inverseD = L.corner->inverseW;
+-            SetPrimitiveCornerDepths(L.cornerDepthAUsed, L.curInverseA, L.corner_depth_b_var, L.oneInverseB, L.cornerDepthC, L.theCornerInverseC, L.cornerDepthD, L.inverseD);
+-            L.ownPacket->code = 58;
+-            L.ownPacket->tag = 0x8000000;
+-            *(s16 *)&L.brightness = 128 - blueLaserPieces[L.ownI].age * 16;
+-            L.ownPacket->red3 = 0;
+-            L.ownPacket->red2 = 0;
+-            L.ownPacket->red1 = 0;
+-            L.ownPacket->red0 = 0;
+-            L.ownPacket->green3 = *(s16 *)&L.brightness >> 1;
+-            L.ownPacket->green2 = L.ownPacket->green3;
+-            L.ownPacket->green1 = L.ownPacket->green2;
+-            L.ownPacket->green0 = L.ownPacket->green1;
+-            L.ownPacket->blue3 = L.brightness;
+-            L.ownPacket->blue2 = L.brightness;
+-            L.ownPacket->blue1 = L.brightness;
+-            L.ownPacket->blue0 = L.brightness;
+-            DrawPsxPrimitive((PsxPacket *)L.ownPacket);
++    /* After the pieces that the beat has drawn come those that the rays have laid since: they grow with them until the
++     * next beat. */
++    if (sceneQuarter) {
++        for (L.ownI = 0; L.ownI < 500 && laidCount < 100; L.ownI++) {
++            if (blueLaserPieces[L.ownI].used && !blueLaserPieces[L.ownI].age) {
++                laid[laidCount++] = blueLaserPieces[L.ownI];
++            }
++        }
++    }
++    SceneKeeps(blueLaserPieces, 500 * sizeof *blueLaserPieces);
++    for (isNew = 0; isNew < 2; isNew++) {
++        for (L.ownI = 0; L.ownI < (isNew ? laidCount : 500); L.ownI++) {
++            L.piece = isNew ? &laid[L.ownI] : &blueLaserPieces[L.ownI];
++            if (L.piece->used) {
++                headX = isNew ? WayNow(L.piece->oldX, L.piece->newX) : L.piece->newX;
++                headY = isNew ? WayNow(L.piece->oldY, L.piece->newY) : L.piece->newY;
++                headZ = isNew ? WayNow(L.piece->oldZ, L.piece->newZ) : L.piece->newZ;
++                L.ownPacket = blueLaserPacketPointer;
++                L.oldBottom[0] = L.piece->oldX;
++                L.oldBottom[1] = L.piece->oldY + 20;
++                L.myCornerAZ = L.piece->oldZ;
++                L.thisCornerC[0] = L.piece->oldX;
++                L.thisCornerC[1] = L.piece->oldY - 20;
++                L.oldTopZ = L.piece->oldZ;
++                L.newBottom[0] = headX;
++                L.newBottom[1] = headY + 20;
++                L.cornerBZKept = headZ;
++                L.ownNewTop[0] = headX;
++                L.ownNewTop[1] = headY - 20;
++                L.newTopZ = headZ;
++                L.averageDepth = PsxRotAverage4ToScreen((QuadCorners *)L.oldBottom, (SmokeEffectTask *)L.newBottom, (TrailEdge *)L.thisCornerC, (SmokeEffectTask *)L.ownNewTop, AT(int *, (REF(L.ownPacket) + 8)), AT(int *, (REF(L.ownPacket) + 16)), AT(int *, (REF(L.ownPacket) + 24)), AT(int *, (REF(L.ownPacket) + 32)), REF(&L.interpolationUsed), L.thisFlag);
++                L.corner = GetScreenCorner(0);
++                L.cornerDepthAUsed = L.corner->screenZ;
++                L.curInverseA = L.corner->inverseW;
++                L.corner = GetScreenCorner(1);
++                L.corner_depth_b_var = L.corner->screenZ;
++                L.oneInverseB = L.corner->inverseW;
++                L.corner = GetScreenCorner(2);
++                L.cornerDepthC = L.corner->screenZ;
++                L.theCornerInverseC = L.corner->inverseW;
++                L.corner = GetScreenCorner(3);
++                L.cornerDepthD = L.corner->screenZ;
++                L.inverseD = L.corner->inverseW;
++                SetPrimitiveCornerDepths(L.cornerDepthAUsed, L.curInverseA, L.corner_depth_b_var, L.oneInverseB, L.cornerDepthC, L.theCornerInverseC, L.cornerDepthD, L.inverseD);
++                L.ownPacket->code = 58;
++                L.ownPacket->tag = 0x8000000;
++                *(s16 *)&L.brightness = 128 - (isNew ? 0 : FrameBy(L.piece->age, 16));
++                L.ownPacket->red3 = 0;
++                L.ownPacket->red2 = 0;
++                L.ownPacket->red1 = 0;
++                L.ownPacket->red0 = 0;
++                L.ownPacket->green3 = *(s16 *)&L.brightness >> 1;
++                L.ownPacket->green2 = L.ownPacket->green3;
++                L.ownPacket->green1 = L.ownPacket->green2;
++                L.ownPacket->green0 = L.ownPacket->green1;
++                L.ownPacket->blue3 = L.brightness;
++                L.ownPacket->blue2 = L.brightness;
++                L.ownPacket->blue1 = L.brightness;
++                L.ownPacket->blue0 = L.brightness;
++                DrawPsxPrimitive((PsxPacket *)L.ownPacket);
++            }
+         }
+     }
+ }

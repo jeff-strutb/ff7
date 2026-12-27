@@ -1,0 +1,152 @@
+--- a/src/battle/magic/heist.cpp
++++ b/src/battle/magic/heist.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two models for the spell Haste.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -227,8 +228,12 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int goesOn;
+ 
+     L.theClock = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.theClock->stepX, &L.theClock->stepY, &L.theClock->valueB, &L.theClock->valueC);
++    SceneMoves(&L.theClock->valueD);
++    goesOn = L.theClock->frame < 20 || L.theClock->target;
+     L.clockTurn[0] = L.theClock->valueC;
+     L.clockTurn[1] = L.theClock->stepX + L.theClock->stepZ + (-0x400);
+     L.handSpin = 0;
+@@ -243,7 +248,7 @@
+     L.vector[1] = 0;
+     L.offsetZ = 0;
+     PsxApplyMatrix((PsxMatrix *)L.viewMatrixNow, (EffectScratchVector *)L.vector, (PsxVectorResult *)((char *)L.faceShiftXHeld + 2));
+-    L.curAge = L.theClock->frame * 3;
++    L.curAge = L.theClock->frame * 3 + (goesOn ? PartNow(3) : 0);
+     L.vector[0] += L.curAge > 60 ? 60 : L.curAge;
+     PsxApplyMatrix((PsxMatrix *)L.viewMatrixNow, (EffectScratchVector *)L.vector, (PsxVectorResult *)((char *)L.handX + 2));
+     *(int *)((char *)L.faceShiftXHeld + 2) += L.theClock->x;
+@@ -252,7 +257,7 @@
+     *(int *)((char *)L.handX + 2) += L.theClock->x;
+     *(int *)((char *)L.hand_yZ_now + 2) += L.theClock->y;
+     *(int *)((char *)L.hand_yZ_now + 6) += L.theClock->z;
+-    if (!L.theClock->target && L.theClock->frame >= 20) {
++    if (!sceneBetween && !L.theClock->target && L.theClock->frame >= 20) {
+         L.toMiddleXHeld = L.theClock->x - *(int *)((char *)L.faceShiftXHeld + 2);
+         L.ownMiddleY = 0;
+         L.myToMiddleZ = L.theClock->z - *(int *)((char *)L.faceShiftYZNow + 6);
+@@ -314,12 +319,12 @@
+         L.vector[1] += cameraTargetY;
+         L.offsetZ += cameraTargetZ;
+         L.curAge = L.theClock->frame - 20;
+-        *(int *)((char *)L.faceShiftXHeld + 2) += (L.vector[0] - *(int *)((char *)L.faceShiftXHeld + 2)) / L.flightFrames * L.curAge;
+-        *(int *)((char *)L.faceShiftYZNow + 2) += (L.vector[1] - *(int *)((char *)L.faceShiftYZNow + 2)) / L.flightFrames * L.curAge;
+-        *(int *)((char *)L.faceShiftYZNow + 6) += (L.offsetZ - *(int *)((char *)L.faceShiftYZNow + 6)) / L.flightFrames * L.curAge;
+-        *(int *)((char *)L.handX + 2) += (L.vector[0] - *(int *)((char *)L.handX + 2)) / L.flightFrames * L.curAge;
+-        *(int *)((char *)L.hand_yZ_now + 2) += (L.vector[1] - *(int *)((char *)L.hand_yZ_now + 2)) / L.flightFrames * L.curAge;
+-        *(int *)((char *)L.hand_yZ_now + 6) += (L.offsetZ - *(int *)((char *)L.hand_yZ_now + 6)) / L.flightFrames * L.curAge;
++        *(int *)((char *)L.faceShiftXHeld + 2) += FrameBy(L.curAge, (L.vector[0] - *(int *)((char *)L.faceShiftXHeld + 2)) / L.flightFrames);
++        *(int *)((char *)L.faceShiftYZNow + 2) += FrameBy(L.curAge, (L.vector[1] - *(int *)((char *)L.faceShiftYZNow + 2)) / L.flightFrames);
++        *(int *)((char *)L.faceShiftYZNow + 6) += FrameBy(L.curAge, (L.offsetZ - *(int *)((char *)L.faceShiftYZNow + 6)) / L.flightFrames);
++        *(int *)((char *)L.handX + 2) += FrameBy(L.curAge, (L.vector[0] - *(int *)((char *)L.handX + 2)) / L.flightFrames);
++        *(int *)((char *)L.hand_yZ_now + 2) += FrameBy(L.curAge, (L.vector[1] - *(int *)((char *)L.hand_yZ_now + 2)) / L.flightFrames);
++        *(int *)((char *)L.hand_yZ_now + 6) += FrameBy(L.curAge, (L.offsetZ - *(int *)((char *)L.hand_yZ_now + 6)) / L.flightFrames);
+     }
+     L.scaleZ = L.theClock->valueD;
+     L.curScaleY = L.scaleZ;
+@@ -337,7 +342,7 @@
+     L.request->palette = 0;
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.handMatrixHere, (PsxMatrixNode *)L.viewMatrixNow);
+-    *(int *)((char *)L.viewShiftZUsed + 2) -= L.theClock->frame * 2;
++    *(int *)((char *)L.viewShiftZUsed + 2) -= L.theClock->frame * 2 + (goesOn ? PartNow(2) : 0);
+     PsxScaleMatrix((PsxMatrix *)L.viewMatrixNow, (ScaleWork *)&L.scaleX);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixNow);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixNow);
+@@ -366,55 +371,59 @@
+     }
+ }
+ 
++/* Bends the clock from a shape along the steps; a share of 0x1000 is the whole way. */
++static void BendHasteClock(int fromShape, int share)
++{
++    DrawingList *clock;
++
++    clock = GetDrawingOfSet(1, hasteSet);
++    if (clock) {
++        hasteKeepWeight = 0.0f;
++        hasteSourceWeight = 1.0f;
++        hastePointSource = fromShape;
++        ForEachVertexWithNormal(REF(BlendHasteClockPoint), AT(DrawnPolygonSet *, clock->contents));
++        hasteKeepWeight = 1.0f;
++        hasteSourceWeight = (float)(share < 0x1000 ? share : 0x1000) / 4096.0f;
++        hastePointSource = REF(hasteShapeSteps);
++        ForEachVertexWithNormal(REF(BlendHasteClockPoint), AT(DrawnPolygonSet *, clock->contents));
++    }
++}
++
+ /* WHAT IT DOES: Changes the shape of the clocks of Haste and shows the hits.
+  * HOW: All four clocks use one model. On frame 1 the steps from the first to the second shape
+- *      are worked out, on frame 7 those from the second to the third. The share of the step is
+- *      cut to a whole number, so the clock does not bend slowly: it jumps to the second shape
+- *      on frame 7 and to the third when the share is full. On frame 20 the hit shows on every
+- *      target and the task ends. It halts while the battle is paused.
++ *      are worked out, on frame 7 those from the second to the third. The share of the step
++ *      grows evenly in six and in five frames, and the clock bends with it. On frame 20 the hit
++ *      shows on every target and the task ends. It halts while the battle is paused.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x005889C4 ff7 RunHasteShapes */
+ void RunHasteShapes(void)
+ {
+-    DrawingList *lateClock;
+-    DrawingList *clockUsed;
+     ShownEffectTask *task;
+     int i;
+ 
++    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     if (battlePaused) {
++        if (sceneBetween) {
++            BendHasteClock(REF(task->frame < 7 ? hasteFirstShape : hasteSecondShape), task->valueD + PartNow(task->stepD));
++        }
+     } else {
+-        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+         if (task->frame < 7) {
+             if (task->frame == 1) {
+                 task->valueD = 0;
+                 task->stepD = 682;
+                 MakeHasteShapeSteps((HasteShapePoint *)hasteFirstShape, (HasteShapePoint *)hasteSecondShape, (HasteShapePoint *)hasteShapeSteps);
+             }
+-            clockUsed = GetDrawingOfSet(1, hasteSet);
+-            if (clockUsed) {
+-                hasteKeepWeight = 1.0f;
+-                hasteSourceWeight = (float)(task->valueD / 0x1000);
+-                hastePointSource = REF(hasteShapeSteps);
+-                ForEachVertexWithNormal(REF(BlendHasteClockPoint), AT(DrawnPolygonSet *, clockUsed->contents));
+-            }
++            SceneDraws();
++            BendHasteClock(REF(hasteFirstShape), task->valueD);
+         } else {
+             if (task->frame == 7) {
+                 task->valueD = 0;
+                 task->stepD = 819;
+                 MakeHasteShapeSteps((HasteShapePoint *)hasteSecondShape, (HasteShapePoint *)hasteThirdShape, (HasteShapePoint *)hasteShapeSteps);
+             }
+-            lateClock = GetDrawingOfSet(1, hasteSet);
+-            if (lateClock) {
+-                hasteKeepWeight = 0.0f;
+-                hasteSourceWeight = 1.0f;
+-                hastePointSource = REF(hasteSecondShape);
+-                ForEachVertexWithNormal(REF(BlendHasteClockPoint), AT(DrawnPolygonSet *, lateClock->contents));
+-                hasteKeepWeight = 1.0f;
+-                hasteSourceWeight = (float)(task->valueD / 0x1000);
+-                hastePointSource = REF(hasteShapeSteps);
+-                ForEachVertexWithNormal(REF(BlendHasteClockPoint), AT(DrawnPolygonSet *, lateClock->contents));
+-            }
++            SceneDraws();
++            BendHasteClock(REF(hasteSecondShape), task->valueD);
+         }
+         if (task->frame == 20) {
+             for (i = 0; i < 10; i++) {

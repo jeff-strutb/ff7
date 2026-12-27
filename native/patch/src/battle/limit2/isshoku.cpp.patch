@@ -1,0 +1,75 @@
+--- a/src/battle/limit2/isshoku.cpp
++++ b/src/battle/limit2/isshoku.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Gauntlet into the battle's drawings, unless
+  *      they are there already.
+@@ -152,10 +153,13 @@
+         SLOT int curScaleY;
+         SLOT int scaleZ;
+         SLOT int unusedKept;
++        SLOT int lightStep;
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    gauntletDomeTurnY = L.task->frame * 128;
++    SceneMoves(&L.task->y, &gauntletDomeSize);
++    L.lightStep = L.task->frame < 8 ? 512 : L.task->frame > 42 ? -512 : 0;
++    gauntletDomeTurnY = FrameBy(L.task->frame, 128);
+     PsxRotMatrix((EffectScratchVector *)gauntletDomeTurn, (PsxTurnMatrix *)L.turnMatrix);
+     L.scaleZ = gauntletDomeSize;
+     L.curScaleY = L.scaleZ;
+@@ -170,6 +174,9 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     gauntletDomeFade = 0x1000 - gauntletDomeLight * 512;
++    if (sceneQuarter) {                          /* the light has had its step already */
++        gauntletDomeFade += L.lightStep - PartNow(L.lightStep);
++    }
+     gauntletPacket = DrawEffectModel((ModelDrawRequest *)&gauntletDomeRequest, battleOrderingTable + 112, 12, gauntletPacket);
+     if (battlePaused) {
+     } else {
+@@ -209,13 +216,15 @@
+         SLOT int curScaleY;
+         SLOT int scaleZ;
+         SLOT int unusedKept;
++        SLOT int lightStep;
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    L.lightStep = L.task->frame < 8 ? 512 : L.task->frame >= 44 ? -256 : 0;
+     gauntletGlowRequest = GetDrawingOfSet(1, gauntletDrawings);
+-    gauntletGlowTurnY = L.task->frame * 32;
++    gauntletGlowTurnY = FrameBy(L.task->frame, 32);
+     PsxRotMatrix((EffectScratchVector *)gauntletGlowTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 200 + 0x800;
++    L.scaleZ = FrameBy(L.task->frame, 200) + 0x800;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -227,6 +236,9 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     gauntletGlowFade = 0x1000 - gauntletGlowLight * 256;
++    if (sceneQuarter) {                          /* the light has had its step already */
++        gauntletGlowFade += L.lightStep - PartNow(L.lightStep);
++    }
+     gauntletPacket = DrawEffectModel((ModelDrawRequest *)&gauntletGlowRequest, battleOrderingTable + 112, 12, gauntletPacket);
+     if (battlePaused) {
+     } else {
+@@ -276,11 +288,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrixNow);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrixNow);
+     UpdateGteMatrices();
+-    L.outerDistance = (10 - L.taskNow->frame) * 800;
++    L.outerDistance = (10 - L.taskNow->frame) * 800 - PartNow(800);
+     L.outerEnd[1] = 0;
+     L.outerEnd[0] = L.outerEnd[1];
+     PsxRotTransSV((EffectScratchVector *)L.outerEnd, (EffectScratchVector *)L.outerEnd, &L.projectionFlagsNow);
+-    L.curInnerDistance = (10 - L.taskNow->frame) * 200;
++    L.curInnerDistance = (10 - L.taskNow->frame) * 200 - PartNow(200);
+     L.innerEnd[1] = 0;
+     L.innerEnd[0] = L.innerEnd[1];
+     PsxRotTransSV((EffectScratchVector *)L.innerEnd, (EffectScratchVector *)L.innerEnd, &L.projectionFlagsNow);

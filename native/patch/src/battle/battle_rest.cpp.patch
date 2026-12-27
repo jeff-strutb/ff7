@@ -1,0 +1,19 @@
+--- a/src/battle/battle_rest.cpp
++++ b/src/battle/battle_rest.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Clears the movement that the last animation gave an actor.
+  * HOW: Sets the place of the first body part and the drawing flags of the actor to 0. The first
+@@ -437,6 +438,10 @@
+ {
+     int slot;
+ 
++    if (sceneBetween) {
++        battlePacketPointer = AddScreenColour(250, 250, 250);
++        return;
++    }
+     if (!effectTasks[currentEffectTask].x) {
+         if (effectTasks[currentEffectTask].stepY & 2) {
+             battlePacketPointer = AddScreenColour(250, 250, 250);

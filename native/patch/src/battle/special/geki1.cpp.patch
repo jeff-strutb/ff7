@@ -1,0 +1,35 @@
+--- a/src/battle/special/geki1.cpp
++++ b/src/battle/special/geki1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the ground shock: one model and 4 sprites from the folder
+  *      SPECIAL/GEKI1.
+@@ -194,6 +195,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     groundShockFragmentAnimation = GetSecondOfSet(3, groundShockDrawings);
+     groundShockFragmentTexture = GetSpriteOfSet(3, groundShockDrawings);
+     for (L.index = 0; L.index < 3; L.index++) {
+@@ -217,7 +220,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     groundShockFragmentFrame = L.oneTask->stepC;
+     groundShockFragmentCode = L.ownLevel - 8 ? 46 : 44;
+-    groundShockFragmentBlue = L.ownLevel * 16;
++    groundShockFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 7 ? 0 : PartNow(16));
+     groundShockFragmentGreen = groundShockFragmentBlue;
+     groundShockFragmentRed = groundShockFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&groundShockFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -347,7 +350,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    groundShockFlareFade = 96 - L.task->frame * 24;
++    groundShockFlareFade = 96 - FrameBy(L.task->frame, 24);
+     groundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&groundShockFlareModel, battleOrderingTable + 112, 12, groundShockPacketPointer);
+     if (battlePaused) {
+     } else {

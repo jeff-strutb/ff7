@@ -1,0 +1,107 @@
+--- a/src/battle/special/sander.cpp
++++ b/src/battle/special/sander.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that lets lightning run over
+  *      the ground to the target.
+@@ -228,9 +229,9 @@
+ 
+     ownTask = &effectTasks[currentEffectTask];
+     spriteFrame = ownTask->frame < 8 ? ownTask->frame : 7;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ownTask) + 4)), ownTask->frame * 192 + 0x2000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ownTask) + 4)), FrameBy(ownTask->frame, 192) + 0x2000, 0);
+     groundLightningSmokeFrame = spriteFrame;
+-    groundLightningSmokeBlue = 96 - ownTask->frame * 4;
++    groundLightningSmokeBlue = 96 - FrameBy(ownTask->frame, 4);
+     groundLightningSmokeGreen = groundLightningSmokeBlue;
+     groundLightningSmokeRed = groundLightningSmokeGreen;
+     groundLightningSmokeTexture = GetSpriteOfSet(11, groundLightningSet);
+@@ -269,6 +270,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     for (L.i = 0; L.i < 3; L.i++) {
+         *(s16 *)((char *)&L.lastRow + L.i * 2) = 0;
+         L.matrixRowLocal[L.i + 1] = 0;
+@@ -288,7 +290,7 @@
+     PsxMulMatrix((PsxTurnMatrix *)&L.matrix, (PsxMatrix *)L.sparkMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+-    groundLightningSparkBlue = 128 - L.oneTask->frame * 16;
++    groundLightningSparkBlue = 128 - FrameBy(L.oneTask->frame, 16);
+     groundLightningSparkGreen = groundLightningSparkBlue;
+     groundLightningSparkRed = groundLightningSparkGreen;
+     groundLightningSparkTexture = GetSpriteOfSet(10, groundLightningSet);
+@@ -327,12 +329,12 @@
+ 
+     L.theSelf = &effectTasks[currentEffectTask];
+     L.turnAngles[0] = 0;
+-    L.turnAngles[1] = L.theSelf->frame * 64;
++    L.turnAngles[1] = FrameBy(L.theSelf->frame, 64);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.modelMatrix);
+-    groundLightningShockWaveScaleZ = L.theSelf->frame * 256 + 0x3000;
++    groundLightningShockWaveScaleZ = FrameBy(L.theSelf->frame, 256) + 0x3000;
+     groundLightningShockWaveScaleX = groundLightningShockWaveScaleZ;
+-    groundLightningShockWaveScaleY = L.theSelf->frame * 256 + 0x2000;
++    groundLightningShockWaveScaleY = FrameBy(L.theSelf->frame, 256) + 0x2000;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&groundLightningShockWaveScaleX);
+     *(int *)((char *)L.shift + 2) = L.theSelf->x;
+     *(int *)((char *)L.shift + 6) = L.theSelf->y;
+@@ -340,7 +342,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    groundLightningShockWaveFade = 128 - L.theSelf->frame * 4;
++    groundLightningShockWaveFade = 128 - FrameBy(L.theSelf->frame, 4);
+     groundLightningShockWaveModel = GetDrawingOfSet(1, groundLightningSet);
+     groundLightningPacketPointer = DrawEffectModel((ModelDrawRequest *)&groundLightningShockWaveModel, battleOrderingTable + 112, 12, groundLightningPacketPointer);
+     if (battlePaused) {
+@@ -419,6 +421,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     for (L.i = 0; L.i < 3; L.i++) {
+         *(s16 *)((char *)&L.lastRow + L.i * 2) = 0;
+         L.matrixRowLocal[L.i + 1] = 0;
+@@ -440,7 +444,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     groundLightningFragmentFrame = L.oneTask->stepC;
+     groundLightningFragmentPacketCode = L.curBrightness - 8 ? 46 : 44;
+-    groundLightningFragmentBlue = L.curBrightness * 16;
++    groundLightningFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 7 ? 0 : PartNow(16));
+     groundLightningFragmentGreen = groundLightningFragmentBlue;
+     groundLightningFragmentRed = groundLightningFragmentGreen;
+     groundLightningFragmentTexture = GetSpriteOfSet(5, groundLightningSet);
+@@ -508,7 +512,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.myModelMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    groundLightningBoltBlue = 128 - L.running->frame * 32;
++    groundLightningBoltBlue = 128 - FrameBy(L.running->frame, 32);
+     groundLightningBoltGreen = groundLightningBoltBlue;
+     groundLightningBoltRed = groundLightningBoltGreen;
+     groundLightningBoltFrame = L.running->stepC;
+@@ -526,7 +530,7 @@
+     BuildDirectionMatrix((PsxMatrix *)L.way, (PsxMatrix *)L.aimMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)groundLightningFootAngles, (PsxMatrix *)L.myModelMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.aimMatrix, (PsxMatrix *)L.myModelMatrix, (PsxTurnMatrix *)L.myModelMatrix);
+-    L.scaleZ = 0x1000 - L.running->frame * 512;
++    L.scaleZ = 0x1000 - FrameBy(L.running->frame, 512);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.myModelMatrix, (ScaleWork *)&L.scaleX);
+@@ -536,7 +540,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.myModelMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    groundLightningFootFade = 96 - L.running->frame * 24;
++    groundLightningFootFade = 96 - FrameBy(L.running->frame, 24);
+     groundLightningFootModel = GetDrawingOfSet(0, groundLightningSet);
+     groundLightningPacketPointer = DrawEffectModel((ModelDrawRequest *)&groundLightningFootModel, battleOrderingTable + 112, 12, groundLightningPacketPointer);
+     if (battlePaused) {

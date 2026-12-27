@@ -1,6 +1,18 @@
 --- a/src/battle/special/scorp.cpp
 +++ b/src/battle/special/scorp.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* The four beams count one light together: `step` in a frame for each beam, after it has drawn. */
++static int BeamLightNow(int light, int beam, int step, int by)
++{
++    return (light - (sceneQuarter ? (4 - beam) * step : 0)) * by + PartNow(4 * step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the scorpion's laser, which sweeps over all
+  *      targets.
+@@ -18,6 +25,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,29 @@
      if (battleResources && !scorpionLaserSet) {
          L.myDrawingCount = 4;
          L.drawings = scorpionLaserFiles;
+@@ -142,12 +150,14 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int lightStep;
+ 
+     L.ownTaskHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    lightStep = L.ownTaskHeld->frame < 8 ? 1 : L.ownTaskHeld->frame > 24 ? -1 : 0;
+     L.sweepSide = (L.ownTaskHeld->stepC >> 1) * 2 + (-1);
+-    L.turnAngles[0] = PsxSin(L.ownTaskHeld->frame * 256) / 40 * L.sweepSide;
++    L.turnAngles[0] = PsxSin(FrameBy(L.ownTaskHeld->frame, 256)) / 40 * L.sweepSide;
+     L.sweepAngles[0] = L.turnAngles[0];
+-    L.turnAngles[1] = (PsxSin(L.ownTaskHeld->frame * 128) >> 4) * L.sweepSide;
++    L.turnAngles[1] = (PsxSin(FrameBy(L.ownTaskHeld->frame, 128)) >> 4) * L.sweepSide;
+     L.sweepAngles[1] = L.turnAngles[1];
+     L.angleZ = 0;
+     L.sweepZWord = L.angleZ;
+@@ -170,7 +180,7 @@
+     } else {
+         scorpionLaserBeamModel = GetDrawingOfSet(0, scorpionLaserSet);
+     }
+-    scorpionLaserBeamFade = !(L.ownTaskHeld->stepC % 2) ? 0x1000 - scorpionLaserLight * 32 : 0x1000 - scorpionLaserLight * 24;
++    scorpionLaserBeamFade = !(L.ownTaskHeld->stepC % 2) ? 0x1000 - BeamLightNow(scorpionLaserLight, L.ownTaskHeld->stepC, lightStep, 32) : 0x1000 - BeamLightNow(scorpionLaserLight, L.ownTaskHeld->stepC, lightStep, 24);
+     scorpionLaserPacketPointer = DrawEffectModel((ModelDrawRequest *)&scorpionLaserBeamModel, battleOrderingTable + 112, 12, scorpionLaserPacketPointer);
+     if (battlePaused) {
+         return;

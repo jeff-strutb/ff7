@@ -1,0 +1,25 @@
+--- a/src/battle/special/sumi.cpp
++++ b/src/battle/special/sumi.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of the enemy attack that squirts ink at the target.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -175,7 +176,7 @@
+     inkSplashTexture = GetSpriteOfSet(1, inkSet);
+     inkSplashFrame = 0;
+     L.ownTask->valueC = PsxSin(L.ownTask->frame * 68) * 40 >> 12;
+-    L.placedMatrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.ownTask) + 4)), L.ownTask->valueC * 400, 0);
++    L.placedMatrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.ownTask) + 4)), WayNow(L.ownTask->valueC * 400, (PsxSin((L.ownTask->frame + 1) * 68) * 40 >> 12) * 400), 0);
+     if (L.placedMatrix->transZ > 0) {
+         inkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&inkSplashAnimation, battleOrderingTable + 112, 12, inkPacketPointer);
+     }
+@@ -247,6 +248,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     inkDropAnimation = GetSecondOfSet(0, inkSet);
+     inkDropTexture = GetSpriteOfSet(0, inkSet);
+     placed = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), inkDropSizes[task->valueC] * 6 >> 2, 0);

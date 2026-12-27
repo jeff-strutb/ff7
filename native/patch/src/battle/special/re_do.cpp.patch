@@ -1,0 +1,158 @@
+--- a/src/battle/special/re_do.cpp
++++ b/src/battle/special/re_do.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that shoots a ball of blue
+  *      energy.
+@@ -187,6 +194,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&blueEnergyScreenBlue);
+     battlePacketPointer = AddScreenColour(0, 0, blueEnergyScreenBlue);
+     if (battlePaused) {
+     } else {
+@@ -227,7 +235,7 @@
+     blueEnergyChargeModel = GetDrawingOfSet(6, blueEnergySet);
+     PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyChargeAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -238,7 +246,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    blueEnergyChargeFade = L.task->frame * 256;
++    blueEnergyChargeFade = FrameBy(L.task->frame, 256);
+     blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyChargeModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -260,6 +268,7 @@
+     SmokeEffectTask *task;
+ 
+     task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     blueEnergyExplosionAnimation = GetSecondOfSet(14, blueEnergySet);
+     blueEnergyExplosionTexture = GetSpriteOfSet(14, blueEnergySet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);
+@@ -292,7 +301,7 @@
+     task = &effectTasks[currentEffectTask];
+     blueEnergyChargeLightAnimation = GetSecondOfSet(11, blueEnergySet);
+     blueEnergyChargeLightTexture = GetSpriteOfSet(11, blueEnergySet);
+-    pulse = PsxSin(task->frame * 51) * 128 >> 12;
++    pulse = PsxSin(FrameBy(task->frame, 51)) * 128 >> 12;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), pulse * 128 + 0x1000, -500);
+     blueEnergyChargeLightFrame = task->frame % 2;
+     blueEnergyPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyChargeLightAnimation, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+@@ -327,9 +336,9 @@
+     L.task = &effectTasks[currentEffectTask];
+     PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyWaveAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = 0x4000 - L.task->frame * 300;
++    L.scaleZ = 0x4000 - FrameBy(L.task->frame, 300);
+     L.scaleX = L.scaleZ;
+-    L.curScaleY = L.task->frame * 900;
++    L.curScaleY = FrameBy(L.task->frame, 900);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.myShift + 2) = L.task->x;
+     *(int *)((char *)L.myShift + 6) = L.task->y;
+@@ -338,7 +347,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    blueEnergyWaveFade = 0x1000 - blueEnergyWaveLight * 256;
++    blueEnergyWaveFade = 0x1000 - LightNow(blueEnergyWaveLight, L.task->frame > 12 ? -1 : 0, 256);
+     blueEnergyWaveModel = GetDrawingOfSet(0, blueEnergySet);
+     blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyWaveModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     blueEnergyWaveModel = GetDrawingOfSet(1, blueEnergySet);
+@@ -376,6 +385,7 @@
+     } L;
+ 
+     L.theSelf = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSelf->x, &L.theSelf->y, &L.theSelf->z);
+     blueEnergyBallLightAnimation = GetSecondOfSet(11, blueEnergySet);
+     blueEnergyBallLightTexture = GetSpriteOfSet(11, blueEnergySet);
+     PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyBallAngles, (PsxMatrix *)L.modelMatrix);
+@@ -387,7 +397,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    blueEnergyBallFade = blueEnergyBallLight * 16;
++    blueEnergyBallFade = LightNow(blueEnergyBallLight, L.theSelf->frame > 12 ? -1 : 0, 16);
+     blueEnergyBallModel = GetDrawingOfSet(2, blueEnergySet);
+     blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyBallModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     blueEnergyBallModel = GetDrawingOfSet(3, blueEnergySet);
+@@ -395,7 +405,7 @@
+     blueEnergyBallModel = GetDrawingOfSet(4, blueEnergySet);
+     blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyBallModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.theSelf) + 4)), 0x4000, 0);
+-    blueEnergyBallLightBlue = blueEnergyBallLight * 20;
++    blueEnergyBallLightBlue = LightNow(blueEnergyBallLight, L.theSelf->frame > 12 ? -1 : 0, 20);
+     blueEnergyBallLightGreen = blueEnergyBallLightBlue;
+     blueEnergyBallLightRed = blueEnergyBallLightGreen;
+     blueEnergyBallLightFrame = L.theSelf->frame % 2;
+@@ -465,6 +475,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     blueEnergyFragmentAnimation = GetSecondOfSet(13, blueEnergySet);
+     blueEnergyFragmentTexture = GetSpriteOfSet(13, blueEnergySet);
+     for (L.i = 0; L.i < 3; L.i++) {
+@@ -488,7 +500,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     blueEnergyFragmentFrame = L.oneTask->stepC;
+     blueEnergyFragmentPacketCode = L.curBrightness - 8 ? 46 : 44;
+-    blueEnergyFragmentBlue = L.curBrightness * 16;
++    blueEnergyFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     blueEnergyFragmentGreen = blueEnergyFragmentBlue;
+     blueEnergyFragmentRed = blueEnergyFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -529,6 +541,8 @@
+     } L;
+ 
+     L.theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSelf->y);
++    SceneTurns(&L.theSelf->valueC);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+     L.angleZ = L.theSelf->valueC;
+@@ -540,7 +554,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    blueEnergyStoneFade = 128 - L.theSelf->frame * 6;
++    blueEnergyStoneFade = 128 - FrameBy(L.theSelf->frame, 6);
+     blueEnergyStoneModel = GetDrawingOfSet(blueEnergyStoneModels[L.theSelf->stepC], blueEnergySet);
+     blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyStoneModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     if (battlePaused) {
+@@ -579,7 +593,7 @@
+     if (L.task->frame > 2) {
+         PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyShellAngles, (PsxMatrix *)L.turnMatrix);
+         PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-        L.scaleZ = 0x4000 - L.task->frame * 400;
++        L.scaleZ = 0x4000 - FrameBy(L.task->frame, 400);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -590,7 +604,7 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+         PsxSetFarColour(0, 0, 0);
+-        blueEnergyShellFade = L.task->frame * 200;
++        blueEnergyShellFade = FrameBy(L.task->frame, 200);
+         blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyShellModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+     }
+     if (battlePaused) {

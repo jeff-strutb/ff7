@@ -1,0 +1,25 @@
+--- a/src/battle/blue/howin.cpp
++++ b/src/battle/blue/howin.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill White Wind, unless they are loaded
+  *      already.
+@@ -132,6 +133,7 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->z, &L.effect->valueA, &L.effect->stepX);
+     L.pictureCorner[0] = 0xffc0;
+     L.pictureCorner[1] = 0xffc0;
+     L.textureRect[0] = 0;
+@@ -156,7 +158,7 @@
+     } else {
+         L.theAge -= 13;
+         if (L.theAge < 4) {
+-            L.ownColour[2] = L.theAge * -128 / 4 + 128;
++            L.ownColour[2] = FrameBy(L.theAge, -128) / 4 + 128;
+             L.ownColour[1] = L.ownColour[2];
+             L.ownColour[0] = L.ownColour[1];
+         } else {

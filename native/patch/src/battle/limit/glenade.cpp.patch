@@ -1,0 +1,96 @@
+--- a/src/battle/limit/glenade.cpp
++++ b/src/battle/limit/glenade.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 7 models and sprites from the folder
+  *      LIMIT/GLENADE.
+@@ -134,6 +135,7 @@
+     int frames;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneTurns(&task->stepY);
+     grenadeBombFireballAModel = GetDrawingOfSet(0, grenadeBombDrawings);
+     grenadeBombFireballBModel = GetDrawingOfSet(1, grenadeBombDrawings);
+     grenadeBombFireballCModel = GetDrawingOfSet(6, grenadeBombDrawings);
+@@ -147,7 +149,7 @@
+     } else {
+         frames -= 10;
+         if (frames < 10) {
+-            grenadeBombFireballCFade = (frames << 12) / 10;
++            grenadeBombFireballCFade = FrameBy(frames, 0x1000) / 10;
+             grenadeBombFireballBFade = grenadeBombFireballCFade;
+             grenadeBombFireballAFade = grenadeBombFireballBFade;
+         } else {
+@@ -159,10 +161,11 @@
+     matrix->transX = task->x;
+     matrix->transY = task->y;
+     matrix->transZ = task->z;
+-    thisScale->scaleZ = task->frame * 512 / 20;
++    thisScale->scaleZ = FrameBy(task->frame, 512) / 20;
+     thisScale->scaleY = thisScale->scaleZ;
+     thisScale->scaleX = thisScale->scaleY;
+-    grenadeBombFireballSize = thisScale->scaleX;
++    /* the smoke goes on at the size of the last step */
++    grenadeBombFireballSize = task->frame == 19 ? task->frame * 512 / 20 : thisScale->scaleX;
+     PsxScaleMatrix((PsxMatrix *)matrix, thisScale);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+     PsxSetRotMatrix(matrix);
+@@ -200,13 +203,13 @@
+     } else {
+         frames -= 10;
+         if (frames < 10) {
+-            grenadeBombGlowFade = frames * 0x800 / 10 + 0x800;
++            grenadeBombGlowFade = FrameBy(frames, 0x800) / 10 + 0x800;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    grenadeBombGlowScaleZ = task->frame * 0x400 / 20;
++    grenadeBombGlowScaleZ = FrameBy(task->frame, 0x400) / 20;
+     grenadeBombGlowScaleY = grenadeBombGlowScaleZ;
+     grenadeBombGlowScaleX = grenadeBombGlowScaleY;
+     grenadeBombGlowX = task->x;
+@@ -284,6 +287,7 @@
+     int frames;
+ 
+     task = (DebrisEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     grenadeBombSplinterAnimation = GetSecondOfSet(3, grenadeBombDrawings);
+     grenadeBombSplinterTexture = GetSpriteOfSet(3, grenadeBombDrawings);
+     theTurn = (EffectScratchVector *)GetScratchpad(0);
+@@ -295,7 +299,7 @@
+     } else {
+         frames -= 10;
+         if (frames < 5) {
+-            grenadeBombSplinterBlue = frames * -128 / 5 + 128;
++            grenadeBombSplinterBlue = FrameBy(frames, -128) / 5 + 128;
+             grenadeBombSplinterGreen = grenadeBombSplinterBlue;
+             *(u8 *)&grenadeBombSplinterColour = grenadeBombSplinterGreen;
+             grenadeBombSplinterCode = 46;
+@@ -304,9 +308,9 @@
+             return;
+         }
+     }
+-    theTurn->x = task->turnX * 16;
+-    theTurn->y = task->turnY * 16;
+-    theTurn->z = task->turnZ * 16;
++    theTurn->x = task->turnX * 16 + PartNow((s8)task->turnStepX * 16);
++    theTurn->y = task->turnY * 16 + PartNow((s8)task->turnStepY * 16);
++    theTurn->z = task->turnZ * 16 + PartNow((s8)task->turnStepZ * 16);
+     PsxRotMatrixYXZ(theTurn, (PsxMatrix *)turnMatrix);
+     turnMatrix->transX = task->x;
+     turnMatrix->transY = task->y;
+@@ -409,8 +413,8 @@
+     task = &effectTasks[currentEffectTask];
+     grenadeBombWaveModel = GetDrawingOfSet(5, grenadeBombDrawings);
+     viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+-    grenadeBombWaveFade = (task->frame << 12) / 10;
+-    grenadeBombWaveScaleZ = (task->frame << 13) / 10;
++    grenadeBombWaveFade = FrameBy(task->frame, 0x1000) / 10;
++    grenadeBombWaveScaleZ = FrameBy(task->frame, 0x2000) / 10;
+     grenadeBombWaveScaleY = grenadeBombWaveScaleZ;
+     grenadeBombWaveScaleX = grenadeBombWaveScaleY;
+     grenadeBombWaveX = task->x;

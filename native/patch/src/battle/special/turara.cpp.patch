@@ -1,0 +1,68 @@
+--- a/src/battle/special/turara.cpp
++++ b/src/battle/special/turara.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attacks Icicle Drop and Cave-in.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -186,13 +187,14 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     L.turns[1] = 0;
+     L.turns[0] = L.turns[1];
+-    L.angleZ = L.task->frame * 256;
++    L.angleZ = FrameBy(L.task->frame, 256);
+     PlaceIcicleSprite(AT(EffectScratchVector *, (REF(L.task) + 4)), (EffectScratchVector *)L.turns, 0x1800);
+     icicleSplinterTexture = GetSpriteOfSet(icicleSplinterSprites[L.task->valueC], icicleSet);
+     icicleSplinterAnimation = GetSecondOfSet(icicleSplinterSprites[L.task->valueC], icicleSet);
+-    icicleSplinterBlue = (L.task->frame < 12 ? 8 : 20 - L.task->frame) * 16;
++    icicleSplinterBlue = L.task->frame < 12 ? 128 : (20 - L.task->frame) * 16 - PartNow(16);
+     icicleSplinterGreen = icicleSplinterBlue;
+     icicleSplinterRed = icicleSplinterGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&icicleSplinterAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -251,6 +253,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     icicleCloudFrame = task->frame;
+     icicleCloudTexture = GetSpriteOfSet(4, icicleSet);
+@@ -289,6 +292,7 @@
+     } L;
+ 
+     L.icicle = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.icicle->y, &L.icicle->valueD);
+     L.turns[0] = L.icicle->valueD;
+     L.turns[1] = L.icicle->stepC;
+     L.angleZ = 0;
+@@ -301,7 +305,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     icicleModelRequest = GetDrawingOfSet(icicleModels[L.icicle->valueC], icicleSet);
+-    icicleModelFade = (L.icicle->frame < 17 ? 8 : 25 - L.icicle->frame) * 16;
++    icicleModelFade = L.icicle->frame < 17 ? 128 : (25 - L.icicle->frame) * 16 - PartNow(16);
+     iciclePacketPointer = DrawEffectModel((ModelDrawRequest *)&icicleModelRequest, battleOrderingTable + 112, 12, iciclePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -332,7 +336,7 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    icicleRingScaleZ = L.task->frame * 0x7d0;
++    icicleRingScaleZ = FrameBy(L.task->frame, 0x7d0);
+     icicleRingScaleY = icicleRingScaleZ;
+     icicleRingMatrix = icicleRingScaleY;
+     icicleRingX = L.task->x;
+@@ -342,7 +346,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    icicleRingFade = L.task->frame * 273;
++    icicleRingFade = FrameBy(L.task->frame, 273);
+     icicleRingRequest = GetDrawingOfSet(3, icicleSet);
+     iciclePacketPointer = DrawEffectModel((ModelDrawRequest *)&icicleRingRequest, battleOrderingTable + 112, 12, iciclePacketPointer);
+     if (battlePaused) {

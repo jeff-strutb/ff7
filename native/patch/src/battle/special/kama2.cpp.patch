@@ -1,0 +1,36 @@
+--- a/src/battle/special/kama2.cpp
++++ b/src/battle/special/kama2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAMA2,
+  *      sickle, unless they are there already.
+@@ -174,6 +175,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     kama2PuffSprite = GetSecondOfSet(1, kama2Set);
+     kama2PuffTexture = GetSpriteOfSet(1, kama2Set);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x1600, 0);
+@@ -223,8 +225,8 @@
+     L.pageAndPalette[0] = 32;
+     L.pageAndPalette[1] = 0;
+     L.requestModel = GetDrawingOfSet(0, kama2Set);
+-    L.offsetNow[0] = PsxSin((L.task->stepC << 12) / 35 + 0x800) * L.task->stepD >> 12;
+-    L.offsetZNow = PsxCos((L.task->stepC << 12) / 35 + 0x800) * L.task->stepD >> 12;
++    L.offsetNow[0] = PsxSin(((L.task->stepC << 12) + PartNow(L.task->valueD * 0x1000)) / 35 + 0x800) * L.task->stepD >> 12;
++    L.offsetZNow = PsxCos(((L.task->stepC << 12) + PartNow(L.task->valueD * 0x1000)) / 35 + 0x800) * L.task->stepD >> 12;
+     L.offsetNow[1] = 0;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.task) + 12)), (PsxMatrix *)L.matrix);
+     *(int *)((char *)L.theShiftXY + 2) = L.task->x;
+@@ -234,7 +236,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxRotTransSV((EffectScratchVector *)L.offsetNow, (EffectScratchVector *)L.offsetNow, &L.depthFlags);
+     L.spin[0] = 0;
+-    L.spin[1] = L.task->frame * 0x400;
++    L.spin[1] = FrameBy(L.task->frame, 0x400);
+     L.angleZ = L.task->stepZ;
+     PsxRotMatrixZYX((ShownEffectTask *)L.spin, (PsxMatrixNode *)L.matrix);
+     PsxRotMatrixY(L.task->stepY, (PsxMatrix *)L.matrix);

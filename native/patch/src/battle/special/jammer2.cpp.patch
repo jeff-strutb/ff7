@@ -1,6 +1,12 @@
 --- a/src/battle/special/jammer2.cpp
 +++ b/src/battle/special/jammer2.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      JAMMER2, unless they are there already.
+@@ -18,6 +19,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +14,82 @@
      if (battleResources && !jammer2Set) {
          L.fileCount = 19;
          L.drawings = jammer2Files;
+@@ -202,6 +204,7 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->x, &L.effect->y, &L.effect->z);
+     L.curFirstDrawing = 9;
+     L.thisSecondDrawing = 10;
+     L.pictureC = 11;
+@@ -262,7 +265,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.current) + 4)), (EffectScratchWork *)((char *)L.matrixCorner + 2), &L.projectionFlagsKept);
+-    L.matrixCorner[0] = L.current->frame * 600 + 0x800;
++    L.matrixCorner[0] = FrameBy(L.current->frame, 600) + 0x800;
+     L.matrixMiddle = L.matrixCorner[0];
+     L.pictureMatrix = L.matrixMiddle;
+     PsxRotMatrixYXZ((EffectScratchVector *)jammer2BurstTurn, (PsxMatrix *)L.spinMatrix);
+@@ -270,7 +273,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.pictureMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.pictureMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    jammer2BurstFade = L.current->frame * 256;
++    jammer2BurstFade = FrameBy(L.current->frame, 256);
+     jammer2PacketPointer = DrawEffectModel((ModelDrawRequest *)&jammer2BurstModel, battleOrderingTable + 112, 12, jammer2PacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -300,12 +303,13 @@
+         SLOT ref<EffectTask> current;
+         SLOT int unused[10];
+     } L;
++    int change;
+ 
+     L.current = &effectTasks[currentEffectTask];
+     jammer2PatternModel = GetDrawingOfSet(1, jammer2Set);
+-    jammer2PatternScaleY = L.current->frame * 300 + 0x2000;
++    jammer2PatternScaleY = FrameBy(L.current->frame, 300) + 0x2000;
+     L.spin[0] = 0x420;
+-    L.spin[1] = L.current->frame * 32;
++    L.spin[1] = FrameBy(L.current->frame, 32);
+     L.angleZ = 0;
+     PsxRotMatrix((EffectScratchVector *)L.spin, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)jammer2PatternScale);
+@@ -316,6 +320,10 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxSetFarColour(0, 0, 0);
+     jammer2PatternFade = 0x1000 - jammer2PatternBrightness * 512;
++    if (sceneQuarter) {                          /* the step has already changed it */
++        change = L.current->frame < 8 ? 512 : L.current->frame > 22 ? -512 : 0;
++        jammer2PatternFade += change - PartNow(change);
++    }
+     jammer2PacketPointer = DrawEffectModel((ModelDrawRequest *)&jammer2PatternModel, battleOrderingTable + 112, 12, jammer2PacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -364,6 +372,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.firstDrawing = 2;
+     L.drawingB = 3;
+     L.thirdPicture = 4;
+@@ -373,7 +382,7 @@
+     L.oneSeventhDrawing = 8;
+     L.spin[1] = 0;
+     L.spin[0] = 0;
+-    L.angleZ = L.oneTask->frame * 256;
++    L.angleZ = FrameBy(L.oneTask->frame, 256);
+     for (L.row = 0; L.row < 3; L.row++) {
+         *(s16 *)((char *)&L.upperCells + L.row * 6) = 0;
+         *(s16 *)((char *)L.matrix + L.row * 6 + 2) = 0;
+@@ -392,7 +401,7 @@
+     L.curBrightness = L.oneTask->frame < 12 ? 8 : 20 - L.oneTask->frame;
+     jammer2PictureSprite = GetSecondOfSet(*(int *)((char *)&L.firstDrawing + L.oneTask->valueC * 4), jammer2Set);
+     jammer2PictureTexture = GetSpriteOfSet(*(int *)((char *)&L.firstDrawing + L.oneTask->valueC * 4), jammer2Set);
+-    jammer2PictureBlue = L.curBrightness * 16;
++    jammer2PictureBlue = L.curBrightness * 16 - (L.oneTask->frame >= 12 ? PartNow(16) : 0);
+     jammer2PictureGreen = jammer2PictureBlue;
+     jammer2PictureRed = jammer2PictureGreen;
+     jammer2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jammer2PictureSprite, battleOrderingTable + 112, 12, jammer2PacketPointer);

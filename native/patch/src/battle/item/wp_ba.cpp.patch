@@ -1,0 +1,52 @@
+--- a/src/battle/item/wp_ba.cpp
++++ b/src/battle/item/wp_ba.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of Barret's weapons for the throw command.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -360,6 +361,11 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneMoves(&barretThrowLastX, &barretThrowLastY, &barretThrowLastZ);
++    if (L.weaponUsed->frame != 12) {             /* there it is begun anew */
++        SceneMoves(&L.weaponUsed->valueA);
++    }
+     if (L.weaponUsed->frame < 12) {
+         L.oneAngle = AngleBetweenVectors((ScaleWork *)barretThrowFacing, (ScaleWork *)&barretThrowDirectionX, (EffectScratchWork *)L.axis);
+         L.heightFactor = L.oneAngle / 190 + 1;
+@@ -405,7 +411,7 @@
+     L.ownModel->palette = 0;
+     if (L.weaponUsed->frame >= 24) {
+         L.ownModel->flags |= 8;
+-        L.ownModel->fade = (L.weaponUsed->frame - 24) * 682;
++        L.ownModel->fade = WithinNow(FrameBy(L.weaponUsed->frame - 24, 682), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -504,6 +510,13 @@
+     } L;
+ 
+     L.weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.weaponUsed->x, &L.weaponUsed->y, &L.weaponUsed->z);
++    SceneTurns(&L.weaponUsed->valueC, &L.weaponUsed->valueD);
++    if (L.weaponUsed->frame != 18) {
++        SceneMoves(&L.weaponUsed->valueA);
++    } else {                                     /* it comes down to the end of the arc; the next one begins at 0 */
++        L.weaponUsed->valueA = WayNow(L.weaponUsed->valueA, 0x800);
++    }
+     L.angle = AngleBetweenVectors((ScaleWork *)barretThrowFacing, (ScaleWork *)&barretThrowDirectionX, (EffectScratchWork *)L.theAxis);
+     L.heightFactorKept = L.angle / 190 + 1;
+     L.theHeight = (PsxSin(L.weaponUsed->valueA) * -600 >> 12) * L.heightFactorKept;
+@@ -534,7 +547,7 @@
+     if (L.weaponUsed->frame >= 24) {
+         L.request->flags |= 8;
+         L.request->model = GetDrawingOfSet(barretThrowModel + 15, barretThrowModelSet);
+-        L.request->fade = (L.weaponUsed->frame - 24) * 682;
++        L.request->fade = WithinNow(FrameBy(L.weaponUsed->frame - 24, 682), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);

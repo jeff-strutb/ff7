@@ -41,7 +41,8 @@ extern "C" int check_idle(void)
 }
 
 /* a check's own actions: 101 A B C is the party; 100 ACTOR COMMAND NUMBER TARGETS is an action of a battle,
- * where everybody is kept alive and only the check acts */
+ * where everybody is kept alive and only the check acts; 103 EFFECT gives all attacks this effect;
+ * 104 KIND NUMBER ACTOR TARGETS starts an effect at once: 0 of a limit break, 1 one of Tifa's blows, 2 a barrier's flash */
 static int ask_battle(const int *ask)
 {
     int i;
@@ -56,6 +57,33 @@ static int ask_battle(const int *ask)
             }
         }
         s_guarded = ask[4] ? 2 : 1;
+        return 1;
+    }
+    if (ask[0] == 104) {
+        if (currentGameMode == 1 || s_quiet <= 20)
+            return 0;
+        actingActor = (s8)ask[3];
+        actionTargets = (s16)ask[4];
+        battleActorStates[ask[3]].actionKind = 20;
+        battleActorStates[ask[3]].actionIndex = (s8)ask[2];
+        if (!ask[1]) {
+            AT(int (*)(int, int), limitEffectRoutines[ask[2]])(ask[4], ask[3]);
+        } else if (ask[1] == 1) {
+            PrepareTifaLimits(ask[4], ask[3]);
+            StartTifaBlow(ask[4], ask[3], ask[2]);
+        } else {
+            StartBarrierFlash(ask[3]);
+        }
+        s_quiet = 0;
+        return 1;
+    }
+    if (ask[0] == 103) {
+        for (i = 0; i < 128; i++) {
+            ((u8 *)attackRecords)[i * 28 + 13] = (u8)ask[1];
+            ((u8 *)limitAttackRecords)[i * 28 + 13] = (u8)ask[1];
+            if (i < 32)
+                ((u8 *)sceneAttacks)[i * 28 + 13] = (u8)ask[1];
+        }
         return 1;
     }
     if (currentGameMode == 1 || s_quiet <= 20)

@@ -1,0 +1,74 @@
+--- a/src/battle/magic/dejon.cpp
++++ b/src/battle/magic/dejon.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites and the model for the spell Remove.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -161,7 +162,7 @@
+     removeWhirlTexture = GetSpriteOfSet(1, removeSet);
+     L.age = L.effect->frame;
+     if (L.age < 20) {
+-        L.size = L.age * 0x2500 / 20;
++        L.size = FrameBy(L.age, 0x2500) / 20;
+     } else {
+         L.age -= 20;
+         if (L.age < 40) {
+@@ -169,7 +170,7 @@
+         } else {
+             L.age -= 40;
+             if (L.age < 10) {
+-                L.size = L.age * -0x2500 / 10 + 0x2500;
++                L.size = FrameBy(L.age, -0x2500) / 10 + 0x2500;
+             } else {
+                 L.effect->state = 0xffff;
+                 return;
+@@ -209,10 +210,11 @@
+     } L;
+ 
+     L.spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.spark->x, &L.spark->y, &L.spark->z);
+     removeSparkTexture = GetSpriteOfSet(3, removeSet);
+     L.theAge = L.spark->frame;
+     if (L.theAge < 2) {
+-        removeSparkBlue = L.theAge * 128 / 2;
++        removeSparkBlue = FrameBy(L.theAge, 128) / 2;
+         removeSparkGreen = removeSparkBlue;
+         removeSparkRed = removeSparkGreen;
+     } else {
+@@ -227,7 +229,7 @@
+         }
+     }
+     L.place[0] = L.spark->x;
+-    L.place[1] = L.spark->y - (PsxSin(L.spark->frame * 0x800 / 27) * 1000 >> 12);
++    L.place[1] = L.spark->y - (PsxSin(FrameBy(L.spark->frame, 0x800) / 27) * 1000 >> 12);
+     L.placeZ = L.spark->z;
+     PlaceScaledBillboard((EffectScratchVector *)L.place, L.spark->valueC, 0);
+     DrawEffectSprite((SpriteRectRequest *)removeSparkRequest, battleOrderingTable + 112, 12, 0);
+@@ -260,7 +262,7 @@
+     removeVortexModel = GetDrawingOfSet(2, removeSet);
+     L.age = L.vortexNow->frame;
+     if (L.age < 20) {
+-        removeVortexScaleZ = L.age * 0x3000 / 20;
++        removeVortexScaleZ = FrameBy(L.age, 0x3000) / 20;
+         removeVortexScale = removeVortexScaleZ;
+         removeVortexFade = 128;
+     } else {
+@@ -274,14 +276,14 @@
+             if (L.age < 10) {
+                 removeVortexScaleZ = 0x3000;
+                 removeVortexScale = removeVortexScaleZ;
+-                removeVortexFade = L.age * -128 / 10 + 128;
++                removeVortexFade = FrameBy(L.age, -128) / 10 + 128;
+             } else {
+                 L.vortexNow->state = 0xffff;
+                 return;
+             }
+         }
+     }
+-    removeVortexTurnY = L.vortexNow->frame * 32;
++    removeVortexTurnY = FrameBy(L.vortexNow->frame, 32);
+     PsxRotMatrixYXZ((EffectScratchVector *)removeVortexTurn, (PsxMatrix *)L.turnMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&removeVortexScale);
+     *(int *)((char *)L.shiftXY + 2) = L.vortexNow->x;

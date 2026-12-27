@@ -1,0 +1,24 @@
+--- a/src/battle/special/onpa.cpp
++++ b/src/battle/special/onpa.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model and the sprite of the enemy attack that sends sound waves.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -120,6 +121,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y);
+     soundWaveSparkAnimation = GetSecondOfSet(1, soundWaveSet);
+     soundWaveSparkTexture = GetBattleTexture(3, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+@@ -159,6 +161,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z, &L.task->valueC);
+     soundWaveRingModel = GetDrawingOfSet(0, soundWaveSet);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.task) + 12)), (PsxMatrix *)L.wayMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)soundWaveRingAngles, (PsxMatrix *)L.myModelMatrix);

@@ -1,0 +1,40 @@
+--- a/src/battle/special/kakusan.cpp
++++ b/src/battle/special/kakusan.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      KAKUSAN, spreading out, unless they are there already.
+@@ -222,7 +223,7 @@
+     PsxMulMatrix((PsxTurnMatrix *)L.pictureMatrix, (PsxMatrix *)L.spinMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.pictureMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.pictureMatrix);
+-    kakusanDiscBlue = kakusanDiscBrightness * 16;
++    kakusanDiscBlue = kakusanDiscBrightness * 16 + (sceneQuarter && L.current->frame > 32 ? 16 - PartNow(16) : 0);
+     kakusanDiscGreen = kakusanDiscBlue;
+     kakusanDiscRed = kakusanDiscGreen;
+     kakusanDiscFrame = L.current->frame % 3;
+@@ -282,7 +283,7 @@
+         kakusanRaySprite = GetSecondOfSet(8, kakusanSet);
+         kakusanRayTexture = GetSpriteOfSet(8, kakusanSet);
+     }
+-    kakusanRayBlue = L.brightness * 16;
++    kakusanRayBlue = L.brightness * 16 - (L.taskNow->frame >= 32 ? PartNow(16) : 0);
+     kakusanRayGreen = kakusanRayBlue;
+     kakusanRayRed = kakusanRayGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanRaySprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -335,11 +336,11 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    kakusanBallFade = kakusanBallBrightness * 16;
++    kakusanBallFade = kakusanBallBrightness * 16 + (sceneQuarter && L.current->frame > 32 ? 16 - PartNow(16) : 0);
+     kakusanBallModel = GetDrawingOfSet(*(int *)((char *)&L.firstDrawing + (L.current->frame % 4) * 4), kakusanSet);
+     kakusanPacketPointer = DrawEffectModel((ModelDrawRequest *)&kakusanBallModel, battleOrderingTable + 112, 12, kakusanPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.current) + 4)), 0x2000, 0);
+-    kakusanGlowBlue = kakusanBallBrightness * 16;
++    kakusanGlowBlue = kakusanBallBrightness * 16 + (sceneQuarter && L.current->frame > 32 ? 16 - PartNow(16) : 0);
+     kakusanGlowGreen = kakusanGlowBlue;
+     kakusanGlowRed = kakusanGlowGreen;
+     kakusanGlowFrame = L.current->frame % 2;

@@ -1,0 +1,88 @@
+--- a/src/battle/special/jibaku2.cpp
++++ b/src/battle/special/jibaku2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      JIBAKU2, blowing oneself up, unless they are there already.
+@@ -237,6 +238,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.firstDrawing = 1;
+     L.drawingB = 2;
+     L.thirdPicture = 3;
+@@ -283,9 +285,9 @@
+     jibaku2SmokeSprite = GetSecondOfSet(10, jibaku2Set);
+     jibaku2SmokeTexture = GetSpriteOfSet(10, jibaku2Set);
+     shown = current->frame < 8 ? current->frame : 7;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(current) + 4)), current->frame * 192 + 0x2000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(current) + 4)), FrameBy(current->frame, 192) + 0x2000, 0);
+     jibaku2SmokeFrame = shown;
+-    jibaku2SmokeBlue = 96 - current->frame * 4;
++    jibaku2SmokeBlue = 96 - FrameBy(current->frame, 4);
+     jibaku2SmokeGreen = jibaku2SmokeBlue;
+     jibaku2SmokeRed = jibaku2SmokeGreen;
+     jibaku2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jibaku2SmokeSprite, battleOrderingTable + 112, 12, jibaku2PacketPointer);
+@@ -322,6 +324,8 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
++    SceneTurns(&L.current->valueC);
+     jibaku2DebrisSprite = GetSecondOfSet(8, jibaku2Set);
+     jibaku2DebrisTexture = GetSpriteOfSet(8, jibaku2Set);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -345,7 +349,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+     jibaku2DebrisFrame = L.current->stepC;
+     jibaku2DebrisCode = L.curBrightness - 8 ? 46 : 44;
+-    jibaku2DebrisBlue = L.curBrightness * 16;
++    jibaku2DebrisBlue = L.curBrightness * 16 - (L.curBrightness < 8 ? PartNow(16) : 0);
+     jibaku2DebrisGreen = jibaku2DebrisBlue;
+     jibaku2DebrisRed = jibaku2DebrisGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jibaku2DebrisSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -390,6 +394,7 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
+     jibaku2StreakSprite = GetSecondOfSet(9, jibaku2Set);
+     jibaku2StreakTexture = GetSpriteOfSet(9, jibaku2Set);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -411,7 +416,7 @@
+     PsxMulMatrix((PsxTurnMatrix *)&L.faceMatrixHere, (PsxMatrix *)L.rotation);
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.faceMatrixHere);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+-    jibaku2StreakBlue = 128 - L.current->frame * 16;
++    jibaku2StreakBlue = 128 - FrameBy(L.current->frame, 16);
+     jibaku2StreakGreen = jibaku2StreakBlue;
+     jibaku2StreakRed = jibaku2StreakGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jibaku2StreakSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -449,12 +454,12 @@
+     L.task = &effectTasks[currentEffectTask];
+     jibaku2WhirlModel = GetDrawingOfSet(0, jibaku2Set);
+     L.spin[0] = 0;
+-    L.spin[1] = L.task->frame * 64;
++    L.spin[1] = FrameBy(L.task->frame, 64);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    jibaku2WhirlScaleZ = L.task->frame * 256 + 0x3000;
++    jibaku2WhirlScaleZ = FrameBy(L.task->frame, 256) + 0x3000;
+     jibaku2WhirlScaleX = jibaku2WhirlScaleZ;
+-    jibaku2WhirlScaleY = L.task->frame * 256 + 0x2000;
++    jibaku2WhirlScaleY = FrameBy(L.task->frame, 256) + 0x2000;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&jibaku2WhirlScaleX);
+     *(int *)((char *)L.theShiftXY + 2) = L.task->x;
+     *(int *)((char *)L.theShiftXY + 6) = L.task->y;
+@@ -462,7 +467,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    jibaku2WhirlFade = 128 - L.task->frame * 4;
++    jibaku2WhirlFade = 128 - FrameBy(L.task->frame, 4);
+     jibaku2PacketPointer = DrawEffectModel((ModelDrawRequest *)&jibaku2WhirlModel, battleOrderingTable + 112, 12, jibaku2PacketPointer);
+     if (battlePaused) {
+     } else {

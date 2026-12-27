@@ -1,0 +1,37 @@
+--- a/src/battle/effect_common.cpp
++++ b/src/battle/effect_common.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Starts the task that reports a hit on each target of a mask, one after the
+  *      other.
+@@ -233,6 +234,8 @@
+         drawTasks[slot].frame = 0;
+         drawTasks[slot].state = 0;
+     }
++    ForgetSceneTasks(SCENE_EFFECTS);
++    ForgetSceneTasks(SCENE_DRAWS);
+     ClearCameraTasks();
+ }
+ 
+@@ -264,7 +267,9 @@
+ {
+     for (currentEffectTask = 0; currentEffectTask < 100; currentEffectTask++) {
+         if (effectTaskRoutines[currentEffectTask] && effectsAdvance) {
++            BeginSceneTask(SCENE_EFFECTS, currentEffectTask);
+             (AT(int (*)(), effectTaskRoutines[currentEffectTask]))();
++            EndSceneTask(SCENE_EFFECTS, currentEffectTask);
+             if (effectTasks[currentEffectTask].state == -1) {
+                 effectTasks[currentEffectTask].state = 0;
+                 effectTasks[currentEffectTask].frame = 0;
+@@ -308,7 +313,9 @@
+ {
+     for (currentDrawTask = 0; currentDrawTask < 60; currentDrawTask++) {
+         if (drawTaskRoutines[currentDrawTask]) {
++            BeginSceneTask(SCENE_DRAWS, currentDrawTask);
+             (AT(int (*)(), drawTaskRoutines[currentDrawTask]))();
++            EndSceneTask(SCENE_DRAWS, currentDrawTask);
+             if (drawTasks[currentDrawTask].state == -1) {
+                 drawTasks[currentDrawTask].state = 0;
+                 drawTasks[currentDrawTask].frame = 0;

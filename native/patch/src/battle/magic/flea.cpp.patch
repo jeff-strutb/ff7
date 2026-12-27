@@ -1,0 +1,115 @@
+--- a/src/battle/magic/flea.cpp
++++ b/src/battle/magic/flea.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites and models for the spell Flare.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -182,6 +183,8 @@
+     } L;
+ 
+     L.curModel = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.curModel->valueC);
++    SceneTurns(&L.curModel->stepY);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.curModel->stepY + L.curModel->stepZ;
+     L.angleZ = 0;
+@@ -204,7 +207,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.curModel->frame >= 16) {
+-        L.request->fade -= (L.curModel->frame - 16) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.curModel->frame - 16, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.curModel->frame >= 24) {
+@@ -244,6 +247,8 @@
+     } L;
+ 
+     L.curModel = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.curModel->valueC);
++    SceneTurns(&L.curModel->stepY);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.curModel->stepY;
+     L.angleZ = 0;
+@@ -266,7 +271,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.curModel->frame >= 16) {
+-        L.request->fade -= (L.curModel->frame - 16) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.curModel->frame - 16, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.curModel->frame >= 24) {
+@@ -306,6 +311,8 @@
+     } L;
+ 
+     L.curModel = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.curModel->valueC);
++    SceneTurns(&L.curModel->stepY);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.curModel->stepY;
+     L.angleZ = 0;
+@@ -328,7 +335,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.curModel->frame >= 18) {
+-        L.request->fade -= (L.curModel->frame - 18) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.curModel->frame - 18, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.curModel->frame >= 26) {
+@@ -359,10 +366,11 @@
+     u8 theBrightness;
+ 
+     ball = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&ball->valueC);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ball) + 4)), ball->valueC, -ball->valueB);
+     theBrightness = 128;
+     if (ball->frame >= 16) {
+-        theBrightness -= (ball->frame - 16) * 16;
++        theBrightness = WithinNow(theBrightness - FrameBy(ball->frame - 16, 16), 128);
+     }
+     flareBallBlue = theBrightness;
+     flareBallGreen = flareBallBlue;
+@@ -412,6 +420,7 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->valueC);
+     L.thisTurn[0] = 0x400;
+     L.thisTurn[1] = 0;
+     L.turnZ = 0;
+@@ -428,7 +437,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.ringMatrix);
+     L.brightnessNow = 128;
+     if (L.effect->frame >= 16) {
+-        L.brightnessNow -= (L.effect->frame - 16) * 16;
++        L.brightnessNow = WithinNow(L.brightnessNow - FrameBy(L.effect->frame - 16, 16), 128);
+     }
+     flareRingBlue = L.brightnessNow;
+     flareRingGreen = flareRingBlue;
+@@ -609,19 +618,20 @@
+     s16 brightnessNow;
+ 
+     light = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&light->x, &light->y, &light->z);
+     if (light->valueD) {
+         scale = light->stepC;
+         flareLightFrame = 7 - (light->frame >> 1);
+         lastFrame = 14;
+         brightnessNow = 128;
+         if (light->frame >= 8) {
+-            brightnessNow -= (light->frame - 8) * 21;
++            brightnessNow = WithinNow(brightnessNow - FrameBy(light->frame - 8, 21), 128);
+         }
+         flareLightBlue = brightnessNow;
+         flareLightGreen = flareLightBlue;
+         flareLightRed = flareLightGreen;
+     } else {
+-        scale = 0x2000 - light->frame * 512;
++        scale = 0x2000 - FrameBy(light->frame, 512);
+         flareLightFrame = light->frame;
+         lastFrame = 7;
+     }

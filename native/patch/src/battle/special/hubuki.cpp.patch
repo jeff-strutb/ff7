@@ -1,0 +1,108 @@
+--- a/src/battle/special/hubuki.cpp
++++ b/src/battle/special/hubuki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named HUBUKI,
+  *      snowstorm, unless they are there already.
+@@ -214,9 +215,11 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+     } L;
++    int change;
+     { static const Matrix matrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000}; ff7_copy(&L.matrix, &matrix, sizeof L.matrix); }
+ 
+     L.task = &effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y);
+     hubukiBackdropSprite = GetSecondOfSet(2, hubukiSet);
+     hubukiBackdropTexture = GetSpriteOfSet(2, hubukiSet);
+ 
+@@ -230,6 +233,10 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     hubukiBackdropBlue = hubukiBackdropBrightness * 16;
++    if (sceneQuarter) {                          /* the step has already changed it */
++        change = L.task->frame < 8 ? 16 : L.task->frame > 37 ? -16 : 0;
++        hubukiBackdropBlue += PartNow(change) - change;
++    }
+     hubukiBackdropGreen = hubukiBackdropBlue;
+     hubukiBackdropRed = hubukiBackdropGreen;
+     hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&hubukiBackdropSprite, battleOrderingTable + 0x4070, 1, (PsxTexturedPacket *)hubukiPacketPointer);
+@@ -297,16 +304,29 @@
+     int unused;
+     int fullGrey;
+     s16 flake;
++    int light;
++    int change;
++    int step;
+ 
+     fullGrey = 64;
++    light = brightness * 128;
++    if (sceneQuarter) {                          /* the step has already moved the flakes and changed the light */
++        change = effectTasks[currentEffectTask].frame < 8 ? 128 : effectTasks[currentEffectTask].frame > 42 ? -128 : 0;
++        light += PartNow(change) - change;
++    }
+     for (flake = 0; flake < 400; flake++) {
+         hubukiFlakeLeft = hubukiSnowflakes[flake].x;
+         hubukiFlakeTop = hubukiSnowflakes[flake].y;
++        if (sceneQuarter) {
++            step = flake % 2 * 2 + 2;
++            hubukiFlakeLeft = (hubukiFlakeLeft + hubukiSnowWidth - step + PartNow(step)) % hubukiSnowWidth;
++            hubukiFlakeTop = (hubukiFlakeTop + hubukiSnowHeight - step + PartNow(step)) % hubukiSnowHeight;
++        }
+         hubukiFlakeHeight = battlePixelScale;
+         hubukiFlakeWidth = hubukiFlakeHeight;
+-        hubukiFlakeRed = brightness * 128 >> 3;
+-        hubukiFlakeGreen = brightness * 128 >> 3;
+-        hubukiFlakeBlue = brightness * 128 >> 3;
++        hubukiFlakeRed = light >> 3;
++        hubukiFlakeGreen = light >> 3;
++        hubukiFlakeBlue = light >> 3;
+         SetPrimitiveDepth(0.2f, 1.0f);
+         DrawPsxPrimitive((PsxPacket *)hubukiFlakePacket);
+     }
+@@ -332,11 +352,11 @@
+ 
+     L.current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     hubukiBlastModel = GetDrawingOfSet(0, hubukiSet);
+-    hubukiBlastSpin = L.current->frame * 128;
++    hubukiBlastSpin = FrameBy(L.current->frame, 128);
+     PsxRotMatrix((EffectScratchVector *)hubukiBlastTurn, (PsxTurnMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)hubukiMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+     hubukiBlastLength = L.current->valueD;
+-    hubukiBlastScaleZ = 0x5dc0 - L.current->frame * 800;
++    hubukiBlastScaleZ = 0x5dc0 - FrameBy(L.current->frame, 800);
+     hubukiBlastScaleX = hubukiBlastScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&hubukiBlastScaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.current->x;
+@@ -345,7 +365,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    hubukiBlastFade = L.current->frame * 6;
++    hubukiBlastFade = FrameBy(L.current->frame, 6);
+     hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&hubukiBlastModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)hubukiPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -388,9 +408,10 @@
+     *(s16 *)((char *)&L.turnMatrix + 14) = 0;
+     *(s16 *)((char *)&L.turnMatrix + 16) = 0x1000;
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y, &L.task->x, &L.task->z);
+     hubukiWaveModel = GetDrawingOfSet(1, hubukiSet);
+     L.brightnessWord = L.task->frame < 12 ? 8 : 20 - L.task->frame;
+-    L.scaleZ = L.task->frame * 480;
++    L.scaleZ = FrameBy(L.task->frame, 480);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)&L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -401,7 +422,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    hubukiWaveFade = 0x1000 - L.brightnessWord * 512;
++    hubukiWaveFade = 0x1000 - L.brightnessWord * 512 + (L.task->frame >= 12 ? PartNow(512) : 0);
+     hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&hubukiWaveModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)hubukiPacketPointer);
+     if (battlePaused) {
+         return;

@@ -16,3 +16,26 @@
              }
              SetTexturedRenderState(1, smooth, options->blendMode, AT(RenderStateForm *, L.theRenderState));
              SetTextureBlend(L.image_held, AT(RenderStateForm *, L.theRenderState));
+@@ -2175,10 +2179,9 @@
+ 
+ /* WHAT IT DOES: Calls a function for every pair of vertices of two polygon sets.
+  * HOW: Both must have the same number of parts and, part by part, of vertices; at the first
+- *      part that differs the walk ends, with both parts still locked. Only the vertex of the
+- *      first set moves on: the vertex and the normal of the second set stay those of the first
+- *      corner of the part.
+- * Entry: callback gets the number of the vertex, the vertex of the first set, the normal of the
++ *      part that differs the walk ends, with both parts still locked. The vertex of the first
++ *      set, the vertex of the second and its point in the file go on together.
++ * Entry: callback gets the number of the vertex, the vertex of the first set, the point of the
+  *        second and the vertex of the second; firstSet and secondSet the polygon sets.
+  * Exit: nothing. */
+ /* @implements 0x0067345D ff7 ForEachVertexPair */
+@@ -2213,6 +2216,8 @@
+                             normalCurrent = secondNormalNow;
+                             (AT(int (*)(int, int, int, int), callback))(i, REF(oneFirstNow), normalCurrent, REF(secondNow));
+                             firstVertex++;
++                            secondVertex++;
++                            secondNormalNow += sizeof(FloatVector);
+                         }
+                     } else {
+                         break;

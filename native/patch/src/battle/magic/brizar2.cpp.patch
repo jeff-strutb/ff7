@@ -1,0 +1,45 @@
+--- a/src/battle/magic/brizar2.cpp
++++ b/src/battle/magic/brizar2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model for the spell Ice2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -140,15 +141,16 @@
+     EffectScratchWork *scale;
+ 
+     crystal = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&crystal->z, &crystal->valueA, &crystal->stepX);
+     ice2GatheringModel = GetDrawingOfSet(0, ice2Set);
+     scale = (EffectScratchWork *)GetScratchpad(0);
+     matrix = AT(PsxTurnMatrix *, (REF(scale) + 16));
+-    scale->z = crystal->frame * -0xc00 / 15 + 0xc00;
++    scale->z = FrameBy(crystal->frame, -0xc00) / 15 + 0xc00;
+     scale->y = scale->z;
+     scale->x = scale->y;
+     theAge = crystal->frame;
+     if (theAge < 5) {
+-        ice2GatheringFade = theAge * 128 / 5;
++        ice2GatheringFade = FrameBy(theAge, 128) / 5;
+     } else {
+         theAge -= 5;
+         if (theAge < 10) {
+@@ -196,7 +198,7 @@
+     theAge = crystal->frame;
+     if (theAge < 5) {
+         ice2CrystalFade = 128;
+-        scale->z = theAge * 0x800 / 5;
++        scale->z = FrameBy(theAge, 0x800) / 5;
+         scale->y = scale->z;
+         scale->x = scale->y;
+     } else {
+@@ -209,7 +211,7 @@
+         } else {
+             theAge -= crystal->state + 5;
+             if (theAge < 5) {
+-                ice2CrystalFade = theAge * -128 / 5 + 128;
++                ice2CrystalFade = FrameBy(theAge, -128) / 5 + 128;
+                 scale->z = 0x800;
+                 scale->y = 0x800;
+                 scale->x = 0x800;

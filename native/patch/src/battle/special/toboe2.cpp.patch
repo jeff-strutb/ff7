@@ -1,0 +1,45 @@
+--- a/src/battle/special/toboe2.cpp
++++ b/src/battle/special/toboe2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and the sprite of the attack War Cry.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -157,8 +158,9 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueC, 0);
+-    warCryRippleBlue = 128 - task->frame * 10;
++    warCryRippleBlue = 128 - FrameBy(task->frame, 10);
+     warCryRippleGreen = warCryRippleBlue;
+     warCryRippleRed = warCryRippleGreen;
+     warCryRippleTexture = GetSpriteOfSet(2, warCrySet);
+@@ -198,6 +200,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z, &L.task->valueC);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.task) + 12)), (PsxMatrix *)L.wayMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)warCryWaveAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)L.wayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+@@ -256,7 +259,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.light) + 4)), (EffectScratchWork *)((char *)L.scaleZZ + 2), &L.projectionFlagsKept);
+-    L.scaleZZ[0] = L.light->frame * 600 + 0x800;
++    L.scaleZZ[0] = FrameBy(L.light->frame, 600) + 0x800;
+     L.scaleYY = L.scaleZZ[0];
+     L.thisMatrix = L.scaleYY;
+     PsxRotMatrixYXZ((EffectScratchVector *)warCryLightAngles, (PsxMatrix *)L.turnMatrix);
+@@ -264,7 +267,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    warCryLightFade = L.light->frame * 256;
++    warCryLightFade = FrameBy(L.light->frame, 256);
+     warCryLightRequest = GetDrawingOfSet(1, warCrySet);
+     warCryPacketPointer = DrawEffectModel((ModelDrawRequest *)&warCryLightRequest, battleOrderingTable + 112, 12, warCryPacketPointer);
+     if (battlePaused) {

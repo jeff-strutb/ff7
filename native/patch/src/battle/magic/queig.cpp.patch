@@ -1,6 +1,84 @@
 --- a/src/battle/magic/queig.cpp
 +++ b/src/battle/magic/queig.cpp
-@@ -659,6 +659,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, the pictures and the sounds for the spell Quake3.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -409,6 +410,7 @@
+     } L;
+ 
+     L.dust = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.dust->valueB);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+     L.angleZ = 0;
+@@ -417,7 +419,10 @@
+     *(int *)((char *)L.oneMatrixShift + 6) = L.dust->y;
+     *(int *)((char *)L.matrixDepth + 2) = L.dust->z;
+     L.widthKept = L.dust->valueB * 0x800 / 0x5aa;
+-    L.dustHeight = 0x1000 - L.dust->frame * 341;
++    L.dustHeight = 0x1000 - FrameBy(L.dust->frame, 341);
++    if (L.dustHeight < 0) {
++        L.dustHeight = 0;
++    }
+     L.scaleX = L.widthKept;
+     L.curScaleY = L.dustHeight;
+     L.scaleZ = L.widthKept;
+@@ -457,6 +462,23 @@
+         steps[i].stepY = toShape[i].y - fromShape[i].y;
+         steps[i].stepZ = toShape[i].z - fromShape[i].z;
+     }
++}
++
++/* Between two steps: gives the rock the shape on the way from the one that was drawn to the next, and after the
++ * drawing the next one again. */
++static void BendQuake3Rock(const ShownEffectTask *rock, int underWay)
++{
++    int share;
++
++    if (rock->frame >= 20) {
++        return;
++    }
++    share = rock->stepC;
++    if (underWay) {
++        share = WayNow(share < rock->valueD ? 0 : share - rock->valueD, share);
++    }
++    SetQuake3RockPoints(REF(quake3FirstShape));
++    BlendQuake3RockPoints((Quake3RockPoint *)quake3RockPoints, (Quake3ShapeStep *)quake3ShapeSteps, 97, share);
+ }
+ 
+ /* WHAT IT DOES: Draws the rock of the large Quake3: it spreads flat, shoots up, and breaks into
+@@ -491,11 +513,12 @@
+     } L;
+ 
+     L.rock = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.rock->valueB);
+     L.spread = (L.rock->valueB << 12) / 0x5aa;
+     if (L.rock->frame < 12) {
+         L.i = 16;
+     } else if (L.rock->frame < 16) {
+-        L.i = L.spread - L.spread / 4 * (16 - L.rock->frame);
++        L.i = L.spread - L.spread / 4 * (16 - L.rock->frame) + PartNow(L.spread / 4);
+     } else {
+         L.i = L.spread;
+     }
+@@ -526,7 +549,13 @@
+         SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(9, quake3Drawings)));
+         SetPrimitiveSprite(11, 4, REF(GetSpriteOfSet(10, quake3Drawings)));
+         SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(11, quake3Drawings)));
++        if (sceneQuarter && L.rock->frame >= 15) {
++            BendQuake3Rock(L.rock, 1);
++        }
+         effectPacketPointer = (PsxTexturedPacket *)DrawQuake3Rock(L.request, battleOrderingTable + 112, 12, REF(effectPacketPointer));
++        if (sceneQuarter && L.rock->frame >= 15) {
++            BendQuake3Rock(L.rock, 0);
++        }
+     } else {
+         L.theWork = (PieceDrawWork *)GetScratchpad(0);
+         L.theWork->model = (DrawingList *)quake3RockModel;
+@@ -659,6 +688,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +86,217 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -859,10 +889,12 @@
+     Quake3Triangle *triangle;
+     int tableShift;
+     int fullColour;
++    int fallingFor;
++    int soonDarker;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faceList & 0xffff;
+     pieceNumber = work->pieceIndex;
+-    thisDarkening = 0;
+     tableShift = 14 - work->depthShift;
+     fullColour = 0x24808080;
+     oneRockScale = work->pieceScaleX;
+@@ -870,9 +902,15 @@
+     triangle = AT(Quake3Triangle *, (REF(faceList) + 4));
+     nextPacket = (PsxFacePacket *)GetPrimitiveBuffer();
+     for (index = 0; index < myFaceCount; index++, pieceNumber++, triangle++) {
+-        if (quake3Pieces[pieceNumber].framesFalling >= fadeFrame && (thisDarkening = (quake3Pieces[pieceNumber].framesFalling - fadeFrame) * 0xa0a0a) > 0x808080) {
++        fallingFor = quake3Pieces[pieceNumber].framesFalling;
++        if (sceneQuarter) {                      /* it has moved on since the drawing */
++            fallingFor = quake3Pieces[pieceNumber].startFrame < time ? time - quake3Pieces[pieceNumber].startFrame - 1 : 0;
++        }
++        thisDarkening = 0;
++        if (fallingFor >= fadeFrame && (thisDarkening = (fallingFor - fadeFrame) * 0xa0a0a) > 0x808080) {
+             continue;
+         }
++        soonDarker = fallingFor >= fadeFrame ? PartNow(10) * 0x10101 : 0;
+         *(Block8 *)((char *)work + 206) = *(Block8 *)((char *)quake3Pieces + pieceNumber * 24);
+         *(Block8 *)((char *)work + 174) = *(Block8 *)(AT(char *, corners) + triangle->corner0);
+         work->corner0X -= work->centerX;
+@@ -891,6 +929,9 @@
+         work->offsetC = (work->centerZ * oneRockScale >> 12) + work->originZ;
+         if (quake3Pieces[pieceNumber].startFrame < time) {
+             work->offsetB += quake3Pieces[pieceNumber].fallen;
++            if (sceneQuarter) {
++                work->offsetB += PartNow(quake3Pieces[pieceNumber].fallSpeed) - quake3Pieces[pieceNumber].fallSpeed;
++            }
+             if (!battlePaused) {
+                 quake3Pieces[pieceNumber].turnX += quake3Pieces[pieceNumber].turnStepX;
+                 quake3Pieces[pieceNumber].turnZ += quake3Pieces[pieceNumber].turnStepZ;
+@@ -898,7 +939,12 @@
+                 quake3Pieces[pieceNumber].framesFalling++;
+             }
+         }
+-        BuildQuake3PieceMatrix(AT(PsxShortVector *, (pieceNumber * 24 + REF(&quake3Pieces[0].turnX))), AT(Quake3PieceMatrix *, (REF(work) + 74)), AT(Quake3PieceScale *, (REF(work) + 134)));
++        turn = *(PsxShortVector *)&quake3Pieces[pieceNumber].turnX;
++        if (quake3Pieces[pieceNumber].startFrame <= time) {
++            turn.x += PartNow(quake3Pieces[pieceNumber].turnStepX);
++            turn.z += PartNow(quake3Pieces[pieceNumber].turnStepZ);
++        }
++        BuildQuake3PieceMatrix(&turn, AT(Quake3PieceMatrix *, (REF(work) + 74)), AT(Quake3PieceScale *, (REF(work) + 134)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 44)), AT(char *, (REF(work) + 74)), AT(PsxMatrixNode *, (REF(work) + 74)));
+         PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + 74)));
+         PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 74)));
+@@ -910,7 +956,7 @@
+         if (quake3Pieces[pieceNumber].framesFalling < fadeFrame) {
+             nextPacket->colour = fullColour;
+         } else {
+-            nextPacket->colour = fullColour - thisDarkening | 0x26000000;
++            nextPacket->colour = fullColour - thisDarkening - soonDarker | 0x26000000;
+         }
+         nextPacket->uv1 = triangle->uv1 | work->textureBits;
+         nextPacket->uv0 = triangle->uv0;
+@@ -1008,10 +1054,12 @@
+     Quake3Quad *curFace;
+     int tableShift;
+     int fullColour;
++    int fallingFor;
++    int soonDarker;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faceList & 0xffff;
+     pieceNumber = work->pieceIndex;
+-    thisDarkening = 0;
+     tableShift = 14 - work->depthShift;
+     fullColour = 0x2c808080;
+     oneRockScale = work->pieceScaleX;
+@@ -1019,9 +1067,15 @@
+     curFace = AT(Quake3Quad *, (REF(faceList) + 4));
+     nextPacket = (PsxFacePacket *)GetPrimitiveBuffer();
+     for (index = 0; index < myFaceCount; index++, pieceNumber++, curFace++) {
+-        if (quake3Pieces[pieceNumber].framesFalling >= fadeFrame && (thisDarkening = (quake3Pieces[pieceNumber].framesFalling - fadeFrame) * 0xa0a0a) > 0x808080) {
++        fallingFor = quake3Pieces[pieceNumber].framesFalling;
++        if (sceneQuarter) {                      /* it has moved on since the drawing */
++            fallingFor = quake3Pieces[pieceNumber].startFrame < time ? time - quake3Pieces[pieceNumber].startFrame - 1 : 0;
++        }
++        thisDarkening = 0;
++        if (fallingFor >= fadeFrame && (thisDarkening = (fallingFor - fadeFrame) * 0xa0a0a) > 0x808080) {
+             continue;
+         }
++        soonDarker = fallingFor >= fadeFrame ? PartNow(10) * 0x10101 : 0;
+         *(Block8 *)((char *)work + 206) = *(Block8 *)((char *)quake3Pieces + pieceNumber * 24);
+         *(Block8 *)((char *)work + 174) = *(Block8 *)(AT(char *, corners) + curFace->corner0);
+         work->corner0X -= work->centerX;
+@@ -1044,6 +1098,9 @@
+         work->offsetC = (work->centerZ * oneRockScale >> 12) + work->originZ;
+         if (quake3Pieces[pieceNumber].startFrame < time) {
+             work->offsetB += quake3Pieces[pieceNumber].fallen;
++            if (sceneQuarter) {
++                work->offsetB += PartNow(quake3Pieces[pieceNumber].fallSpeed) - quake3Pieces[pieceNumber].fallSpeed;
++            }
+             if (!battlePaused) {
+                 quake3Pieces[pieceNumber].turnX += quake3Pieces[pieceNumber].turnStepX;
+                 quake3Pieces[pieceNumber].turnZ += quake3Pieces[pieceNumber].turnStepZ;
+@@ -1051,7 +1108,12 @@
+                 quake3Pieces[pieceNumber].framesFalling++;
+             }
+         }
+-        BuildQuake3PieceMatrix(AT(PsxShortVector *, (pieceNumber * 24 + REF(&quake3Pieces[0].turnX))), AT(Quake3PieceMatrix *, (REF(work) + 74)), AT(Quake3PieceScale *, (REF(work) + 134)));
++        turn = *(PsxShortVector *)&quake3Pieces[pieceNumber].turnX;
++        if (quake3Pieces[pieceNumber].startFrame <= time) {
++            turn.x += PartNow(quake3Pieces[pieceNumber].turnStepX);
++            turn.z += PartNow(quake3Pieces[pieceNumber].turnStepZ);
++        }
++        BuildQuake3PieceMatrix(&turn, AT(Quake3PieceMatrix *, (REF(work) + 74)), AT(Quake3PieceScale *, (REF(work) + 134)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 44)), AT(char *, (REF(work) + 74)), AT(PsxMatrixNode *, (REF(work) + 74)));
+         PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + 74)));
+         PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 74)));
+@@ -1063,7 +1125,7 @@
+         if (quake3Pieces[pieceNumber].framesFalling < fadeFrame) {
+             nextPacket->colour = fullColour;
+         } else {
+-            nextPacket->colour = fullColour - thisDarkening | 0x2e000000;
++            nextPacket->colour = fullColour - thisDarkening - soonDarker | 0x2e000000;
+         }
+         nextPacket->uv1 = curFace->uv1 | work->textureBits;
+         nextPacket->uv0 = curFace->uv0;
+@@ -1085,8 +1147,7 @@
+ /* WHAT IT DOES: Draws a stone thrown up by Quake3.
+  * HOW: Faces the camera and shows one of the pictures of the stone texture. It flies up and is
+  *      pulled down. From frame 4 it adds to the picture and gets darker by 32 each frame; it
+- *      ends after 8 frames. In its first four frames it does not set the colour, so it keeps
+- *      the one that was set last.
++ *      ends after 8 frames.
+  * Entry: none; reads the running effect task.
+  * Exit: nothing. */
+ /* @implements 0x005846B4 ff7 DrawQuake3Stone */
+@@ -1096,17 +1157,19 @@
+     int colourWord;
+ 
+     task = (RisingSpriteTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     quake3StoneTextureLeft = task->pictureFrame;
+     quake3StoneMatrix = task->size;
+     quake3StoneHeight = task->size;
+     PlaceBillboard(AT(EffectScratchVector *, (REF(task) + 4)), -(task->size >> 4), (PsxMatrix *)&quake3StoneMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)&quake3StoneMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&quake3StoneMatrix);
++    colourWord = 0x2c808080;
+     if (task->frame > 3) {
+         colourWord = 0x2e808080;
+-        colourWord -= (task->frame - 4) * 0x202020;
+-        quake3StoneColour = colourWord;
+-    }
++        colourWord -= (task->frame - 4) * 0x202020 + PartNow(32) * 0x10101;
++    }
++    quake3StoneColour = colourWord;
+     quake3StoneTexture = GetSpriteOfSet(5, quake3Drawings);
+     effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)quake3StoneRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (!battlePaused) {
+@@ -1215,6 +1278,7 @@
+     } L;
+ 
+     L.light = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.light->stepY);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.light->stepY + L.light->stepZ;
+     L.turnZ = 0;
+@@ -1223,11 +1287,14 @@
+     *(int *)((char *)L.matrixShift + 6) = L.light->y;
+     *(int *)((char *)L.shiftZ + 2) = L.light->z;
+     if (L.light->frame < 7) {
+-        L.width = L.light->valueB - L.light->valueD * (7 - L.light->frame);
++        L.width = L.light->valueB - L.light->valueD * (7 - L.light->frame) + PartNow(L.light->valueD);
+     } else if (L.light->frame < 9) {
+         L.width = L.light->valueB;
+     } else {
+-        L.width = L.light->valueB - L.light->valueD * (L.light->frame - 9);
++        L.width = L.light->valueB - FrameBy(L.light->frame - 9, L.light->valueD);
++        if (L.width < 0) {
++            L.width = 0;
++        }
+     }
+     L.theScaleX = L.width;
+     L.sizeYWord = 0x1000;
+@@ -1338,11 +1405,12 @@
+     } L;
+ 
+     L.rock = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.rock->valueB);
+     L.spread = (L.rock->valueB << 12) / 0x5aa;
+     if (L.rock->frame < 12) {
+         L.i = 16;
+     } else if (L.rock->frame < 16) {
+-        L.i = L.spread - L.spread / 4 * (16 - L.rock->frame);
++        L.i = L.spread - L.spread / 4 * (16 - L.rock->frame) + PartNow(L.spread / 4);
+     } else {
+         L.i = L.spread;
+     }
+@@ -1373,7 +1441,13 @@
+         SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(9, quake3Drawings)));
+         SetPrimitiveSprite(11, 4, REF(GetSpriteOfSet(10, quake3Drawings)));
+         SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(11, quake3Drawings)));
++        if (sceneQuarter && L.rock->frame >= 15) {
++            BendQuake3Rock(L.rock, 1);
++        }
+         effectPacketPointer = (PsxTexturedPacket *)DrawQuake3Rock(L.request, battleOrderingTable + 112, 12, REF(effectPacketPointer));
++        if (sceneQuarter && L.rock->frame >= 15) {
++            BendQuake3Rock(L.rock, 0);
++        }
+     } else {
+         L.theWork = (PieceDrawWork *)GetScratchpad(0);
+         L.theWork->model = (DrawingList *)quake3RockModel;

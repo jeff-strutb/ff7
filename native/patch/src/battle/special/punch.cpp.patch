@@ -1,0 +1,69 @@
+--- a/src/battle/special/punch.cpp
++++ b/src/battle/special/punch.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models of the enemy attack that shoots its fists.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -146,7 +153,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(flyingFistFlashRed * 16, 0, 0);
++    battlePacketPointer = AddScreenColour(LightNow(flyingFistFlashRed, -2, 16), 0, 0);
+     if (battlePaused) {
+     } else {
+         cameraTargetY += (4 - task->frame) * 20 * (1 - task->frame % 2 * 2);
+@@ -188,6 +195,23 @@
+             task->state = 0xffff;
+         }
+     }
++}
++
++/* WHAT IT DOES: Tells whether the fist that a picture shows flies on in the next step.
++ * HOW: Looks for the task that has moved it there and has not ended.
++ * Entry: the task of the picture.
++ * Exit: 1 if it flies on. */
++static int FistFliesOn(const ShownEffectTask *image)
++{
++    int slot;
++
++    for (slot = 0; slot < 100; slot++) {
++        const MovingEffectTask *fist = (const MovingEffectTask *)&effectTasks[slot];
++        if (effectTaskRoutines[slot] == REF(MoveFlyingFist) && fist->stepC == image->stepC && fist->x == image->x && fist->y == image->y && fist->z == image->z) {
++            return 1;
++        }
++    }
++    return 0;
+ }
+ 
+ /* WHAT IT DOES: Draws one picture of a flying fist, which stays behind as a trail.
+@@ -217,6 +241,12 @@
+     } L;
+ 
+     L.ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    if (sceneQuarter && !L.ownTask->frame && FistFliesOn(L.ownTask)) {
++        MovingEffectTask *fist = (MovingEffectTask *)L.ownTask;
++        fist->x += PartNow(fist->stepX);     /* the solid fist goes on to its next picture */
++        fist->y += PartNow(fist->stepY);
++        fist->z += PartNow(fist->stepZ);
++    }
+     L.scale = 0x1000;
+     L.scaleY = 0x1000;
+     L.curScaleZ = 0x1000;
+@@ -238,7 +268,7 @@
+     PsxSetFarColour(0, 0, 0);
+     flyingFistFlags = 128;
+     flyingFistFlags |= L.ownTask->frame ? 8 : 0;
+-    flyingFistFade = L.ownTask->frame * 768;
++    flyingFistFade = FrameBy(L.ownTask->frame, 768);
+     flyingFistModel = GetDrawingOfSet(*(int *)((char *)&L.leftBlended + (L.ownTask->stepC + (L.ownTask->frame ? 0 : 2)) * 4), flyingFistSet);
+     flyingFistPacketPointer = DrawEffectModel((ModelDrawRequest *)&flyingFistModel, battleOrderingTable + 112, 12, flyingFistPacketPointer);
+     if (battlePaused) {

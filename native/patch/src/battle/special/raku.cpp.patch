@@ -1,0 +1,74 @@
+--- a/src/battle/special/raku.cpp
++++ b/src/battle/special/raku.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that drops a rock on the
+  *      target.
+@@ -163,6 +164,7 @@
+     } L;
+ 
+     L.ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ownTask->y);
+     fallingRockModel = GetDrawingOfSet(0, fallingRockSet);
+     L.angleZ = 0;
+     L.turnAngles[1] = L.angleZ;
+@@ -242,11 +244,12 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     rockSplinterAnimation = GetSecondOfSet(13, fallingRockSet);
+     rockSplinterTexture = GetSpriteOfSet(13, fallingRockSet);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+-    L.angleZ = L.task->frame * 256;
++    L.angleZ = FrameBy(L.task->frame, 256);
+     PlaceTurnedRockSprite(AT(EffectScratchVector *, (REF(L.task) + 4)), (EffectScratchVector *)L.turnAngles, 0x1800);
+     rockSplinterFrame = L.task->valueC;
+     fallingRockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rockSplinterAnimation, battleOrderingTable + 112, 12, fallingRockPacketPointer);
+@@ -321,6 +324,8 @@
+     } L;
+ 
+     L.ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ownTask->x, &L.ownTask->y, &L.ownTask->z);
++    SceneTurns(&L.ownTask->stepC);
+     rockHalfModel = GetDrawingOfSet(0, fallingRockSet);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+@@ -390,7 +395,9 @@
+     } L;
+ 
+     L.ownTaskHeld = (MovingEffectTask *)&effectTasks[currentEffectTask];
+-    if (!L.ownTaskHeld->frame) {
++    SceneMoves(&L.ownTaskHeld->x, &L.ownTaskHeld->y, &L.ownTaskHeld->z);
++    SceneTurns(&L.ownTaskHeld->stepC);
++    if (!L.ownTaskHeld->frame && !sceneBetween) {
+         rockQuarterModelShift = 0;
+     }
+     rockQuarterModel = GetDrawingOfSet(0, fallingRockSet);
+@@ -409,8 +416,8 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+     rockQuarterFlags = L.brightness - 8 ? 8 : 0;
+-    rockQuarterFade = L.brightness * 16;
+-    rockQuarterModel = GetDrawingOfSet(rockQuarterModels[L.ownTaskHeld->valueC + rockQuarterModelShift], fallingRockSet);
++    rockQuarterFade = L.brightness * 16 - (L.ownTaskHeld->frame < 12 ? 0 : PartNow(16));
++    rockQuarterModel = GetDrawingOfSet(rockQuarterModels[L.ownTaskHeld->valueC + (L.ownTaskHeld->frame ? rockQuarterModelShift : 0)], fallingRockSet);
+     fallingRockPacketPointer = DrawEffectModel((ModelDrawRequest *)&rockQuarterModel, battleOrderingTable + 112, 12, fallingRockPacketPointer);
+     L.thisShadowLight = 128 - (-L.ownTaskHeld->y >> 4);
+     if (L.thisShadowLight > 0) {
+@@ -422,8 +429,10 @@
+         L.shadowPlace[1] = 0;
+         L.shadowMatrix = PlaceTurnedRockSprite((EffectScratchVector *)L.shadowPlace, (EffectScratchVector *)L.turnAngles, 0x2000);
+         if (L.shadowMatrix->transZ > 0) {
+-            rockQuarterModelShift = 4;
+-            rockShadowBlue = L.thisShadowLight * L.brightness >> 3;
++            if (!sceneBetween) {
++                rockQuarterModelShift = 4;
++            }
++            rockShadowBlue = L.thisShadowLight * (L.brightness * 4 - (L.ownTaskHeld->frame < 12 ? 0 : PartNow(4))) >> 5;
+             rockShadowGreen = rockShadowBlue;
+             rockShadowRed = rockShadowGreen;
+             fallingRockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rockShadowAnimation, battleOrderingTable + 112, 12, fallingRockPacketPointer);

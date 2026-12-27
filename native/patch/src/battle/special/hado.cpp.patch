@@ -1,0 +1,187 @@
+--- a/src/battle/special/hado.cpp
++++ b/src/battle/special/hado.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the wave shot: 9 models and 5 sprites from the folder
+  *      SPECIAL/HADO.
+@@ -200,6 +201,8 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
++    SceneTurns(&L.oneTask->valueC);
+     for (L.index = 0; L.index < 3; L.index++) {
+         *(s16 *)((char *)&L.matrixRowC + L.index * 2) = 0;
+         L.myMatrixRowA[L.index + 1] = 0;
+@@ -229,7 +232,7 @@
+         waveShotFragmentAnimation = GetSecondOfSet(12, waveShotDrawings);
+         waveShotFragmentTexture = GetSpriteOfSet(12, waveShotDrawings);
+     }
+-    waveShotFragmentBlue = L.ownLevel * 16;
++    waveShotFragmentBlue = L.ownLevel * 16 - (L.oneTask->frame < 22 ? 0 : PartNow(16));
+     waveShotFragmentGreen = waveShotFragmentBlue;
+     waveShotFragmentRed = waveShotFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -273,7 +276,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     waveShotRingModel = GetDrawingOfSet(6, waveShotDrawings);
+     PsxRotMatrix((EffectScratchVector *)waveShotRingTurn, (PsxTurnMatrix *)L.ringMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.ringMatrix, (ScaleWork *)&L.scaleX);
+@@ -284,7 +287,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveShotRingFade = L.task->frame * 256;
++    waveShotRingFade = FrameBy(L.task->frame, 256);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotRingModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -328,11 +331,12 @@
+     } L;
+ 
+     L.dome = &effectTasks[currentEffectTask];
+-    L.theTurn[1] = L.dome->frame * 64;
++    waveShotDomeBrightness = L.dome->frame < 15 ? 16 : 31 - L.dome->frame;         /* for each target its own */
++    L.theTurn[1] = FrameBy(L.dome->frame, 64);
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = L.dome->frame * 300 + 0x1000;
++    L.curScaleZ = FrameBy(L.dome->frame, 300) + 0x1000;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -344,18 +348,18 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     waveShotDomeModelFlags = 40;
+-    waveShotDomeFade = waveShotDomeBrightness * 8;
++    waveShotDomeFade = waveShotDomeBrightness * 8 - (L.dome->frame < 15 ? 0 : PartNow(8));
+     waveShotDomeModel = GetDrawingOfSet(7, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     waveShotDomeModelFlags = 168;
+     waveShotDomeModel = GetDrawingOfSet(8, waveShotDrawings);
+-    waveShotDomeFade = 0x1000 - waveShotDomeBrightness * 512;
++    waveShotDomeFade = 0x1000 - waveShotDomeBrightness * 512 + (L.dome->frame < 15 ? 0 : PartNow(512));
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+-    L.theTurn[1] = -L.dome->frame * 64;
++    L.theTurn[1] = -FrameBy(L.dome->frame, 64);
+     L.angleZ = 0;
+     L.theTurn[0] = L.angleZ;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = L.dome->frame * 280 + 0x800;
++    L.curScaleZ = FrameBy(L.dome->frame, 280) + 0x800;
+     L.scaleY = L.curScaleZ;
+     L.scale = L.scaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+@@ -366,7 +370,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+     waveShotDomeModelFlags = 40;
+-    waveShotDomeFade = waveShotDomeBrightness * 8;
++    waveShotDomeFade = waveShotDomeBrightness * 8 - (L.dome->frame < 15 ? 0 : PartNow(8));
+     waveShotDomeModel = GetDrawingOfSet(7, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     if (battlePaused) {
+@@ -383,9 +387,6 @@
+             }
+         }
+         cameraTargetY += L.dome->frame % 2 * 16 - 8;
+-        if (L.dome->frame > 14) {
+-            waveShotDomeBrightness--;
+-        }
+         L.dome->frame++;
+         if (L.dome->frame == 30) {
+             L.dome->state = 0xffff;
+@@ -456,9 +457,9 @@
+     waveShotMuzzleLightAnimation = GetSecondOfSet(8, waveShotDrawings);
+     waveShotMuzzleLightTexture = GetSpriteOfSet(8, waveShotDrawings);
+     brightness = light->frame < 6 ? 4 : 10 - light->frame;
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), 0x3000 - light->frame * 600, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(light) + 4)), 0x3000 - FrameBy(light->frame, 600), 0);
+     waveShotMuzzleLightFrame = light->frame % 2;
+-    waveShotMuzzleLightBlue = brightness * 32;
++    waveShotMuzzleLightBlue = brightness * 32 - (light->frame < 6 ? 0 : PartNow(32));
+     waveShotMuzzleLightGreen = waveShotMuzzleLightBlue;
+     waveShotMuzzleLightRed = waveShotMuzzleLightGreen;
+     waveShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotMuzzleLightAnimation, battleOrderingTable + 112, 12, waveShotPacketPointer);
+@@ -491,11 +492,12 @@
+     } L;
+ 
+     L.beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    waveShotBeamBrightness = L.beam->frame < 8 ? 8 : 22 - L.beam->frame * 2;
+     PsxRotMatrixYXZ((EffectScratchVector *)waveShotBeamTurn, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)waveShotAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+-    L.curScaleZ = 0x2000 - L.beam->frame * 512;
++    L.curScaleZ = 0x2000 - FrameBy(L.beam->frame, 512);
+     L.scale = L.curScaleZ;
+-    L.scaleY = L.beam->valueD * L.beam->frame / 6;
++    L.scaleY = FrameBy(L.beam->frame, L.beam->valueD) / 6;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scale);
+     *(int *)((char *)L.matrixPlace + 2) = L.beam->x;
+     *(int *)((char *)L.matrixPlace + 6) = L.beam->y;
+@@ -504,16 +506,13 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.ownViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.ownViewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    waveShotBeamFade = 0x1000 - waveShotBeamBrightness * 256;
++    waveShotBeamFade = 0x1000 - waveShotBeamBrightness * 256 + (L.beam->frame > 6 ? PartNow(512) : 0);
+     waveShotBeamModel = GetDrawingOfSet(1, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBeamModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     waveShotBeamModel = GetDrawingOfSet(2, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBeamModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     if (battlePaused) {
+     } else {
+-        if (L.beam->frame > 6) {
+-            waveShotBeamBrightness -= 2;
+-        }
+         L.beam->frame++;
+         if (L.beam->frame == 10) {
+             L.beam->state = 0xffff;
+@@ -541,11 +540,12 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    waveShotBallBrightness = L.task->frame < 4 ? 8 : 11 - L.task->frame;
+     waveShotBallLightAnimation = GetSecondOfSet(8, waveShotDrawings);
+     waveShotBallLightTexture = GetSpriteOfSet(8, waveShotDrawings);
+     waveShotBallX = 0;
+     waveShotBallY = 0;
+-    waveShotBallZ = L.task->valueD * L.task->frame / 6;
++    waveShotBallZ = FrameBy(L.task->frame, L.task->valueD) / 6;
+     waveShotAimPlaceX = L.task->x;
+     waveShotAimPlaceY = L.task->y;
+     waveShotAimPlaceZ = L.task->z;
+@@ -561,7 +561,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    waveShotBallFade = waveShotBallBrightness * 16;
++    waveShotBallFade = waveShotBallBrightness * 16 - (L.task->frame > 2 ? PartNow(16) : 0);
+     waveShotBallModel = GetDrawingOfSet(3, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBallModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     waveShotBallModel = GetDrawingOfSet(4, waveShotDrawings);
+@@ -569,16 +569,13 @@
+     waveShotBallModel = GetDrawingOfSet(5, waveShotDrawings);
+     waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBallModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     PlaceScaledBillboard((EffectScratchVector *)&waveShotBallX, 0x3000, 0);
+-    waveShotBallLightBlue = waveShotBallBrightness * 20;
++    waveShotBallLightBlue = waveShotBallBrightness * 20 - (L.task->frame > 2 ? PartNow(20) : 0);
+     waveShotBallLightGreen = waveShotBallLightBlue;
+     waveShotBallLightRed = waveShotBallLightGreen;
+     waveShotBallLightFrame = L.task->frame % 2;
+     waveShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotBallLightAnimation, battleOrderingTable + 112, 12, waveShotPacketPointer);
+     if (battlePaused) {
+     } else {
+-        if (L.task->frame > 2) {
+-            waveShotBallBrightness--;
+-        }
+         L.task->frame++;
+         if (L.task->frame == 10) {
+             L.task->state = 0xffff;

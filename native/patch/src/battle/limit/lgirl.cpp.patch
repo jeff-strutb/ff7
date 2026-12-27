@@ -1,0 +1,83 @@
+--- a/src/battle/limit/lgirl.cpp
++++ b/src/battle/limit/lgirl.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 2 models and sprites from the folder
+  *      limit/lgirl.
+@@ -162,11 +163,11 @@
+     if (task->frame < 8) {
+         luckyGirlFigureCode = 46;
+         theBlended = 1;
+-        light = task->frame * 16;
++        light = FrameBy(task->frame, 16);
+     } else if (task->frame >= 42) {
+         luckyGirlFigureCode = 46;
+         theBlended = 1;
+-        light = 128 - (task->frame - 42) * 16;
++        light = WithinNow(128 - FrameBy(task->frame - 42, 16), 128);
+     } else {
+         luckyGirlFigureCode = 44;
+         theBlended = 0;
+@@ -204,6 +205,7 @@
+         SLOT int facingMatrix[8];
+         SLOT ref<MovingEffectTask> token;
+         SLOT ref<PsxShortVector> curOldPlace;
++        SLOT ref<PsxShortVector> newerPlace;
+         SLOT ref<int> trail;
+         SLOT int oneTrailSize;
+         SLOT int curBlended;
+@@ -224,6 +226,7 @@
+     } L;
+ 
+     L.token = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.token->x, &L.token->y, &L.token->valueC);
+     L.trail = AT(int *, (L.token->target * 56 + REF(&luckyGirlTrailNext)));
+     L.thisPlaces = L.token->target * 64 + REF(luckyGirlTrailPlaces);
+     if (!battlePaused) {
+@@ -233,11 +236,11 @@
+     if (L.token->frame < 6) {
+         luckyGirlTokenCode = 46;
+         L.curBlended = 1;
+-        L.oneLight = L.token->frame * 21;
++        L.oneLight = FrameBy(L.token->frame, 21);
+     } else if (L.token->frame >= 14) {
+         luckyGirlTokenCode = 46;
+         L.curBlended = 1;
+-        L.oneLight = 128 - (L.token->frame - 14) * 21;
++        L.oneLight = WithinNow(128 - FrameBy(L.token->frame - 14, 21), 128);
+     } else {
+         luckyGirlTokenCode = 44;
+         L.curBlended = 0;
+@@ -278,15 +281,16 @@
+                 L.before = L.trail[3] - 1;
+             }
+             L.curOldPlace = AT(PsxShortVector *, L.trail[L.ringIndexVar + 6]);
++            L.newerPlace = AT(PsxShortVector *, L.trail[(L.ringIndexVar + 1 < L.trail[3] ? L.ringIndexVar + 1 : 0) + 6]);
+             *(Block30 *)L.drawMatrix = *(Block30 *)L.facingMatrix;
+             L.oneTrailSize = L.oneTrailSize / 3 * 2;
+             L.scaleZ = L.oneTrailSize;
+             L.sizeYWord = L.scaleZ;
+             L.theScaleX = L.sizeYWord;
+             PsxScaleMatrix((PsxMatrix *)L.drawMatrix, (ScaleWork *)&L.theScaleX);
+-            *(int *)((char *)L.matrixShiftXNow + 2) = L.curOldPlace->x;
+-            *(int *)((char *)L.matrixShiftXNow + 6) = L.curOldPlace->y;
+-            *(int *)((char *)L.shiftZ + 2) = L.curOldPlace->z;
++            *(int *)((char *)L.matrixShiftXNow + 2) = WayNow(L.curOldPlace->x, L.newerPlace->x);
++            *(int *)((char *)L.matrixShiftXNow + 6) = WayNow(L.curOldPlace->y, L.newerPlace->y);
++            *(int *)((char *)L.shiftZ + 2) = WayNow(L.curOldPlace->z, L.newerPlace->z);
+             PsxCompMatrix((PsxMatrix *)L.facingMatrix, (char *)L.drawMatrix, (PsxMatrixNode *)L.drawMatrix);
+             PsxSetRotMatrix((PsxTurnMatrix *)L.drawMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.drawMatrix);
+@@ -369,8 +373,9 @@
+     u8 brightness;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueC);
+     if (task->frame >= 6) {
+-        brightness = 128 - (task->frame - 6) * 21;
++        brightness = WithinNow(128 - FrameBy(task->frame - 6, 21), 128);
+     } else {
+         brightness = 128;
+     }

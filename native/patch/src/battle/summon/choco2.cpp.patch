@@ -1,0 +1,58 @@
+--- a/src/battle/summon/choco2.cpp
++++ b/src/battle/summon/choco2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings and the sounds of the summon of the fat chocobo.
+  * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+@@ -374,6 +375,7 @@
+ 
+     sceneTask = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, fatChocoboSceneMatrix, (PsxMatrixNode *)fatChocoboViewMatrix);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+     } else {
+         phaseFrame = sceneTask->frame;
+@@ -476,7 +478,7 @@
+     }
+     phaseFrame = task->frame;
+     if (phaseFrame < 45) {
+-        theShare = (phaseFrame << 12) / 45;
++        theShare = FrameBy(phaseFrame, 0x1000) / 45;
+         fatChocoboShadowM22 = (theShare * 0x6000 >> 12) + 0x1000;
+         fatChocoboShadowM00 = fatChocoboShadowM22;
+         fatChocoboShadowFade = 0x1000 - theShare;
+@@ -489,7 +491,7 @@
+         } else {
+             phaseFrame -= 30;
+             if (phaseFrame < 15) {
+-                theShare = (phaseFrame << 12) / 15;
++                theShare = FrameBy(phaseFrame, 0x1000) / 15;
+                 fatChocoboShadowM22 = 0x6000;
+                 fatChocoboShadowM00 = fatChocoboShadowM22;
+                 fatChocoboShadowFade = theShare;
+@@ -534,13 +536,13 @@
+     } else {
+         phaseFrame -= 10;
+         if (phaseFrame < 5) {
+-            fatChocoboRingFade = (phaseFrame << 12) / 5;
++            fatChocoboRingFade = FrameBy(phaseFrame, 0x1000) / 5;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    theShare = (task->frame << 12) / 15;
++    theShare = FrameBy(task->frame, 0x1000) / 15;
+     for (pass = 0; pass < 0; pass++) {
+         theShare = PsxSin(theShare / 4);
+     }
+@@ -621,6 +623,7 @@
+     MovingEffectTask *puff;
+ 
+     puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&puff->x, &puff->y, &puff->z);
+     SetFatChocoboSpriteMatrix(AT(EffectScratchVector *, (REF(puff) + 4)), puff->valueC, 0);
+     fatChocoboSmokeCuts = GetSecondOfSet(fatChocoboSmokePictures[puff->frame], fatChocoboDrawings);
+     fatChocoboSmokePicture = GetSpriteOfSet(fatChocoboSmokePictures[puff->frame], fatChocoboDrawings);

@@ -1,6 +1,67 @@
 --- a/src/battle/summon/vahamut2.cpp
 +++ b/src/battle/summon/vahamut2.cpp
-@@ -1140,6 +1140,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, pictures and sounds of the summon Neo Bahamut.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -591,6 +592,7 @@
+ 
+     theScene = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&neoBahamutSceneMatrix, (PsxMatrixNode *)neoBahamutSceneView);
++    SceneDraws();                                /* between two beats too: the pictures hang on this matrix */
+     if (battlePaused) {
+     } else {
+         time = theScene->frame;
+@@ -975,21 +977,23 @@
+     time = theBlock->frame;
+     if (time < 465) {
+         if (time < 45) {
+-            part = (time << 12) / 45;
++            part = FrameBy(time, 0x1000) / 45;
+             neoBahamutBlockFade = stageFadeLevel + ((0 - stageFadeLevel) * part >> 12);
+             if (!battlePaused) {
+                 neoBahamutBlockY -= 111;
+             }
++            neoBahamutBlockY += PartNow(-111);
+         } else {
+             time -= 45;
+             if (time < 100) {
+-                if (!time) {
++                if (!time && !sceneBetween) {
+                     neoBahamutBlockY = 0;
+                     neoBahamutBlockFade = 0;
+                 }
+                 if (!battlePaused) {
+                     neoBahamutBlockY -= 200;
+                 }
++                neoBahamutBlockY += PartNow(-200);
+             } else {
+                 time -= 100;
+                 if (time < 320) {
+@@ -1015,17 +1019,17 @@
+     } else {
+         time -= 465;
+         if (time < 75) {
+-            if (!time) {
++            if (!time && !sceneBetween) {
+                 CutNeoBahamutBlock();
+             }
+             if (time < 30) {
+-                part = (time << 12) / 30;
++                part = FrameBy(time, 0x1000) / 30;
+                 neoBahamutBlockWork->x = part * -64 >> 12;
+                 neoBahamutBlockWork->y = 0;
+                 neoBahamutBlockWork->z = part * 128 >> 12;
+                 PsxRotMatrixYXZ(neoBahamutBlockWork, AT(PsxMatrix *, (REF(neoBahamutBlockWork) + 8)));
+                 neoBahamutBlockWork->nearMatrixX = time & 1 ? 50 : -50;
+-                neoBahamutBlockWork->nearMatrixZ = time * 30;
++                neoBahamutBlockWork->nearMatrixZ = FrameBy(time, 30);
+                 neoBahamutBlockWork->nearMatrixY = neoBahamutBlockWork->nearMatrixZ;
+                 PsxCompMatrix((PsxMatrix *)neoBahamutSceneView, AT(char *, (REF(neoBahamutBlockWork) + 8)), AT(PsxMatrixNode *, (REF(neoBahamutBlockWork) + 8)));
+             } else {
+@@ -1140,6 +1144,7 @@
                          L.texturedTriangle->colour = L.ownColour[0];
                      }
                  } else {
@@ -8,3 +69,382 @@
                      L.texturedTriangle->colour = L.ownColour[0] << 16 | 0x24000000 | L.ownColour[0] * 256 | L.ownColour[0];
                  }
                  if (request->flags & 8) {
+@@ -1563,6 +1568,21 @@
+     L.blockPiece = (NeoBahamutBlockPiece *)neoBahamutBlockPieces;
+     L.pieceMatrix = (PsxMatrixNode *)neoBahamutPieceMatrices;
+     for (L.indexValue = 0; L.indexValue < 434; L.indexValue++) {
++        if (sceneQuarter) {
++            if (L.blockPiece->z >= 0x61a8 && !L.pieceMatrix->m00 && !L.pieceMatrix->m01 && !L.pieceMatrix->m02) {
++                L.blockPiece++;                  /* gone on the beat */
++                *(int *)&L.pieceMatrix += 30;
++                continue;
++            }
++            if (L.blockPiece->delay <= 0) {
++                L.blockPiece->x += PartNow(L.blockPiece->stepX);
++                L.blockPiece->y += PartNow(L.blockPiece->stepY);
++                L.blockPiece->z += PartNow(L.blockPiece->stepZ);
++                L.blockPiece->turnX += PartNow(18);
++                L.blockPiece->turnY += PartNow(564);
++                L.blockPiece->turnZ += PartNow(0x456);
++            }
++        }
+         if (!battlePaused) {
+             if (L.blockPiece->delay > 0) {
+                 L.blockPiece->delay--;
+@@ -1792,7 +1812,7 @@
+     PlaceNeoBahamutBillboard(AT(EffectScratchVector *, (REF(dust) + 4)), dust->valueD, 0);
+     neoBahamutDustFrame = dust->frame | 0x8000;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&neoBahamutDustRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+-    if (neoBahamutDustRequest) {
++    if (neoBahamutDustRequest && !sceneBetween) {
+         dust->frame++;
+         if (dust->frame >= neoBahamutDustRequest->kind->frameCount) {
+             dust->state = 0xffff;
+@@ -1899,6 +1919,7 @@
+         neoBahamutCrumblingWorkReady |= 1;
+         neoBahamutCrumblingWork = (EffectScratchVector *)GetScratchpad(0);
+     }
++    SceneMoves(&stone->x, &stone->y, &stone->z);
+     thisTime = stone->frame;
+     if (thisTime < 20) {
+         neoBahamutCrumblingFlags = 128;
+@@ -1907,7 +1928,7 @@
+     } else {
+         thisTime -= 20;
+         if (thisTime < 5) {
+-            progress = (thisTime << 12) / 5;
++            progress = FrameBy(thisTime, 0x1000) / 5;
+             neoBahamutCrumblingFlags = 136;
+             neoBahamutCrumblingFade = progress;
+             neoBahamutCrumblingRequest = GetDrawingOfSet(neoBahamutFadingStoneModels[stone->state], neoBahamutSet);
+@@ -1920,9 +1941,9 @@
+         progress = 0x1000 - neoBahamutCrumblingFade;
+         neoBahamutCrumblingFade = 0x1000 - (progress * (0x1000 - stone->valueA) >> 12);
+     }
+-    neoBahamutCrumblingWork->x = stone->turnX;
+-    neoBahamutCrumblingWork->y = stone->turnY;
+-    neoBahamutCrumblingWork->z = stone->turnZ;
++    neoBahamutCrumblingWork->x = stone->turnX * 16 + PartNow(8 * 16);         /* the bytes have 256 to a turn */
++    neoBahamutCrumblingWork->y = stone->turnY * 16 + PartNow(32 * 16);
++    neoBahamutCrumblingWork->z = stone->turnZ * 16 + PartNow(48 * 16);
+     PsxRotMatrixYXZ(neoBahamutCrumblingWork, AT(PsxMatrix *, (REF(neoBahamutCrumblingWork) + 24)));
+     neoBahamutCrumblingWork->farMatrixX = stone->x;
+     neoBahamutCrumblingWork->farMatrixY = stone->y;
+@@ -1975,7 +1996,7 @@
+     } else {
+         time -= 15;
+         if (time < 30) {
+-            part = (time << 12) / 30;
++            part = FrameBy(time, 0x1000) / 30;
+             neoBahamutFirstCloudsFade = part;
+         } else {
+             clouds->state = 0xffff;
+@@ -2025,7 +2046,7 @@
+     } else {
+         time = time;
+         if (time < 30) {
+-            theProgress = (time << 12) / 30;
++            theProgress = FrameBy(time, 0x1000) / 30;
+             neoBahamutLargeCloudFade = 0x1000 - theProgress;
+         } else {
+             time -= 30;
+@@ -2043,7 +2064,7 @@
+     } else {
+         time = time;
+         if (time < 30) {
+-            theProgress = (time << 12) / 30;
++            theProgress = FrameBy(time, 0x1000) / 30;
+             neoBahamutSmallCloudFade = 0x1000 - theProgress;
+         } else {
+             neoBahamutSmallCloudFade = 0;
+@@ -2053,13 +2074,13 @@
+         neoBahamutCloudBackLeft = battleViewX;
+         neoBahamutCloudBackWidth = battleViewWidth;
+     }
+-    theProgress = (clouds->frame << 12) / 85;
++    theProgress = FrameBy(clouds->frame, 0x1000) / 85;
+     theProgress = EaseNeoBahamutValue(theProgress, 448);
+     clouds->x = (theProgress * 0x4fb0 >> 12) + 0x2580;
+     PsxSetFarColour(0, 0, 0);
+     neoBahamutPartingCloudsWork->y = 0;
+     neoBahamutPartingCloudsWork->x = 0;
+-    neoBahamutPartingCloudsWork->z = clouds->frame * 24;
++    neoBahamutPartingCloudsWork->z = FrameBy(clouds->frame, 24);
+     PsxRotMatrixYXZ(neoBahamutPartingCloudsWork, AT(PsxMatrix *, (REF(neoBahamutPartingCloudsWork) + 24)));
+     neoBahamutPartingCloudsWork->farMatrixX = clouds->x;
+     neoBahamutPartingCloudsWork->farMatrixY = clouds->y;
+@@ -2085,7 +2106,7 @@
+     PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(neoBahamutPartingCloudsWork) + 24)));
+     PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(neoBahamutPartingCloudsWork) + 24)));
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&neoBahamutLargeCloudRequest, neoBahamutCloudPacketSet * 0x1100 + REF(neoBahamutLargeCloudOrdering), 10, battlePacketPointer);
+-    neoBahamutPartingCloudsWork->z = clouds->frame * 64;
++    neoBahamutPartingCloudsWork->z = FrameBy(clouds->frame, 64);
+     PsxRotMatrixYXZ(neoBahamutPartingCloudsWork, AT(PsxMatrix *, (REF(neoBahamutPartingCloudsWork) + 24)));
+     neoBahamutPartingCloudsWork->farMatrixX = clouds->x;
+     neoBahamutPartingCloudsWork->farMatrixY = clouds->y;
+@@ -2143,7 +2164,7 @@
+     } else {
+         time -= 10;
+         if (time < 90) {
+-            theProgress = (time << 12) / 90;
++            theProgress = FrameBy(time, 0x1000) / 90;
+             neoBahamutSkyMaskDepthScale = (theProgress * 0x780 >> 12) + 0xf00;
+             neoBahamutSkyMaskMatrix = neoBahamutSkyMaskDepthScale;
+             neoBahamutSkyMaskScaleY = -((theProgress * 1000 >> 12) + 0x7d0);
+@@ -2245,7 +2266,7 @@
+     neoBahamutLightLineRequest = GetDrawingOfSet(3, neoBahamutSet);
+     thisTime = line->frame;
+     if (thisTime < 10) {
+-        progress = (thisTime << 12) / 10;
++        progress = FrameBy(thisTime, 0x1000) / 10;
+         neoBahamutLightLineFade = 0x1000 - progress;
+     } else {
+         thisTime -= 10;
+@@ -2254,7 +2275,7 @@
+         } else {
+             thisTime -= 5;
+             if (thisTime < 10) {
+-                progress = (thisTime << 12) / 10;
++                progress = FrameBy(thisTime, 0x1000) / 10;
+                 neoBahamutLightLineFade = progress;
+             } else {
+                 line->state = 0xffff;
+@@ -2324,7 +2345,7 @@
+     } else {
+         time -= 218;
+         if (time < 42) {
+-            part = (time << 12) / 42;
++            part = FrameBy(time, 0x1000) / 42;
+             neoBahamutCloudSeaFade = part * 0xc00 >> 12;
+         } else {
+             time -= 42;
+@@ -2341,6 +2362,9 @@
+                 }
+             }
+         }
++    }
++    if (sceneQuarter) {                          /* it holds the place of the next step already */
++        neoBahamutCloudSeaX = (FrameBy(clouds->frame, 0x1000) / 260 * -0x7d0 >> 12) + 1000;
+     }
+     PsxCompMatrix((PsxMatrix *)neoBahamutSceneView, neoBahamutCloudSeaMatrix, AT(PsxMatrixNode *, (REF(neoBahamutCloudSeaWork) + 24)));
+     PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(neoBahamutCloudSeaWork) + 24)));
+@@ -2390,7 +2414,7 @@
+     } else {
+         L.time -= 218;
+         if (L.time < 42) {
+-            L.darknessHere = (L.time << 12) / 42;
++            L.darknessHere = FrameBy(L.time, 0x1000) / 42;
+             L.darknessHere = L.darknessHere * 0xc00 >> 12;
+             PsxSetFarColour(0, 0, 0);
+             PsxDpqColour((ColourBytes *)&neoBahamutSkyColour, L.darknessHere, (ColourBytes *)&L.skyColour);
+@@ -2403,7 +2427,7 @@
+         } else {
+             L.time -= 42;
+             if (L.time < 15) {
+-                L.darknessHere = 0x1000 - (L.time << 12) / 15;
++                L.darknessHere = 0x1000 - FrameBy(L.time, 0x1000) / 15;
+                 L.darknessHere = L.darknessHere * 0xc00 >> 12;
+                 PsxSetFarColour(0, 0, 0);
+                 PsxDpqColour((ColourBytes *)&neoBahamutSkyColour, L.darknessHere, (ColourBytes *)&L.skyColour);
+@@ -2531,9 +2555,10 @@
+     ball = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     neoBahamutBallRequest = GetSecondOfSet(17, neoBahamutSet);
+     neoBahamutBallTexture = GetSpriteOfSet(17, neoBahamutSet);
++    SceneMoves(&ball->x, &ball->y, &ball->z);
+     time = ball->frame;
+     if (time < 10) {
+-        theProgress = (time << 12) / 10;
++        theProgress = FrameBy(time, 0x1000) / 10;
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour((ColourBytes *)neoBahamutBallFullColour, 0x1000 - theProgress, (ColourBytes *)&neoBahamutBallColour);
+     } else {
+@@ -2572,17 +2597,17 @@
+     neoBahamutBreathGlowRequest = GetDrawingOfSet(1, neoBahamutSet);
+     time = thisGlow->frame;
+     if (time < 37) {
+-        progress = (time << 12) / 37;
++        progress = FrameBy(time, 0x1000) / 37;
+         size = progress * 0x800 >> 12;
+     } else {
+         time -= 37;
+         if (time < 10) {
+-            progress = (time << 12) / 10;
++            progress = FrameBy(time, 0x1000) / 10;
+             size = (progress * 0x1800 >> 12) + 0x800;
+         } else {
+             time -= 10;
+             if (time < 15) {
+-                progress = (time << 12) / 15;
++                progress = FrameBy(time, 0x1000) / 15;
+                 size = (progress * -0x1800 >> 12) + 0x2000;
+             } else {
+                 thisGlow->state = 0xffff;
+@@ -2665,9 +2690,10 @@
+         neoBahamutBlueRayWorkReady |= 1;
+         neoBahamutBlueRayWork = (ScaleWork *)GetScratchpad(0);
+     }
++    SceneTurns(&ray->stepZ);
+     time = ray->frame;
+     if (time < 5) {
+-        theProgress = (time << 12) / 5;
++        theProgress = FrameBy(time, 0x1000) / 5;
+         neoBahamutBlueRayWork->scaleX = ray->valueD * theProgress >> 12;
+     } else {
+         time -= 5;
+@@ -2676,7 +2702,7 @@
+         } else {
+             time -= 5;
+             if (time < 5) {
+-                theProgress = (time << 12) / 5;
++                theProgress = FrameBy(time, 0x1000) / 5;
+                 neoBahamutBlueRayWork->scaleX = ray->valueD * (0x1000 - theProgress) >> 12;
+             } else {
+                 ray->state = 0xffff;
+@@ -2756,7 +2782,7 @@
+     neoBahamutBreathRequest = GetDrawingOfSet(0, neoBahamutSet);
+     time = taskNow->frame;
+     if (time < 4) {
+-        progress = (time << 12) / 4;
++        progress = FrameBy(time, 0x1000) / 4;
+         length = progress * 0x7b0c >> 12;
+         neoBahamutBreathLength = -(length << 12) / 0x2328;
+         if (!battlePaused) {
+@@ -2785,7 +2811,7 @@
+         } else {
+             time -= 35;
+             if (time < 40) {
+-                progress = (time << 12) / 40;
++                progress = FrameBy(time, 0x1000) / 40;
+                 progress = EaseNeoBahamutValue(progress, 384);
+                 neoBahamutBreathWidthY = (progress * 0x2b00 >> 12) + 0x500;
+                 neoBahamutBreathWidthMatrix = -neoBahamutBreathWidthY;
+@@ -2833,9 +2859,10 @@
+         neoBahamutBreathRingWork = (ScaleWork *)GetScratchpad(0);
+     }
+     neoBahamutBreathRingRequest = GetDrawingOfSet(15, neoBahamutSet);
++    SceneTurns(&ring->stepZ);
+     time = ring->frame;
+     if (time < 10) {
+-        progress = (time << 12) / 10;
++        progress = FrameBy(time, 0x1000) / 10;
+         progress = EaseNeoBahamutValue(progress, 511);
+         neoBahamutBreathRingWork->scaleZ = (progress * 0x400 >> 12) + 0x400;
+         neoBahamutBreathRingWork->scaleY = neoBahamutBreathRingWork->scaleZ;
+@@ -2947,6 +2974,32 @@
+     }
+ }
+ 
++/* WHAT IT DOES: Gives the turn of one of the stones that share a record, between two beats.
++ * HOW: Each stone draws with the turn in the record and adds to it. So it drew with what the record holds now without
++ *      its own part and those of the stones after it, and will draw with what the stones before it add in the next step.
++ * Entry: the stone's slot; its frame; the turn in the record; how fast the turn is.
++ * Exit: the turn. */
++static int TurnOfNeoBahamutBlownStone(int slot, int frame, int turn, int speed)
++{
++    int drawn = turn - (EaseNeoBahamutValue((frame << 12) / 30, -736) * speed >> 12);
++    int next = turn;
++    int i, time;
++
++    for (i = 0; i < 100; i++) {
++        time = effectTasks[i].frame;
++        if (i == slot || effectTaskRoutines[i] != REF(RunNeoBahamutBlownStone) || time < 1) {
++            continue;
++        }
++        if (i > slot) {
++            drawn -= EaseNeoBahamutValue((time - 1 << 12) / 30, -736) * speed >> 12;
++        } else if (time < 30) {
++            next += EaseNeoBahamutValue((time << 12) / 30, -736) * speed >> 12;
++        }
++    }
++    return TurnNow(drawn, next);
++}
++
++
+ /* WHAT IT DOES: Moves and draws one stone that flies up from the block.
+  * HOW: Loses a 32nd of its speed a frame and is pushed away from the breath. Stays for 20
+  *      frames and fades in 10. The turns are kept in the record that all these stones share.
+@@ -2958,26 +3011,33 @@
+     int progress;
+     NeoBahamutBlownStone *stone;
+     int thisTime;
++    NeoBahamutStoneShape shape;
+ 
+     stone = (NeoBahamutBlownStone *)&effectTasks[currentEffectTask];
+     if (!(neoBahamutBlownStoneWorkReady & 1)) {
+         neoBahamutBlownStoneWorkReady |= 1;
+         neoBahamutBlownStoneWork = (NeoBahamutBlownStoneWork *)GetScratchpad(0);
+     }
++    SceneMoves(&stone->x, &stone->y, &stone->z);
+     thisTime = stone->frame;
+     if (thisTime < 20) {
+         neoBahamutBlownStoneFade = 0;
+     } else {
+         thisTime -= 20;
+         if (thisTime < 10) {
+-            progress = (thisTime << 12) / 10;
++            progress = FrameBy(thisTime, 0x1000) / 10;
+             neoBahamutBlownStoneFade = progress;
+         } else {
+             stone->kind = 0xffff;
+             return;
+         }
+     }
+-    PsxRotMatrixYXZ((EffectScratchVector *)stone->shape, AT(PsxMatrix *, (REF(neoBahamutBlownStoneWork) + 24)));
++    shape = *stone->shape;
++    if (sceneQuarter) {
++        shape.turnX = TurnOfNeoBahamutBlownStone(currentEffectTask, stone->frame, shape.turnX, 786);
++        shape.turnZ = TurnOfNeoBahamutBlownStone(currentEffectTask, stone->frame, shape.turnZ, 37);
++    }
++    PsxRotMatrixYXZ((EffectScratchVector *)&shape, AT(PsxMatrix *, (REF(neoBahamutBlownStoneWork) + 24)));
+     neoBahamutBlownStoneWork->placeX = stone->x;
+     neoBahamutBlownStoneWork->placeY = stone->y;
+     neoBahamutBlownStoneWork->placeZ = stone->z;
+@@ -3028,14 +3088,14 @@
+     } else {
+         time -= 15;
+         if (time < 15) {
+-            theProgress = (time << 12) / 15;
++            theProgress = FrameBy(time, 0x1000) / 15;
+             neoBahamutFlashFade = theProgress;
+         } else {
+             flash->state = 0xffff;
+             return;
+         }
+     }
+-    theProgress = (flash->frame << 12) / 30;
++    theProgress = FrameBy(flash->frame, 0x1000) / 30;
+     theProgress = EaseNeoBahamutValue(theProgress, -528);
+     size = (theProgress * 0x4b00 >> 12) + 0x500;
+     PlaceNeoBahamutBillboard((EffectScratchVector *)neoBahamutFlashPlace, size, 0);
+@@ -3119,9 +3179,10 @@
+         neoBahamutFallingStoneWorkReady |= 1;
+         neoBahamutFallingStoneWork = (EffectScratchVector *)GetScratchpad(0);
+     }
+-    neoBahamutFallingStoneWork->x = curStone->turnX * 16;
+-    neoBahamutFallingStoneWork->y = curStone->turnY * 16;
+-    neoBahamutFallingStoneWork->z = curStone->turnZ * 16;
++    SceneMoves(&curStone->y);
++    neoBahamutFallingStoneWork->x = curStone->turnX * 16 + PartNow(16);
++    neoBahamutFallingStoneWork->y = curStone->turnY * 16 + PartNow(128);
++    neoBahamutFallingStoneWork->z = curStone->turnZ * 16 + PartNow(256);
+     PsxRotMatrixYXZ(neoBahamutFallingStoneWork, AT(PsxMatrix *, (REF(neoBahamutFallingStoneWork) + 24)));
+     neoBahamutFallingStoneWork->farMatrixX = curStone->x + SlantNeoBahamutFall(curStone->y);
+     neoBahamutFallingStoneWork->farMatrixY = curStone->y;
+@@ -3319,7 +3380,7 @@
+     }
+     time = ray->frame;
+     if (time < 5) {
+-        theProgress = (time << 12) / 5;
++        theProgress = FrameBy(time, 0x1000) / 5;
+         neoBahamutYellowRayWork->scaleX = ray->valueD * theProgress >> 12;
+     } else {
+         time -= 5;
+@@ -3328,7 +3389,7 @@
+         } else {
+             time = time;
+             if (time < 5) {
+-                theProgress = (time << 12) / 5;
++                theProgress = FrameBy(time, 0x1000) / 5;
+                 neoBahamutYellowRayWork->scaleX = ray->valueD * (0x1000 - theProgress) >> 12;
+             } else {
+                 ray->state = 0xffff;

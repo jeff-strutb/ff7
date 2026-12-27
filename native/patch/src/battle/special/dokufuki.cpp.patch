@@ -1,0 +1,16 @@
+--- a/src/battle/special/dokufuki.cpp
++++ b/src/battle/special/dokufuki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the poison breath: 3 sprites from the folder
+  *      SPECIAL/DOKUFUKI.
+@@ -231,6 +232,7 @@
+     int unusedKept;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     poisonBreathPuffAnimation = GetSecondOfSet(0, poisonBreathDrawings);
+     poisonBreathPuffTexture = GetSpriteOfSet(0, poisonBreathDrawings);
+     size = task->valueD;

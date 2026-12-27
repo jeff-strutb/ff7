@@ -1,0 +1,142 @@
+--- a/src/battle/limit/catastro.cpp
++++ b/src/battle/limit/catastro.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 6 models and sprites from the folder
+  *      LIMIT/CATASTRO.
+@@ -536,6 +537,7 @@
+     catastropheMuzzleX += catastropheMuzzleWork->corner2Y;
+     catastropheMuzzleY += catastropheMuzzleWork->corner2Pad;
+     catastropheMuzzleZ += catastropheMuzzleWork->corner3Y;
++    SceneDraws();                                /* the beam starts from this place: between two beats too */
+     if (battlePaused) {
+     } else {
+         frames = theTask->frame;
+@@ -649,13 +651,13 @@
+     catastropheFlashModel = GetDrawingOfSet(1, catastropheDrawings);
+     frames = task->frame;
+     if (frames < 3) {
+-        size = (frames << 13) / 3;
++        size = FrameBy(frames, 0x2000) / 3;
+         catastropheFlashFade = 0;
+     } else {
+         frames -= 3;
+         if (frames < 5) {
+             size = 0x2000;
+-            catastropheFlashFade = (frames << 12) / 5;
++            catastropheFlashFade = FrameBy(frames, 0x1000) / 5;
+         } else {
+             task->state = 0xffff;
+             return;
+@@ -721,6 +723,41 @@
+ /* @implements 0x0046A0C1 ff7 DrawCatastropheGround */
+ void DrawCatastropheGround(int place)
+ {
++}
++
++/* Between two beats the end of the beam is on its way to where the next step puts it. The step is tried out and all
++ * that it changes put back. */
++static void MoveCatastropheBeamOn(void)
++{
++    PsxShortVector next = *(PsxShortVector *)&catastropheBeamEndX;
++    const int keptSweepStarted = catastropheSweepStarted;
++    const int keptNextTarget = catastropheNextTarget;
++    const int keptTargetFrames = catastropheTargetFrames;
++    const int keptTarget = catastropheTarget;
++    const int keptSweepX = catastropheSweepX;
++    const int keptSweepY = catastropheSweepY;
++    const int keptSweepZ = catastropheSweepZ;
++    const int keptSweepSpeed = catastropheSweepSpeed;
++    const int keptNextSweepX = catastropheNextSweepX;
++    const int keptNextSweepY = catastropheNextSweepY;
++    const int keptNextSweepZ = catastropheNextSweepZ;
++    const int keptNextSweepSpeed = catastropheNextSweepSpeed;
++
++    SweepCatastropheBeam(&next);
++    catastropheSweepStarted = keptSweepStarted;
++    catastropheNextTarget = keptNextTarget;
++    catastropheTargetFrames = keptTargetFrames;
++    catastropheTarget = keptTarget;
++    catastropheSweepX = keptSweepX;
++    catastropheSweepY = keptSweepY;
++    catastropheSweepZ = keptSweepZ;
++    catastropheSweepSpeed = keptSweepSpeed;
++    catastropheNextSweepX = keptNextSweepX;
++    catastropheNextSweepY = keptNextSweepY;
++    catastropheNextSweepZ = keptNextSweepZ;
++    catastropheNextSweepSpeed = keptNextSweepSpeed;
++    catastropheBeamEndX = WayNow(catastropheBeamEndX, next.x);
++    catastropheBeamEndZ = WayNow(catastropheBeamEndZ, next.z);
+ }
+ 
+ /* WHAT IT DOES: Draws the ball of energy at the gun and then the beam that sweeps over the
+@@ -766,7 +803,7 @@
+         }
+         PsxCompMatrix(AT(PsxMatrix *, (catastropheActor * 64 + REF(actorWeaponMatrices))), catastropheBallMatrix, (PsxMatrixNode *)catastropheBeamViewMatrix);
+         OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)catastropheBeamViewMatrix);
+-        catastropheBeamScaleX = L.frames * 0xd00 / 15;
++        catastropheBeamScaleX = FrameBy(L.frames, 0xd00) / 15;
+         PsxScaleMatrix((PsxMatrix *)catastropheBeamViewMatrix, (ScaleWork *)&catastropheBeamScaleX);
+     } else {
+         L.frames -= 15;
+@@ -802,7 +839,13 @@
+                     L.part->stepY = L.theRiseSpeed;
+                 }
+             }
++            const s16 endX = catastropheBeamEndX, endZ = catastropheBeamEndZ;
++            if (sceneQuarter) {
++                MoveCatastropheBeamOn();
++            }
+             L.beamLength = AimCatastropheBeam((PointWork *)&catastropheMuzzleX, (PsxShortVector *)&catastropheBeamEndX, (PsxTurnMatrix *)catastropheBeamMatrix);
++            catastropheBeamEndX = endX;
++            catastropheBeamEndZ = endZ;
+             catastropheBeamScaleX = L.curBeam->frame & 1 ? 0xd00 : 0xd00;
+             catastropheBeamScaleY = (L.beamLength << 12) / 0x30d4;
+             PsxCompMatrix((PsxMatrix *)battleCameraMatrix, catastropheBeamMatrix, (PsxMatrixNode *)catastropheBeamViewMatrix);
+@@ -948,6 +991,7 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    task->y -= PartNow(task->stepY);
+     catastropheFlameAnimation = GetSecondOfSet(3, catastropheDrawings);
+     catastropheFlameTexture = GetSpriteOfSet(3, catastropheDrawings);
+     matrix = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueC, 0);
+@@ -981,7 +1025,7 @@
+         catastropheRingWork = (PsxMatrixNode *)GetScratchpad(0);
+     }
+     catastropheRingModel = GetDrawingOfSet(2, catastropheDrawings);
+-    progress = (ring->frame << 12) / 10;
++    progress = FrameBy(ring->frame, 0x1000) / 10;
+     catastropheRingWork->scaleZ = progress * 0x3000 >> 12;
+     catastropheRingWork->scaleY = catastropheRingWork->scaleZ;
+     catastropheRingWork->scaleX = catastropheRingWork->scaleY;
+@@ -1021,7 +1065,7 @@
+     }
+     frames = task->frame;
+     if (frames < 3) {
+-        theProgress = (frames << 12) / 3;
++        theProgress = FrameBy(frames, 0x1000) / 3;
+         catastropheStreakCorners->corner0X = task->x;
+         catastropheStreakCorners->corner0Y = task->y;
+         catastropheStreakCorners->corner0Z = task->z;
+@@ -1031,7 +1075,7 @@
+     } else {
+         frames -= 3;
+         if (frames < 3) {
+-            theProgress = 0x1000 - (frames << 12) / 3;
++            theProgress = 0x1000 - FrameBy(frames, 0x1000) / 3;
+             catastropheStreakCorners->corner0X = task->x + ((task->stepX - task->x) * theProgress >> 12);
+             catastropheStreakCorners->corner0Y = task->y + ((task->stepY - task->y) * theProgress >> 12);
+             catastropheStreakCorners->corner0Z = task->z + ((task->stepZ - task->z) * theProgress >> 12);
+@@ -1205,6 +1249,9 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    task->x += PartNow(task->stepX);
++    task->y += PartNow(task->stepY);
++    task->z += PartNow(task->stepZ);
+     catastropheSmokeAnimation = GetSecondOfSet(5, catastropheDrawings);
+     catastropheSmokeTexture = GetSpriteOfSet(5, catastropheDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueC, 0);

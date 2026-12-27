@@ -1,0 +1,192 @@
+--- a/src/battle/summon/riva.cpp
++++ b/src/battle/summon/riva.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models, sprites and sounds of Leviathan's summon.
+  * HOW: Loads the set of drawings from the folder SUMMON/riva, with keep kind 0, unless it is
+@@ -493,6 +494,7 @@
+ 
+     L.myScene = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, leviathanSceneMatrix, (PsxMatrixNode *)leviathanToCamera);
++    SceneDraws();                                /* between two beats too: the pictures hang on this matrix */
+     if (battlePaused) {
+     } else {
+         L.time = L.myScene->frame;
+@@ -663,8 +665,9 @@
+ 
+     L.ball = &effectTasks[currentEffectTask];
+     leviathanBallModel = GetDrawingOfSet(0, leviathanDrawings);
++    SceneTurns(&leviathanInnerBallTurnX, &leviathanInnerBallTurnY, &leviathanInnerBallTurnZ, &leviathanOuterBallTurnX, &leviathanOuterBallTurnY, &leviathanOuterBallTurnZ);
+     if (L.ball->frame < 45) {
+-        L.fade = L.ball->frame * 240 / 45;
++        L.fade = FrameBy(L.ball->frame, 240) / 45;
+         if (L.fade < 0) {
+             L.fade = 0;
+         } else if (L.fade > 255) {
+@@ -672,7 +675,7 @@
+         }
+         leviathanBallFade = L.fade;
+         PsxRotMatrixYXZ((EffectScratchVector *)&leviathanInnerBallTurnX, (PsxMatrix *)L.matrix);
+-        L.scaleZ = L.ball->frame * 102 + 0x600;
++        L.scaleZ = FrameBy(L.ball->frame, 102) + 0x600;
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -684,7 +687,7 @@
+         PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+         battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&leviathanBallModel, battleOrderingTable + 112, 12, battlePacketPointer);
+         PsxRotMatrixYXZ((EffectScratchVector *)&leviathanOuterBallTurnX, (PsxMatrix *)L.matrix);
+-        L.scaleZ = L.ball->frame * 136 + 0x800;
++        L.scaleZ = FrameBy(L.ball->frame, 136) + 0x800;
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -699,7 +702,12 @@
+                 leviathanShardOffsets[L.myI].z += leviathanShardSpeeds[L.myI].z;
+             }
+         }
+-        leviathanShardsFade = 255 - (L.ball->frame - 45) * 255 / 19;
++        for (L.myI = 0; sceneQuarter && L.myI < leviathanShardCount; L.myI++) {
++            leviathanShardOffsets[L.myI].x += PartNow(leviathanShardSpeeds[L.myI].x);
++            leviathanShardOffsets[L.myI].y += PartNow(leviathanShardSpeeds[L.myI].y);
++            leviathanShardOffsets[L.myI].z += PartNow(leviathanShardSpeeds[L.myI].z);
++        }
++        leviathanShardsFade = WithinNow(255 - FrameBy(L.ball->frame - 45, 255) / 19, 255);
+         PsxRotMatrixYXZ((EffectScratchVector *)&leviathanInnerBallTurnX, (PsxMatrix *)L.matrix);
+         L.scaleZ = 0x1800;
+         L.curScaleY = L.scaleZ;
+@@ -851,14 +859,14 @@
+         L.ownSideZ /= 2;
+     }
+     PsxVectorNormal((EffectScratchWork *)&L.sideX, (EffectScratchWork *)&L.sideX);
+-    L.place[0] = L.drop->x + (L.sideX * PsxSin(L.drop->frame * 136) >> 14);
+-    L.place[1] = L.drop->y + (L.ownSideY * PsxSin(L.drop->frame * 136) >> 14);
+-    L.placeZ = L.drop->z + (L.ownSideZ * PsxSin(L.drop->frame * 136) >> 14);
+-    leviathanDropBlue = L.drop->frame < 7 ? L.drop->frame * 18 : 128;
++    L.place[0] = L.drop->x + PartNow(L.drop->stepX) + (L.sideX * PsxSin(FrameBy(L.drop->frame, 136)) >> 14);
++    L.place[1] = L.drop->y + PartNow(L.drop->stepY) + (L.ownSideY * PsxSin(FrameBy(L.drop->frame, 136)) >> 14);
++    L.placeZ = L.drop->z + PartNow(L.drop->stepZ) + (L.ownSideZ * PsxSin(FrameBy(L.drop->frame, 136)) >> 14);
++    leviathanDropBlue = L.drop->frame < 7 ? FrameBy(L.drop->frame, 18) : 128;
+     leviathanDropGreen = leviathanDropBlue;
+     leviathanDropRed = leviathanDropGreen;
+-    leviathanDropWidth = PsxSin(L.drop->frame * 500 & 0xfff) / 16 + 0x800;
+-    leviathanDropHeight = PsxCos(L.drop->frame * 500 & 0xfff) / 16 + 0x800;
++    leviathanDropWidth = PsxSin(FrameBy(L.drop->frame, 500) & 0xfff) / 16 + 0x800;
++    leviathanDropHeight = PsxCos(FrameBy(L.drop->frame, 500) & 0xfff) / 16 + 0x800;
+     PlaceLeviathanSprite((EffectScratchVector *)L.place, 0, (PsxTurnMatrix *)&leviathanDropWidth);
+     PsxSetRotMatrix((PsxTurnMatrix *)&leviathanDropWidth);
+     PsxSetTransMatrix((PsxMatrixNode *)&leviathanDropWidth);
+@@ -929,15 +937,22 @@
+ /* @implements 0x005B299E ff7 DrawLeviathanBurstDrop */
+ void DrawLeviathanBurstDrop(FallingLeviathanDrop *drop)
+ {
++    EffectScratchVector place;
++
+     if (!battlePaused && (drop->x += drop->speedX, drop->y += drop->speedY, drop->z += drop->speedZ, drop->y >= 0)) {
+         drop->state = 0xffff;
+     } else {
+-        drop->speedY += 12;
+-        drop->speedX -= drop->speedX >> 3;
+-        drop->speedZ -= drop->speedZ >> 3;
++        if (!sceneBetween) {
++            drop->speedY += 12;
++            drop->speedX -= drop->speedX >> 3;
++            drop->speedZ -= drop->speedZ >> 3;
++        }
++        place.x = drop->x + PartNow(drop->speedX);
++        place.y = drop->y + PartNow(drop->speedY);
++        place.z = drop->z + PartNow(drop->speedZ);
+         leviathanBurstDropWidth = PsxSin(drop->pulseTime * 500 & 0xfff) / 16 + 0x600;
+         leviathanBurstDropHeight = PsxCos(drop->pulseTime * 500 & 0xfff) / 16 + 0x600;
+-        PlaceLeviathanSprite(AT(EffectScratchVector *, (REF(drop) + 4)), 0, (PsxTurnMatrix *)&leviathanBurstDropWidth);
++        PlaceLeviathanSprite(&place, 0, (PsxTurnMatrix *)&leviathanBurstDropWidth);
+         PsxSetRotMatrix((PsxTurnMatrix *)&leviathanBurstDropWidth);
+         PsxSetTransMatrix((PsxMatrixNode *)&leviathanBurstDropWidth);
+         leviathanBurstDropTexture = GetSpriteOfSet(7, leviathanDrawings);
+@@ -963,7 +978,7 @@
+ 
+     L.thisTask = &effectTasks[currentEffectTask];
+     leviathanPulsingModel = GetDrawingOfSet(3, leviathanDrawings);
+-    leviathanPulsingScaleZ = (PsxSin(L.thisTask->frame * 64 & 0xfff) >> 5) + 0x1000;
++    leviathanPulsingScaleZ = (PsxSin(FrameBy(L.thisTask->frame, 64) & 0xfff) >> 5) + 0x1000;
+     leviathanPulsingScaleY = leviathanPulsingScaleZ;
+     leviathanPulsingScaleX = leviathanPulsingScaleY;
+     PsxCompMatrix((PsxMatrix *)leviathanToCamera, (char *)&leviathanPulsingScaleX, (PsxMatrixNode *)L.matrix);
+@@ -1009,6 +1024,8 @@
+     } L;
+ 
+     L.oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->z);
++    SceneTurns(&leviathanFirstWaveAngle);
+     leviathanFirstWaveModel = GetDrawingOfSet(1, leviathanDrawings);
+     leviathanSecondWaveModel = GetDrawingOfSet(2, leviathanDrawings);
+     L.matrix = (PsxMatrix *)GetScratchpad(0);
+@@ -1017,7 +1034,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)leviathanToCamera);
+     PsxRotMatrixYXZ((EffectScratchVector *)&leviathanFirstWaveAngle, L.matrix);
+     L.matrix->transX = L.oneTask->x;
+-    L.matrix->transY = 0x1000 - L.oneTask->frame * 93;
++    L.matrix->transY = 0x1000 - FrameBy(L.oneTask->frame, 93);
+     L.matrix->transZ = L.oneTask->z;
+     PsxCompMatrix((PsxMatrix *)leviathanToCamera, (char *)L.matrix, (PsxMatrixNode *)L.cameraMatrix);
+     PsxSetRotMatrix(L.cameraMatrix);
+@@ -1025,7 +1042,7 @@
+     L.theDepth = PsxRotTransPers((EffectScratchVector *)leviathanWaveOrigin, (EffectScratchVector *)&L.screenPlace, &L.screenPlace, &L.screenPlace);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&leviathanFirstWaveModel, battleOrderingTable + (L.theDepth >> 2) * 4 + 116, 0, battlePacketPointer);
+     PsxRotMatrixYXZ((EffectScratchVector *)leviathanSecondWaveAngles, L.matrix);
+-    L.matrix->transY -= L.oneTask->frame * 100 / 45;
++    L.matrix->transY -= FrameBy(L.oneTask->frame, 100) / 45;
+     PsxCompMatrix((PsxMatrix *)leviathanToCamera, (char *)L.matrix, (PsxMatrixNode *)L.cameraMatrix);
+     PsxSetRotMatrix(L.cameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.cameraMatrix);
+@@ -1040,6 +1057,21 @@
+     }
+ }
+ 
++/* WHAT IT DOES: Places one corner of the tidal wave between two of its shapes.
++ * HOW: The step it has is that to the shape of this step of the battle; it goes from there to the one for the
++ *      shape that follows. The next step sets the corner again.
++ * Entry: the number of the corner, its own place, the corner that is drawn.
++ * Exit: nothing; the corner is set. */
++void MoveLeviathanWaveCornerBetween(int corner, refarg<FloatVector> place_in, refarg<FloatVector> vertex_in)
++{
++    FloatVector *place = (FloatVector *)place_in, *vertex = (FloatVector *)vertex_in;
++    PsxShortVector *next = AT(PsxShortVector *, (leviathanWaveShapes[leviathanWaveShape + 1] + corner * 8));
++
++    vertex->x = place->x + WayNowF(leviathanWaveSteps[corner].x, (float)(int)(((float)next->x - place->x) * 0.5f));
++    vertex->y = place->y + WayNowF(leviathanWaveSteps[corner].y, (float)(int)(((float)next->y - place->y) * 0.5f));
++    vertex->z = place->z + WayNowF(leviathanWaveSteps[corner].z, (float)(int)(((float)next->z - place->z) * 0.5f));
++}
++
+ /* WHAT IT DOES: Task that draws the tidal wave that runs over the targets.
+  * HOW: For 13 frames its corners change through the shapes of the wave, a new one every second
+  *      frame. It moves by 500 a frame. After 33 frames the second model takes over and fades
+@@ -1060,6 +1092,7 @@
+     } L;
+ 
+     L.taskUsed = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskUsed->z);
+     leviathanTidalWaveModel = GetDrawingOfSet(4, leviathanDrawings);
+     leviathanFadingWaveModel = GetDrawingOfSet(5, leviathanDrawings);
+     if (!battlePaused && L.taskUsed->frame < 13) {
+@@ -1069,6 +1102,9 @@
+         }
+         ForEachVertexWithNormal(REF(MoveLeviathanWaveCorner), AT(DrawnPolygonSet *, leviathanTidalWaveModel->contents));
+         ForEachVertexWithNormal(REF(MoveLeviathanWaveCorner), AT(DrawnPolygonSet *, leviathanFadingWaveModel->contents));
++    }
++    if (sceneQuarter && L.taskUsed->frame % 2 && L.taskUsed->frame < 12) {
++        ForEachVertexWithNormal(REF(MoveLeviathanWaveCornerBetween), AT(DrawnPolygonSet *, leviathanTidalWaveModel->contents));
+     }
+     PsxRotMatrixYXZ((EffectScratchVector *)leviathanTidalWaveAngles, (PsxMatrix *)L.matrix);
+     *(int *)((char *)L.placeXY + 2) = L.taskUsed->x;
+@@ -1078,7 +1114,7 @@
+     if (L.taskUsed->frame >= 33) {
+         PsxSetFarColour(0, 0, 0);
+         leviathanTidalWaveFlags = 200;
+-        leviathanTidalWaveFade = (L.taskUsed->frame - 33 << 12) / 15;
++        leviathanTidalWaveFade = FrameBy(L.taskUsed->frame - 33, 0x1000) / 15;
+         L.request = (ModelDrawRequest *)&leviathanFadingWaveModel;
+     } else {
+         leviathanTidalWaveFlags = 192;

@@ -1,0 +1,60 @@
+--- a/src/battle/limit2/spark.cpp
++++ b/src/battle/limit2/spark.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Livewire, the lightning attack of Vincent as
+  *      Death Gigas.
+@@ -196,6 +197,9 @@
+         L.directionY = L.child->y - livewireSourceY;
+         L.sideZ = L.child->z - livewireSourceZ;
+         L.theI = PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
++        L.axis[0] = L.directionX;                /* the original left the axis of the turn unset */
++        L.axis[1] = L.directionY;
++        L.axis[2] = L.sideZ;
+         L.value = PsxSquareRoot0(L.theI) / 3;
+         L.child->x += L.value * L.directionX >> 12;
+         L.child->y += L.value * L.directionY >> 12;
+@@ -288,7 +292,7 @@
+     ModelDrawRequest *request;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    flashSize = task->valueD * livewireFlashSizes[task->valueE] >> 12;
++    flashSize = task->valueD * WayNow(livewireFlashSizes[task->valueE], livewireFlashSizes[task->valueE < 4 ? task->valueE + 1 : 4]) >> 12;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), flashSize, -(flashSize >> 4));
+     request = (ModelDrawRequest *)livewireModelRequest;
+     request->model = GetDrawingOfSet(5, livewireDrawings);
+@@ -320,6 +324,7 @@
+     ModelDrawRequest *request;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueD);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, -(task->valueD >> 2));
+     request = (ModelDrawRequest *)livewireModelRequest;
+     request->model = GetDrawingOfSet(4, livewireDrawings);
+@@ -329,7 +334,7 @@
+     request->texturePage = 0;
+     request->palette = 0;
+     if (task->frame >= 4) {
+-        request->fade = (task->frame - 4) * 0x400;
++        request->fade = WithinNow(FrameBy(task->frame - 4, 0x400), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -380,6 +385,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z, &L.task->stepX, &L.task->stepY, &L.task->stepZ, &L.task->valueD);
+     *(Block8 *)L.farPoint = *(Block8 *)((char *)L.task + 4);
+     L.distance = L.task->valueD;
+     L.farPoint[0] += L.distance * L.task->stepX >> 12;
+@@ -387,6 +393,7 @@
+     L.farPointZ += L.distance * L.task->stepZ >> 12;
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
++    UpdateGteMatrices();                         /* the PC version left this out, and the streaks were never seen */
+     L.packetRef = (LivewireTriangle *)effectPacketPointer;
+     L.depth = PsxRotAverage3((ScratchCorners *)&livewireSourceX, (TracedPoint *)L.farPoint, AT(TracedPoint *, (REF(L.task) + 4)), REF(&L.cue), &L.theClipFlags);
+     if (L.depth > 0) {

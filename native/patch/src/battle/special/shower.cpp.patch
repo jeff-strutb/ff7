@@ -1,0 +1,48 @@
+--- a/src/battle/special/shower.cpp
++++ b/src/battle/special/shower.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model and pictures of the enemy attack that pours poison over the
+  *      target.
+@@ -197,7 +198,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.ownTask) + 4)), (EffectScratchWork *)((char *)L.lastScale + 2), &L.curDepthFlag);
+-    L.lastScale[0] = L.ownTask->frame * 200 + 0x800;
++    L.lastScale[0] = FrameBy(L.ownTask->frame, 200) + 0x800;
+     L.ownMiddleScale = L.lastScale[0];
+     L.matrix = L.ownMiddleScale;
+     PsxRotMatrixYXZ((EffectScratchVector *)poisonShowerLightAngles, (PsxMatrix *)L.turnMatrix);
+@@ -205,7 +206,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    poisonShowerLightFade = L.ownTask->frame * 64;
++    poisonShowerLightFade = FrameBy(L.ownTask->frame, 64);
+     poisonShowerPacketPointer = DrawEffectModel((ModelDrawRequest *)&poisonShowerLightModel, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -239,10 +240,11 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     poisonShowerDropAnimation = GetSecondOfSet(2, poisonShowerSet);
+     poisonShowerDropTexture = GetSpriteOfSet(2, poisonShowerSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, 0);
+-    poisonShowerDropBlue = (task->frame < 22 ? 8 : 30 - task->frame) * 16;
++    poisonShowerDropBlue = (task->frame < 22 ? 8 : 30 - task->frame) * 16 - (task->frame < 22 ? 0 : PartNow(16));
+     poisonShowerDropGreen = poisonShowerDropBlue;
+     poisonShowerDropRed = poisonShowerDropGreen;
+     poisonShowerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&poisonShowerDropAnimation, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+@@ -331,6 +333,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
++    SceneTurns(&L.task->valueC);
+     poisonShowerBubbleAnimation = GetSecondOfSet(1, poisonShowerSet);
+     poisonShowerBubbleTexture = GetSpriteOfSet(1, poisonShowerSet);
+     poisonShowerWaterAnimation = GetSecondOfSet(3, poisonShowerSet);

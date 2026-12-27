@@ -525,6 +525,10 @@ int ff7_rand(void)
     return (int)(s_seed >> 16 & 0x7fff);
 }
 
+/* the scene of a battle draws between two of its steps without changing the row (gfx/scene_tick.cpp) */
+extern "C" uint32_t os_rand_state(void) { return s_seed; }
+extern "C" void os_rand_set(uint32_t seed) { s_seed = seed; }
+
 typedef int (*compare_fn)(int, int);           /* called by its address: it takes refs */
 
 static void swap(char *a, char *b, size_t n)
@@ -1136,7 +1140,8 @@ extern "C" void os_files_quick(quick_io *q)
 /* ---- time, threads, the end ---------------------------------------------------------------------- */
 int ff7_time(crt_ptr out)
 {
-    int t = (int)time(NULL);
+    const char *fixed = getenv("FF7_TIME");      /* for checks: the rolls begin the same in each run */
+    int t = fixed ? atoi(fixed) : (int)time(NULL);
     if (out.p)
         *(int *)out.p = t;
     return t;

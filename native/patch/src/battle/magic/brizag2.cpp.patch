@@ -1,0 +1,170 @@
+--- a/src/battle/magic/brizag2.cpp
++++ b/src/battle/magic/brizag2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* A colour with its code byte. The effects copy it as one record. */
+ #pragma pack(push, 1)
+@@ -588,17 +589,17 @@
+     L.lineLengthWord = PsxVectorNormal((EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+     L.lineLengthWord = PsxSquareRoot0(L.lineLengthWord) / 3 * 2;
+     L.swing[0] = 0;
+-    L.swing[1] = -(L.task->frame * 4) - 20;
++    L.swing[1] = -FrameBy(L.task->frame, 4) - 20;
+     L.ownAngleZ = 0;
+     PsxRotMatrix((EffectScratchVector *)L.swing, (PsxTurnMatrix *)L.matrix);
+     PsxApplyMatrixLV((PsxMatrix *)L.matrix, (EffectScratchWork *)&L.directionX, (EffectScratchWork *)&L.directionX);
+     L.farPoint[0] = L.task->x + (L.lineLengthWord * L.directionX >> 12);
+-    L.farPoint[1] = L.task->y + 224 - L.task->frame * 18;
++    L.farPoint[1] = L.task->y + 224 - FrameBy(L.task->frame, 18);
+     L.lineEndZHere = L.task->z + (L.lineLengthWord * L.aheadZ >> 12);
+     if (L.task->frame < 6) {
+-        L.brightness = L.task->frame * 21;
++        L.brightness = FrameBy(L.task->frame, 21);
+     } else if (L.task->frame >= 10) {
+-        L.brightness = 128 - (L.task->frame - 10) * 16;
++        L.brightness = WithinNow(128 - FrameBy(L.task->frame - 10, 16), 128);
+     } else {
+         L.brightness = 128;
+     }
+@@ -683,6 +684,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepZ);
+     L.curAngles[0] = 0;
+     L.curAngles[1] = 0;
+     L.turnZ = 0;
+@@ -944,6 +946,17 @@
+     return (PsxTexturedPacket *)work->packet;
+ }
+ 
++/* A piece is drawn where it was before the step, but with the turn that it has after it. */
++static void MoveIce3AllPiece(FlyingPiece *piece)
++{
++    SceneMoves(&piece->shiftX, &piece->shiftY, &piece->shiftZ);
++    SceneTurns(&piece->turnX, &piece->turnZ);
++    if (sceneQuarter) {
++        piece->turnX += piece->spinX;
++        piece->turnZ += piece->spinZ;
++    }
++}
++
+ /* WHAT IT DOES: Moves and draws the pieces of ice that are textured triangles.
+  * HOW: Takes the corners from the middle of the piece, which stands in its record. The piece
+  *      turns about x and z and flies; the fall grows by a sixteenth each frame. Each piece gets
+@@ -973,6 +986,7 @@
+         if (record->gone) {
+             continue;
+         }
++        MoveIce3AllPiece(record);
+         *(Block8 *)((char *)work + 216) = *(Block8 *)record;
+         *(Block8 *)((char *)work + 184) = *(Block8 *)(AT(char *, points) + faceWords->cornerA);
+         work->corner1Y -= work->pivotX;
+@@ -1055,6 +1069,7 @@
+         if (record->gone) {
+             continue;
+         }
++        MoveIce3AllPiece(record);
+         *(Block8 *)((char *)work + 216) = *(Block8 *)record;
+         *(Block8 *)((char *)work + 184) = *(Block8 *)(AT(char *, points) + faceWords->cornerA);
+         work->corner1Y -= work->pivotX;
+@@ -1142,6 +1157,7 @@
+         if (piece->gone) {
+             continue;
+         }
++        MoveIce3AllPiece(piece);
+         *(Block8 *)((char *)work + 216) = *(Block8 *)piece;
+         *(Block8 *)((char *)work + 184) = *(Block8 *)(AT(char *, points) + faceWords->cornerA);
+         work->corner1Y -= work->pivotX;
+@@ -1223,6 +1239,7 @@
+         if (piece->gone) {
+             continue;
+         }
++        MoveIce3AllPiece(piece);
+         *(Block8 *)((char *)work + 216) = *(Block8 *)piece;
+         *(Block8 *)((char *)work + 184) = *(Block8 *)(AT(char *, points) + faceWords->cornerA);
+         work->corner1Y -= work->pivotX;
+@@ -1306,6 +1323,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.curAngles[0] = 0;
+     L.curAngles[1] = 0;
+     L.turnZ = 0;
+@@ -1374,6 +1392,7 @@
+     } L;
+ 
+     L.theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theTask->stepZ);
+     L.curTurn[0] = 0xfc00;
+     L.curTurn[1] = 0;
+     L.turnZ = 0;
+@@ -1396,7 +1415,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.theTask->frame >= 4) {
+-        L.request->fade = (L.theTask->frame - 4) * 512;
++        L.request->fade = WithinNow(FrameBy(L.theTask->frame - 4, 512), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     ice3AllPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, ice3AllPacketPointer);
+@@ -1498,6 +1517,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.thisAngles[0] = L.task->stepX;
+     L.thisAngles[1] = L.task->stepY;
+     L.angleZ = 0;
+@@ -1565,6 +1585,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.thisAngles[0] = L.task->stepX;
+     L.thisAngles[1] = L.task->stepY;
+     L.angleZ = 0;
+@@ -1590,7 +1611,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame >= L.task->valueD) {
+-        L.request->fade -= (L.task->frame - L.task->valueD) * 21;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.task->frame - L.task->valueD, 21), 128);
+     }
+     L.request->model = GetDrawingOfSet(6, ice3AllSet);
+     ice3AllPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, ice3AllPacketPointer);
+@@ -1679,6 +1700,7 @@
+     int oneAngle;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     work = (EffectScratchWork *)GetScratchpad(0);
+     *(Block16 *)((char *)work + 128) = *(Block16 *)((char *)task + 12);
+     oneAngle = AngleBetweenVectors((ScaleWork *)ice3AllUpward, AT(ScaleWork *, (REF(work) + 128)), AT(EffectScratchWork *, (REF(work) + 144)));
+@@ -1747,6 +1769,8 @@
+     int blackness;
+ 
+     taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&taskNow->y);
++    SceneMoves(&taskNow->valueA);
+     workHere = (Ice3RibbonWork *)GetScratchpad(0);
+     myUpperQuad = GetPrimitiveBuffer();
+     workHere->ribbonTurnX = 0;
+@@ -1775,12 +1799,12 @@
+     workHere->middleEndColour = ice3AllRibbonMiddleEndColours[taskNow->otherActor];
+     workHere->middlePeakColour = ice3AllRibbonMiddlePeakColours[taskNow->otherActor];
+     if (taskNow->frame >= taskNow->valueC) {
+-        blackness = 0x1000 / taskNow->stepC * (taskNow->frame - taskNow->valueC);
++        blackness = WithinNow(FrameBy(taskNow->frame - taskNow->valueC, 0x1000 / taskNow->stepC), 0x1000);
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour3(AT(ColourBytes *, (REF(workHere) + 124)), AT(ColourBytes *, (REF(workHere) + 128)), AT(ColourBytes *, (REF(workHere) + 132)), blackness, AT(ColourBytes *, (REF(workHere) + 124)), AT(ColourBytes *, (REF(workHere) + 128)), AT(ColourBytes *, (REF(workHere) + 132)));
+         PsxDpqColour(AT(ColourBytes *, (REF(workHere) + 136)), blackness, AT(ColourBytes *, (REF(workHere) + 136)));
+     } else if (taskNow->frame < 6) {
+-        blackness = 0x1000 - taskNow->frame * 682;
++        blackness = 0x1000 - FrameBy(taskNow->frame, 682);
+         PsxSetFarColour(0, 0, 0);
+         PsxDpqColour3(AT(ColourBytes *, (REF(workHere) + 124)), AT(ColourBytes *, (REF(workHere) + 128)), AT(ColourBytes *, (REF(workHere) + 132)), blackness, AT(ColourBytes *, (REF(workHere) + 124)), AT(ColourBytes *, (REF(workHere) + 128)), AT(ColourBytes *, (REF(workHere) + 132)));
+         PsxDpqColour(AT(ColourBytes *, (REF(workHere) + 136)), blackness, AT(ColourBytes *, (REF(workHere) + 136)));

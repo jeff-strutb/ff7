@@ -1,0 +1,120 @@
+--- a/src/battle/limit2/meikyo.cpp
++++ b/src/battle/limit2/meikyo.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "kept.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of Clear Tranquil into the battle's drawings,
+  *      unless they are there already.
+@@ -108,6 +110,9 @@
+     }
+ }
+ 
++/* The particles as the last step has drawn them: the places of those that end are taken again in the same step. */
++static KEPT ClearTranquilParticle clearTranquilParticlesDrawn[300];
++
+ /* WHAT IT DOES: Draws and moves all particles of Clear Tranquil.
+  * HOW: Kind 1 is a streak, kind 2 a drop; 0 is a free place.
+  * Entry: none.
+@@ -118,8 +123,11 @@
+     s16 index;
+     ClearTranquilParticle *particle;
+ 
++    if (!sceneBetween) {
++        ff7_copy(clearTranquilParticlesDrawn, clearTranquilParticles, sizeof clearTranquilParticlesDrawn);
++    }
+     index = 0;
+-    for (particle = (ClearTranquilParticle *)&clearTranquilParticles[0].kind; index < 300; index++, particle++) {
++    for (particle = sceneBetween ? clearTranquilParticlesDrawn : (ClearTranquilParticle *)&clearTranquilParticles[0].kind; index < 300; index++, particle++) {
+         switch (particle->kind) {
+         case 1:
+             UpdateClearTranquilStreak(particle);
+@@ -138,10 +146,15 @@
+ /* @implements 0x004B491E ff7 UpdateClearTranquilDrop */
+ void UpdateClearTranquilDrop(ClearTranquilParticle *drop)
+ {
++    PsxShortVector place;
++
++    place.x = drop->x + PartNow(drop->motionX);
++    place.y = drop->y + PartNow(drop->motionY);
++    place.z = drop->z + PartNow(drop->motionZ);
+     clearTranquilDropSprite = GetSecondOfSet(2, clearTranquilDrawings);
+     clearTranquilDropTexture = GetSpriteOfSet(2, clearTranquilDrawings);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(drop) + 4)), 0x800, 0);
+-    clearTranquilDropBlue = 128 - drop->age * 8;
++    PlaceScaledBillboard((EffectScratchVector *)&place, 0x800, 0);
++    clearTranquilDropBlue = 128 - FrameBy(drop->age, 8);
+     clearTranquilDropGreen = clearTranquilDropBlue;
+     clearTranquilDropRed = clearTranquilDropGreen;
+     clearTranquilPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&clearTranquilDropSprite, battleOrderingTable + 112, 12, clearTranquilPacket);
+@@ -188,11 +201,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrixNow);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrixNow);
+     UpdateGteMatrices();
+-    L.outerDistance = (10 - streak->age) * 600;
++    L.outerDistance = (10 - streak->age) * 600 - PartNow(600);
+     L.outerEnd[1] = 0;
+     L.outerEnd[0] = L.outerEnd[1];
+     PsxRotTransSV((EffectScratchVector *)L.outerEnd, (EffectScratchVector *)L.outerEnd, &L.projectionFlagsNow);
+-    L.curInnerDistance = (10 - streak->age) * 200;
++    L.curInnerDistance = (10 - streak->age) * 200 - PartNow(200);
+     L.innerEnd[1] = 0;
+     L.innerEnd[0] = L.innerEnd[1];
+     PsxRotTransSV((EffectScratchVector *)L.innerEnd, (EffectScratchVector *)L.innerEnd, &L.projectionFlagsNow);
+@@ -233,9 +246,8 @@
+  *      bursts.
+  * HOW: The ball and its picture on the ground are drawn 3 above the ground with the same
+  *      matrix; they grow evenly and fade to black. For 20 frames streaks run to the target, six
+- *      a frame at first and one at the end; the result of the search for a free place is not
+- *      tested there. On frame 35 two rings of 16 drops, leaning 45 degrees to either side, fly
+- *      off. The task ends at 40.
++ *      a frame at first and one at the end. On frame 35 two rings of 16 drops, leaning 45
++ *      degrees to either side, fly off. The task ends at 40.
+  * Entry: the task slot that is running.
+  * Exit: nothing. */
+ /* @implements 0x004B4C11 ff7 UpdateClearTranquilBall */
+@@ -265,7 +277,7 @@
+ 
+     L.taskUsed = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     PsxRotMatrix((EffectScratchVector *)clearTranquilBallTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.taskUsed->valueD * L.taskUsed->frame;
++    L.scaleZ = FrameBy(L.taskUsed->frame, L.taskUsed->valueD);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -276,11 +288,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrixRoom);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetFarColour(0, 0, 0);
+-    clearTranquilBallFade = L.taskUsed->frame * 100;
++    clearTranquilBallFade = FrameBy(L.taskUsed->frame, 100);
+     clearTranquilBallRequest = GetDrawingOfSet(0, clearTranquilDrawings);
+     clearTranquilPacket = DrawEffectModel((ModelDrawRequest *)&clearTranquilBallRequest, battleOrderingTable + 112, 12, clearTranquilPacket);
+     PsxRotMatrix((EffectScratchVector *)clearTranquilBallTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.taskUsed->valueD * L.taskUsed->frame;
++    L.scaleZ = FrameBy(L.taskUsed->frame, L.taskUsed->valueD);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -297,12 +309,14 @@
+         if (L.taskUsed->frame < 20) {
+             for (L.theIndex = 0; L.theIndex < (20 - L.taskUsed->frame) / 4 + 1; L.theIndex++) {
+                 L.oneStarted = TakeClearTranquilParticle(1);
+-                L.oneStarted->x = L.taskUsed->x;
+-                L.oneStarted->y = L.taskUsed->y;
+-                L.oneStarted->z = L.taskUsed->z;
+-                L.oneStarted->motionX = ff7_rand() % 0x1000;
+-                L.oneStarted->motionY = ff7_rand() % 0x1000;
+-                L.oneStarted->motionZ = 0;
++                if (L.oneStarted) {
++                    L.oneStarted->x = L.taskUsed->x;
++                    L.oneStarted->y = L.taskUsed->y;
++                    L.oneStarted->z = L.taskUsed->z;
++                    L.oneStarted->motionX = ff7_rand() % 0x1000;
++                    L.oneStarted->motionY = ff7_rand() % 0x1000;
++                    L.oneStarted->motionZ = 0;
++                }
+             }
+         }
+         if (L.taskUsed->frame == 35) {

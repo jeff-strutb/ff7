@@ -1,0 +1,157 @@
+--- a/src/battle/special/pink.cpp
++++ b/src/battle/special/pink.cpp
+@@ -1,4 +1,17 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
++
++/* How far a ring is from the way at its age. In 32 bits the widest rings ran over late in the effect and leapt away. */
++static int PinkRingWay(int side, int age, int spread)
++{
++    return (int)((((long long)side * age + PartNow(side)) / 20) * spread >> 20);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that blows pink rings and
+  *      hearts at the targets.
+@@ -87,6 +100,7 @@
+     s16 direction;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&pinkScreenLight);
+     battlePacketPointer = AddScreenColour(pinkScreenLight, 0, pinkScreenLight);
+     if (battlePaused) {
+     } else {
+@@ -158,6 +172,7 @@
+     MovingEffectTask *ownTask;
+ 
+     ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&ownTask->stepD);
+     DrawPinkRings(ownTask);
+     if (battlePaused) {
+     } else {
+@@ -234,6 +249,8 @@
+         SLOT s16 theI;
+         SLOT int unusedKept;
+     } L;
++    int age;
++    int angle;
+ 
+     pinkRingAnimation = GetSecondOfSet(2, pinkHeartsSet);
+     pinkRingTexture = GetSpriteOfSet(2, pinkHeartsSet);
+@@ -244,22 +261,25 @@
+     *(int *)((char *)L.shiftZ + 2) = 0;
+     *(int *)((char *)L.matrixShift + 6) = *(int *)((char *)L.shiftZ + 2);
+     *(int *)((char *)L.matrixShift + 2) = *(int *)((char *)L.matrixShift + 6);
++    SceneKeeps(pinkRings, 200 * sizeof *pinkRings);
+     L.theI = 0;
+     for (L.shownCount = 0; L.theI < 200; L.theI++) {
+         if (pinkRings[L.theI].used) {
++            age = pinkRings[L.theI].age;
++            angle = pinkRings[L.theI].angle - PartNow(128);
+             L.shownCount++;
+-            L.ringPlace[0] = PsxCos(pinkRings[L.theI].angle) * pinkRings[L.theI].radius * pinkRings[L.theI].age / 20 * (ringTask->stepD + 256) >> 20;
+-            L.ringPlace[1] = PsxSin(pinkRings[L.theI].angle) * pinkRings[L.theI].radius * pinkRings[L.theI].age / 20 * (ringTask->stepD + 256) >> 20;
++            L.ringPlace[0] = PinkRingWay(PsxCos(angle) * pinkRings[L.theI].radius, age, ringTask->stepD + 256);
++            L.ringPlace[1] = PinkRingWay(PsxSin(angle) * pinkRings[L.theI].radius, age, ringTask->stepD + 256);
+             L.placeZ = 0;
+             PsxSetRotMatrix((PsxTurnMatrix *)L.thisWayMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.thisWayMatrix);
+             PsxRotTransSV((EffectScratchVector *)L.ringPlace, (EffectScratchVector *)L.ringPlace, &L.depthFlag);
+-            L.ringPlace[0] += ringTask->x + ringTask->stepX * pinkRings[L.theI].age;
+-            L.ringPlace[1] += ringTask->y + ringTask->stepY * pinkRings[L.theI].age;
+-            L.placeZ += ringTask->z + ringTask->stepZ * pinkRings[L.theI].age;
+-            L.light = pinkRings[L.theI].age < 17 ? 8 : 25 - pinkRings[L.theI].age;
+-            PlaceScaledBillboard((EffectScratchVector *)L.ringPlace, pinkRings[L.theI].age * 64 + 0x800, 0);
+-            pinkRingBlue = L.light * 16;
++            L.ringPlace[0] += ringTask->x + FrameBy(age, ringTask->stepX);
++            L.ringPlace[1] += ringTask->y + FrameBy(age, ringTask->stepY);
++            L.placeZ += ringTask->z + FrameBy(age, ringTask->stepZ);
++            L.light = age < 17 ? 8 : 25 - age;
++            PlaceScaledBillboard((EffectScratchVector *)L.ringPlace, FrameBy(age, 64) + 0x800, 0);
++            pinkRingBlue = L.light * 16 - (age < 17 ? 0 : PartNow(16));
+             pinkRingGreen = pinkRingBlue;
+             pinkRingRed = pinkRingGreen;
+             pinkHeartsPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pinkRingAnimation, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+@@ -286,10 +306,10 @@
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     pinkSwirlModel = GetDrawingOfSet(0, pinkHeartsSet);
+-    L.taskNow->stepX = -L.taskNow->frame * 128;
++    L.taskNow->stepX = -FrameBy(L.taskNow->frame, 128);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.taskNow) + 12)), (PsxMatrix *)L.modelMatrix);
+     pinkSwirlScaleY = L.taskNow->valueD;
+-    pinkSwirlScaleZ = (L.taskNow->stepD + 256) * 0x1a00 >> 8;
++    pinkSwirlScaleZ = (L.taskNow->stepD + 256) * 0x1a00 + PartNow(10 * 0x1a00) >> 8;
+     pinkSwirlScaleX = pinkSwirlScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&pinkSwirlScaleX);
+     *(int *)((char *)L.shift + 2) = L.taskNow->x;
+@@ -298,7 +318,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    pinkSwirlFade = pinkSwirlLight * 16;
++    pinkSwirlFade = LightNow(pinkSwirlLight, L.taskNow->frame < 8 ? 1 : L.taskNow->frame > 37 ? -1 : 0, 16);
+     pinkHeartsPacketPointer = DrawEffectModel((ModelDrawRequest *)&pinkSwirlModel, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -351,7 +371,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.ownTask) + 4)), (EffectScratchWork *)((char *)L.lastScale + 2), &L.curDepthFlag);
+-    L.lastScale[0] = L.ownTask->frame * 240 + 0x800;
++    L.lastScale[0] = FrameBy(L.ownTask->frame, 240) + 0x800;
+     L.ownMiddleScale = L.lastScale[0];
+     L.matrix = L.ownMiddleScale;
+     PsxRotMatrixYXZ((EffectScratchVector *)pinkTargetLightAngles, (PsxMatrix *)L.turnMatrix);
+@@ -359,7 +379,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    pinkTargetLightFade = L.ownTask->frame * 100;
++    pinkTargetLightFade = FrameBy(L.ownTask->frame, 100);
+     pinkHeartsPacketPointer = DrawEffectModel((ModelDrawRequest *)&pinkTargetLightModel, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -412,6 +432,7 @@
+     s16 *taskState;
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
++    SceneKeeps(pinkParticles, 150 * 32);
+     heart = (PinkParticleHead *)pinkParticles;
+     for (pinkParticleNumber = 0; pinkParticleNumber < 150; pinkParticleNumber++) {
+         if (heart->state == 1) {
+@@ -423,7 +444,7 @@
+         }
+         heart += 8;
+     }
+-    if (pinkHeartsDone == 1) {
++    if (pinkHeartsDone == 1 && !sceneBetween) {
+         *taskState = 0xffff;
+     }
+ }
+@@ -442,14 +463,19 @@
+         SLOT int heartSprite;
+         SLOT ref<PinkParticle> particle;
+     } L;
++    int age;
+ 
+     L.particle = AT(PinkParticle *, (pinkParticleNumber * 32 + REF(pinkParticles)));
++    age = L.particle->age;
++    L.particle->x += PartNow(L.particle->stepX);
++    L.particle->y += PartNow(L.particle->stepY);
++    L.particle->z += PartNow(L.particle->stepZ);
+     L.firstSprite = 3;
+     L.heartSprite = 4;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.particle) + 4)), L.particle->kind * 0x800 + 0x800, 0);
+     pinkParticleAnimation = GetSecondOfSet(*(int *)((char *)&L.firstSprite + L.particle->kind * 4), pinkHeartsSet);
+     pinkParticleTexture = GetSpriteOfSet(*(int *)((char *)&L.firstSprite + L.particle->kind * 4), pinkHeartsSet);
+-    pinkParticleBlue = (L.particle->age < 22 ? 8 : 30 - L.particle->age) * 16;
++    pinkParticleBlue = (age < 22 ? 8 : 30 - age) * 16 - (age < 22 ? 0 : PartNow(16));
+     pinkParticleGreen = pinkParticleBlue;
+     pinkParticleRed = pinkParticleGreen;
+     pinkHeartsPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pinkParticleAnimation, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);

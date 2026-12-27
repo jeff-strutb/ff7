@@ -1,0 +1,187 @@
+--- a/src/battle/limit3/c_m.cpp
++++ b/src/battle/limit3/c_m.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of Cosmo Memory, the last limit break of Red
+  *      XIII.
+@@ -182,6 +183,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&cosmoMemoryScreenRed, &cosmoMemoryScreenGreen, &cosmoMemoryScreenBlue);
+     battlePacketPointer = AddScreenColour(cosmoMemoryScreenRed, cosmoMemoryScreenGreen, cosmoMemoryScreenBlue);
+     if (battlePaused) {
+     } else {
+@@ -221,7 +223,7 @@
+     cosmoMemoryFlashModel = GetDrawingOfSet(4, cosmoMemoryDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)cosmoMemoryFlashAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)cosmoMemoryDirectionMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZNow = L.task->frame * 0x5dc;
++    L.scaleZNow = FrameBy(L.task->frame, 0x5dc);
+     L.heightY = L.scaleZNow;
+     L.widthX = L.heightY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.widthX);
+@@ -232,7 +234,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    cosmoMemoryFlashFade = L.task->frame * 256;
++    cosmoMemoryFlashFade = FrameBy(L.task->frame, 256);
+     cosmoMemoryPacketPointer = DrawEffectModel((ModelDrawRequest *)&cosmoMemoryFlashModel, battleOrderingTable + 112, 12, cosmoMemoryPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -265,7 +267,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     cosmoMemoryRingModel = GetDrawingOfSet(14, cosmoMemoryDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)cosmoMemoryRingAngles, (PsxMatrix *)L.turnMatrix);
+-    L.scaleZNow = L.task->frame * 0x7d0;
++    L.scaleZNow = FrameBy(L.task->frame, 0x7d0);
+     L.heightY = L.scaleZNow;
+     L.widthX = L.heightY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.widthX);
+@@ -276,7 +278,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    cosmoMemoryRingFade = L.task->frame * 256;
++    cosmoMemoryRingFade = FrameBy(L.task->frame, 256);
+     cosmoMemoryPacketPointer = DrawEffectModel((ModelDrawRequest *)&cosmoMemoryRingModel, battleOrderingTable + 112, 12, cosmoMemoryPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -328,7 +330,7 @@
+     L.eighthModel = 13;
+     PsxRotMatrixYXZ((EffectScratchVector *)cosmoMemoryWaveAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)cosmoMemoryDirectionMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = 0x5000 - L.current->frame * 600;
++    L.scaleZ = 0x5000 - FrameBy(L.current->frame, 600);
+     L.scaleX = L.scaleZ;
+     L.curScaleY = 0x4000;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -340,6 +342,9 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetFarColour(0, 0, 0);
+     cosmoMemoryWaveFade = 0x1000 - cosmoMemoryWaveLight * 256;
++    if (sceneQuarter && L.current->frame >= 22) {        /* the last step has taken the light down already */
++        cosmoMemoryWaveFade += PartNow(256) - 256;
++    }
+     cosmoMemoryWaveModel = GetDrawingOfSet(5, cosmoMemoryDrawings);
+     cosmoMemoryPacketPointer = DrawEffectModel((ModelDrawRequest *)&cosmoMemoryWaveModel, battleOrderingTable + 112, 12, cosmoMemoryPacketPointer);
+     cosmoMemoryWaveModel = GetDrawingOfSet(*(int *)((char *)&L.waveModelAUsed + (L.current->frame % 8) * 4), cosmoMemoryDrawings);
+@@ -400,7 +405,7 @@
+     L.theBlastModelG = 25;
+     L.eighthModel = 26;
+     PsxRotMatrixYXZ((EffectScratchVector *)cosmoMemoryBlastAngles, (PsxMatrix *)L.turnMatrix);
+-    L.scaleZ = L.current->frame * 400 + 0x1000;
++    L.scaleZ = FrameBy(L.current->frame, 400) + 0x1000;
+     L.scaleX = L.scaleZ;
+     L.curScaleY = 0x7f00;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -411,7 +416,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.cameraMatrixHere);
+     PsxSetTransMatrix((PsxMatrixNode *)L.cameraMatrixHere);
+     PsxSetFarColour(0, 0, 0);
+-    cosmoMemoryBlastFade = L.current->frame * 68;
++    cosmoMemoryBlastFade = FrameBy(L.current->frame, 68);
+     cosmoMemoryBlastModel = GetDrawingOfSet(27, cosmoMemoryDrawings);
+     cosmoMemoryPacketPointer = DrawEffectModel((ModelDrawRequest *)&cosmoMemoryBlastModel, battleOrderingTable + 112, 12, cosmoMemoryPacketPointer);
+     cosmoMemoryBlastModel = GetDrawingOfSet(*(int *)((char *)&L.myBlastModelA + (L.current->frame % 8) * 4), cosmoMemoryDrawings);
+@@ -494,6 +499,8 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->y);
++    SceneTurns(&L.effect->valueC);
+     L.rock_model_a_used = 15;
+     L.rockModelBUsed = 16;
+     L.rockModelCValue = 17;
+@@ -554,6 +561,7 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
++    SceneMoves(&cosmoMemoryBallSize);
+     cosmoMemoryGlowAnimation = GetSecondOfSet(30, cosmoMemoryDrawings);
+     cosmoMemoryGlowTexture = GetSpriteOfSet(30, cosmoMemoryDrawings);
+     L.scaleZNow = cosmoMemoryBallSize;
+@@ -631,6 +639,7 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
+     cosmoMemoryRayModel = GetDrawingOfSet(3, cosmoMemoryDrawings);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.current) + 12)), (PsxMatrix *)L.modelMatrix);
+     PsxRotMatrixYXZ((EffectScratchVector *)cosmoMemoryRayAngles, (PsxMatrix *)L.otherMatrix);
+@@ -675,7 +684,7 @@
+     cosmoMemorySparkTexture = GetBattleTexture(3, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     cosmoMemorySparkFrame = task->frame ? 1 : 0;
+-    cosmoMemorySparkBlue = 128 - task->frame * 16;
++    cosmoMemorySparkBlue = 128 - FrameBy(task->frame, 16);
+     cosmoMemorySparkGreen = cosmoMemorySparkBlue;
+     cosmoMemorySparkRed = cosmoMemorySparkGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&cosmoMemorySparkAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -716,18 +725,19 @@
+     } L;
+ 
+     L.current = &effectTasks[currentEffectTask];
++    SceneMoves(&cosmoMemoryLightsSize);
+     cosmoMemoryLightAnimation = GetSecondOfSet(28, cosmoMemoryDrawings);
+     cosmoMemoryLightTexture = GetSpriteOfSet(28, cosmoMemoryDrawings);
+     L.scaleZ = cosmoMemoryLightsSize;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+-    L.shift = L.current->frame * 128;
++    L.shift = FrameBy(L.current->frame, 128);
+     for (L.curRing = 0; L.curRing < 3; L.curRing++) {
+         for (L.iHeld = 0; L.iHeld < 16; L.iHeld++) {
+             L.place[0] = PsxCos(L.iHeld * 256 + L.shift) * 600 >> 12;
+             L.place[1] = PsxSin(L.iHeld * 256 + L.shift) * 600 >> 12;
+             L.lightZNow = 0;
+-            L.turns[0] = L.current->frame * 64;
++            L.turns[0] = FrameBy(L.current->frame, 64);
+             L.turns[1] = L.curRing * 0x555;
+             L.angleZ = 0;
+             PsxRotMatrix((EffectScratchVector *)L.turns, (PsxTurnMatrix *)L.matrixNow);
+@@ -793,16 +803,19 @@
+     cosmoMemoryStarsTexture = GetSpriteOfSet(28, cosmoMemoryDrawings);
+     PsxSetFarColour(0, 0, 0);
+     cosmoMemoryStarsFade = 0x1000 - cosmoMemoryStarsLight * 256;
++    if (sceneQuarter && L.current->frame < 16) {         /* the last step has brought the light up already */
++        cosmoMemoryStarsFade += 256 - PartNow(256);
++    }
+     for (L.iNow = 0; L.iNow < 3; L.iNow++) {
+-        L.scaleZ = 0x1000 - L.current->frame * 40;
++        L.scaleZ = 0x1000 - FrameBy(L.current->frame, 40);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         L.place[0] = 0;
+         L.place[1] = 0;
+         L.layerPlaceZNow = (L.iNow - 1) * 800;
+         L.angleZ = 0;
+-        L.turns[1] = L.current->frame * 16 + 0x400;
+-        L.turns[0] = L.current->frame * 16;
++        L.turns[1] = FrameBy(L.current->frame, 16) + 0x400;
++        L.turns[0] = FrameBy(L.current->frame, 16);
+         PsxRotMatrixYXZ((EffectScratchVector *)L.turns, (PsxMatrix *)L.matrixNow);
+         PsxScaleMatrix((PsxMatrix *)L.matrixNow, (ScaleWork *)&L.scaleX);
+         *(int *)((char *)L.placeXY + 2) = L.current->x;
+@@ -811,14 +824,14 @@
+         PsxSetRotMatrix((PsxTurnMatrix *)L.matrixNow);
+         PsxSetTransMatrix((PsxMatrixNode *)L.matrixNow);
+         PsxRotTransSV((EffectScratchVector *)L.place, (EffectScratchVector *)L.place, &L.theClipFlags);
+-        cosmoMemoryLayerSpin = L.current->frame * ((L.iNow + 1) * 16 + 32);
++        cosmoMemoryLayerSpin = FrameBy(L.current->frame, (L.iNow + 1) * 16 + 32);
+         PsxRotMatrix((EffectScratchVector *)cosmoMemoryLayerAngles, (PsxTurnMatrix *)L.otherMatrixNow);
+         L.angleZ = 0;
+-        L.turns[1] = L.current->frame * 16 + 0x400;
+-        L.turns[0] = L.current->frame * 16;
++        L.turns[1] = FrameBy(L.current->frame, 16) + 0x400;
++        L.turns[0] = FrameBy(L.current->frame, 16);
+         PsxRotMatrixYXZ((EffectScratchVector *)L.turns, (PsxMatrix *)L.matrixNow);
+         PsxMulMatrix0((PsxMatrix *)L.matrixNow, (PsxMatrix *)L.otherMatrixNow, (PsxTurnMatrix *)L.matrixNow);
+-        L.scaleZ = 0x7f00 - L.current->frame * 270;
++        L.scaleZ = 0x7f00 - FrameBy(L.current->frame, 270);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.matrixNow, (ScaleWork *)&L.scaleX);

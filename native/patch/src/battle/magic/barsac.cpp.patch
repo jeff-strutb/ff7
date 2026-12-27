@@ -1,0 +1,43 @@
+--- a/src/battle/magic/barsac.cpp
++++ b/src/battle/magic/barsac.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the spell Berserk.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -142,7 +143,7 @@
+     L.pictureNumber = L.task->frame & 3;
+     berserkAuraScroll = (L.pictureNumber & 1) * 128;
+     berserkAuraPage = (L.pictureNumber & 2) >> 1 | 0x20;
+-    berserkAuraTurnY = L.task->frame * 80 & 0xfff;
++    berserkAuraTurnY = FrameBy(L.task->frame, 80) & 0xfff;
+     if (L.task->frame < 0) {
+         L.scaleZ = (L.task->frame << 12) / 0;
+         L.curScaleY = L.scaleZ;
+@@ -155,7 +156,7 @@
+     if (L.task->frame < 12) {
+         berserkAuraFade = 128;
+     } else {
+-        berserkAuraFade = 128 - (L.task->frame - 12) * 128 / 10;
++        berserkAuraFade = 128 - FrameBy(L.task->frame - 12, 128) / 10;
+     }
+     PsxSetFarColour(0, 0, 0);
+     PsxRotMatrixYXZ((EffectScratchVector *)berserkAuraTurn, (PsxMatrix *)L.auraMatrix);
+@@ -207,7 +208,7 @@
+         L.colourBytes[1] = L.colourBytes[2];
+         L.colourBytes[0] = L.colourBytes[1];
+     } else {
+-        L.colourBytes[2] = 128 - (L.lightning->frame - 12) * 128 / 5;
++        L.colourBytes[2] = 128 - FrameBy(L.lightning->frame - 12, 128) / 5;
+         L.colourBytes[1] = L.colourBytes[2];
+         L.colourBytes[0] = L.colourBytes[1];
+     }
+@@ -239,6 +240,7 @@
+     } L;
+ 
+     L.puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.puff->z, &L.puff->valueA, &L.puff->stepX);
+     L.animationAt = 0;
+     L.texture = 0;
+     L.colourBytes[0] = 128;

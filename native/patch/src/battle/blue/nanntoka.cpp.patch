@@ -1,0 +1,108 @@
+--- a/src/battle/blue/nanntoka.cpp
++++ b/src/battle/blue/nanntoka.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Pandora's Box, unless they are loaded
+  *      already.
+@@ -368,6 +369,8 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.effect->x, &L.effect->y, &L.effect->z);
++    SceneTurns(&L.effect->valueC);
+     L.turns[0] = 0x400;
+     L.turns[1] = L.effect->valueC;
+     L.angleZ = 0;
+@@ -429,6 +432,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
++    SceneTurns(&L.task->valueC, &L.task->valueD);
+     L.turns[0] = L.task->valueC;
+     L.turns[1] = L.task->valueD;
+     L.angleZ = 0;
+@@ -490,6 +495,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX, &L.task->stepZ);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepZ;
+     L.angleZ = L.task->stepX;
+@@ -698,6 +704,7 @@
+     int column;
+     int row;
+     PsxShadedQuad *quad;
++    const int back = sceneQuarter ? SCENE_TICKS - sceneQuarter : 0;   /* the quarters until the next beat */
+ 
+     work->corner0X = 0xfff0;
+     work->corner0Y = 0xfff0;
+@@ -712,6 +719,7 @@
+     work->corner3Y = 16;
+     work->corner3Z = 0;
+     for (row = 0; row < 15; row++) {
++        SceneTurns(&pandorasBoxAngles[row].x, &pandorasBoxAngles[row].y, &pandorasBoxAngles[row].z);
+         PsxRotMatrix(AT(EffectScratchVector *, (REF(&pandorasBoxAngles[0].x) + row * 8)), AT(PsxTurnMatrix *, (REF(work) + row * 30 + 78)));
+         if (!battlePaused) {
+             pandorasBoxAngles[row].x += pandorasBoxSpins[row].x;
+@@ -725,6 +733,11 @@
+             work->placeX = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24) * 4;
+             work->placeY = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 2) * 4;
+             work->placeZ = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 4);
++            if (back) {                          /* the tiles are already where the next beat sees them */
++                work->placeX -= *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 8) * back;
++                work->placeY -= (*(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 10) - 5) * back;
++                work->placeZ -= *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 12) * 16 / 15 * back / SCENE_TICKS;
++            }
+             PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 6) * 30 + 78)));
+             PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 48)));
+             UpdateGteMatrices();
+@@ -791,6 +804,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
+     L.turns[0] = 0;
+     L.turns[1] = 0;
+     L.angleZ = 0;
+@@ -949,6 +963,7 @@
+     UpdateGteMatrices();
+     L.myLine = (PsxTexturedPacket *)GetPrimitiveBuffer();
+     for (L.streak = 0; L.streak < 300; L.streak++) {
++        SceneMoves(&pandorasBoxStreaks[L.streak].age);         /* below 10 between if it was not shown on the beat */
+         if (!pandorasBoxStreaks[L.streak].age) {
+             continue;
+         }
+@@ -961,6 +976,7 @@
+             }
+             continue;
+         }
++        SceneMoves(&pandorasBoxStreaks[L.streak].x, &pandorasBoxStreaks[L.streak].y, &pandorasBoxStreaks[L.streak].z, &pandorasBoxStreaks[L.streak].length);
+         *(Block8 *)((char *)work + 16) = *(Block8 *)((char *)pandorasBoxStreaks + L.streak * 20);
+         work->wayX = work->farX - work->headX;
+         work->wayY = work->farY - work->headY;
+@@ -976,12 +992,16 @@
+         if (L.cornerW > 0.0f) {
+             L.screenX = L.cornerX / L.cornerW;
+             L.screenYValue = L.cornerY / L.cornerW;
+-            if (L.screenX < -80.0f || (L.screenX > 720.0f || (L.screenYValue < -80.0f || (L.screenYValue > 400.0f || work->projectionFlags & 0x60000)))) {
++            if (!sceneQuarter && (L.screenX < -80.0f || (L.screenX > 720.0f || (L.screenYValue < -80.0f || (L.screenYValue > 400.0f || work->projectionFlags & 0x60000))))) {
++                if (!sceneBetween) {
++                    pandorasBoxStreaks[L.streak].age = 0;
++                }
++                continue;
++            }
++        } else {
++            if (!sceneBetween) {
+                 pandorasBoxStreaks[L.streak].age = 0;
+-                continue;
+-            }
+-        } else {
+-            pandorasBoxStreaks[L.streak].age = 0;
++            }
+             continue;
+         }
+         GteLoadVertex0(AT(ScratchCorners *, (REF(work) + 24)));

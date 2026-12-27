@@ -1,0 +1,71 @@
+--- a/src/battle/magic/stop.cpp
++++ b/src/battle/magic/stop.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the three models of the spell Stop.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -172,6 +173,8 @@
+     } L;
+ 
+     L.clockFace = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.clockFace->stepX);
++    SceneMoves(&L.clockFace->valueC);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.clockFace->stepY;
+     L.angleZ = L.clockFace->stepX;
+@@ -187,7 +190,7 @@
+     *(int *)((char *)L.matrixShiftHere + 2) += L.clockFace->x;
+     *(int *)((char *)L.shiftYZSpace + 2) += L.clockFace->y;
+     *(int *)((char *)L.shiftYZSpace + 6) += L.clockFace->z;
+-    L.scaleZ = L.clockFace->valueC;
++    L.scaleZ = WithinNow(L.clockFace->valueC, 0x7fff);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.curMatrix, (ScaleWork *)&L.scaleX);
+@@ -258,6 +261,8 @@
+             L.task->frame++;
+         }
+     } else {
++        SceneTurns(&L.task->stepX);
++        SceneMoves(&L.task->stepZ, &L.task->valueC);
+         L.theTurn[0] = 0;
+         L.theTurn[1] = L.task->stepY;
+         L.angleZ = L.task->stepX;
+@@ -273,7 +278,7 @@
+         *(int *)((char *)L.matrixShiftHere + 2) += L.task->x;
+         *(int *)((char *)L.shiftYZSpace + 2) += L.task->y;
+         *(int *)((char *)L.shiftYZSpace + 6) += L.task->z;
+-        L.scaleZ = L.task->valueC;
++        L.scaleZ = WithinNow(L.task->valueC, 0x7fff);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.curMatrix, (ScaleWork *)&L.scaleX);
+@@ -347,6 +352,8 @@
+             L.task->frame++;
+         }
+     } else {
++        SceneTurns(&L.task->stepX);
++        SceneMoves(&L.task->stepZ, &L.task->valueC);
+         L.theTurn[0] = 0;
+         L.theTurn[1] = L.task->stepY;
+         L.angleZ = L.task->stepX;
+@@ -362,7 +369,7 @@
+         *(int *)((char *)L.matrixShiftHere + 2) += L.task->x;
+         *(int *)((char *)L.shiftYZSpace + 2) += L.task->y;
+         *(int *)((char *)L.shiftYZSpace + 6) += L.task->z;
+-        L.scaleZ = L.task->valueC;
++        L.scaleZ = WithinNow(L.task->valueC, 0x7fff);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.curMatrix, (ScaleWork *)&L.scaleX);
+@@ -383,7 +390,7 @@
+             if (L.oneValue < 0x800 || L.oneValue >= 0x1000) {
+                 continue;
+             }
+-            L.angleZ = L.oneValue;
++            L.angleZ = L.oneValue + PartNow(256);
+             PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.curMatrix);
+             L.oneValue = L.scaleX + L.task->stepC;
+             L.oneValue = L.oneValue > L.task->valueD ? L.task->valueD : L.oneValue;

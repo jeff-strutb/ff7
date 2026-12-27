@@ -1,0 +1,16 @@
+--- a/src/battle/magic/mgun.cpp
++++ b/src/battle/magic/mgun.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two models for machine gun fire.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -195,6 +196,7 @@
+     } L;
+ 
+     L.shell = (MovingEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&L.shell->z, &L.shell->valueA, &L.shell->stepX);
+     L.myTurnZ = 0;
+     L.ownTurn[0] = L.myTurnZ;
+     L.ownTurn[1] = L.shell->valueD;

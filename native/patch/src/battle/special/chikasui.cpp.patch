@@ -1,0 +1,30 @@
+--- a/src/battle/special/chikasui.cpp
++++ b/src/battle/special/chikasui.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the ground water: one sprite from the folder
+  *      SPECIAL/CHIKASUI.
+@@ -120,13 +121,20 @@
+     EffectTask *taskNow;
+     s16 distance;
+     s16 oneAngle;
++    int isFading;
+ 
+     taskNow = &effectTasks[currentEffectTask];
+     groundWaterDropAnimation = GetSecondOfSet(0, groundWaterDrawings);
+     groundWaterDropTexture = GetSpriteOfSet(0, groundWaterDrawings);
++    SceneKeeps(groundWaterDrops, 300 * sizeof *groundWaterDrops);
+     for (slot = 0; slot < 300; slot++) {
+         if (groundWaterDrops[slot].active == 1) {
+-            groundWaterDropBlue = 128 - groundWaterDrops[slot].fadeAge * 8;
++            groundWaterDrops[slot].x += PartNow(groundWaterDrops[slot].stepX);
++            groundWaterDrops[slot].y += PartNow(groundWaterDrops[slot].stepY);
++            groundWaterDrops[slot].z += PartNow(groundWaterDrops[slot].stepZ);
++            /* it begins to fade in the step in which it turns back down */
++            isFading = groundWaterDrops[slot].fadeAge || (groundWaterDrops[slot].stepY < 0 && groundWaterDrops[slot].stepY >= -20);
++            groundWaterDropBlue = 128 - groundWaterDrops[slot].fadeAge * 8 - (isFading ? PartNow(8) : 0);
+             groundWaterDropGreen = groundWaterDropBlue;
+             groundWaterDropRed = groundWaterDropGreen;
+             PlaceScaledBillboard(AT(EffectScratchVector *, (slot * 24 + REF(groundWaterDropPlaces))), groundWaterDrops[slot].size, 0);

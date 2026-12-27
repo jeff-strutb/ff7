@@ -1,6 +1,20 @@
 --- a/src/battle/battle_loop.cpp
 +++ b/src/battle/battle_loop.cpp
-@@ -24,7 +24,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Sets up drawing, sound and memory when a battle starts.
+  * HOW: Clears the battle's records, chooses whether models come from converted files, and sets
+@@ -17,6 +18,7 @@
+     GraphicsState * graphics = (GraphicsState *)graphics_in;
+ 
+     LogText("[BATTLE] Entering FRAME_INITIALIZE\n");
++    ForgetScene();
+     InitBattleState(graphics);
+     if (battleFilesConverted) {
+         SetSourceConversion(0);
+@@ -24,7 +26,7 @@
          SetSourceConversion(1);
      }
      PsxSetColumnOrder(1);
@@ -9,40 +23,14 @@
      L.skeletonFlags = 0x8051;
      SetSkeletonFlags(&L.skeletonFlags);
      graphics->viewCenterX = 0.0f;
-@@ -190,13 +190,92 @@
+@@ -190,13 +192,67 @@
   * Exit: nothing; the mark for a late frame is set or taken off. */
  /* @implements 0x0041B8D5 ff7 WaitForFrameTime */
  
 +extern "C" int gfx_over(int ticks);              /* platform/include/gfx.h */
 +extern "C" void gfx_in_gap(int gap);
-+extern "C" int gfx_quitting(void);
-+extern "C" void gfx_events(void);               /* gfx/dev.h */
 +
-+enum { MENU_STEPS = 4, MARKED = 10 };            /* menu steps in one of the scene; actors with a place on the screen */
-+
-+/* The scene is shown on its way from one step to the next, and the hand of the menu has to stay with it. After the
-+ * last menu step the places are the scene's own again, which is what its next step sees. */
-+static void MoveActorPlaces(const s16 (*from)[2], const s16 (*to)[2], int menuStep)
-+{
-+    int actor;
-+
-+    for (actor = 0; actor < MARKED; actor++) {
-+        int part = from[actor][0] == -1 || to[actor][0] == -1 ? MENU_STEPS : menuStep;      /* -1: not on the screen */
-+        actorScreenPlaces[actor].screenX = from[actor][0] + (to[actor][0] - from[actor][0]) * part / MENU_STEPS;
-+        actorScreenPlaces[actor].screenY = from[actor][1] + (to[actor][1] - from[actor][1]) * part / MENU_STEPS;
-+    }
-+}
-+
-+static void ReadActorPlaces(s16 (*places)[2])
-+{
-+    int actor;
-+
-+    for (actor = 0; actor < MARKED; actor++) {
-+        places[actor][0] = actorScreenPlaces[actor].screenX;
-+        places[actor][1] = actorScreenPlaces[actor].screenY;
-+    }
-+}
-+
++void DrawSceneBetween(void);                     /* battle_draw.cpp */
 +void ShowTurnMessages(void);                     /* battle_03.cpp */
 +void DrawBattleTopTexts(int last);               /* btlmenu.cpp */
 +
@@ -99,13 +87,14 @@
 - *      ones, and the camera is moved after them. The battle menu runs four steps in a frame and
 - *      draws only the last. With the debug flag set it writes the scene number, the frame rate
 - *      and its limits on the screen.
-+ *      ones, and the camera is moved after them. The battle menu and the messages run four steps in a frame, and
-+ *      each is shown for a 60th of a second over the scene. With the debug flag set it writes
++ *      ones, and the camera is moved after them. The scene takes a step in the first
++ *      of four frames and is on its way to the next in the others (scene_tick.h); the battle menu and the
++ *      messages take a step in each. With the debug flag set it writes
 + *      the scene number, the frame rate and its limits on the screen.
   * Entry: the graphics state.
   * Exit: nothing. */
  /* @implements 0x0041BA23 ff7 RunBattleFrame */
-@@ -211,14 +290,15 @@
+@@ -211,14 +267,18 @@
          SLOT int clearGreen;
          SLOT int clearBlue;
          SLOT int backAlpha;
@@ -117,63 +106,86 @@
      } L;
      GraphicsState * graphics = (GraphicsState *)graphics_in;
 -
-+    s16 placesBefore[MARKED][2], placesNow[MARKED][2];
++    const int tick = sceneTick;                  /* 0: the scene takes a step */
++    int isShown = 1;
 +
-+    ReadActorPlaces(placesBefore);
++    if (!tick) {
++        BeginSceneBeat();
++    }
      ReadClockCounter(REF(frameStartClock));
      if (frameLimitOn) {
          if (graphics->framesPerSecond < lowestFrameRate || graphics->framesPerSecond > highestFrameRate) {
-@@ -295,23 +375,37 @@
-             UpdateBattleCamera();
+@@ -234,7 +294,7 @@
+     ResetSpritePools(graphics);
+     ResetDepthSortedDrawings(graphics);
+     ResetDeferredDrawings(graphics);
+-    if (!battlePaused) {
++    if (tick ? !SceneStandsStill() : !battlePaused) {
+         ResetBattleRenderList();
+     }
+     L.clearBlue = 0;
+@@ -249,7 +309,15 @@
+         PsxStoreScreenCentre(battleCentreX, battleCentreY);
+         graphics->projectionHeight = battleScreenHeight;
+         SetViewport(*(int *)&battleViewX, *(int *)&battleViewY, battleViewWidth, *(int *)&battleViewHeight, graphics);
+-        if (L.wrongRate) {
++        if (tick) {                              /* between two steps: the messages go on, the scene is on its way */
++            RunBattleMessages();
++            ShowTurnMessages();
++            SetPrimitiveDrawing(1);
++            isShown = BeginBetween(tick);
++            if (isShown) {
++                DrawSceneBetween();
++            }
++        } else if (L.wrongRate) {
+             L.theWasSkipped = 0;
+             if (battlePaused) {
+                 effectsAdvance = 0;
+@@ -290,29 +358,34 @@
+         DrawEffectCreaturePass(1);
+         DrawDepthSortedDrawings(graphics);
+         DrawBattleLayer(0, 1);
+-        DrawBattleLayer(effectsAdvance, 2);
++        DrawBattleLayer(tick ? 0 : effectsAdvance, 2);
++        if (!tick) {
++            EndSceneBeat();
++            TraceBeat();
++        } else if (isShown) {
++            EndBetween();
++        }
+         if (effectsAdvance) {
+-            UpdateBattleCamera();
++            MoveSceneCamera(tick);
          }
          SetViewport(*(int *)&battleViewX, *(int *)&battleViewY, battleViewWidth, battleScreenHeight, graphics);
--        if (screenChangeStep == 2) {
++        gfx_over(1);
++        SetMenuDrawing(1);
++        ResetInstancePool(graphics);             /* its count tells the drawing lists that a new picture begins */
++        ResetSpritePools(graphics);
++        if (battleResources) {
++            DrawBattleTexts(tick == SCENE_TICKS - 1, graphics);
++        }
+         if (screenChangeStep == 2) {
 -            SetMenuDrawing(0);
 -            L.steps = 4;
 -            for (L.i = 0; L.i < L.steps; L.i++) {
 -                if (L.i == L.steps - 1) {
 -                    SetMenuDrawing(1);
 -                }
-+        ReadActorPlaces(placesNow);
-+        SetMenuDrawing(1);
-+        for (L.i = 1;; L.i++) {
-+            if (gfx_over(MENU_STEPS)) {
-+                ReadActorPlaces(placesBefore);   /* the camera cut: nothing is on its way */
-+            }
-+            MoveActorPlaces(placesBefore, placesNow, L.i);
-+            ResetInstancePool(graphics);         /* its count tells the drawing lists that a new picture begins */
-+            ResetSpritePools(graphics);
-+            if (L.i > 1) {                       /* the scene has begun with the first */
-+                RunBattleMessages();
-+                ShowTurnMessages();
-+            }
-+            if (battleResources) {
-+                DrawBattleTexts(L.i == MENU_STEPS, graphics);
-+            }
-+            if (screenChangeStep == 2) {
-                 RunBattleMenu();
+-                RunBattleMenu();
 -                if (L.i == L.steps - 1) {
 -                    FlushBattleMenu();
 -                }
 -            }
--        }
--        if (frameLimitOn) {
--            WaitForFrameTime(REF(graphics));
--        }
--        EndScene(graphics);
-+                FlushBattleMenu();
-+            }
-+            if (frameLimitOn) {
-+                WaitForFrameTime(REF(graphics));
-+            }
-+            EndScene(graphics);
-+            if (L.i == MENU_STEPS || gfx_quitting()) {
-+                break;                           /* the main loop shows the last */
-+            }
-+            FlipScreen(graphics);
-+            gfx_events();                        /* the keys of now, as at the top of the main loop */
-+            BeginScene(0, graphics);
-+        }
++            RunBattleMenu();
++            FlushBattleMenu();
+         }
+         if (frameLimitOn) {
+             WaitForFrameTime(REF(graphics));
+         }
+         EndScene(graphics);
      }
++    sceneTick = (tick + 1) % SCENE_TICKS;
      if (battleDebugText && !((Com17_1 *)graphics->backSurface)->m17(REF(&L.textContext))) {
          ff7_SetBkColor(L.textContext, 0xff0000);
+         ff7_SetTextColor(L.textContext, 0xffff);

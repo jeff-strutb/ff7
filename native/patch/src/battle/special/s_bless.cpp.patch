@@ -1,6 +1,18 @@
 --- a/src/battle/special/s_bless.cpp
 +++ b/src/battle/special/s_bless.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that sends an electric blast
+  *      over the battle.
+@@ -18,6 +25,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,123 @@
      if (battleResources && !electricBlastSet) {
          L.myDrawingCount = 25;
          L.drawings = electricBlastFiles;
+@@ -178,9 +186,9 @@
+     electricBlastDomeLight = L.taskNow->frame < 20 ? 8 : 28 - L.taskNow->frame;
+     L.angleZ = 0;
+     L.turnAngles[0] = L.angleZ;
+-    L.turnAngles[1] = L.taskNow->frame * 64;
++    L.turnAngles[1] = FrameBy(L.taskNow->frame, 64);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.modelMatrix);
+-    electricBlastDomeScaleZ = L.taskNow->frame * 600;
++    electricBlastDomeScaleZ = FrameBy(L.taskNow->frame, 600);
+     electricBlastDomeScaleY = electricBlastDomeScaleZ;
+     electricBlastDomeScaleX = electricBlastDomeScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&electricBlastDomeScaleX);
+@@ -190,12 +198,12 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    electricBlastDomeFade = electricBlastDomeLight * 16;
++    electricBlastDomeFade = electricBlastDomeLight * 16 - (L.taskNow->frame < 20 ? 0 : PartNow(16));
+     electricBlastDomeModel = GetDrawingOfSet(15, electricBlastSet);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastDomeModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     electricBlastDomeModel = GetDrawingOfSet(16, electricBlastSet);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastDomeModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+-    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.taskNow) + 4)), L.taskNow->frame % 2 * 0x400 + 0x1000, 0);
++    PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.taskNow) + 4)), WayNow(L.taskNow->frame % 2 * 0x400, (L.taskNow->frame + 1) % 2 * 0x400) + 0x1000, 0);
+     electricBlastDomeGlowTexture = GetSpriteOfSet(20, electricBlastSet);
+     electricBlastDomeGlowAnimation = GetSecondOfSet(20, electricBlastSet);
+     electricBlastPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&electricBlastDomeGlowAnimation, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+@@ -261,7 +269,7 @@
+     L.turnAngles[0] = L.angleZ;
+     L.turnAngles[1] = 0;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.modelMatrix);
+-    electricBlastBallScaleZ = L.theSelf->frame * 0x400;
++    electricBlastBallScaleZ = FrameBy(L.theSelf->frame, 0x400);
+     electricBlastBallScaleY = electricBlastBallScaleZ;
+     electricBlastBallScaleX = electricBlastBallScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&electricBlastBallScaleX);
+@@ -274,14 +282,14 @@
+     PsxSetFarColour(0, 0, 0);
+     electricBlastShellModel = GetDrawingOfSet(2, electricBlastSet);
+     electricBlastShellFlags = 168;
+-    electricBlastShellFade = 0x1000 - electricBlastBallLight * 128;
++    electricBlastShellFade = 0x1000 - LightNow(electricBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 128);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastShellModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     electricBlastShellModel = GetDrawingOfSet(electricBlastInnerModels[L.theSelf->frame % 8], electricBlastSet);
+     electricBlastShellFlags = 40;
+-    electricBlastShellFade = electricBlastBallLight * 8;
++    electricBlastShellFade = LightNow(electricBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastShellModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.theSelf) + 4)), 0x2000, 0);
+-    electricBlastGlowBlue = electricBlastBallLight * 8;
++    electricBlastGlowBlue = LightNow(electricBlastBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     electricBlastGlowGreen = electricBlastGlowBlue;
+     electricBlastGlowRed = electricBlastGlowGreen;
+     electricBlastGlowTexture = GetSpriteOfSet(19, electricBlastSet);
+@@ -387,10 +395,10 @@
+ 
+     L.theSelf = &effectTasks[currentEffectTask];
+     electricBlastRingAngleX = 0;
+-    electricBlastRingAngleY = L.theSelf->frame * 64;
++    electricBlastRingAngleY = FrameBy(L.theSelf->frame, 64);
+     electricBlastRingAngleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)&electricBlastRingAngleX, (PsxMatrix *)L.modelMatrix);
+-    electricBlastRingScaleZ = L.theSelf->frame * 0x7d0;
++    electricBlastRingScaleZ = FrameBy(L.theSelf->frame, 0x7d0);
+     electricBlastRingScaleY = electricBlastRingScaleZ;
+     electricBlastRingScaleX = electricBlastRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&electricBlastRingScaleX);
+@@ -401,11 +409,11 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    electricBlastRingFade = 128 - L.theSelf->frame * 6;
++    electricBlastRingFade = 128 - FrameBy(L.theSelf->frame, 6);
+     electricBlastRingModel = GetDrawingOfSet(0, electricBlastSet);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastRingModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     PsxRotMatrix((EffectScratchVector *)&electricBlastRingAngleX, (PsxTurnMatrix *)L.modelMatrix);
+-    electricBlastRingScaleZ = L.theSelf->frame * 800;
++    electricBlastRingScaleZ = FrameBy(L.theSelf->frame, 800);
+     electricBlastRingScaleY = electricBlastRingScaleZ;
+     electricBlastRingScaleX = electricBlastRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&electricBlastRingScaleX);
+@@ -415,7 +423,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    electricBlastRingFade = 128 - L.theSelf->frame * 6;
++    electricBlastRingFade = 128 - FrameBy(L.theSelf->frame, 6);
+     electricBlastRingModel = GetDrawingOfSet(1, electricBlastSet);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastRingModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     if (battlePaused) {
+@@ -494,6 +502,8 @@
+     } L;
+ 
+     L.theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSelf->y);
++    SceneTurns(&L.theSelf->valueC);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+     L.angleZ = L.theSelf->valueC;
+@@ -508,7 +518,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    electricBlastStoneFade = 128 - L.theSelf->frame * 8;
++    electricBlastStoneFade = 128 - FrameBy(L.theSelf->frame, 8);
+     electricBlastStoneModel = GetDrawingOfSet(electricBlastStoneModels[L.theSelf->stepC], electricBlastSet);
+     electricBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&electricBlastStoneModel, battleOrderingTable + 112, 12, electricBlastPacketPointer);
+     if (battlePaused) {
+@@ -533,9 +543,10 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     electricBlastFragmentFrame = task->stepC;
+-    electricBlastFragmentBlue = 128 - task->frame * 8;
++    electricBlastFragmentBlue = 128 - FrameBy(task->frame, 8);
+     electricBlastFragmentGreen = electricBlastFragmentBlue;
+     electricBlastFragmentRed = electricBlastFragmentGreen;
+     electricBlastFragmentTexture = GetSpriteOfSet(17, electricBlastSet);

@@ -1,0 +1,34 @@
+--- a/src/battle/battle_33.cpp
++++ b/src/battle/battle_33.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Finds the picture of a texture in a set of polygons by the texture's number.
+  * HOW: Goes through the entries of 100 bytes and skips those without a texture. It counts the
+@@ -154,6 +155,8 @@
+         nextModelTextureSet = 0;
+         return packet;
+     }
++    SceneDraws(PsxGetMatrix(), 30);
++    SceneDraws(request, sizeof *request);
+     ownModel = request->model;
+     if (ownModel && ownModel->contents) {
+         matrix = PsxGetMatrix();
+@@ -323,6 +326,8 @@
+     if (!IsPrimitiveDrawingOn()) {
+         return packet;
+     }
++    SceneDraws(PsxGetMatrix(), 30);
++    SceneDraws(&request->red, 8);
+     L.theMatrix = PsxGetMatrix();
+     L.animationRef = request->animation;
+     L.sheet = request->texture;
+@@ -503,6 +508,7 @@
+     if (!IsPrimitiveDrawingOn()) {
+         return packet;
+     }
++    SceneDraws(PsxGetMatrix(), 30);
+     L.textureHere = request->texture;
+     if (L.textureHere) {
+         L.myImage = AT(SpriteSheetImage *, *(int *)(AT(char *, *(int *)(AT(char *, *(int *)((char *)L.textureHere + 12)) + 20)) + 132));

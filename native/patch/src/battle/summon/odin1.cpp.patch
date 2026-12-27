@@ -1,0 +1,384 @@
+--- a/src/battle/summon/odin1.cpp
++++ b/src/battle/summon/odin1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this summon: 12 models and sprites from the folder
+  *      SUMMON/odin1.
+@@ -519,6 +520,12 @@
+ 
+     theTask = &effectTasks[currentEffectTask];
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, odinLanceSceneMatrix, (PsxMatrixNode *)odinLanceViewMatrix);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
++    if (sceneBetween && (theTask->frame >= 300 && theTask->frame < 315)) {        /* the sky opens; the rays follow */
++        odinLanceSkyOpening = FrameBy(theTask->frame - 300, 0x1000) / 15;
++        odinLanceSkyOpening = PsxSin(PsxSin(PsxSin(PsxSin(odinLanceSkyOpening / 4) / 4) / 4) / 4);
++        odinLanceRayTilt = (odinLanceSkyOpening * -256 >> 12) + 0x400;
++    }
+     if (battlePaused) {
+         return;
+     }
+@@ -797,6 +804,7 @@
+         }
+         thisRain->frame++;
+     }
++    SceneKeeps(odinLanceRainDrops, 360 * sizeof(OdinLanceRainDrop));
+     for (thisIndex = 0; thisIndex < 360; thisIndex++) {
+         if (odinLanceRainDrops[thisIndex].state != -1) {
+             DrawOdinLanceRainDrop(&odinLanceRainDrops[thisIndex]);
+@@ -821,6 +829,9 @@
+     }
+     odinLanceRippleAnimation = GetSecondOfSet(10, odinLanceDrawings);
+     odinLanceRippleTexture = GetSpriteOfSet(10, odinLanceDrawings);
++    drop->x += PartNow(drop->stepX);
++    drop->y += PartNow(drop->stepY);
++    drop->z += PartNow(drop->stepZ);
+     odinLanceDropEnd->x = drop->x + drop->stepX;
+     odinLanceDropEnd->y = drop->y + drop->stepY;
+     odinLanceDropEnd->z = drop->z + drop->stepZ;
+@@ -1035,6 +1046,8 @@
+ 
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     theLiveCount = 0;
++    SceneKeeps(odinLancePuffs, 500 * sizeof(OdinLancePuff));
++    SceneKeeps(odinLancePuffRoutines, 500 * sizeof(int));
+     for (index = 0; index < 500; index++) {
+         if (odinLancePuffRoutines[index]) {
+             (AT(int (*)(int), odinLancePuffRoutines[index]))(REF(odinLancePuffs) + index * 20);
+@@ -1068,6 +1081,9 @@
+     } L;
+     OdinLanceWhirlPuff * puff = (OdinLanceWhirlPuff *)puff_in;
+ 
++    puff->x += PartNow(puff->stepX);
++    puff->y += PartNow(puff->stepY);
++    puff->z += PartNow(puff->stepZ);
+     odinLanceWhirlAnimation = GetSecondOfSet(6, odinLanceDrawings);
+     odinLanceWhirlTexture = GetSpriteOfSet(6, odinLanceDrawings);
+     PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+@@ -1078,7 +1094,7 @@
+     L.whirlFrame = puff->frame + puff->state;
+     if (L.whirlFrame >= 80) {
+         L.whirlFrame -= 80;
+-        L.share = (L.whirlFrame << 12) / 15;
++        L.share = FrameBy(L.whirlFrame, 0x1000) / 15;
+         odinLanceWhirlBlue = (L.share * -32 >> 12) + 32;
+         odinLanceWhirlGreen = odinLanceWhirlBlue;
+         *(u8 *)&odinLanceWhirlRed = odinLanceWhirlGreen;
+@@ -1163,6 +1179,8 @@
+     } L;
+     OdinLanceVapourPuff * puff = (OdinLanceVapourPuff *)puff_in;
+ 
++    puff->y += PartNow(-20);
++    puff->z += PartNow(-40);
+     odinLanceVapourAnimation = GetSecondOfSet(6, odinLanceDrawings);
+     odinLanceVapourTexture = GetSpriteOfSet(6, odinLanceDrawings);
+     PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+@@ -1265,6 +1283,9 @@
+     } L;
+     OdinLanceDustPuff * puff = (OdinLanceDustPuff *)puff_in;
+ 
++    puff->x += PartNow(puff->stepX);
++    puff->y += PartNow(puff->stepY);
++    puff->z += PartNow(puff->stepZ);
+     odinLanceDustAnimation = GetSecondOfSet(6, odinLanceDrawings);
+     odinLanceDustTexture = GetSpriteOfSet(6, odinLanceDrawings);
+     PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+@@ -1344,7 +1365,11 @@
+     }
+     frames = sky->frame;
+     if (frames < 20) {
+-        odinLanceSkySlide += 5;
++        if (!battlePaused) {
++            odinLanceSkySlide += 5;
++        } else if (frames < 19) {
++            odinLanceSkySlide += PartNow(5);
++        }
+         odinLanceSkyBFade = 0xc00;
+         odinLanceSkyAFade = odinLanceSkyBFade;
+     } else {
+@@ -1352,7 +1377,7 @@
+         if (frames < 15) {
+             share = (frames << 12) / 15;
+             if (frames < 5) {
+-                theFadeProgress = (frames << 12) / 5;
++                theFadeProgress = FrameBy(frames, 0x1000) / 5;
+                 odinLanceSkyBFade = (theFadeProgress * -0xc00 >> 12) + 0xc00;
+                 odinLanceSkyAFade = odinLanceSkyBFade;
+             } else {
+@@ -1363,6 +1388,15 @@
+                 PsxRotMatrixY(8, (PsxMatrix *)odinLanceSkyMatrixA);
+                 PsxRotMatrixY(-8, (PsxMatrix *)odinLanceSkyMatrixB);
+                 odinLanceBlueColour = 0xff8000;
++                if (odinLanceSkyAModel) {
++                    ForEachVertexWithNormal(REF(PlaceOdinLanceSkyPoint), AT(DrawnPolygonSet *, odinLanceSkyAModel->contents));
++                }
++                if (odinLanceSkyBModel) {
++                    ForEachVertexWithNormal(REF(PlaceOdinLanceSkyPointB), AT(DrawnPolygonSet *, odinLanceSkyBModel->contents));
++                }
++            } else if (sceneBetween) {
++                PsxRotMatrixY(PartNow(8), (PsxMatrix *)odinLanceSkyMatrixA);
++                PsxRotMatrixY(PartNow(-8), (PsxMatrix *)odinLanceSkyMatrixB);
+                 if (odinLanceSkyAModel) {
+                     ForEachVertexWithNormal(REF(PlaceOdinLanceSkyPoint), AT(DrawnPolygonSet *, odinLanceSkyAModel->contents));
+                 }
+@@ -1407,12 +1441,14 @@
+     int frames;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
++    SceneTurns(&task->stepY);
+     odinLanceWindModel = GetDrawingOfSet(2, odinLanceDrawings);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     sizes = AT(ScaleWork *, (REF(matrix) + 30));
+     frames = task->frame;
+     if (frames < 5) {
+-        odinLanceWindFade = frames * -0x1000 / 5 + 0x1000;
++        odinLanceWindFade = FrameBy(frames, -0x1000) / 5 + 0x1000;
+     } else {
+         frames -= 5;
+         if (frames < 0) {
+@@ -1420,14 +1456,14 @@
+         } else {
+             frames = frames;
+             if (frames < 5) {
+-                odinLanceWindFade = (frames << 12) / 5;
++                odinLanceWindFade = FrameBy(frames, 0x1000) / 5;
+             } else {
+                 task->state = 0xffff;
+                 return;
+             }
+         }
+     }
+-    growthHere = task->frame * 0x800 / 10 + 0x1000;
++    growthHere = FrameBy(task->frame, 0x800) / 10 + 0x1000;
+     growthHere = task->valueC * growthHere >> 12;
+     sizes->scaleZ = growthHere;
+     sizes->scaleY = growthHere;
+@@ -1471,13 +1507,13 @@
+     } else {
+         frames -= 5;
+         if (frames < 10) {
+-            odinLanceRingFade = (frames << 12) / 10;
++            odinLanceRingFade = FrameBy(frames, 0x1000) / 10;
+         } else {
+             task->state = 0xffff;
+             return;
+         }
+     }
+-    size = (task->frame << 12) / 15;
++    size = FrameBy(task->frame, 0x1000) / 15;
+     size = PsxSin(size / 4);
+     odinLanceRingScaleZ = size * 0x3000 >> 12;
+     odinLanceRingScaleY = odinLanceRingScaleZ;
+@@ -1508,11 +1544,11 @@
+     frames = task->frame;
+     if (frames < 5) {
+         odinLanceFlashFade = 0;
+-        size = (frames << 14) / 5;
++        size = FrameBy(frames, 0x4000) / 5;
+     } else {
+         frames -= 5;
+         if (frames < 5) {
+-            odinLanceFlashFade = (frames << 12) / 5;
++            odinLanceFlashFade = FrameBy(frames, 0x1000) / 5;
+             size = 0x4000;
+         } else {
+             task->state = 0xffff;
+@@ -1548,7 +1584,7 @@
+     odinLanceCentreModel = GetDrawingOfSet(8, odinLanceDrawings);
+     frames = task->frame;
+     if (frames < 15) {
+-        theProgress = (frames << 12) / 15;
++        theProgress = FrameBy(frames, 0x1000) / 15;
+         size = theProgress * 0xc00 >> 12;
+     } else {
+         frames -= 15;
+@@ -1557,7 +1593,7 @@
+         } else {
+             frames -= 110;
+             if (frames < 60) {
+-                theProgress = (frames << 12) / 60;
++                theProgress = FrameBy(frames, 0x1000) / 60;
+                 size = (0x1000 - theProgress) * 0xc00 >> 12;
+             } else {
+                 task->state = 0xffff;
+@@ -1601,7 +1637,7 @@
+     packet = (OdinLanceRayPacket *)GetPrimitiveBuffer();
+     frames = task->frame;
+     if (frames < 5) {
+-        theProgress = (frames << 12) / 5;
++        theProgress = FrameBy(frames, 0x1000) / 5;
+         packet->red3 = theProgress * 255 >> 12;
+         packet->red2 = packet->red3;
+         packet->green3 = theProgress * 255 >> 12;
+@@ -1611,7 +1647,7 @@
+     } else {
+         frames -= 5;
+         if (frames < 5) {
+-            theProgress = (frames << 12) / 5;
++            theProgress = FrameBy(frames, 0x1000) / 5;
+             packet->red3 = (theProgress * -255 >> 12) + 255;
+             packet->red2 = packet->red3;
+             packet->green3 = (theProgress * -255 >> 12) + 255;
+@@ -1675,14 +1711,14 @@
+     packet = (PsxFaceBytes *)GetPrimitiveBuffer();
+     frames = task->frame;
+     if (frames < 5) {
+-        theProgress = (frames << 12) / 5;
++        theProgress = FrameBy(frames, 0x1000) / 5;
+         packet->red = theProgress * 255 >> 12;
+         packet->green = theProgress * 255 >> 12;
+         packet->blue = theProgress * 255 >> 12;
+     } else {
+         frames -= 5;
+         if (frames < 5) {
+-            theProgress = (frames << 12) / 5;
++            theProgress = FrameBy(frames, 0x1000) / 5;
+             packet->red = (theProgress * -255 >> 12) + 255;
+             packet->green = (theProgress * -255 >> 12) + 255;
+             packet->blue = (theProgress * -255 >> 12) + 255;
+@@ -1733,6 +1769,11 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    if (sceneQuarter) {                          /* also in its last frame, after which the beat leaves it */
++        task->x += PartNow(task->stepX);
++        task->y += PartNow(task->stepY);
++        task->z += PartNow(task->stepZ);
++    }
+     odinLanceSmokeAnimation = GetSecondOfSet(7, odinLanceDrawings);
+     odinLanceSmokeTexture = GetSpriteOfSet(7, odinLanceDrawings);
+     PlaceOdinLanceBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueC, task->valueC * -16 >> 9);
+@@ -1805,7 +1846,8 @@
+         odinLanceLightningRects[0].width = battleViewWidth;
+         odinLanceLightningRects[0].height = battleViewHeight;
+     }
+-    if (odinLanceLightningFrames[task->state] == -1) {
++    if (sceneBetween) {                          /* the flash of the beat goes on fading */
++    } else if (odinLanceLightningFrames[task->state] == -1) {
+         if (!odinLanceLightningLevel) {
+             task->state = 0xffff;
+             return;
+@@ -1814,6 +1856,7 @@
+         odinLanceLightningLevel = 0xffff;
+         task->state++;
+     }
++    SceneMoves(&odinLanceLightningLevel);
+     if (odinLanceLightningLevel) {
+         odinLanceLightningRects[odinLanceLightningNumber].blue = odinLanceLightningLevel >> 8;
+         odinLanceLightningRects[odinLanceLightningNumber].green = odinLanceLightningRects[odinLanceLightningNumber].blue;
+@@ -1921,6 +1964,21 @@
+     }
+ }
+ 
++/* Between two beats: the trail of the lance begins a part of the step further on. The edge the beat ended with is the
++ * other one now, and the older one is still there. */
++static void MoveOdinLanceTrail(void)
++{
++    const TrailEdge *older = &odinLanceTrailEdges[odinLanceTrailSide];
++    TrailEdge *edge = &odinLanceTrailEdges[odinLanceTrailSide ^ 1];
++
++    edge->point0X = WayNow(older->point0X, edge->point0X);
++    edge->point0Y = WayNow(older->point0Y, edge->point0Y);
++    edge->point0Z = WayNow(older->point0Z, edge->point0Z);
++    edge->point1X = WayNow(older->point1X, edge->point1X);
++    edge->point1Y = WayNow(older->point1Y, edge->point1Y);
++    edge->point1Z = WayNow(older->point1Z, edge->point1Z);
++}
++
+ /* WHAT IT DOES: Draws Odin's lance with its trail: in his hand, thrown up into the sky, on its
+  *      way over the camera and falling on the target.
+  * HOW: For 162 frames it hangs on body part 8 of the summon. Then it leaves the hand: in 18
+@@ -1960,7 +2018,7 @@
+     } else {
+         myFrames -= 162;
+         if (myFrames < 18) {
+-            if (!myFrames) {
++            if (!myFrames && !sceneBetween) {
+                 MakeMatrixRelative((PsxTurnMatrix *)odinLanceViewMatrix, partMatrix, (PsxTurnMatrix *)&odinLanceMatrix);
+                 lance->x = odinLanceX;
+                 lance->y = odinLanceY;
+@@ -1973,15 +2031,15 @@
+                 lance->stepY = PsxCos(0x7cb) * 0x7530 >> 12;
+                 lance->stepZ = PsxSin(0x7cb) * 0x7530 >> 12;
+             }
+-            if (!battlePaused) {
+-                share = (myFrames << 12) / 18;
++            if (!battlePaused || sceneBetween) {
++                share = FrameBy(myFrames, 0x1000) / 18;
+                 share = EaseOdinLanceMove(share, -896);
+                 odinLanceX = lance->x + (lance->stepX * share >> 12);
+                 odinLanceY = lance->y + (lance->stepY * share >> 12);
+                 odinLanceZ = lance->z + (lance->stepZ * share >> 12);
+             }
+             PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, AT(PsxMatrixNode *, (REF(odinLanceWork) + 24)));
+-            share = (myFrames << 12) / 18;
++            share = FrameBy(myFrames, 0x1000) / 18;
+             share = EaseOdinLanceMove(share, -640);
+             odinLanceWork->scaleZ = (share << 13 >> 12) + 0x1000;
+             odinLanceWork->scaleY = odinLanceWork->scaleZ;
+@@ -1992,7 +2050,7 @@
+         } else {
+             myFrames -= 18;
+             if (myFrames < 35) {
+-                if (!myFrames) {
++                if (!myFrames && !sceneBetween) {
+                     odinLanceWork->x = 0x540;
+                     odinLanceWork->y = 0;
+                     odinLanceWork->z = 0;
+@@ -2008,15 +2066,15 @@
+                     lance->stepZ = lance->stepZ * 35 / 20;
+                     odinLanceTrailOn = 0;
+                 }
+-                if (!battlePaused) {
+-                    share = (myFrames << 12) / 35;
++                if (!battlePaused || sceneBetween) {
++                    share = FrameBy(myFrames, 0x1000) / 35;
+                     share = EaseOdinLanceMove(share, 511);
+                     odinLanceX = lance->x + (lance->stepX * share >> 12);
+                     odinLanceY = lance->y + (lance->stepY * share >> 12);
+                     odinLanceZ = lance->z + (lance->stepZ * share >> 12);
+                 }
+                 PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, AT(PsxMatrixNode *, (REF(odinLanceWork) + 24)));
+-                share = (myFrames << 12) / 35;
++                share = FrameBy(myFrames, 0x1000) / 35;
+                 share = EaseOdinLanceMove(share, 0x4ff);
+                 odinLanceWork->scaleZ = (share * -0xee00 >> 12) + 0xf000;
+                 odinLanceWork->scaleY = odinLanceWork->scaleZ;
+@@ -2035,7 +2093,7 @@
+                 }
+                 myFrames -= 45;
+                 if (myFrames < 35) {
+-                    if (!myFrames) {
++                    if (!myFrames && !sceneBetween) {
+                         odinLanceX = 0;
+                         odinLanceY = -0x4524;
+                         odinLanceZ = 0xd48;
+@@ -2047,6 +2105,8 @@
+                     }
+                     if (myFrames < 5 && !battlePaused) {
+                         odinLanceY += 0xbb8;
++                    } else if (myFrames < 4) {
++                        odinLanceY += PartNow(0xbb8);
+                     }
+                     PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, AT(PsxMatrixNode *, (REF(odinLanceWork) + 24)));
+                     theLanceMatrix = AT(PsxTurnMatrix *, (REF(odinLanceWork) + 24));
+@@ -2066,6 +2126,9 @@
+     PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(odinLanceWork) + 24)));
+     UpdateGteMatrices();
+     PsxRotTrans((EffectScratchVector *)odinLanceTrailPointA, AT(EffectScratchWork *, (REF(odinLanceWork) + 8)), AT(int *, (REF(odinLanceWork) + 64)));
++    if (sceneBetween) {
++        MoveOdinLanceTrail();
++    }
+     odinLanceTrailEdges[odinLanceTrailSide].point0X = odinLanceWork->scaleX;
+     odinLanceTrailEdges[odinLanceTrailSide].point0Y = odinLanceWork->scaleY;
+     odinLanceTrailEdges[odinLanceTrailSide].point0Z = odinLanceWork->scaleZ;
+@@ -2074,6 +2137,7 @@
+     odinLanceTrailEdges[odinLanceTrailSide].point1Y = odinLanceWork->scaleY;
+     odinLanceTrailEdges[odinLanceTrailSide].point1Z = odinLanceWork->scaleZ;
+     odinLanceTrailSide ^= 1;
++    SceneMoves(&odinLanceTrailOn);               /* it stays off if the beat has drawn none */
+     if (odinLanceTrailOn) {
+         PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);

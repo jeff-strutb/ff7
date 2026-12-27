@@ -1,0 +1,72 @@
+--- a/src/battle/limit/hvshot.cpp
++++ b/src/battle/limit/hvshot.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/HVSHOT.
+@@ -220,12 +221,15 @@
+     L.task = &effectTasks[currentEffectTask];
+     L.frames = L.task->frame;
+     if (L.frames < 22) {
+-        L.scaleZ = L.frames * 0xe00 / 22 + 512;
++        L.scaleZ = FrameBy(L.frames, 0xe00) / 22 + 512;
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         if (!battlePaused) {
+             bigShotInnerBallRoll += 640;
+             bigShotOuterBallRoll -= 448;
++        } else {
++            bigShotInnerBallRoll += PartNow(640);
++            bigShotOuterBallRoll -= PartNow(448);
+         }
+         PsxRotMatrixYXZ((EffectScratchVector *)bigShotInnerBallTurn, (PsxMatrix *)bigShotBallMatrix);
+         PsxScaleMatrix((PsxMatrix *)bigShotBallMatrix, (ScaleWork *)&L.scaleX);
+@@ -268,9 +272,10 @@
+     int frames;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->z, &task->valueA, &task->stepX);
+     frames = task->frame;
+     if (frames < 4) {
+-        bigShotChargeColours[task->state].blue = frames * 128 / 4;
++        bigShotChargeColours[task->state].blue = FrameBy(frames, 128) / 4;
+         bigShotChargeColours[task->state].green = bigShotChargeColours[task->state].blue;
+         bigShotChargeColours[task->state].red = bigShotChargeColours[task->state].green;
+     } else {
+@@ -317,6 +322,8 @@
+     } L;
+ 
+     L.taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskUsed->z, &L.taskUsed->valueA, &L.taskUsed->stepX);
++    SceneTurns(&bigShotFragmentTurns[currentEffectTask].turnX, &bigShotFragmentTurns[currentEffectTask].turnY, &bigShotFragmentTurns[currentEffectTask].turnZ);
+     L.frames = L.taskUsed->frame;
+     if (L.frames < 14) {
+         bigShotFragmentColours[L.taskUsed->state].blue = 128;
+@@ -326,7 +333,7 @@
+     } else {
+         L.frames -= 14;
+         if (L.frames < 8) {
+-            bigShotFragmentColours[L.taskUsed->state].blue = L.frames * -128 / 8 + 128;
++            bigShotFragmentColours[L.taskUsed->state].blue = FrameBy(L.frames, -128) / 8 + 128;
+             bigShotFragmentColours[L.taskUsed->state].green = bigShotFragmentColours[L.taskUsed->state].blue;
+             bigShotFragmentColours[L.taskUsed->state].red = bigShotFragmentColours[L.taskUsed->state].green;
+             bigShotFragmentColours[L.taskUsed->state].code = 46;
+@@ -374,6 +381,7 @@
+     int frames;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->z, &task->valueA, &task->stepX);
+     frames = task->frame;
+     if (frames < 14) {
+         bigShotSparkColours[task->state].blue = 128;
+@@ -382,7 +390,7 @@
+     } else {
+         frames -= 14;
+         if (frames < 8) {
+-            bigShotSparkColours[task->state].blue = frames * -128 / 8 + 128;
++            bigShotSparkColours[task->state].blue = FrameBy(frames, -128) / 8 + 128;
+             bigShotSparkColours[task->state].green = bigShotSparkColours[task->state].blue;
+             bigShotSparkColours[task->state].red = bigShotSparkColours[task->state].green;
+         } else {

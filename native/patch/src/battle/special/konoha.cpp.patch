@@ -1,0 +1,27 @@
+--- a/src/battle/special/konoha.cpp
++++ b/src/battle/special/konoha.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KONOHA,
+  *      leaves, unless they are there already.
+@@ -154,6 +155,9 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->z, &L.taskNow->y, &L.taskNow->stepC);
++    SceneTurns(&L.taskNow->stepD);
++    SceneTurns(&L.taskNow->valueD);
+     L.firstDrawing = 0;
+     L.drawingB = 1;
+     L.thirdPicture = 2;
+@@ -173,7 +177,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    konohaLeafFade = konohaBrightness * 16;
++    konohaLeafFade = konohaBrightness * 16 + (L.taskNow->frame < 7 ? PartNow(16) : L.taskNow->frame > 42 ? -PartNow(16) : 0);
+     if (konohaBrightness == 8) {
+         konohaLeafModel = GetDrawingOfSet(*(int *)((char *)&L.firstDrawing + L.taskNow->valueC * 4), konohaSet);
+     } else {

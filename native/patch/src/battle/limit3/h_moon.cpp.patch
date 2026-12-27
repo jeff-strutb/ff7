@@ -1,0 +1,145 @@
+--- a/src/battle/limit3/h_moon.cpp
++++ b/src/battle/limit3/h_moon.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures of Howling Moon, one of the limit breaks of Red XIII.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -80,6 +81,39 @@
+     task->valueE = 0;
+     PlayEffectSound(40, GetSoundPan(AT(EffectScratchVector *, (REF(task) + 4))), 296);
+     PlayEffectSound(41, GetSoundPan(AT(EffectScratchVector *, (REF(task) + 4))), 426);
++}
++
++/* The direction to the camera, and a turn that lets the moon face it, in two steps: about the upright axis and then up
++ * or down. */
++static void FaceHowlingMoon(ShownEffectTask *task)
++{
++    FRAME {
++        SLOT int matrix[8];
++        SLOT int levelX;
++        SLOT int myLevelY;
++        SLOT int levelZ;
++        SLOT int unused;
++        SLOT int thisTurnAxis[4];
++        SLOT int curViewX;
++        SLOT int eyeYKept;
++        SLOT int eyeZWord;
++        SLOT int unusedNow;
++        SLOT int turn;
++    } L;
++
++    L.levelX = cameraEyeX - task->x;
++    L.myLevelY = 0;
++    L.levelZ = cameraEyeZ - task->z;
++    PsxVectorNormal((EffectScratchWork *)&L.levelX, (EffectScratchWork *)&howlingMoonEyeX);
++    L.turn = AngleBetweenVectors((ScaleWork *)howlingMoonAxis, (ScaleWork *)&howlingMoonEyeX, (EffectScratchWork *)L.thisTurnAxis);
++    BuildAxisAngleMatrix(L.turn, (PsxMatrix *)howlingMoonFaceMatrix, (EffectScratchWork *)L.thisTurnAxis);
++    L.curViewX = cameraEyeX - task->x;
++    L.eyeYKept = cameraEyeY - task->y;
++    L.eyeZWord = cameraEyeZ - task->z;
++    PsxVectorNormal((EffectScratchWork *)&L.curViewX, (EffectScratchWork *)&L.curViewX);
++    L.turn = AngleBetweenVectors((ScaleWork *)&howlingMoonEyeX, (ScaleWork *)&L.curViewX, (EffectScratchWork *)L.thisTurnAxis);
++    BuildAxisAngleMatrix(L.turn, (PsxMatrix *)L.matrix, (EffectScratchWork *)L.thisTurnAxis);
++    PsxMulMatrix2((PsxMatrix *)L.matrix, (PsxMatrixNode *)howlingMoonFaceMatrix);
+ }
+ 
+ /* WHAT IT DOES: Directs Howling Moon: the red night, the moon behind the attacker, the dust
+@@ -95,40 +129,17 @@
+ void DirectHowlingMoonTask(void)
+ {
+     FRAME {
+-        SLOT int matrix[8];
+         SLOT ref<ShownEffectTask> task;
+         SLOT ref<MovingEffectTask> part;
+         SLOT int baseSize;
+-        SLOT int levelX;
+-        SLOT int myLevelY;
+-        SLOT int levelZ;
+-        SLOT int unused;
+         SLOT int distance;
+         SLOT int directionHere;
+         SLOT int row;
+-        SLOT int thisTurnAxis[4];
+-        SLOT int curViewX;
+-        SLOT int eyeYKept;
+-        SLOT int eyeZWord;
+-        SLOT int unusedNow;
+-        SLOT int turn;
+         SLOT s16 darkness;
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    L.levelX = cameraEyeX - L.task->x;
+-    L.myLevelY = 0;
+-    L.levelZ = cameraEyeZ - L.task->z;
+-    PsxVectorNormal((EffectScratchWork *)&L.levelX, (EffectScratchWork *)&howlingMoonEyeX);
+-    L.turn = AngleBetweenVectors((ScaleWork *)howlingMoonAxis, (ScaleWork *)&howlingMoonEyeX, (EffectScratchWork *)L.thisTurnAxis);
+-    BuildAxisAngleMatrix(L.turn, (PsxMatrix *)howlingMoonFaceMatrix, (EffectScratchWork *)L.thisTurnAxis);
+-    L.curViewX = cameraEyeX - L.task->x;
+-    L.eyeYKept = cameraEyeY - L.task->y;
+-    L.eyeZWord = cameraEyeZ - L.task->z;
+-    PsxVectorNormal((EffectScratchWork *)&L.curViewX, (EffectScratchWork *)&L.curViewX);
+-    L.turn = AngleBetweenVectors((ScaleWork *)&howlingMoonEyeX, (ScaleWork *)&L.curViewX, (EffectScratchWork *)L.thisTurnAxis);
+-    BuildAxisAngleMatrix(L.turn, (PsxMatrix *)L.matrix, (EffectScratchWork *)L.thisTurnAxis);
+-    PsxMulMatrix2((PsxMatrix *)L.matrix, (PsxMatrixNode *)howlingMoonFaceMatrix);
++    FaceHowlingMoon(L.task);
+     if (battlePaused) {
+     } else {
+         if (L.task->frame == 2) {
+@@ -196,9 +207,10 @@
+     u8 brightness;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     howlingMoonDustFrame = task->frame;
+     if (task->frame >= 9) {
+-        brightness = 96 - (task->frame - 9) * 16;
++        brightness = WithinNow(96 - FrameBy(task->frame - 9, 16), 96);
+     } else {
+         brightness = 96;
+     }
+@@ -247,6 +259,13 @@
+     } L;
+ 
+     L.effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    if (sceneQuarter) {                          /* the camera has moved since the directing task turned it */
++        for (int i = 0; i < 100; i++) {
++            if (effectTaskRoutines[i] == REF(DirectHowlingMoonTask)) {
++                FaceHowlingMoon((ShownEffectTask *)&effectTasks[i]);
++            }
++        }
++    }
+     L.myTurns[0] = 0;
+     L.myTurns[1] = 0;
+     L.turnAboutZ = 0;
+@@ -265,13 +284,13 @@
+     UpdateGteMatrices();
+     L.work = (HowlingMoonWork *)GetScratchpad(0);
+     L.work->rippleStep = 32;
+-    L.work->rippleStart = L.effect->frame * 128;
++    L.work->rippleStart = FrameBy(L.effect->frame, 128);
+     if (L.effect->frame <= 12) {
+-        L.work->rippleWidth = PsxCos(L.effect->frame * 85);
++        L.work->rippleWidth = PsxCos(WithinNow(FrameBy(L.effect->frame, 85), 0x400));
+         L.work->rippleWidth = L.work->rippleWidth * 0x800 >> 12;
+         L.work->seeThrough = 1;
+     } else if (L.effect->frame >= 49) {
+-        L.work->rippleWidth = PsxSin((L.effect->frame - 49) * 64);
++        L.work->rippleWidth = PsxSin(FrameBy(L.effect->frame - 49, 64));
+         L.work->rippleWidth = L.work->rippleWidth * 0x800 >> 12;
+         L.work->seeThrough = 1;
+     } else {
+@@ -279,9 +298,9 @@
+         L.work->seeThrough = 0;
+     }
+     if (L.effect->frame < 8) {
+-        L.work->brightness = L.effect->frame * 12;
++        L.work->brightness = FrameBy(L.effect->frame, 12);
+     } else if (L.effect->frame >= 57) {
+-        L.work->brightness = 96 - (L.effect->frame - 57) * 12;
++        L.work->brightness = WithinNow(96 - FrameBy(L.effect->frame - 57, 12), 96);
+     } else {
+         L.work->brightness = 96;
+     }

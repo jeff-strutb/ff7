@@ -1,0 +1,36 @@
+--- a/src/battle/battle3d/char.cpp
++++ b/src/battle/battle3d/char.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Frees a battle model with its skeleton, weapons and animations.
+  * HOW: Frees the limit animations first, then each weapon, each animation, the skeleton, the
+@@ -286,10 +287,12 @@
+         if (useLimitSet) {
+             if (animationNumber >= 0 && animationNumber < *(int *)(AT(char *, model) + 16)) {
+                 animation = AT(SkeletonAnimation *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 20)) + animationNumber * 4));
++                animation = PoseBetween(useLimitSet, animationNumber, &frame, model, animation);
+                 DrawSkeletonFrame(frame, animation, AT(ModelStance *, (model + 32)), AT(Skeleton *, *(int *)(AT(char *, model) + 4)), GetGraphicsState());
+             }
+         } else if (animationNumber >= 0 && animationNumber < *(int *)(AT(char *, model) + 8)) {
+             animation = AT(SkeletonAnimation *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 12)) + animationNumber * 4));
++            animation = PoseBetween(useLimitSet, animationNumber, &frame, model, animation);
+             DrawSkeletonFrame(frame, animation, AT(ModelStance *, (model + 32)), AT(Skeleton *, *(int *)(AT(char *, model) + 4)), GetGraphicsState());
+         }
+     }
+@@ -311,12 +314,14 @@
+         if (useLimitSet) {
+             if (animationNumber >= 0 && animationNumber < *(int *)(AT(char *, model) + 16)) {
+                 animation = AT(SkeletonAnimation *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 20)) + animationNumber * 4));
++                animation = PoseBetween(useLimitSet, animationNumber, &frame, model, animation);
+                 if (weapon < *(int *)(AT(char *, model) + 24) && (*(int *)(AT(char *, model) + 28) && *(int *)(AT(char *, *(int *)(AT(char *, model) + 28)) + weapon * 4))) {
+                     DrawSkeletonFrame(frame, animation, AT(ModelStance *, (model + 32)), AT(Skeleton *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 28)) + weapon * 4)), GetGraphicsState());
+                 }
+             }
+         } else if (animationNumber >= 0 && animationNumber < *(int *)(AT(char *, model) + 8)) {
+             animation = AT(SkeletonAnimation *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 12)) + animationNumber * 4));
++            animation = PoseBetween(useLimitSet, animationNumber, &frame, model, animation);
+             if (weapon < *(int *)(AT(char *, model) + 24) && (*(int *)(AT(char *, model) + 28) && *(int *)(AT(char *, *(int *)(AT(char *, model) + 28)) + weapon * 4))) {
+                 DrawSkeletonFrame(frame, animation, AT(ModelStance *, (model + 32)), AT(Skeleton *, *(int *)(AT(char *, *(int *)(AT(char *, model) + 28)) + weapon * 4)), GetGraphicsState());
+             }

@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "game.h"
+#include "scene_tick.h"
 #include "ref.h"
 #include "os.h"
 #include "snd.h"
@@ -102,6 +103,9 @@ static int answer(u16 command, int value1)
 int RunSoundCommand(u16 command, int value1, int value2, int value3, int value4, int value5, int, int, int)
 {
     int done = answer(command, value1);
+    if (KeepsSilent())
+        return done;
+    TraceSound(0, command, value1, value2);
     switch (command) {
     case PLAY_SONG:
     case PLAY_SONG_KEEP:
@@ -134,6 +138,9 @@ int RunSoundCommand(u16 command, int value1, int value2, int value3, int value4,
 /* Channel 5 is the menu's own: the PlayStation has a command for it that needs no place. */
 void PlaySoundOnChannel(u8 pan, int effect, int channel)
 {
+    if (KeepsSilent())
+        return;
+    TraceSound(1, pan, effect, channel);
     look_up(effect);
     if (channel == 5)
         effects(PLAY_MENU, effect, effect);
@@ -143,11 +150,17 @@ void PlaySoundOnChannel(u8 pan, int effect, int channel)
 
 void PlaySoundOnChannels(u8 pan, int one, int two, int three, int four)
 {
+    if (KeepsSilent())
+        return;
+    TraceSound(2, pan, one, two);
     play(pan, one, two, three, four);
 }
 
 void PlaySoundEffect(int effect)
 {
+    if (KeepsSilent())
+        return;
+    TraceSound(3, effect, 0, 0);
     look_up(effect);
     effects(PLAY_MENU, effect, effect);
 }
@@ -157,6 +170,8 @@ void PlaySoundEffect(int effect)
  * whose volume the game sets with a command as well: the effect the PC adds would be a second one. */
 void PlaySoundEffectAt(int effect, u8 pan, u8, u8)
 {
+    if (KeepsSilent())
+        return;
     if (effect == SUBMARINE_WARNING)
         return;
     if (effect == CURSOR)
@@ -194,6 +209,9 @@ void LoadSoundSets(char *setList)
 
 void PlaySoundSet(u8 pan, int set)
 {
+    if (KeepsSilent())
+        return;
+    TraceSound(4, pan, set, 0);
     if (set >= 0 && set < SETS)
         play(pan, sets[set][0], sets[set][1], sets[set][2], sets[set][3]);
 }

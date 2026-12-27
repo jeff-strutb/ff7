@@ -1,0 +1,87 @@
+--- a/src/battle/limit/hamblow.cpp
++++ b/src/battle/limit/hamblow.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+  *      LIMIT/HAMBLOW.
+@@ -91,6 +92,7 @@
+         hammerblowActorPlace = (PointWork *)GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, hammerblowSceneMatrix, (PsxMatrixNode *)hammerblowSceneViewMatrix);
++    SceneDraws();                                /* the others draw with it: between two beats too */
+     if (battlePaused) {
+     } else {
+         if (L.mainTask->frame == 15) {
+@@ -155,6 +157,7 @@
+     int size;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&task->stepZ);
+     if (!(hammerblowSwirlWorkReady & 1)) {
+         hammerblowSwirlWorkReady |= 1;
+         hammerblowSwirlWork = (ScaleWork *)GetScratchpad(0);
+@@ -168,7 +171,7 @@
+         } else {
+             frames = frames;
+             if (frames < 15) {
+-                theProgress = (frames << 12) / 15;
++                theProgress = FrameBy(frames, 0x1000) / 15;
+                 hammerblowSwirlFade = theProgress;
+             } else {
+                 task->state = 0xffff;
+@@ -178,7 +181,7 @@
+     }
+     frames = task->frame;
+     if (frames < 15) {
+-        theProgress = (frames << 12) / 15;
++        theProgress = FrameBy(frames, 0x1000) / 15;
+         size = theProgress * 512 >> 12;
+     } else {
+         frames -= 15;
+@@ -265,7 +268,7 @@
+         } else {
+             frames = frames;
+             if (frames < 10) {
+-                theProgress = (frames << 12) / 10;
++                theProgress = FrameBy(frames, 0x1000) / 10;
+                 hammerblowRingFade = theProgress;
+             } else {
+                 task->state = 0xffff;
+@@ -275,7 +278,7 @@
+     }
+     frames = task->frame;
+     if (frames < 10) {
+-        theProgress = (frames << 12) / 10;
++        theProgress = FrameBy(frames, 0x1000) / 10;
+         for (pass = 0; pass < 2; pass++) {
+             theProgress = PsxSin(theProgress / 4);
+         }
+@@ -436,15 +439,18 @@
+     hammerblowThrowWork->z = flight->valueD;
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (hammerblowTarget * 0x1aec + REF(&battleActorStates[0].turnX))), AT(PsxMatrix *, (REF(hammerblowThrowWork) + 8)));
+     PsxApplyMatrixSV(AT(PsxMatrix *, (REF(hammerblowThrowWork) + 8)), (EffectScratchVector *)hammerblowThrowWork, hammerblowThrowWork);
+-    battleActorStates[hammerblowTarget].x = flight->x - hammerblowThrowWork->x + flight->valueC;
+-    battleActorStates[hammerblowTarget].y = flight->y - hammerblowThrowWork->y + flight->stepC;
+-    battleActorStates[hammerblowTarget].z = flight->z - hammerblowThrowWork->z + flight->valueD;
+-    battleActorStates[hammerblowTarget].scale = flight->target + (0 - flight->target) * flight->frame / 20;
+-    hammerblowShadowScaleX = battleActorStates[hammerblowTarget].shadowScaleX * battleActorStates[hammerblowTarget].scale >> 12;
+-    hammerblowShadowScaleZ = battleActorStates[hammerblowTarget].shadowScaleZ * battleActorStates[hammerblowTarget].scale >> 12;
+-    hammerblowShadowX = flight->x;
++    const s16 scale = flight->target + FrameBy(flight->frame, 0 - flight->target) / 20;
++    if (!sceneBetween) {                         /* the actor goes its way by itself then */
++        battleActorStates[hammerblowTarget].x = flight->x - hammerblowThrowWork->x + flight->valueC;
++        battleActorStates[hammerblowTarget].y = flight->y - hammerblowThrowWork->y + flight->stepC;
++        battleActorStates[hammerblowTarget].z = flight->z - hammerblowThrowWork->z + flight->valueD;
++        battleActorStates[hammerblowTarget].scale = scale;
++    }
++    hammerblowShadowScaleX = battleActorStates[hammerblowTarget].shadowScaleX * scale >> 12;
++    hammerblowShadowScaleZ = battleActorStates[hammerblowTarget].shadowScaleZ * scale >> 12;
++    hammerblowShadowX = flight->x + PartNow(flight->stepX);
+     hammerblowShadowY = 0;
+-    hammerblowShadowZ = flight->z;
++    hammerblowShadowZ = flight->z + PartNow(flight->stepZ);
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&hammerblowShadowScaleX, AT(PsxMatrixNode *, (REF(hammerblowThrowWork) + 8)));
+     PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(hammerblowThrowWork) + 8)));
+     PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(hammerblowThrowWork) + 8)));

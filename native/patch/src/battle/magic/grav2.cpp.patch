@@ -1,0 +1,103 @@
+--- a/src/battle/magic/grav2.cpp
++++ b/src/battle/magic/grav2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the sprites for the spell Demi2.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -150,6 +151,29 @@
+     }
+ }
+ 
++/* Between two steps the trail goes on with the ball that has left it, as long as that one flies: each picture is
++ * then where the next one with the same frame will be. */
++static void MoveDemi2Trail(MovingEffectTask *trail)
++{
++    const MovingEffectTask *flight;
++    int slot, back;
++
++    for (slot = 0; sceneQuarter && slot < 100; slot++) {
++        if (effectTaskRoutines[slot] != REF(MoveDemi2Flight)) {
++            continue;
++        }
++        flight = (MovingEffectTask *)&effectTasks[slot];
++        for (back = 0; back < 6; back++) {
++            if (flight->z - back * flight->stepZ == trail->z && flight->valueA - back * flight->valueB == trail->valueA && flight->stepX - back * flight->valueC == trail->stepX) {
++                trail->z += PartNow(flight->stepZ);
++                trail->valueA += PartNow(flight->valueB);
++                trail->stepX += PartNow(flight->valueC);
++                return;
++            }
++        }
++    }
++}
++
+ /* WHAT IT DOES: Draws one picture of the trail of Demi2's ball.
+  * HOW: A sprite of 5 frames that faces the camera. Nothing is drawn behind the camera.
+  * Entry: none; reads the running effect task.
+@@ -163,6 +187,7 @@
+     trail = &effectTasks[currentEffectTask];
+     demi2TrailAnimation = GetSecondOfSet(0, demi2Set);
+     demi2TrailTexture = GetSpriteOfSet(0, demi2Set);
++    MoveDemi2Trail((MovingEffectTask *)trail);
+     billboard = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(trail) + 8)), 0xd00, 0);
+     if (billboard->transZ > 0) {
+         demi2TrailFrame = trail->frame;
+@@ -190,10 +215,10 @@
+     int size;
+ 
+     ball = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    size = ball->frame * -0x3000 / 40 + 0x3000;
++    size = FrameBy(ball->frame, -0x3000) / 40 + 0x3000;
+     age = ball->frame;
+     if (age < 20) {
+-        demi2BallBlue = age * 128 / 20;
++        demi2BallBlue = FrameBy(age, 128) / 20;
+         demi2BallGreen = demi2BallBlue;
+         demi2BallRed = demi2BallGreen;
+     } else {
+@@ -237,7 +262,7 @@
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     L.theAge = L.effect->frame;
+     if (L.theAge < 5) {
+-        demi2RingBlue = L.theAge * 128 / 5;
++        demi2RingBlue = FrameBy(L.theAge, 128) / 5;
+         demi2RingGreen = demi2RingBlue;
+         demi2RingRed = demi2RingGreen;
+     } else {
+@@ -249,7 +274,7 @@
+         } else {
+             L.theAge -= 15;
+             if (L.theAge < 5) {
+-                demi2RingBlue = L.theAge * -128 / 5 + 128;
++                demi2RingBlue = FrameBy(L.theAge, -128) / 5 + 128;
+                 demi2RingGreen = demi2RingBlue;
+                 demi2RingRed = demi2RingGreen;
+             } else {
+@@ -258,6 +283,7 @@
+             }
+         }
+     }
++    SceneTurns(&L.effect->stepZ, &L.effect->valueB, &L.effect->valueC);
+     demi2RingTexture = GetSpriteOfSet(4, demi2Set);
+     for (L.i = 0; L.i < 16; L.i++) {
+         L.place[0] = PsxSin((L.i << 12) / 16) * 500 >> 12;
+@@ -293,7 +319,7 @@
+     electricity = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     age = electricity->frame;
+     if (age < 5) {
+-        demi2ElectricBlue = age * 128 / 5;
++        demi2ElectricBlue = FrameBy(age, 128) / 5;
+         demi2ElectricGreen = demi2ElectricBlue;
+         demi2ElectricRed = demi2ElectricGreen;
+     } else {
+@@ -305,7 +331,7 @@
+         } else {
+             age -= 35;
+             if (age < 5) {
+-                demi2ElectricBlue = age * -128 / 5 + 128;
++                demi2ElectricBlue = FrameBy(age, -128) / 5 + 128;
+                 demi2ElectricGreen = demi2ElectricBlue;
+                 demi2ElectricRed = demi2ElectricGreen;
+             } else {

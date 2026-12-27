@@ -1,0 +1,24 @@
+--- a/src/battle/special/harrier.cpp
++++ b/src/battle/special/harrier.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the harrier shots: 2 models and 4 sprites from the folder
+  *      SPECIAL/HARRIER.
+@@ -236,6 +237,7 @@
+     } L;
+ 
+     L.hit = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.hit->x, &L.hit->y, &L.hit->z);
+     L.pictures = 2;
+     L.secondPicture = 3;
+     L.thirdPicture = 4;
+@@ -281,6 +283,7 @@
+     } L;
+ 
+     L.ownBullet = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ownBullet->x, &L.ownBullet->y, &L.ownBullet->z);
+     PsxRotMatrix((EffectScratchVector *)harrierShotBulletTurn, (PsxTurnMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)harrierShotAimMatrix, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)harrierShotBulletScale);

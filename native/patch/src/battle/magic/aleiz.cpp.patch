@@ -1,0 +1,52 @@
+--- a/src/battle/magic/aleiz.cpp
++++ b/src/battle/magic/aleiz.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and the model that the effects of Life, Life2 and Angel
+  *      Whisper share.
+@@ -266,6 +267,7 @@
+         lifeSparkPalette = 0x7947;
+     }
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     lifeSparkColumn = (task->frame >> 1) * 32;
+     lifeSparkTexture = GetBattleTexture(1, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueC, -(task->valueC >> 4));
+@@ -336,6 +338,7 @@
+         lifeGlintPalette = 0x7947;
+     }
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     lifeGlintColumn = (task->frame & 7) * 32;
+     lifeGlintTexture = GetBattleTexture(1, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->stepY, -(task->stepY >> 4));
+@@ -625,8 +628,9 @@
+     u8 brightness;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->stepY, -(task->stepY >> 3));
+-    brightness = 128 - task->frame * 6;
++    brightness = 128 - FrameBy(task->frame, 6);
+     life2MoteBlue = brightness;
+     life2MoteGreen = life2MoteBlue;
+     life2MoteRed = life2MoteGreen;
+@@ -672,6 +676,7 @@
+     } L;
+ 
+     L.theTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theTask->stepY, &L.theTask->valueB);
+     L.curTurn[0] = L.theTask->stepX;
+     L.curTurn[1] = 0;
+     L.turnZ = 0;
+@@ -693,7 +698,7 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.theTask->frame >= 2) {
+-        L.request->fade = 128 - (L.theTask->frame - 2) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.theTask->frame - 2, 16), 128);
+     } else {
+         L.request->fade = 128;
+     }

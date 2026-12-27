@@ -1,0 +1,65 @@
+--- a/src/battle/special/koudan2.cpp
++++ b/src/battle/special/koudan2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* A rotation and a move, 30 bytes. */
+ #pragma pack(push, 1)
+@@ -223,11 +224,12 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueD, &task->x, &task->y, &task->z);
+     koudan2PieceSprite = GetSecondOfSet(15, koudan2Set);
+     koudan2PieceTexture = GetSpriteOfSet(15, koudan2Set);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, 0);
+     koudan2PieceFrame = task->stepD;
+-    koudan2PieceBlue = PsxSin(task->frame * 128) * 80 >> 12;
++    koudan2PieceBlue = PsxSin(FrameBy(task->frame, 128)) * 80 >> 12;
+     koudan2PieceGreen = koudan2PieceBlue;
+     koudan2PieceRed = koudan2PieceGreen;
+     koudan2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&koudan2PieceSprite, battleOrderingTable + 112, 12, koudan2PacketPointer);
+@@ -259,6 +261,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.firstDrawing = 16;
+     L.drawingB = 17;
+     L.thirdDrawing = 18;
+@@ -299,6 +302,7 @@
+     } L;
+ 
+     L.slot = AT(LightBulletTask *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
++    SceneMoves(&L.slot->pos.x, &L.slot->pos.y, &L.slot->pos.z);
+     for (L.i = 0; L.i < 11; L.i++) {
+         L.point[0] = L.slot->pos.x * (6 - L.i) / 6;
+         L.point[1] = L.slot->pos.y * (6 - L.i) / 6;
+@@ -313,7 +317,7 @@
+         case 1:
+             koudan2BallSprite.animation = GetSecondOfSet(2, koudan2Set);
+             koudan2BallSprite.texture = GetSpriteOfSet(2, koudan2Set);
+-            PlaceScaledBillboard((EffectScratchVector *)L.point, (PsxSin(L.slot->frame * 0x400) * 0x800 >> 12) + 0x2000, 0);
++            PlaceScaledBillboard((EffectScratchVector *)L.point, (PsxSin(FrameBy(L.slot->frame, 0x400)) * 0x800 >> 12) + 0x2000, 0);
+             koudan2PacketPointer = DrawEffectSpriteFrame(&koudan2BallSprite, battleOrderingTable + 112, 12, koudan2PacketPointer);
+             koudan2BallSprite.animation = GetSecondOfSet(3, koudan2Set);
+             koudan2BallSprite.texture = GetSpriteOfSet(3, koudan2Set);
+@@ -428,7 +432,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans((EffectScratchVector *)&L.slot->pos, (EffectScratchWork *)L.matrix.t, &L.pers_flag);
+-    L.matrix.m[2][2] = L.slot->frame * 800 + 0x1000;
++    L.matrix.m[2][2] = FrameBy(L.slot->frame, 800) + 0x1000;
+     L.matrix.m[1][1] = L.matrix.m[2][2];
+     L.matrix.m[0][0] = L.matrix.m[1][1];
+     PsxRotMatrixYXZ((EffectScratchVector *)&koudan2FlashTurn, (PsxMatrix *)&L.rot_m);
+@@ -436,7 +440,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    koudan2FlashModel.fade = L.slot->frame * 256;
++    koudan2FlashModel.fade = FrameBy(L.slot->frame, 256);
+     koudan2PacketPointer = DrawEffectModel(&koudan2FlashModel, battleOrderingTable + 112, 12, koudan2PacketPointer);
+     if (battlePaused) {
+         return;

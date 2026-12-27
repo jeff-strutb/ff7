@@ -1,0 +1,86 @@
+--- a/src/battle/blue/matra.cpp
++++ b/src/battle/blue/matra.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++#include "scene_tick.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Matra Magic, unless they are loaded
+  *      already.
+@@ -277,6 +279,30 @@
+     }
+ }
+ 
++static KEPT int trailGrowth;     /* how many pieces more the trail has after the next step */
++
++/* Between two beats the trail slides on: each point towards the next newer one, and the newest towards the place of
++ * the next step. While the ring is not full its end stays where it is. With no place the flight is over, and only the
++ * end comes after. */
++static void SlideMatraMagicTrail(MatraMagicMissile *flight, const s16 *place)
++{
++    s16 *ring = (s16 *)((char *)flight + 120);
++    const int isFull = (flight->trailNext + 1) % 6 == flight->trailOldest;
++    int at = flight->trailOldest, i, k;
++
++    for (i = 0; i < 6 && ring[at * 4 + 3]; i++) {
++        const int newer = (at + 1) % 6;
++        const s16 *to = ring[newer * 4 + 3] ? ring + newer * 4 : place;
++        if (to && (place ? i || isFull : !i)) {
++            for (k = 0; k < 3; k++) {
++                ring[at * 4 + k] = WayNow(ring[at * 4 + k], to[k]);
++            }
++        }
++        at = newer;
++    }
++    trailGrowth = place ? !isFull : -(i > 0);
++}
++
+ /* WHAT IT DOES: Flies one missile of the matra effect and draws its trail.
+  * HOW: A state machine in the missile record: start, climb along a side vector, home in on the
+  *      target with a sine swing, start the explosion, let the trail run out, end. The last six
+@@ -320,7 +346,11 @@
+     L.curMissile = &matraMagicMissiles[L.effect->x];
+     L.area = (RibbonWork *)GetScratchpad(0);
+     L.age = L.effect->frame;
+-    if (battlePaused) {
++    const MatraMagicMissile after = *L.curMissile;
++    if (sceneQuarter && (u32)after.state < 4) {  /* the next step tells where it goes; all is put back below */
++        L.thisState = after.state;
++        L.age++;
++    } else if (battlePaused) {
+         L.thisState = 99;
+     } else {
+         L.thisState = L.curMissile->state;
+@@ -416,7 +446,10 @@
+         L.effect->state = 0xffff;
+         L.curMissile->state = -1;
+     }
+-    if (L.ownHasMoved) {
++    if (sceneQuarter) {
++        *L.curMissile = after;
++        SlideMatraMagicTrail(L.curMissile, L.ownHasMoved ? L.shownPlace : 0);
++    } else if (L.ownHasMoved) {
+         L.onePoint = L.curMissile->trailNext;
+         L.swing = L.curMissile->trailOldest;
+         ((Block8 *)L.curMissile)[L.onePoint + 15] = *(Block8 *)L.shownPlace;
+@@ -486,6 +519,10 @@
+             DrawMatraMagicMissile(L.area);
+         }
+     }
++    if (sceneBetween) {
++        *L.curMissile = after;
++        return;
++    }
+     if (L.age >= 55) {
+         L.effect->state = 0xffff;
+         L.curMissile->state = -1;
+@@ -543,6 +580,9 @@
+     } else {
+         PsxSetFarColour(96, 96, 96);
+         corner = 0x1000 / sectionCount * section;
++        if (sceneQuarter && sectionCount + trailGrowth > 0) {
++            corner = WayNow(corner, 0x1000 / (sectionCount + trailGrowth) * (trailGrowth < 0 ? section - 1 : section));
++        }
+         PsxDpqColour(AT(ColourBytes *, (REF(work) + 100)), corner, AT(ColourBytes *, (REF(work) + 104)));
+         startColour = work->sectionColour;
+         newColour = work->previousColour;

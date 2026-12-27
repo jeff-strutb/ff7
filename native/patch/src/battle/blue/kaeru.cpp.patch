@@ -1,0 +1,36 @@
+--- a/src/battle/blue/kaeru.cpp
++++ b/src/battle/blue/kaeru.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Frog Song, unless they are loaded
+  *      already.
+@@ -247,6 +248,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
++    SceneTurns(&L.task->stepZ);
+     L.angles[0] = 0;
+     L.angles[1] = 0;
+     L.oneTurnZ = L.task->stepZ;
+@@ -260,11 +263,13 @@
+     L.place[1] += L.task->y;
+     L.placeZ += L.task->z;
+     if (L.task->frame >= 8) {
+-        L.level = 128 - (L.task->frame - 8) * 32;
+-        frogSongNoteBlue = L.level;
+-        frogSongNoteGreen = frogSongNoteBlue;
+-        frogSongNoteRed = frogSongNoteGreen;
+-    }
++        L.level = WithinNow(128 - FrameBy(L.task->frame - 8, 32), 128);
++    } else {
++        L.level = 128;
++    }
++    frogSongNoteBlue = L.level;
++    frogSongNoteGreen = frogSongNoteBlue;
++    frogSongNoteRed = frogSongNoteGreen;
+     PlaceScaledBillboard((EffectScratchVector *)L.place, L.task->stepX, -(L.task->stepX >> 2));
+     frogSongNoteAnimation = GetSecondOfSet(1, frogSongDrawings);
+     frogSongNoteTexture = GetSpriteOfSet(1, frogSongDrawings);

@@ -1,0 +1,46 @@
+--- a/src/battle/magic/seald.cpp
++++ b/src/battle/magic/seald.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the two pictures and two models of the spell Shield.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -237,6 +238,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX, &L.task->stepZ, &L.task->valueC);
+     L.theTurn[0] = L.task->stepX;
+     L.theTurn[1] = L.task->stepZ;
+     L.angleZ = L.task->valueC;
+@@ -259,7 +261,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+-        L.request->fade = (L.task->frame - 12) * 341;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 12, 341), 0x1000);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -389,7 +391,7 @@
+     L.pieceNumber = work->pieceIndex;
+     L.thisTableShift = 14 - work->depthShift;
+     if (time < 8) {
+-        L.colourWord = time * 0xf0f0f;
++        L.colourWord = time * 0xf0f0f + PartNow(15) * 0x10101;
+         L.colourWord |= 0x26000000;
+     } else {
+         L.colourWord = 0x26808080;
+@@ -407,6 +409,11 @@
+             shieldPieces[L.pieceNumber].offsetX -= shieldPieces[L.pieceNumber].stepX;
+             shieldPieces[L.pieceNumber].offsetY -= shieldPieces[L.pieceNumber].stepY;
+             shieldPieces[L.pieceNumber].offsetZ -= shieldPieces[L.pieceNumber].stepZ;
++        }
++        if (sceneQuarter) {                      /* they have gone a whole step on */
++            L.wayX += shieldPieces[L.pieceNumber].stepX - PartNow(shieldPieces[L.pieceNumber].stepX);
++            L.wayY += shieldPieces[L.pieceNumber].stepY - PartNow(shieldPieces[L.pieceNumber].stepY);
++            L.offsetZ += shieldPieces[L.pieceNumber].stepZ - PartNow(shieldPieces[L.pieceNumber].stepZ);
+         }
+         work->corner0Pad += L.wayX;
+         work->corner1X += L.wayY;

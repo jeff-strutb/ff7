@@ -1,0 +1,64 @@
+--- a/src/battle/special/kiengiri.cpp
++++ b/src/battle/special/kiengiri.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+  *      KIENGIRI, unless they are there already.
+@@ -167,8 +168,7 @@
+ /* WHAT IT DOES: Sets the matrix for a picture of the Kiengiri attack that lies in space with
+  *      its own turn.
+  * HOW: Works out the place as the camera sees it, puts the size on the diagonal, turns that by
+- *      the camera and by the angles and makes the matrix the present one. Only the diagonal is
+- *      written; the other words of the matrix are taken as 0.
++ *      the camera and by the angles and makes the matrix the present one.
+  * Entry: the point, the three angles and the size with 0x1000 for 1.
+  * Exit: the matrix, which the next call uses again. */
+ /* @implements 0x0055BF2B ff7 PlaceKiengiriPicture */
+@@ -182,12 +182,18 @@
+         SLOT Block8 angles;
+         SLOT s16 size;
+     } A;
++    s16 *words = &kiengiriPictureMatrix;
++    int i;
++
+     A.angles = angles_in;
+     *(int *)&A.size = size_in;
+ 
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(point, (EffectScratchWork *)kiengiriPictureShift, &L.projectionFlags);
++    for (i = 0; i < 9; i++) {
++        words[i] = 0;
++    }
+     kiengiriPictureScaleZ = A.size;
+     kiengiriPictureScaleY = kiengiriPictureScaleZ;
+     kiengiriPictureMatrix = kiengiriPictureScaleY;
+@@ -262,13 +268,14 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
+     kiengiriBladeModel = GetDrawingOfSet(0, kiengiriSet);
+     L.growth = L.current->frame < 12 ? L.current->frame : 12;
+-    L.spin[0] = L.growth * 0x400 / 12 + 0x400;
++    L.spin[0] = (L.growth * 0x400 + (L.current->frame < 12 ? PartNow(0x400) : 0)) / 12 + 0x400;
+     L.spin[1] = L.current->stepD;
+-    L.angleZ = -L.current->frame * 512;
++    L.angleZ = -FrameBy(L.current->frame, 512);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.spin, (PsxMatrix *)L.matrix);
+-    L.scaleZ = (L.growth * 256 + 0x800) * battleActorStates[L.current->stepC].bodyRadius / 600;
++    L.scaleZ = (L.growth * 256 + (L.current->frame < 12 ? PartNow(256) : 0) + 0x800) * battleActorStates[L.current->stepC].bodyRadius / 600;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+@@ -279,7 +286,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    kiengiriBladeFade = kiengiriBladeFading * 600;
++    kiengiriBladeFade = kiengiriBladeFading * 600 - (sceneQuarter && L.current->frame > 12 ? 600 - PartNow(600) : 0);
+     kiengiriBladeFlags = kiengiriBladeFading ? 136 : 128;
+     kiengiriPacketPointer = DrawEffectModel((ModelDrawRequest *)&kiengiriBladeModel, battleOrderingTable + 112, 12, kiengiriPacketPointer);
+     if (battlePaused) {

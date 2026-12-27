@@ -1,0 +1,51 @@
+--- a/src/battle/blue/kaenn_2.cpp
++++ b/src/battle/blue/kaenn_2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Flame Thrower and other flame attacks,
+  *      unless they are loaded already.
+@@ -207,12 +208,26 @@
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     liveBits = 0;
+     for (bit = 0; bit < 200; bit++) {
+-        if (flameThrowerBits[bit].state != -1) {
+-            DrawFlameThrowerBit(&flameThrowerBits[bit]);
++        FlameThrowerBit *one = &flameThrowerBits[bit];
++        if (sceneQuarter) {                      /* those that were drawn on the beat, as they were then */
++            const FlameThrowerBit after = *one;
++            SceneMoves(&one->age);
++            if (one->age != after.age) {
++                one->age = after.age - 1;
++                if (after.state != -1) {
++                    one->driftSpeed -= one->driftChange;
++                    one->drift -= one->driftSpeed;
++                }
++                DrawFlameThrowerBit(one);
++                *one = after;
++            }
++        } else if (one->state != -1) {
++            SceneMoves(&one->age);
++            DrawFlameThrowerBit(one);
+             liveBits++;
+         }
+     }
+-    if (!liveBits && effectTaskCount <= 2) {
++    if (!sceneBetween && !liveBits && effectTaskCount <= 2) {
+         *taskState = 0xffff;
+     }
+ }
+@@ -240,10 +255,10 @@
+         flameThrowerAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(0, flameThrowerDrawings);
+         *(int *)((char *)flameThrowerAnimation + 36) = REF(GetSpriteOfSet(1, flameThrowerDrawings));
+     }
+-    swing = PsxSin(bit->swingRate * bit->age / 20);
++    swing = PsxSin(FrameBy(bit->age, bit->swingRate) / 20);
+     flameThrowerDrawWork->x = bit->startX + (bit->wayX * swing >> 12);
+     drift = bit->drift < 0 ? bit->drift : bit->drift / 4;
+-    flameThrowerDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift;
++    flameThrowerDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift + PartNow(bit->driftSpeed);
+     flameThrowerDrawWork->z = bit->startZ + (bit->wayZ * swing >> 12);
+     flameThrowerFrame = bit->age * 10 / bit->life | 0x8000;
+     flameThrowerPalette = bit->palette;

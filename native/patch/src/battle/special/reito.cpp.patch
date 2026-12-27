@@ -1,0 +1,67 @@
+--- a/src/battle/special/reito.cpp
++++ b/src/battle/special/reito.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that freezes the target in a
+  *      block of ice.
+@@ -321,6 +322,12 @@
+     } else {
+         PsxRotMatrixYXZ((EffectScratchVector *)freezeIceAngles, (PsxMatrix *)L.spinMatrix);
+         freezeIceRequest = REF(&freezeIceData);
++        L.corners = REF(freezeIceCorners);
++        L.faceWords = AT(s16 *, (L.corners + freezeIceData));
++        L.faceWords += 2;
++        for (L.i = 0; L.i < 80; L.i++) {
++            SceneMoves(&freezePieceShifts[L.i].movedY, &L.faceWords[L.i * 8 + 3]);
++        }
+         SetPrimitiveSprite(9, 4, REF(GetSpriteOfSet(13, freezeRaySet)));
+         SetPrimitiveSprite(9, 1, REF(GetSpriteOfSet(14, freezeRaySet)));
+         freezeRayPacketPointer = DrawFreezeIcePieces((FreezeIceRequest *)&freezeIceRequest, battleOrderingTable + 112, 12, REF(freezeRayPacketPointer), (FreezePieceShift *)&freezePieceShifts[0].movedX, (PsxMatrix *)L.turnMatrix, (PsxMatrix *)L.spinMatrix);
+@@ -518,13 +525,14 @@
+     } L;
+ 
+     L.ownTask = &effectTasks[currentEffectTask];
++    SceneMoves(&L.ownTask->y);
+     freezeMistModel = GetDrawingOfSet(9, freezeRaySet);
+     L.angleZ = 0;
+     L.turnAngles[0] = L.angleZ;
+-    L.turnAngles[1] = L.ownTask->frame * 256;
++    L.turnAngles[1] = FrameBy(L.ownTask->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.matrix);
+     L.curScaleY = 0x3000;
+-    L.scaleZ = (PsxSin(L.ownTask->frame * 128) << 14) + 0x2000 >> 12;
++    L.scaleZ = (PsxSin(FrameBy(L.ownTask->frame, 128)) << 14) + 0x2000 >> 12;
+     L.scaleX = L.scaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftStore + 2) = L.ownTask->x;
+@@ -536,9 +544,9 @@
+     freezeRayPacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeMistModel, battleOrderingTable + 112, 12, freezeRayPacketPointer);
+     L.angleZ = 0;
+     L.turnAngles[0] = L.angleZ;
+-    L.turnAngles[1] = -L.ownTask->frame * 256;
++    L.turnAngles[1] = -FrameBy(L.ownTask->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.matrix);
+-    L.scaleZ = PsxSin(L.ownTask->frame * 128) * 0x3000 + 0x2000 >> 12;
++    L.scaleZ = PsxSin(FrameBy(L.ownTask->frame, 128)) * 0x3000 + 0x2000 >> 12;
+     L.scaleX = L.scaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftStore + 2) = L.ownTask->x;
+@@ -581,6 +589,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->y);
++    SceneTurns(&L.task->valueD);
+     freezeSteamAnimation = GetSecondOfSet(11, freezeRaySet);
+     freezeSteamTexture = GetBattleTexture(1, battleResources);
+     L.puffPlace[0] = L.task->x + (PsxCos(L.task->valueD) * L.task->stepD >> 12);
+@@ -618,6 +628,7 @@
+     } L;
+ 
+     L.ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.ownTask->x, &L.ownTask->y, &L.ownTask->z);
+     freezeSplinterModel = GetDrawingOfSet(0, freezeRaySet);
+     PsxRotMatrix((EffectScratchVector *)freezeSplinterAngles, (PsxTurnMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)freezeWayMatrix, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);

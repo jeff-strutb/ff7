@@ -1,0 +1,81 @@
+--- a/src/battle/magic/bio4.cpp
++++ b/src/battle/magic/bio4.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model and the two sprites of the spell Bio3 on many targets.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -29,6 +30,8 @@
+     }
+ }
+ 
++static int nextMassShape;                        /* the shape of the next step, for the way there */
++
+ /* WHAT IT DOES: Moves one vertex of the great poison mass to its place in the present shape.
+  * HOW: Called for every vertex of the model. The shape is a list of points of 8 bytes each. The
+  *      normal stays as it is.
+@@ -39,11 +42,13 @@
+ {
+     FloatVector * place = (FloatVector *)place_in;
+     PsxShortVector *point;
++    PsxShortVector *next;
+ 
+     point = AT(PsxShortVector *, (bio3AllMassShape + vertex * 8));
+-    place->x = (float)point->x;
+-    place->y = (float)point->y;
+-    place->z = (float)point->z;
++    next = sceneQuarter ? AT(PsxShortVector *, (nextMassShape + vertex * 8)) : point;
++    place->x = WayNowF((float)point->x, (float)next->x);
++    place->y = WayNowF((float)point->y, (float)next->y);
++    place->z = WayNowF((float)point->z, (float)next->z);
+ }
+ 
+ /* WHAT IT DOES: Starts the effect of the spell Bio3 on many targets.
+@@ -160,16 +165,16 @@
+ 
+     task = &effectTasks[currentEffectTask];
+     matrix = (EffectScratchWork *)GetScratchpad(0);
+-    bio3AllMassFade = ((PsxSin((task->frame % 5 << 12) / 5) + 0x1000) * 159 >> 13) + 96;
+-    bio3AllMassMatrix = task->frame * 0x2500 / 30 + 0xb00;
+-    bio3AllMassScaleY = task->frame * 0x1a00 / 30 + 0xb00;
+-    bio3AllMassScaleZ = task->frame * 0x2500 / 30 + 0xb00;
++    bio3AllMassFade = ((PsxSin(FrameBy(task->frame % 5, 0x1000) / 5) + 0x1000) * 159 >> 13) + 96;
++    bio3AllMassMatrix = FrameBy(task->frame, 0x2500) / 30 + 0xb00;
++    bio3AllMassScaleY = FrameBy(task->frame, 0x1a00) / 30 + 0xb00;
++    bio3AllMassScaleZ = FrameBy(task->frame, 0x2500) / 30 + 0xb00;
+     phaseFrame = task->frame;
+     if (phaseFrame < 20) {
+     } else {
+         phaseFrame -= 20;
+         if (phaseFrame < 10) {
+-            bio3AllMassFade = bio3AllMassFade * (10 - phaseFrame) / 10;
++            bio3AllMassFade = bio3AllMassFade * (40 - FrameBy(phaseFrame, 4)) / 40;
+         } else {
+             task->state = 0xffff;
+             return;
+@@ -177,6 +182,7 @@
+     }
+     bio3AllMassRequest = GetDrawingOfSet(0, bio3AllSet);
+     bio3AllMassShape = bio3AllMassShapes[task->frame % 15];
++    nextMassShape = bio3AllMassShapes[(task->frame + 1) % 15];
+     ForEachVertexWithNormal(REF(SetBio3AllMassVertex), AT(DrawnPolygonSet *, bio3AllMassRequest->contents));
+     bio3AllMassX = task->z;
+     bio3AllMassZ = task->stepX;
+@@ -201,6 +207,7 @@
+     int phaseFrame;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->valueA);
+     bio3AllFumeAnimation = GetSecondOfSet(1, bio3AllSet);
+     bio3AllFumeTexture = GetSpriteOfSet(1, bio3AllSet);
+     phaseFrame = task->frame;
+@@ -210,7 +217,7 @@
+         phaseFrame -= 10;
+         if (phaseFrame < 15) {
+             bio3AllFumeCode = 46;
+-            bio3AllFumeBlue = phaseFrame * -128 / 15 + 128;
++            bio3AllFumeBlue = FrameBy(phaseFrame, -128) / 15 + 128;
+             bio3AllFumeGreen = bio3AllFumeBlue;
+             *(u8 *)&bio3AllFumeColour = bio3AllFumeGreen;
+         } else {

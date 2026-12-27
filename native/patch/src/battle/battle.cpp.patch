@@ -1,0 +1,17 @@
+--- a/src/battle/battle.cpp
++++ b/src/battle/battle.cpp
+@@ -1,5 +1,6 @@
+ /* src/battle/battle.cpp -- battle actor animation-script interpreter. */
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ #define A      battleActorStates[idx]
+ #define A_RD   ((u8 *)L.actx->script)[battleActorStates[idx].scriptPosition]
+@@ -58,6 +59,7 @@
+     animationStandsStill = 0;
+     L.actx->isRunning = 1;
+     L.actx->script = (s8 *)scripts[A.actionScript];
++    KeepActorScripts(idx, scripts);
+     switch (A.actionScript) {
+     case 0x2e: L.actx->script = (s8 *)takeHitScript; break;
+     case 0x2f: L.actx->script = (s8 *)dieAtOnceScript; break;

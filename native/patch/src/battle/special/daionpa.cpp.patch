@@ -1,6 +1,12 @@
 --- a/src/battle/special/daionpa.cpp
 +++ b/src/battle/special/daionpa.cpp
-@@ -18,6 +18,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the great sound wave: 2 models and 13 sprites from the
+  *      folder SPECIAL/DAIONPA.
+@@ -18,6 +19,7 @@
          SLOT ref<void> files;
      } L;
  
@@ -8,3 +14,78 @@
      if (battleResources && !greatSoundWaveDrawings) {
          L.fileCount = 15;
          L.files = greatSoundWaveFiles;
+@@ -197,6 +199,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     L.ownDrawings = 9;
+     L.theSecondSpark = 10;
+     L.thirdSpark = 11;
+@@ -252,7 +255,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.light) + 4)), (EffectScratchWork *)((char *)L.scaleTail + 2), &L.projectionFlagsKept);
+-    L.scaleTail[0] = L.light->frame * 600 + 0x800;
++    L.scaleTail[0] = FrameBy(L.light->frame, 600) + 0x800;
+     L.matrixMiddle = L.scaleTail[0];
+     L.thisMatrix = L.matrixMiddle;
+     PsxRotMatrixYXZ((EffectScratchVector *)greatSoundWaveLightTurn, (PsxMatrix *)L.turnMatrix);
+@@ -260,7 +263,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    greatSoundWaveLightFade = L.light->frame * 256;
++    greatSoundWaveLightFade = FrameBy(L.light->frame, 256);
+     greatSoundWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&greatSoundWaveLightModel, battleOrderingTable + 112, 12, greatSoundWavePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -293,10 +296,11 @@
+     } L;
+ 
+     L.rainbow = &effectTasks[currentEffectTask];
++    SceneKeeps(&greatSoundWaveRainbowBrightness, sizeof greatSoundWaveRainbowBrightness);
+     greatSoundWaveRainbowModel = GetDrawingOfSet(1, greatSoundWaveDrawings);
+-    greatSoundWaveRainbowScaleY = L.rainbow->frame * 300 + 0x2000;
++    greatSoundWaveRainbowScaleY = FrameBy(L.rainbow->frame, 300) + 0x2000;
+     L.theTurn[0] = 0x420;
+-    L.theTurn[1] = L.rainbow->frame * 32;
++    L.theTurn[1] = FrameBy(L.rainbow->frame, 32);
+     L.angleZ = 0;
+     PsxRotMatrix((EffectScratchVector *)L.theTurn, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)greatSoundWaveRainbowScaleX);
+@@ -306,7 +310,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+     PsxSetFarColour(0, 0, 0);
+-    greatSoundWaveRainbowFade = 0x1000 - greatSoundWaveRainbowBrightness * 256;
++    greatSoundWaveRainbowFade = 0x1000 - greatSoundWaveRainbowBrightness * 256 - PartNow(L.rainbow->frame < 8 ? 256 : L.rainbow->frame > 22 ? -256 : 0);
+     greatSoundWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&greatSoundWaveRainbowModel, battleOrderingTable + 112, 12, greatSoundWavePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -354,6 +358,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z);
+     L.thisDrawings = 2;
+     L.ringB = 3;
+     L.ownThirdRing = 4;
+@@ -363,7 +368,7 @@
+     L.seventhRing = 8;
+     L.theTurn[1] = 0;
+     L.theTurn[0] = 0;
+-    L.spinUsed = L.oneTask->frame * 256;
++    L.spinUsed = FrameBy(L.oneTask->frame, 256);
+     for (L.row = 0; L.row < 3; L.row++) {
+         *(s16 *)((char *)&L.theMatrixColumn + L.row * 6) = 0;
+         *(s16 *)((char *)L.matrix + L.row * 6 + 2) = 0;
+@@ -382,7 +387,7 @@
+     L.curBrightness = L.oneTask->frame < 12 ? 8 : 20 - L.oneTask->frame;
+     greatSoundWaveRingAnimation = GetSecondOfSet(*(int *)((char *)&L.thisDrawings + L.oneTask->valueC * 4), greatSoundWaveDrawings);
+     greatSoundWaveRingTexture = GetSpriteOfSet(*(int *)((char *)&L.thisDrawings + L.oneTask->valueC * 4), greatSoundWaveDrawings);
+-    greatSoundWaveRingBlue = L.curBrightness * 16;
++    greatSoundWaveRingBlue = L.curBrightness * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     greatSoundWaveRingGreen = greatSoundWaveRingBlue;
+     greatSoundWaveRingRed = greatSoundWaveRingGreen;
+     greatSoundWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greatSoundWaveRingAnimation, battleOrderingTable + 112, 12, greatSoundWavePacketPointer);

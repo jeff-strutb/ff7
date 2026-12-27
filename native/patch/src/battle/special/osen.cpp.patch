@@ -1,12 +1,54 @@
 --- a/src/battle/special/osen.cpp
 +++ b/src/battle/special/osen.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,12 @@
  #include "game.h"
 +#include "darken.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
  
  /* WHAT IT DOES: Loads the model and the pictures of the enemy attack that spits out polluted
   *      slime.
-@@ -387,8 +388,9 @@
+@@ -218,10 +226,11 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&task->stepZ);
+     pollutionScreenAnimation = GetSecondOfSet(5, pollutionSet);
+     pollutionScreenTexture = GetSpriteOfSet(5, pollutionSet);
+     PlacePollutionScreenPicture(AT(PsxShortVector *, (REF(task) + 4)), AT(EffectScratchVector *, (REF(task) + 12)), 0x1000);
+-    pollutionScreenBlue = pollutionScreenLight * 6;
++    pollutionScreenBlue = LightNow(pollutionScreenLight, task->frame < 16 ? 1 : task->frame > 44 ? -1 : 0, 6);
+     pollutionScreenGreen = pollutionScreenBlue;
+     pollutionScreenRed = pollutionScreenGreen;
+     pollutionPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pollutionScreenAnimation, battleOrderingTable + 112, 12, pollutionPacketPointer);
+@@ -283,17 +292,19 @@
+     MovingEffectTask *ownTask;
+ 
+     ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&ownTask->x, &ownTask->y, &ownTask->z);
++    SceneTurns(&ownTask->stepD);
+     pollutionSlimeAnimation = GetSecondOfSet(4, pollutionSet);
+     pollutionSlimeTexture = GetSpriteOfSet(4, pollutionSet);
+     theLight = ownTask->frame < 27 ? 8 : 35 - ownTask->frame;
+     placed = PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ownTask) + 4)), 0x1800, 0);
+     UpdateGteMatrices();
+     if (placed->transZ > 0) {
+-        DrawPollutionRibbon(8, ownTask->stepD, 800, theLight * 4);
++        DrawPollutionRibbon(8, ownTask->stepD, 800, theLight * 4 - (ownTask->frame < 27 ? 0 : PartNow(4)));
+     }
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(ownTask) + 4)), 0x1800, 0);
+     pollutionSlimeFrame = ownTask->frame % pollutionSlimeAnimation->kind->frameCount;
+-    pollutionSlimeBlue = theLight * 12;
++    pollutionSlimeBlue = theLight * 12 - (ownTask->frame < 27 ? 0 : PartNow(12));
+     pollutionSlimeGreen = pollutionSlimeBlue;
+     pollutionSlimeRed = pollutionSlimeGreen;
+     pollutionPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pollutionSlimeAnimation, battleOrderingTable + 112, 12, pollutionPacketPointer);
+@@ -387,8 +398,9 @@
              L.myPacket->palette = L.onePaletteWord;
              L.drawing = GetSpriteOfSet(6, pollutionSet);
              if (L.drawing) {
@@ -17,3 +59,24 @@
              DrawPsxPrimitive((PsxPacket *)L.myPacket);
          }
      }
+@@ -417,9 +429,9 @@
+ 
+     L.ownTaskHeld = &effectTasks[currentEffectTask];
+     pollutionBackdropModel = GetDrawingOfSet(0, pollutionSet);
+-    pollutionBackdropHeight = L.ownTaskHeld->frame * 300 + 0x2000;
++    pollutionBackdropHeight = FrameBy(L.ownTaskHeld->frame, 300) + 0x2000;
+     L.turnAngles[0] = 0x420;
+-    L.turnAngles[1] = L.ownTaskHeld->frame * 16;
++    L.turnAngles[1] = FrameBy(L.ownTaskHeld->frame, 16);
+     L.angleZ = 0;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.modelMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)pollutionBackdropScale);
+@@ -428,7 +440,7 @@
+     *(int *)((char *)L.curShiftZ + 2) = 0x1f40;
+     PsxSetRotMatrix((PsxTurnMatrix *)L.modelMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.modelMatrix);
+-    pollutionBackdropFade = pollutionBackdropLight * 16;
++    pollutionBackdropFade = LightNow(pollutionBackdropLight, L.ownTaskHeld->frame < 8 ? 1 : L.ownTaskHeld->frame > 42 ? -1 : 0, 16);
+     pollutionPacketPointer = DrawEffectModel((ModelDrawRequest *)&pollutionBackdropModel, battleOrderingTable + 112, 12, pollutionPacketPointer);
+     if (battlePaused) {
+     } else {

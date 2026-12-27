@@ -1,6 +1,12 @@
 --- a/src/battle/special/tyokyu.cpp
 +++ b/src/battle/special/tyokyu.cpp
-@@ -19,6 +19,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and sprites of the attacks Ultima Beam and Beam Cannon.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -19,6 +20,9 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -10,3 +16,191 @@
      if (battleResources && !ultimaBeamSet) {
          L.myDrawingCount = 19;
          L.drawings = ultimaBeamFiles;
+@@ -217,6 +221,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&ultimaBeamBlueLevel);
+     battlePacketPointer = AddScreenColour(0, 0, ultimaBeamBlueLevel);
+     if (battlePaused) {
+     } else {
+@@ -266,7 +271,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.taskUsed) + 4)), (EffectScratchWork *)((char *)L.scaleZZ + 2), &L.projectionFlagsKept);
+-    L.scaleZZ[0] = L.taskUsed->frame * 800 + 0x1000;
++    L.scaleZZ[0] = FrameBy(L.taskUsed->frame, 800) + 0x1000;
+     L.scaleYY = L.scaleZZ[0];
+     L.thisMatrix = L.scaleYY;
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamGlowAngles, (PsxMatrix *)L.turnMatrix);
+@@ -274,7 +279,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)&L.thisMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)&L.thisMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    ultimaBeamGlowFade = L.taskUsed->frame * 256;
++    ultimaBeamGlowFade = FrameBy(L.taskUsed->frame, 256);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamGlowRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -310,7 +315,7 @@
+     ultimaBeamFlashRequest = GetDrawingOfSet(6, ultimaBeamSet);
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamFlashAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = L.task->frame * 0x5dc;
++    L.scaleZ = FrameBy(L.task->frame, 0x5dc);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -321,7 +326,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    ultimaBeamFlashFade = L.task->frame * 256;
++    ultimaBeamFlashFade = FrameBy(L.task->frame, 256);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamFlashRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -343,6 +348,7 @@
+     SmokeEffectTask *task;
+ 
+     task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     ultimaBeamExplosionAnimation = GetSecondOfSet(17, ultimaBeamSet);
+     ultimaBeamExplosionTexture = GetSpriteOfSet(17, ultimaBeamSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x6000, 0);
+@@ -383,14 +389,14 @@
+     L.light = &effectTasks[currentEffectTask];
+     ultimaBeamLightAnimation = GetSecondOfSet(14, ultimaBeamSet);
+     ultimaBeamLightTexture = GetSpriteOfSet(14, ultimaBeamSet);
+-    L.swell = PsxSin(L.light->frame * 51) * 128 >> 12;
++    L.swell = PsxSin(FrameBy(L.light->frame, 51)) * 128 >> 12;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.light) + 4)), L.swell * 128 + 0x1000, 0);
+     ultimaBeamLightFrame = L.light->frame % 2;
+     ultimaBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamLightAnimation, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     ultimaBeamCoreScaleZ = L.swell * 128 + 0x1000;
+     ultimaBeamCoreScaleY = ultimaBeamCoreScaleZ;
+     ultimaBeamCoreScaleX = ultimaBeamCoreScaleY;
+-    ultimaBeamCoreAngleZ = L.light->frame * 256;
++    ultimaBeamCoreAngleZ = FrameBy(L.light->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamCoreAngles, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&ultimaBeamCoreScaleX);
+@@ -403,7 +409,7 @@
+     ultimaBeamCoreRequest = GetDrawingOfSet(12, ultimaBeamSet);
+     PsxSetFarColour(0, 0, 0);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamCoreRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+-    ultimaBeamCoreAngleZ = -L.light->frame * 256;
++    ultimaBeamCoreAngleZ = -FrameBy(L.light->frame, 256);
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamCoreAngles, (PsxMatrix *)L.matrix);
+     PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)L.matrix, (PsxTurnMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)&ultimaBeamCoreScaleX);
+@@ -449,9 +455,9 @@
+     L.task = &effectTasks[currentEffectTask];
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamWaveAngles, (PsxMatrix *)L.turnMatrix);
+     PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZ = 0x4000 - L.task->frame * 300;
++    L.scaleZ = 0x4000 - FrameBy(L.task->frame, 300);
+     L.scaleX = L.scaleZ;
+-    L.curScaleY = L.task->frame * 900;
++    L.curScaleY = FrameBy(L.task->frame, 900);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+     *(int *)((char *)L.shiftXY + 2) = L.task->x;
+     *(int *)((char *)L.shiftXY + 6) = L.task->y;
+@@ -461,6 +467,9 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+     ultimaBeamWaveFade = 0x1000 - ultimaBeamWaveLevel * 256;
++    if (sceneQuarter && L.task->frame > 12) {    /* the level has fallen since the beat */
++        ultimaBeamWaveFade += PartNow(256) - 256;
++    }
+     ultimaBeamWaveRequest = GetDrawingOfSet(0, ultimaBeamSet);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamWaveRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     ultimaBeamWaveRequest = GetDrawingOfSet(1, ultimaBeamSet);
+@@ -502,6 +511,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     ultimaBeamBallLightAnimation = GetSecondOfSet(14, ultimaBeamSet);
+     ultimaBeamBallLightTexture = GetSpriteOfSet(14, ultimaBeamSet);
+     PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamBallAngles, (PsxMatrix *)L.turnMatrix);
+@@ -514,6 +524,9 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     ultimaBeamBallFade = ultimaBeamBallLevel * 16;
++    if (sceneQuarter && L.task->frame > 12) {    /* the level has fallen since the beat */
++        ultimaBeamBallFade += 16 - PartNow(16);
++    }
+     ultimaBeamBallRequest = GetDrawingOfSet(2, ultimaBeamSet);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamBallRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     ultimaBeamBallRequest = GetDrawingOfSet(3, ultimaBeamSet);
+@@ -522,6 +535,9 @@
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamBallRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.task) + 4)), 0x4000, 0);
+     ultimaBeamBallLightBlue = ultimaBeamBallLevel * 20;
++    if (sceneQuarter && L.task->frame > 12) {
++        ultimaBeamBallLightBlue += 20 - PartNow(20);
++    }
+     ultimaBeamBallLightGreen = ultimaBeamBallLightBlue;
+     ultimaBeamBallLightRed = ultimaBeamBallLightGreen;
+     ultimaBeamBallLightFrame = L.task->frame % 2;
+@@ -602,6 +618,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->x, &L.oneTask->y, &L.oneTask->z, &L.oneTask->valueC);
+     ultimaBeamFragmentAnimation = GetSecondOfSet(16, ultimaBeamSet);
+     ultimaBeamFragmentTexture = GetSpriteOfSet(16, ultimaBeamSet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -625,7 +642,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.matrix);
+     ultimaBeamFragmentFrame = L.oneTask->stepC;
+     ultimaBeamFragmentCode = L.curBrightness - 8 ? 46 : 44;
+-    ultimaBeamFragmentBlue = L.curBrightness * 16;
++    ultimaBeamFragmentBlue = L.curBrightness * 16 - (L.oneTask->frame < 12 ? 0 : PartNow(16));
+     ultimaBeamFragmentGreen = ultimaBeamFragmentBlue;
+     ultimaBeamFragmentRed = ultimaBeamFragmentGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -670,6 +687,7 @@
+     } L;
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->y, &L.taskNow->valueC);
+     L.firstModelHere = 8;
+     L.secondModelWord = 9;
+     L.thirdModel = 10;
+@@ -685,7 +703,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.matrix, (PsxMatrixNode *)L.curViewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.curViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.curViewMatrix);
+-    ultimaBeamRockFade = 128 - L.taskNow->frame * 6;
++    ultimaBeamRockFade = 128 - FrameBy(L.taskNow->frame, 6);
+     ultimaBeamRockRequest = GetDrawingOfSet(*(int *)((char *)&L.firstModelHere + L.taskNow->stepC * 4), ultimaBeamSet);
+     ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamRockRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     if (battlePaused) {
+@@ -726,7 +744,7 @@
+     if (L.task->frame > 2) {
+         PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamRingAngles, (PsxMatrix *)L.turnMatrix);
+         PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)L.turnMatrix, (PsxTurnMatrix *)L.turnMatrix);
+-        L.scaleZ = 0x4000 - L.task->frame * 400;
++        L.scaleZ = 0x4000 - FrameBy(L.task->frame, 400);
+         L.curScaleY = L.scaleZ;
+         L.scaleX = L.curScaleY;
+         PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.scaleX);
+@@ -736,7 +754,7 @@
+         PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.viewMatrix);
+         PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+         PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-        ultimaBeamRingFade = L.task->frame * 200;
++        ultimaBeamRingFade = FrameBy(L.task->frame, 200);
+         PsxSetFarColour(0, 0, 0);
+         ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamRingRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+     }
+@@ -765,6 +783,7 @@
+     } L;
+ 
+     L.oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.oneTask->stepX, &L.oneTask->stepY, &L.oneTask->stepZ);
+     ultimaBeamSparkAnimation = GetSecondOfSet(18, ultimaBeamSet);
+     ultimaBeamSparkTexture = GetSpriteOfSet(18, ultimaBeamSet);
+     ultimaBeamShiftX = L.oneTask->x;

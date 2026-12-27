@@ -1,0 +1,232 @@
+--- a/src/battle/limit/busin.cpp
++++ b/src/battle/limit/busin.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 16 models and sprites from the folder
+  *      LIMIT/BUSIN.
+@@ -388,6 +389,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepD);
+     omnislashCutModel = GetDrawingOfSet(0, omnislashDrawings);
+     PsxRotMatrix(AT(EffectScratchVector *, (REF(L.task) + 12)), (PsxTurnMatrix *)L.turnMatrix);
+     L.scaleZ = L.task->valueD * L.task->stepD / 100;
+@@ -401,7 +403,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    omnislashCutFade = L.task->frame * 409;
++    omnislashCutFade = FrameBy(L.task->frame, 409);
+     omnislashPacketPointer = DrawEffectModel((ModelDrawRequest *)&omnislashCutModel, battleOrderingTable + 112, 12, omnislashPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -435,6 +437,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepD);
+     omnislashLastCutModel = GetDrawingOfSet(1, omnislashDrawings);
+     PsxRotMatrix(AT(EffectScratchVector *, (REF(L.task) + 12)), (PsxTurnMatrix *)L.turnMatrix);
+     L.scaleZ = L.task->valueD * L.task->stepD / 150;
+@@ -448,7 +451,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    omnislashLastCutFade = L.task->frame * 273;
++    omnislashLastCutFade = FrameBy(L.task->frame, 273);
+     battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&omnislashLastCutModel, battleOrderingTable + 112, 12, battlePacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -478,9 +481,10 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+     omnislashStreakModel = GetDrawingOfSet(3, omnislashDrawings);
+     BuildDirectionMatrix(AT(PsxMatrix *, (REF(L.task) + 12)), (PsxMatrix *)L.turnMatrix);
+-    omnislashStreakScaleZ = PsxSin(L.task->frame * 204) * L.task->valueD >> 12;
++    omnislashStreakScaleZ = PsxSin(FrameBy(L.task->frame, 204)) * L.task->valueD >> 12;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&omnislashStreakScaleX);
+     *(int *)((char *)L.matrixShiftX + 2) = L.task->x;
+     *(int *)((char *)L.matrixShiftX + 6) = L.task->y;
+@@ -528,20 +532,22 @@
+     { static const s16 curTurnZ[2] = {0}; ff7_copy(&L.curTurnZ, &curTurnZ, sizeof L.curTurnZ); }
+ 
+     L.taskNow = &effectTasks[currentEffectTask];
++    /* the light has made its next step already */
++    const int light = omnislashBackdropLight * 8 - (sceneQuarter && L.taskNow->frame < 16 ? 8 - PartNow(8) : 0);
+     L.backdropTurn[0] = 0;
+     L.backdropTurn[1] = 0;
+ 
+     omnislashBackdropAnimation = GetSecondOfSet(14, omnislashDrawings);
+     omnislashBackdropTexture = GetSpriteOfSet(14, omnislashDrawings);
+-    L.curTurnZ[0] = -L.taskNow->frame * 32;
++    L.curTurnZ[0] = -FrameBy(L.taskNow->frame, 32);
+     SetOmnislashBackdropMatrix(AT(PsxShortVector *, (REF(L.taskNow) + 4)), (EffectScratchVector *)L.backdropTurn, 0x4000);
+-    omnislashBackdropBlue = omnislashBackdropLight * 8;
++    omnislashBackdropBlue = light;
+     omnislashBackdropGreen = omnislashBackdropBlue;
+     omnislashBackdropRed = omnislashBackdropGreen;
+     omnislashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&omnislashBackdropAnimation, battleOrderingTable + 0x4070, 1, omnislashPacketPointer);
+-    L.curTurnZ[0] = L.taskNow->frame * 32;
++    L.curTurnZ[0] = FrameBy(L.taskNow->frame, 32);
+     SetOmnislashBackdropMatrix(AT(PsxShortVector *, (REF(L.taskNow) + 4)), (EffectScratchVector *)L.backdropTurn, 0x3000);
+-    omnislashBackdropBlue = omnislashBackdropLight * 8;
++    omnislashBackdropBlue = light;
+     omnislashBackdropGreen = omnislashBackdropBlue;
+     omnislashBackdropRed = omnislashBackdropGreen;
+     omnislashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&omnislashBackdropAnimation, battleOrderingTable + 0x4070, 1, omnislashPacketPointer);
+@@ -620,6 +626,7 @@
+     } L;
+ 
+     L.glowHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.glowHeld->valueD);
+     omnislashGlowModel = GetDrawingOfSet(6, omnislashDrawings);
+     GetActorBonePosition(omnislashActor, battleActorStates[omnislashActor].attachPart6, (PointWork *)L.place);
+     L.place[1] -= 700;
+@@ -671,7 +678,7 @@
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.task) + 4)), (EffectScratchWork *)((char *)L.myMatrixShift + 2), &L.projectionFlagsKept);
+     omnislashGlowRayRoll = L.task->valueC;
+     PsxRotMatrixYXZ((EffectScratchVector *)omnislashGlowRayTurn, (PsxMatrix *)L.turnMatrix);
+-    omnislashGlowRayScaleX = PsxSin(L.task->frame * 256) * 0x7f00 >> 12;
++    omnislashGlowRayScaleX = PsxSin(FrameBy(L.task->frame, 256)) * 0x7f00 >> 12;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&omnislashGlowRayScaleX);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.turnMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.turnMatrix);
+@@ -700,6 +707,7 @@
+     int unused[8];
+ 
+     wave = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&wave->valueD, &wave->stepD);
+     omnislashWaveModel = GetDrawingOfSet(4, omnislashDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(wave) + 4)), wave->valueD, 0);
+     PsxSetFarColour(0, 0, 0);
+@@ -757,6 +765,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->y, &task->z);
+     omnislashDustAnimation = GetSecondOfSet(13, omnislashDrawings);
+     omnislashDustTexture = GetSpriteOfSet(13, omnislashDrawings);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->valueD, 0);
+@@ -852,7 +861,8 @@
+     } L;
+ 
+     L.task = &effectTasks[currentEffectTask];
+-    omnislashAuraTurnY = L.task->frame * 128;
++    SceneMoves(&omnislashAuraScaleY, &omnislashAuraLight);
++    omnislashAuraTurnY = FrameBy(L.task->frame, 128);
+     PsxRotMatrix((EffectScratchVector *)omnislashAuraTurn, (PsxTurnMatrix *)L.turnMatrix);
+     omnislashAuraScaleZ = 0x6000;
+     omnislashAuraScaleX = omnislashAuraScaleZ;
+@@ -865,7 +875,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     UpdateGteMatrices();
+     DrawOmnislashAuraWall(omnislashAuraLight);
+-    omnislashAuraTurnY = L.task->frame * 196;
++    omnislashAuraTurnY = FrameBy(L.task->frame, 196);
+     PsxRotMatrix((EffectScratchVector *)omnislashAuraTurn, (PsxTurnMatrix *)L.turnMatrix);
+     omnislashAuraScaleZ = 0x7000;
+     omnislashAuraScaleX = omnislashAuraScaleZ;
+@@ -993,9 +1003,9 @@
+ 
+     L.task = &effectTasks[currentEffectTask];
+     omnislashLeapRingModel = GetDrawingOfSet(8, omnislashDrawings);
+-    omnislashLeapRingTurnY = L.task->frame * 128;
++    omnislashLeapRingTurnY = FrameBy(L.task->frame, 128);
+     PsxRotMatrix((EffectScratchVector *)omnislashLeapRingTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    omnislashLeapRingScaleZ = PsxSin(L.task->frame * 64) * 0x7f00 >> 12;
++    omnislashLeapRingScaleZ = PsxSin(FrameBy(L.task->frame, 64)) * 0x7f00 >> 12;
+     omnislashLeapRingScaleX = omnislashLeapRingScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&omnislashLeapRingScaleX);
+     *(int *)((char *)L.matrixShiftX + 2) = L.task->x;
+@@ -1004,7 +1014,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.turnMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    omnislashLeapRingFade = PsxSin(L.task->frame * 128) * 128 >> 12;
++    omnislashLeapRingFade = PsxSin(FrameBy(L.task->frame, 128)) * 128 >> 12;
+     omnislashPacketPointer = DrawEffectModel((ModelDrawRequest *)&omnislashLeapRingModel, battleOrderingTable + 112, 12, omnislashPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -1035,9 +1045,9 @@
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     omnislashTargetRingModel = GetDrawingOfSet(9, omnislashDrawings);
+-    omnislashTargetRingTurnY = L.task->frame * 128;
++    omnislashTargetRingTurnY = FrameBy(L.task->frame, 128);
+     PsxRotMatrix((EffectScratchVector *)omnislashTargetRingTurn, (PsxTurnMatrix *)L.turnMatrix);
+-    omnislashTargetRingScaleZ = PsxSin(L.task->frame * 64) * L.task->valueD >> 12;
++    omnislashTargetRingScaleZ = PsxSin(FrameBy(L.task->frame, 64)) * L.task->valueD >> 12;
+     omnislashTargetRingScaleX = omnislashTargetRingScaleZ;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&omnislashTargetRingScaleX);
+     *(int *)((char *)L.matrixShiftX + 2) = L.task->x;
+@@ -1047,7 +1057,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    omnislashTargetRingFade = L.task->frame * 256;
++    omnislashTargetRingFade = FrameBy(L.task->frame, 256);
+     omnislashPacketPointer = DrawEffectModel((ModelDrawRequest *)&omnislashTargetRingModel, battleOrderingTable + 112, 12, omnislashPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -1078,6 +1088,8 @@
+     } L;
+ 
+     L.glowHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.glowHeld->valueD);
++    SceneMoves(&omnislashLeapGlowFadeLevel);
+     omnislashLeapGlowModel = GetDrawingOfSet(6, omnislashDrawings);
+     GetActorBonePosition(omnislashActor, battleActorStates[omnislashActor].attachPart6, (PointWork *)L.place);
+     L.amount = battleActorStates[omnislashActor].turnY;
+@@ -1132,19 +1144,20 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->valueC);
+     omnislashLeapRayModel = GetDrawingOfSet(10, omnislashDrawings);
+     PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+     PsxRotTrans(AT(EffectScratchVector *, (REF(L.task) + 4)), (EffectScratchWork *)((char *)L.myMatrixShift + 2), &L.projectionFlagsKept);
+     omnislashLeapRayRoll = L.task->valueC;
+     PsxRotMatrixYXZ((EffectScratchVector *)omnislashLeapRayTurn, (PsxMatrix *)L.turnMatrix);
+-    omnislashLeapRayScaleX = PsxSin(L.task->frame * 256) * 0x7f00 >> 12;
++    omnislashLeapRayScaleX = PsxSin(FrameBy(L.task->frame, 256)) * 0x7f00 >> 12;
+     omnislashLeapRayScaleY = L.task->valueD;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&omnislashLeapRayScaleX);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.turnMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.turnMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    omnislashLeapRayFade = 0x1000 - (PsxSin(L.task->frame * 256) << 12 >> 12);
++    omnislashLeapRayFade = 0x1000 - (PsxSin(FrameBy(L.task->frame, 256)) << 12 >> 12);
+     omnislashPacketPointer = DrawEffectModel((ModelDrawRequest *)&omnislashLeapRayModel, battleOrderingTable + 112, 12, omnislashPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -1166,6 +1179,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&omnislashFlashLight);
+     battlePacketPointer = AddScreenColour(omnislashFlashLight, omnislashFlashLight, omnislashFlashLight);
+     if (battlePaused) {
+     } else {
+@@ -1212,7 +1226,15 @@
+     taskState = AT(s16 *, (currentEffectTask * 32 + REF(&effectTasks[0].state)));
+     streak = (OmnislashStreakSlot *)omnislashStreaks;
+     for (omnislashStreakIndex = 0; omnislashStreakIndex < 200; omnislashStreakIndex++) {
+-        if (streak->state == 1) {
++        OmnislashStreak *one = (OmnislashStreak *)streak;
++        const int nextZ = one->z;
++        if (sceneQuarter) {
++            SceneMoves(&one->y, &one->z);
++            if (one->z != nextZ && !(streak->state == 1 && !streak->frame)) {      /* drawn on the beat, and not new in its place */
++                DrawOmnislashRushStreak();
++            }
++        } else if (streak->state == 1) {
++            SceneMoves(&one->y, &one->z);
+             DrawOmnislashRushStreak();
+             if (streak->state == -1) {
+                 streak->frame = 0;

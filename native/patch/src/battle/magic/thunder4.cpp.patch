@@ -1,0 +1,85 @@
+--- a/src/battle/magic/thunder4.cpp
++++ b/src/battle/magic/thunder4.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the four sprites and three models of the spell Bolt3 on many targets.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -196,7 +197,7 @@
+                 L.time--;
+                 if (L.time < 4) {
+                     bolt3AllBoltMatrix = 0 * L.time / 4 + 0x2500;
+-                    L.colourHeld[2] = 128 - L.time * 128 / 4;
++                    L.colourHeld[2] = 128 - FrameBy(L.time, 128) / 4;
+                     L.colourHeld[1] = L.colourHeld[2];
+                     L.colourHeld[0] = L.colourHeld[1];
+                 } else {
+@@ -219,6 +220,15 @@
+         }
+         L.task->frame++;
+     }
++}
++
++/* an angle of a stone, whose numbers go round at 256; a stone that meets the ground turns at half its speed */
++static int Bolt3AllStoneTurn(const DebrisEffectTask *stone, u8 turn, u8 step)
++{
++    if (sceneQuarter && stone->y + stone->stepY > 0) {
++        step >>= 1;
++    }
++    return turn * 16 + PartNow((s8)step * 16);
+ }
+ 
+ /* WHAT IT DOES: Moves and draws a stone thrown up by a bolt, with its shadow on the ground.
+@@ -257,11 +267,12 @@
+     } else {
+         bolt3AllStoneModel = GetDrawingOfSet(2, bolt3AllDrawings);
+         bolt3AllStoneFlags = 136;
+-        bolt3AllStoneFade = (L.stone->frame << 12) / 4;
+-    }
+-    L.theTurn[0] = L.stone->turnX * 16;
+-    L.theTurn[1] = L.stone->turnY * 16;
+-    L.angleZ = L.stone->turnZ * 16;
++        bolt3AllStoneFade = FrameBy(L.stone->frame, 0x1000) / 4;
++    }
++    L.theTurn[0] = Bolt3AllStoneTurn(L.stone, L.stone->turnX, L.stone->turnStepX);
++    L.theTurn[1] = Bolt3AllStoneTurn(L.stone, L.stone->turnY, L.stone->turnStepY);
++    L.angleZ = Bolt3AllStoneTurn(L.stone, L.stone->turnZ, L.stone->turnStepZ);
++    SceneMoves(&L.stone->x, &L.stone->y, &L.stone->z);
+     PsxRotMatrixYXZ((EffectScratchVector *)L.theTurn, (PsxMatrix *)L.modelMatrix);
+     *(int *)((char *)L.matrixShift + 2) = L.stone->x;
+     *(int *)((char *)L.matrixShift + 6) = L.stone->y;
+@@ -340,7 +351,7 @@
+     bolt3AllScreenSparksFrame = picture & 1;
+     time = sparks->frame;
+     if (time < 4) {
+-        bolt3AllScreenSparksBlue = time * 128 / 4;
++        bolt3AllScreenSparksBlue = FrameBy(time, 128) / 4;
+         bolt3AllScreenSparksGreen = bolt3AllScreenSparksBlue;
+         bolt3AllScreenSparksRed = bolt3AllScreenSparksGreen;
+     } else {
+@@ -352,7 +363,7 @@
+         } else {
+             time -= 15;
+             if (time < 4) {
+-                bolt3AllScreenSparksBlue = time * -128 / 4 + 128;
++                bolt3AllScreenSparksBlue = FrameBy(time, -128) / 4 + 128;
+                 bolt3AllScreenSparksGreen = bolt3AllScreenSparksBlue;
+                 bolt3AllScreenSparksRed = bolt3AllScreenSparksGreen;
+             } else {
+@@ -418,13 +429,13 @@
+     } else {
+         L.time -= 8;
+         if (L.time < 8) {
+-            bolt3AllRingFade = L.time * -128 / 8 + 128;
++            bolt3AllRingFade = FrameBy(L.time, -128) / 8 + 128;
+         } else {
+             L.task->state = 0xffff;
+             return;
+         }
+     }
+-    L.size = L.task->frame * 0x4800 / 16;
++    L.size = FrameBy(L.task->frame, 0x4800) / 16;
+     bolt3AllRingMatrixM21 = L.size;
+     bolt3AllRingMatrix = bolt3AllRingMatrixM21;
+     bolt3AllRingMatrixM12 = -L.size;

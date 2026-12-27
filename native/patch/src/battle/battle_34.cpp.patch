@@ -1,0 +1,16 @@
+--- a/src/battle/battle_34.cpp
++++ b/src/battle/battle_34.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Works out a matrix as seen from another one, mostly the camera.
+  * HOW: Takes the difference of the two places, turns it back with the transposed first matrix,
+@@ -62,6 +63,7 @@
+         SLOT int flags;
+     } L;
+ 
++    SceneDraws();
+     billboardScaleZ = size;
+     billboardScaleY = billboardScaleZ;
+     billboardMatrix = billboardScaleY;

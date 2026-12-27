@@ -1,0 +1,141 @@
+--- a/src/battle/special/uzumaki.cpp
++++ b/src/battle/special/uzumaki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models and the sprite of the attacks Tornade Wave and Dragon Dance.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -223,6 +224,57 @@
+     }
+ }
+ 
++/* Between two beats: each point of a drop or a streak is on the way to the place of the third one after it, where it is
++ * on the next beat. The next step is worked out in a copy, and the points of the copy are drawn. */
++static void PlaceWaterSpoutPoints(WaterSpoutStreak *seen, const WaterSpoutStreak *streak)
++{
++    enum { POINTS = 8, STEPS = 3 };
++    struct Point { s16 x, y, z, unused; } point[POINTS + STEPS], *ring = (Point *)seen->_0C;
++    PointWork *work = (PointWork *)GetScratchpad(0);
++    EffectScratchVector *turns = AT(EffectScratchVector *, (REF(work) + 8));
++    PsxMatrix *matrix = AT(PsxMatrix *, (REF(turns) + 8));
++    int i;
++
++    *seen = *streak;
++    for (i = 0; i < POINTS; i++) {
++        point[i] = ring[streak->pointIndex + i & 7];
++    }
++    for (; i < POINTS + STEPS; i++) {
++        seen->angle += 0x25000 / seen->radius;
++        seen->height -= 0x3a98 / (seen->radius - 300);
++        seen->radius -= (seen->height >> 3 > -110 ? seen->height >> 4 : -110) + 100;
++        if (seen->radius < 400) {
++            seen->radius = 400;
++        }
++        work->x = seen->radius;
++        work->y = seen->height;
++        work->z = 0;
++        turns->x = 0;
++        turns->z = 0;
++        turns->y = seen->angle;
++        PsxRotMatrixYXZ(turns, matrix);
++        PsxApplyMatrixSV(matrix, (EffectScratchVector *)work, work);
++        point[i].x = work->x + waterSpoutCentreX;
++        point[i].y = work->y;
++        point[i].z = work->z + waterSpoutCentreZ;
++    }
++    for (i = 0; i < POINTS; i++) {
++        const int way = i * SCENE_TICKS + STEPS * sceneQuarter, part = way % SCENE_TICKS;
++        const Point *from = &point[way / SCENE_TICKS], *to = from + 1;
++        Point *place = &ring[streak->pointIndex + i & 7];
++        place->x = from->x + (to->x - from->x) * part / SCENE_TICKS;
++        place->y = from->y + (to->y - from->y) * part / SCENE_TICKS;
++        place->z = from->z + (to->z - from->z) * part / SCENE_TICKS;
++    }
++    seen->age = streak->age - 1;                 /* as it was drawn */
++}
++
++/* the brightness of the attack, which falls by a fifteenth in each step once it has begun to */
++static int GetWaterSpoutBrightness(void)
++{
++    return waterSpoutBrightness < 0x1000 ? waterSpoutBrightness - PartNow(0x1000 / 15) : waterSpoutBrightness;
++}
++
+ /* WHAT IT DOES: Moves one drop around the target and draws it with its tail.
+  * HOW: Three steps are made each frame. In each step the angle grows faster the closer it is to
+  *      the middle, it rises faster the closer it is, and it comes 100 units closer less a
+@@ -242,6 +294,12 @@
+     int i;
+     int count;
+     PointWork *work;
++    WaterSpoutDrop seen;
++
++    if (sceneQuarter) {
++        PlaceWaterSpoutPoints((WaterSpoutStreak *)&seen, (WaterSpoutStreak *)drop);
++        drop = &seen;
++    }
+ 
+     work = (PointWork *)GetScratchpad(0);
+     turns = AT(EffectScratchVector *, (REF(work) + 8));
+@@ -273,7 +331,7 @@
+     pointIndex = drop->pointIndex - count & 7;
+     for (i = 1; i < count; i++) {
+         PlaceScaledBillboard(AT(EffectScratchVector *, (REF(drop) + pointIndex * 8 + 12)), 0x1000, 0);
+-        waterSpoutDropBlue = i * 128 / 5 * waterSpoutBrightness >> 12;
++        waterSpoutDropBlue = i * 128 / 5 * GetWaterSpoutBrightness() >> 12;
+         waterSpoutDropGreen = waterSpoutDropBlue;
+         waterSpoutDropRed = waterSpoutDropGreen;
+         waterSpoutPacketPointer = DrawEffectSprite((SpriteRectRequest *)waterSpoutDropRequest, battleOrderingTable + 112, 12, waterSpoutPacketPointer);
+@@ -347,7 +405,12 @@
+         SLOT ref<QuadCorners> cornerA;
+         SLOT int depthCue;
+     } L;
+-
++    WaterSpoutStreak seen;
++
++    if (sceneQuarter) {
++        PlaceWaterSpoutPoints(&seen, streak);
++        streak = &seen;
++    }
+     L.ownColour = 0x3a000000;
+     L.work = (PointWork *)GetScratchpad(0);
+     L.turns = AT(EffectScratchVector *, (REF(L.work) + 8));
+@@ -406,7 +469,7 @@
+             if (L.i == L.count - 1) {
+                 L.ownColour = 0x3a000000;
+             } else {
+-                L.ownColour += waterSpoutBrightness * 16 >> 12 << 16 | (waterSpoutBrightness * 16 >> 12) * 256 | waterSpoutBrightness * 16 >> 12;
++                L.ownColour += GetWaterSpoutBrightness() * 16 >> 12 << 16 | (GetWaterSpoutBrightness() * 16 >> 12) * 256 | GetWaterSpoutBrightness() * 16 >> 12;
+             }
+             L.myPacket->colour3 = L.ownColour;
+             L.myPacket->colour2 = L.ownColour;
+@@ -437,12 +500,13 @@
+     ScaleWork *scale;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&waterSpoutWhirlAngleY);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     scale = AT(ScaleWork *, (REF(matrix) + 30));
+     time = task->frame;
+     if (time < 15) {
+-        waterSpoutWhirlFade = time * 128 / 15;
+-        scale->scaleZ = time * 0x1500 / 15;
++        waterSpoutWhirlFade = FrameBy(time, 128) / 15;
++        scale->scaleZ = FrameBy(time, 0x1500) / 15;
+         scale->scaleX = scale->scaleZ;
+         scale->scaleY = 0 * time / 15 + 0x1500;
+     } else {
+@@ -455,10 +519,10 @@
+         } else {
+             time = time;
+             if (time < 30) {
+-                waterSpoutWhirlFade = time * -128 / 30 + 128;
+-                scale->scaleZ = (time << 12) / 30 + 0x1500;
++                waterSpoutWhirlFade = FrameBy(time, -128) / 30 + 128;
++                scale->scaleZ = FrameBy(time, 0x1000) / 30 + 0x1500;
+                 scale->scaleX = scale->scaleZ;
+-                scale->scaleY = (time << 12) / 30 + 0x1500;
++                scale->scaleY = FrameBy(time, 0x1000) / 30 + 0x1500;
+             } else {
+                 task->state = 0xffff;
+                 return;

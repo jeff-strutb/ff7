@@ -1,0 +1,137 @@
+--- a/src/battle/special/timedmg.cpp
++++ b/src/battle/special/timedmg.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* The first word of a primitive: the address of the next one and the length in words. */
+ #pragma pack(push, 1)
+@@ -290,11 +291,7 @@
+         }
+         if (taskNow->frame == 39) {
+             ShowTargetHit(taskNow->state);
+-            taskNow->state = 0xffff;
+-            if (timeDamageScreenCopy >= 0) {
+-                ReleaseEffectTexture(timeDamageScreenCopy);
+-                timeDamageScreenCopy = -1;
+-            }
++            taskNow->state = 0xffff;             /* the disc has 10 frames left and gives the picture back */
+         }
+         taskNow->frame++;
+     }
+@@ -321,7 +318,7 @@
+     disc = &effectTasks[currentEffectTask];
+     time = disc->frame;
+     if (time < 10) {
+-        theBulge = time * 0x5dc / 10;
++        theBulge = FrameBy(time, 0x5dc) / 10;
+         wavePhase = 0;
+         myStrength = 0;
+     } else {
+@@ -333,23 +330,27 @@
+         } else {
+             time -= 5;
+             if (time < 5) {
+-                theBulge = time * -0x5dc / 5 + 0x5dc;
+-                wavePhase = -disc->frame * 512;
+-                myStrength = time * 512 / 5;
++                theBulge = FrameBy(time, -0x5dc) / 5 + 0x5dc;
++                wavePhase = -FrameBy(disc->frame, 512);
++                myStrength = FrameBy(time, 512) / 5;
+             } else {
+                 time -= 5;
+                 if (time < 15) {
+                     theBulge = 0;
+-                    wavePhase = -disc->frame * 512;
++                    wavePhase = -FrameBy(disc->frame, 512);
+                     myStrength = 512;
+                 } else {
+                     time -= 15;
+                     if (time < 10) {
+                         theBulge = 0;
+-                        wavePhase = -disc->frame * 512;
+-                        myStrength = time * -512 / 10 + 512;
++                        wavePhase = -FrameBy(disc->frame, 512);
++                        myStrength = FrameBy(time, -512) / 10 + 512;
+                     } else {
+                         disc->state = 0xffff;
++                        if (timeDamageScreenCopy >= 0) {
++                            ReleaseEffectTexture(timeDamageScreenCopy);
++                            timeDamageScreenCopy = -1;
++                        }
+                         return;
+                     }
+                 }
+@@ -480,6 +481,7 @@
+     } L;
+ 
+     L.ring = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.ring->stepX, &L.ring->stepY, &L.ring->stepZ);
+     timeDamageLightAnimation = GetSecondOfSet(1, timeDamageSet);
+     timeDamageLightTexture = GetSpriteOfSet(1, timeDamageSet);
+     L.workUsed = (EffectScratchWork *)GetScratchpad(0);
+@@ -489,10 +491,10 @@
+     L.ballMatrixKept = AT(PsxMatrixNode *, (REF(L.corners) + 4));
+     L.time = L.ring->frame;
+     if (L.time < 10) {
+-        timeDamageLightBlue = L.time * 128 / 10;
++        timeDamageLightBlue = FrameBy(L.time, 128) / 10;
+         timeDamageLightGreen = timeDamageLightBlue;
+         timeDamageLightRed = timeDamageLightGreen;
+-        L.curRadius = L.time * 1000 / 10;
++        L.curRadius = FrameBy(L.time, 1000) / 10;
+     } else {
+         L.time -= 10;
+         if (L.time < 25) {
+@@ -503,10 +505,10 @@
+         } else {
+             L.time -= 25;
+             if (L.time < 10) {
+-                timeDamageLightBlue = L.time * -128 / 10 + 128;
++                timeDamageLightBlue = FrameBy(L.time, -128) / 10 + 128;
+                 timeDamageLightGreen = timeDamageLightBlue;
+                 timeDamageLightRed = timeDamageLightGreen;
+-                L.curRadius = L.time * 0xfa0 / 10 + 1000;
++                L.curRadius = FrameBy(L.time, 0xfa0) / 10 + 1000;
+             } else {
+                 L.ring->state = 0xffff;
+                 return;
+@@ -574,7 +576,7 @@
+     L.curAngles = AT(EffectScratchVector *, (REF(L.matrix) + 30));
+     L.time = L.clock->frame;
+     if (L.time < 10) {
+-        timeDamageHandBlue = L.time * 128 / 10;
++        timeDamageHandBlue = FrameBy(L.time, 128) / 10;
+         timeDamageHandGreen = timeDamageHandBlue;
+         timeDamageHandRed = timeDamageHandGreen;
+         timeDamageHandCode = 46;
+@@ -585,7 +587,7 @@
+         } else {
+             L.time -= 25;
+             if (L.time < 10) {
+-                timeDamageHandBlue = L.time * -128 / 10 + 128;
++                timeDamageHandBlue = FrameBy(L.time, -128) / 10 + 128;
+                 timeDamageHandGreen = timeDamageHandBlue;
+                 timeDamageHandRed = timeDamageHandGreen;
+                 timeDamageHandCode = 46;
+@@ -604,7 +606,7 @@
+     L.middleY = timeDamageHalfScreenCentreY;
+     L.curAngles->x = 0;
+     L.curAngles->y = 0;
+-    L.curAngles->z = L.clock->frame * 256;
++    L.curAngles->z = FrameBy(L.clock->frame, 256);
+     PsxRotMatrixYXZ(L.curAngles, (PsxMatrix *)L.matrix);
+     PsxScaleMatrix((PsxMatrix *)L.matrix, (ScaleWork *)timeDamageLongHandScale);
+     L.matrix->transX = (timeDamageCentreX / 2 - L.theMiddleX) * 2;
+@@ -634,9 +636,10 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneDraws();                                /* the camera glides on between two beats */
+     ProjectTimeDamageCentre(AT(EffectScratchVector *, (REF(task) + 4)), (ScratchCorners *)&timeDamageCentreX);
+     task->frame ^= 1;
+-    if (effectTaskCount <= 1) {
++    if (effectTaskCount <= 1 && !sceneBetween) {
+         FadeStageBrightness(0, 4);
+         task->state = 0xffff;
+     }

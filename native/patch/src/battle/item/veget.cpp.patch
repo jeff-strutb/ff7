@@ -1,0 +1,38 @@
+--- a/src/battle/item/veget.cpp
++++ b/src/battle/item/veget.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of the eight kinds of greens.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -196,6 +197,7 @@
+     int angle;
+ 
+     greens = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&greens->x, &greens->y, &greens->z);
+     if (!(greensWorkReady & 1)) {
+         greensWorkReady |= 1;
+         greensWork = (GreensWork *)GetScratchpad(0);
+@@ -207,9 +209,9 @@
+     }
+     greensModelRequest = GetDrawingOfSet(greensModel, greensSet);
+     greensModelFlags = 128;
+-    greensModelFade = 0;
+-    greensShadowFade = 0;
+-    if (greensFading) {
++    greensModelFade = greens->frame < 30 ? 0 : FrameBy(greens->frame - 30, 0x1000) / 10;
++    greensShadowFade = greensModelFade;
++    if (greensFading && !(sceneBetween && greens->frame == 29)) {      /* set after the drawing */
+         greensModelFlags = 136;
+         greensModelRequest = GetDrawingOfSet(greensFadeModel, greensSet);
+     }
+@@ -275,8 +277,6 @@
+                         if (!theTime) {
+                             greensFading = 1;
+                         }
+-                        greensShadowFade = (theTime << 12) / 10;
+-                        greensModelFade = greensShadowFade;
+                     } else {
+                         ShowTargetHit(greens->state);
+                         greens->state = 0xffff;

@@ -1,6 +1,18 @@
 --- a/src/battle/special/onsen.cpp
 +++ b/src/battle/special/onsen.cpp
-@@ -17,6 +17,7 @@
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the sprite of the enemy attack that sprays up drops like a hot spring.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -17,6 +24,7 @@
          SLOT ref<void> drawings;
      } L;
  
@@ -8,3 +20,38 @@
      if (battleResources && !hotSpringSet) {
          L.myDrawingCount = 1;
          L.drawings = hotSpringFiles;
+@@ -86,9 +94,11 @@
+     int spray;
+     int notUsed;
+     ShownEffectTask *ownTask;
++    int light;
+ 
+     ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+-    battlePacketPointer = AddScreenColour(hotSpringScreenLight, hotSpringScreenLight, hotSpringScreenLight);
++    light = LightNow(hotSpringScreenLight, ownTask->frame < 16 ? 4 : ownTask->frame > 54 ? -4 : 0, 1);
++    battlePacketPointer = AddScreenColour(light, light, light);
+     if (battlePaused) {
+     } else {
+         if (!ownTask->frame) {
+@@ -127,13 +137,20 @@
+     EffectTask *ownTask;
+     s16 thisReach;
+     s16 angle;
++    int isFading;
+ 
+     ownTask = &effectTasks[currentEffectTask];
+     hotSpringDropAnimation = GetSecondOfSet(0, hotSpringSet);
+     hotSpringDropTexture = GetSpriteOfSet(0, hotSpringSet);
++    SceneKeeps(hotSpringDrops, 300 * sizeof *hotSpringDrops);
+     for (i = 0; i < 300; i++) {
+         if (hotSpringDrops[i].used == 1) {
+-            hotSpringDropBlue = 128 - hotSpringDrops[i].fadeFrame * 8;
++            hotSpringDrops[i].x += PartNow(hotSpringDrops[i].stepX);
++            hotSpringDrops[i].y += PartNow(hotSpringDrops[i].stepY);
++            hotSpringDrops[i].z += PartNow(hotSpringDrops[i].stepZ);
++            /* it begins to fade in the step in which it turns back down */
++            isFading = hotSpringDrops[i].fadeFrame || (hotSpringDrops[i].stepY < 0 && hotSpringDrops[i].stepY >= -20);
++            hotSpringDropBlue = 128 - hotSpringDrops[i].fadeFrame * 8 - (isFading ? PartNow(8) : 0);
+             hotSpringDropGreen = hotSpringDropBlue;
+             hotSpringDropRed = hotSpringDropGreen;
+             PlaceScaledBillboard(AT(EffectScratchVector *, (i * 24 + REF(hotSpringDropPlaces))), hotSpringDrops[i].size, 0);

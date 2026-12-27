@@ -1,0 +1,212 @@
+--- a/src/battle/limit2/satan.cpp
++++ b/src/battle/limit2/satan.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* The model file: its length, then its data at +4 (satanSlamSecondPoints). */
+ extern int satanSlamSecondModel[];
+@@ -1080,9 +1081,9 @@
+     L.work = (SatanSlamDrawWork *)GetScratchpad(0);
+     switch (L.task->valueB) {
+     case 0:
+-        L.thisHeight = L.task->pictureIndex * 219;
++        L.thisHeight = FrameBy(L.task->pictureIndex, 219);
+         L.liftShare = (L.task->pictureIndex + 1) * 219;
+-        L.theFadeShare = L.task->pictureIndex * 256;
++        L.theFadeShare = FrameBy(L.task->pictureIndex, 256);
+         if (battlePaused) {
+             break;
+         }
+@@ -1194,6 +1195,10 @@
+         L.thisHeight = L.liftShare;
+         L.task->state = 0xffff;
+         satanSlamFlags |= 0x10000000;
++    }
++    if (sceneQuarter && L.task->valueB == 2) {
++        ResetSatanSlamPoints(REF(satanSlamFirstPoints));
++        MoveSatanSlamPoints((SatanSlamGroundPoint *)satanSlamGroundPoints, (SatanSlamPointMove *)satanSlamPointMoves, 309, FrameBy(L.task->pictureIndex, 256));
+     }
+     *(Block30 *)L.matrix = *(Block30 *)satanSlamGroundMatrix;
+     L.scaleZ = 0x1000;
+@@ -1225,7 +1230,9 @@
+         SetPrimitiveSprite(11, 1, REF(GetEffectTexture(satanSlamQuadTexture)));
+         effectPacketPointer = DrawSatanSlamPieces(L.work, L.task->pictureIndex + 4);
+     }
+-    LiftActorsOnSatanSlamGround(L.work, L.liftShare);
++    if (!sceneBetween) {                         /* the actors go their way by themselves */
++        LiftActorsOnSatanSlamGround(L.work, L.liftShare);
++    }
+     if (battlePaused) {
+     } else {
+         L.task->frame++;
+@@ -1450,6 +1457,7 @@
+     SatanSlamTrianglePiece *face;
+     int depthDifference;
+     int theShade;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faces & 0xffff;
+     pieceNumber = work->pieceNumber;
+@@ -1482,7 +1490,17 @@
+             satanSlamPieces[pieceNumber].risenY += satanSlamPieces[pieceNumber].riseStep;
+             satanSlamPieces[pieceNumber].age++;
+         }
+-        PsxRotMatrix(AT(EffectScratchVector *, (pieceNumber * 24 + REF(&satanSlamPieces[0].turnX))), AT(PsxTurnMatrix *, (REF(work) + 78)));
++        *(Block8 *)&turn = *(Block8 *)&satanSlamPieces[pieceNumber].turnX;
++        if (sceneQuarter) {                      /* the last step drew the height before it rose, and the turn after */
++            if (satanSlamPieces[pieceNumber].delay < time) {
++                work->pieceShiftY += PartNow(satanSlamPieces[pieceNumber].riseStep) - satanSlamPieces[pieceNumber].riseStep;
++            }
++            if (satanSlamPieces[pieceNumber].delay < time + 1) {
++                turn.x += PartNow(satanSlamPieces[pieceNumber].spinX);
++                turn.z += PartNow(satanSlamPieces[pieceNumber].spinZ);
++            }
++        }
++        PsxRotMatrix((EffectScratchVector *)&turn, AT(PsxTurnMatrix *, (REF(work) + 78)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 48)), AT(char *, (REF(work) + 78)), AT(PsxMatrixNode *, (REF(work) + 78)));
+         PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + 78)));
+         PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 78)));
+@@ -1496,12 +1514,14 @@
+             fadeShare = 0;
+             packetCode = 36;
+         } else {
+-            fadeShare = (satanSlamPieces[pieceNumber].age - 4) * 512;
++            fadeShare = FrameBy(satanSlamPieces[pieceNumber].age - 4, 512);
+             packetCode = 38;
+         }
+         GteStoreFlag(AT(int *, (REF(work) + 36)));
+         if (work->projectionFlags & 0x60000) {
+-            satanSlamPieces[pieceNumber].age = 12;
++            if (!sceneQuarter) {
++                satanSlamPieces[pieceNumber].age = 12;
++            }
+             continue;
+         }
+         *(s16 *)((char *)thePacket + 28) = face->uv2;
+@@ -1549,6 +1569,7 @@
+     SatanSlamQuadPiece *face;
+     int depthDifference;
+     int theShade;
++    PsxShortVector turn;
+ 
+     myFaceCount = *faces;
+     pieceNumber = work->pieceNumber;
+@@ -1585,7 +1606,17 @@
+             satanSlamPieces[pieceNumber].risenY += satanSlamPieces[pieceNumber].riseStep;
+             satanSlamPieces[pieceNumber].age++;
+         }
+-        PsxRotMatrix(AT(EffectScratchVector *, (pieceNumber * 24 + REF(&satanSlamPieces[0].turnX))), AT(PsxTurnMatrix *, (REF(work) + 78)));
++        *(Block8 *)&turn = *(Block8 *)&satanSlamPieces[pieceNumber].turnX;
++        if (sceneQuarter) {                      /* the last step drew the height before it rose, and the turn after */
++            if (satanSlamPieces[pieceNumber].delay < time) {
++                work->pieceShiftY += PartNow(satanSlamPieces[pieceNumber].riseStep) - satanSlamPieces[pieceNumber].riseStep;
++            }
++            if (satanSlamPieces[pieceNumber].delay < time + 1) {
++                turn.x += PartNow(satanSlamPieces[pieceNumber].spinX);
++                turn.z += PartNow(satanSlamPieces[pieceNumber].spinZ);
++            }
++        }
++        PsxRotMatrix((EffectScratchVector *)&turn, AT(PsxTurnMatrix *, (REF(work) + 78)));
+         PsxCompMatrix(AT(PsxMatrix *, (REF(work) + 48)), AT(char *, (REF(work) + 78)), AT(PsxMatrixNode *, (REF(work) + 78)));
+         PsxSetRotMatrix(AT(PsxTurnMatrix *, (REF(work) + 78)));
+         PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(work) + 78)));
+@@ -1599,12 +1630,14 @@
+             fadeShare = 0;
+             packetCode = 44;
+         } else {
+-            fadeShare = (satanSlamPieces[pieceNumber].age - 4) * 512;
++            fadeShare = FrameBy(satanSlamPieces[pieceNumber].age - 4, 512);
+             packetCode = 46;
+         }
+         GteStoreFlag(AT(int *, (REF(work) + 36)));
+         if (work->projectionFlags & 0x60000) {
+-            satanSlamPieces[pieceNumber].age = 12;
++            if (!sceneQuarter) {
++                satanSlamPieces[pieceNumber].age = 12;
++            }
+             continue;
+         }
+         *(s16 *)((char *)thePacket + 28) = face->uv2;
+@@ -1771,6 +1804,11 @@
+         SLOT int scaleZ;
+         SLOT int unusedKept;
+         SLOT u8 oneLight;
++        SLOT SatanSlamGhost next;
++        SLOT s16 place[4];
++        SLOT s16 smokePlace[4];
++        SLOT int nextSmoke;
++        SLOT int axis;
+     } L;
+ 
+     satanSlamSmokeSprite = GetSecondOfSet(0, satanSlamDrawings);
+@@ -1783,7 +1821,7 @@
+         *(Block8 *)((char *)satanSlamTrailPlaces + L.task->stepC * 64 + *L.trailHere * 8) = *(Block8 *)((char *)L.ghost + 4);
+         AddSatanSlamTrailPlace(L.trailHere, AT(EffectScratchVector *, (REF(satanSlamTrailPlaces) + L.task->stepC * 64 + *L.trailHere * 8)));
+     }
+-    switch (L.task->valueC) {
++    switch (sceneQuarter ? -1 : L.task->valueC) {
+     case 0:
+         if (L.ghost->flags < 0) {
+             PsxApplyMatrixSV((PsxMatrix *)satanSlamGroundMatrix, AT(EffectScratchVector *, (L.task->stepY * 56 + REF(satanSlamGhostSecondGoals))), (PointWork *)L.goalPoint);
+@@ -1807,10 +1845,21 @@
+         L.ghost->goalY -= 5;
+     }
+     *(Block30 *)L.turnMatrix = *(Block30 *)satanSlamGroundMatrix;
+-    PsxMulMatrix2(AT(PsxMatrix *, (REF(L.ghost) + 120)), (PsxMatrixNode *)L.turnMatrix);
+-    *(int *)((char *)L.shiftXY + 2) = L.ghost->x;
+-    *(int *)((char *)L.shiftXY + 6) = L.ghost->y;
+-    *(int *)((char *)L.shiftDepth + 2) = L.ghost->z;
++    ff7_copy(&L.next, L.ghost, sizeof L.next);
++    *(Block8 *)L.place = *(Block8 *)&L.ghost->x;
++    if (sceneQuarter) {                          /* to where the next step takes it */
++        MoveSatanSlamGhost(&L.next);
++        L.place[0] = WayNow(L.ghost->x, L.next.x);
++        L.place[1] = WayNow(L.ghost->y, L.next.y);
++        L.place[2] = WayNow(L.ghost->z, L.next.z);
++        for (L.axis = 0; L.axis < 9; L.axis++) {
++            AT(s16 *, REF(&L.next) + 120)[L.axis] = WayNow(AT(s16 *, REF(L.ghost) + 120)[L.axis], AT(s16 *, REF(&L.next) + 120)[L.axis]);
++        }
++    }
++    PsxMulMatrix2(AT(PsxMatrix *, (REF(&L.next) + 120)), (PsxMatrixNode *)L.turnMatrix);
++    *(int *)((char *)L.shiftXY + 2) = L.place[0];
++    *(int *)((char *)L.shiftXY + 6) = L.place[1];
++    *(int *)((char *)L.shiftDepth + 2) = L.place[2];
+     L.scaleZ = L.task->stepX;
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+@@ -1826,8 +1875,8 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 43) {
+         L.fadeFramesLocal = L.task->frame - 43;
+-        L.request->fade = L.fadeFramesLocal * 341;
+-        L.oneLight = 64 - L.fadeFramesLocal * 5;
++        L.request->fade = FrameBy(L.fadeFramesLocal, 341);
++        L.oneLight = WithinNow(64 - FrameBy(L.fadeFramesLocal, 5), 64);
+     } else {
+         L.request->fade = 0;
+         L.oneLight = 64;
+@@ -1844,7 +1893,14 @@
+             L.fadeFramesLocal = 0;
+         }
+         satanSlamSmokeFrame = L.indexHeld * 2;
+-        PlaceScaledBillboard(AT(EffectScratchVector *, L.trailHere[L.fadeFramesLocal + 3]), L.puffSizeValue, -(L.puffSizeValue >> 4));
++        *(Block8 *)L.smokePlace = *AT(Block8 *, L.trailHere[L.fadeFramesLocal + 3]);
++        if (sceneQuarter && L.trailHere[2] == 7) {       /* a full trail follows, place by place */
++            L.nextSmoke = L.indexHeld < 6 ? L.trailHere[(L.fadeFramesLocal + 1 & 7) + 3] : 0;
++            for (L.axis = 0; L.axis < 3; L.axis++) {
++                L.smokePlace[L.axis] = L.nextSmoke ? WayNow(L.smokePlace[L.axis], AT(s16 *, L.nextSmoke)[L.axis]) : L.place[L.axis];
++            }
++        }
++        PlaceScaledBillboard((EffectScratchVector *)L.smokePlace, L.puffSizeValue, -(L.puffSizeValue >> 4));
+         effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&satanSlamSmokeSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+     }
+     if (L.task->frame >= 55) {
+@@ -1965,6 +2021,7 @@
+     } L;
+ 
+     L.flashesUsed = &effectTasks[currentEffectTask];
++    SceneMoves(&L.flashesUsed->stepX);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = 0;
+     L.leanZ = 0;

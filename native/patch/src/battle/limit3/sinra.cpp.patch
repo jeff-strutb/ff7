@@ -1,6 +1,12 @@
 --- a/src/battle/limit3/sinra.cpp
 +++ b/src/battle/limit3/sinra.cpp
-@@ -17,6 +17,9 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the models of All Creation, Yuffie's last limit break.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -17,6 +18,9 @@
          SLOT ref<void> theFileList;
      } L;
  
@@ -10,3 +16,66 @@
      if (battleResources && !allCreationDrawings) {
          L.fileCount = 2;
          L.theFileList = allCreationFiles;
+@@ -41,7 +45,7 @@
+     PsxShortVector *toPoint;
+     PsxShortVector *fromPoint;
+ 
+-    part = (float)allCreationShapeStep / 4.0f;
++    part = ((float)allCreationShapeStep + PartNowF(1.0f)) / 4.0f;
+     fromPoint = AT(PsxShortVector *, (REF(allCreationBallPoints) + index * 8));
+     toPoint = AT(PsxShortVector *, (REF(allCreationBeamPoints) + index * 8));
+     point->x = (float)fromPoint->x + (float)(toPoint->x - fromPoint->x) * part;
+@@ -176,7 +180,7 @@
+     L.task = &effectTasks[currentEffectTask];
+     allCreationRingModel = GetDrawingOfSet(0, allCreationDrawings);
+     PsxRotMatrix((EffectScratchVector *)allCreationRingAngles, (PsxTurnMatrix *)L.turnMatrix);
+-    L.scaleZNow = 0x6000 - L.task->frame * 0x4b0;
++    L.scaleZNow = 0x6000 - FrameBy(L.task->frame, 0x4b0);
+     L.heightY = L.scaleZNow;
+     L.widthX = L.heightY;
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&L.widthX);
+@@ -187,7 +191,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     PsxSetFarColour(0, 0, 0);
+-    allCreationRingFade = 0x1000 - L.task->frame * 200;
++    allCreationRingFade = 0x1000 - FrameBy(L.task->frame, 200);
+     allCreationPacketPointer = DrawEffectModel((ModelDrawRequest *)&allCreationRingModel, battleOrderingTable + 112, 12, allCreationPacketPointer);
+     if (battlePaused) {
+     } else {
+@@ -222,8 +226,9 @@
+     } L;
+ 
+     L.taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&allCreationBeamScaleX, &allCreationBeamScaleY, &allCreationBeamScaleZ);
+     allCreationBeamModel = GetDrawingOfSet(1, allCreationDrawings);
+-    allCreationBeamSpin = L.taskNow->frame * 64;
++    allCreationBeamSpin = FrameBy(L.taskNow->frame, 64);
+     PsxRotMatrix((EffectScratchVector *)allCreationBeamAngles, (PsxTurnMatrix *)L.turnMatrix);
+     PsxRotMatrixY(L.taskNow->valueC, (PsxMatrix *)L.turnMatrix);
+     PsxScaleMatrix((PsxMatrix *)L.turnMatrix, (ScaleWork *)&allCreationBeamScaleX);
+@@ -236,6 +241,10 @@
+     PsxSetFarColour(0, 0, 0);
+     allCreationBeamFade = allCreationBeamLight;
+     allCreationPacketPointer = DrawEffectModel((ModelDrawRequest *)&allCreationBeamModel, battleOrderingTable + 112, 12, allCreationPacketPointer);
++    if (sceneQuarter && L.taskNow->frame >= 44 && L.taskNow->frame < 48 && allCreationBeamModel) {
++        /* the model is drawn at the end of the tick, so the shape set on the beat is the one that was seen */
++        ForEachVertexWithNormal(REF(ShapeAllCreationBeam), AT(DrawnPolygonSet *, allCreationBeamModel->contents));
++    }
+     if (battlePaused) {
+         return;
+     }
+@@ -288,10 +297,13 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&allCreationExtraRed, &allCreationScreenLight);
++    allCreationScreenLight = WithinNow(allCreationScreenLight, 240);
+     redLight = allCreationExtraRed + allCreationScreenLight;
+     if (redLight > 240) {
+         redLight = 240;
+     }
++    redLight = WithinNow(redLight, 240);
+     battlePacketPointer = AddScreenColour(redLight, allCreationScreenLight, allCreationScreenLight);
+     if (battlePaused) {
+     } else {

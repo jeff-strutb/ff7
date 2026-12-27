@@ -1,0 +1,119 @@
+--- a/src/battle/special/reiki.cpp
++++ b/src/battle/special/reiki.cpp
+@@ -1,4 +1,11 @@
+ #include "game.h"
++#include "scene_tick.h"
++
++/* A light that a step counts by `step` after it has drawn, `by` for each: between two beats the count is on already. */
++static int LightNow(int count, int step, int by)
++{
++    return (count - (sceneQuarter ? step : 0)) * by + PartNow(step * by);
++}
+ 
+ /* WHAT IT DOES: Loads the models and pictures of the enemy attack that sends out a wave of
+  *      cold.
+@@ -126,6 +133,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&coldWaveScreenBlue);
+     battlePacketPointer = AddScreenColour(0, 0, coldWaveScreenBlue);
+     if (battlePaused) {
+     } else {
+@@ -169,7 +177,7 @@
+     L.turnAngles[0] = L.angleZ;
+     L.turnAngles[1] = 0;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.modelMatrix);
+-    coldWaveBallScaleZ = L.theSelf->frame * 0x400;
++    coldWaveBallScaleZ = FrameBy(L.theSelf->frame, 0x400);
+     coldWaveBallScaleY = coldWaveBallScaleZ;
+     coldWaveBallScaleX = coldWaveBallScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&coldWaveBallScaleX);
+@@ -181,14 +189,14 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+     coldWaveShellModel = GetDrawingOfSet(1, coldWaveSet);
+     coldWaveShellFlags = 168;
+-    coldWaveShellFade = 0x1000 - coldWaveBallLight * 128;
++    coldWaveShellFade = 0x1000 - LightNow(coldWaveBallLight, L.theSelf->frame > 14 ? -1 : 0, 128);
+     coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveShellModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+     coldWaveShellModel = GetDrawingOfSet(coldWaveInnerModels[L.theSelf->frame % 10], coldWaveSet);
+     coldWaveShellFlags = 40;
+-    coldWaveShellFade = coldWaveBallLight * 8;
++    coldWaveShellFade = LightNow(coldWaveBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveShellModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(L.theSelf) + 4)), 0x2000, 0);
+-    coldWaveLightBlue = coldWaveBallLight * 8;
++    coldWaveLightBlue = LightNow(coldWaveBallLight, L.theSelf->frame > 14 ? -1 : 0, 8);
+     coldWaveLightGreen = coldWaveLightBlue;
+     coldWaveLightRed = coldWaveLightGreen;
+     coldWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveLightAnimation, battleOrderingTable + 112, 12, coldWavePacketPointer);
+@@ -236,10 +244,10 @@
+     coldWaveShadowAnimation = GetSecondOfSet(19, coldWaveSet);
+     coldWaveShadowTexture = GetSpriteOfSet(19, coldWaveSet);
+     L.turnAngles[0] = 0;
+-    L.turnAngles[1] = L.theSelf->frame * 64;
++    L.turnAngles[1] = FrameBy(L.theSelf->frame, 64);
+     L.angleZ = 0;
+     PsxRotMatrixYXZ((EffectScratchVector *)L.turnAngles, (PsxMatrix *)L.modelMatrix);
+-    coldWaveRingScaleZ = L.theSelf->frame * 0x7d0;
++    coldWaveRingScaleZ = FrameBy(L.theSelf->frame, 0x7d0);
+     coldWaveRingScaleY = coldWaveRingScaleZ;
+     coldWaveRingScaleX = coldWaveRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&coldWaveRingScaleX);
+@@ -249,13 +257,13 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    coldWaveRingFade = 128 - L.theSelf->frame * 6;
++    coldWaveRingFade = 128 - FrameBy(L.theSelf->frame, 6);
+     coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveRingModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+     L.turnAngles[1] = 0;
+     L.angleZ = L.turnAngles[1];
+     L.turnAngles[0] = 0x400;
+     PsxRotMatrix((EffectScratchVector *)L.turnAngles, (PsxTurnMatrix *)L.modelMatrix);
+-    coldWaveRingScaleZ = L.theSelf->frame * 800;
++    coldWaveRingScaleZ = FrameBy(L.theSelf->frame, 800);
+     coldWaveRingScaleY = coldWaveRingScaleZ;
+     coldWaveRingScaleX = coldWaveRingScaleY;
+     PsxScaleMatrix((PsxMatrix *)L.modelMatrix, (ScaleWork *)&coldWaveRingScaleX);
+@@ -265,7 +273,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    coldWaveShadowBlue = 128 - L.theSelf->frame * 6;
++    coldWaveShadowBlue = 128 - FrameBy(L.theSelf->frame, 6);
+     coldWaveShadowGreen = coldWaveShadowBlue;
+     coldWaveShadowRed = coldWaveShadowGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveShadowAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -344,6 +352,8 @@
+     } L;
+ 
+     L.theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.theSelf->y);
++    SceneTurns(&L.theSelf->valueC);
+     L.turnAngles[1] = 0;
+     L.turnAngles[0] = L.turnAngles[1];
+     L.angleZ = L.theSelf->valueC;
+@@ -358,7 +368,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.modelMatrix, (PsxMatrixNode *)L.screenMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.screenMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.screenMatrix);
+-    coldWaveStoneFade = 128 - L.theSelf->frame * 8;
++    coldWaveStoneFade = 128 - FrameBy(L.theSelf->frame, 8);
+     coldWaveStoneModel = GetDrawingOfSet(coldWaveStoneModels[L.theSelf->stepC], coldWaveSet);
+     coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveStoneModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+     if (battlePaused) {
+@@ -383,11 +393,12 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     coldWaveFragmentAnimation = GetSecondOfSet(16, coldWaveSet);
+     coldWaveFragmentTexture = GetSpriteOfSet(16, coldWaveSet);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x2000, 0);
+     coldWaveFragmentFrame = task->stepC;
+-    coldWaveFragmentBlue = 128 - task->frame * 8;
++    coldWaveFragmentBlue = 128 - FrameBy(task->frame, 8);
+     coldWaveFragmentGreen = coldWaveFragmentBlue;
+     coldWaveFragmentRed = coldWaveFragmentGreen;
+     coldWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveFragmentAnimation, battleOrderingTable + 112, 12, coldWavePacketPointer);

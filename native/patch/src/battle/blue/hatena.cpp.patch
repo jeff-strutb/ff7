@@ -1,0 +1,24 @@
+--- a/src/battle/blue/hatena.cpp
++++ b/src/battle/blue/hatena.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill ????, unless they are loaded already.
+  * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+@@ -117,6 +118,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepZ);
+     L.turns[0] = 0;
+     L.turns[1] = 0xabe;
+     L.angleZ = 0;
+@@ -425,6 +427,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->x, &task->z);
+     questionMarksDustFrame = task->frame;
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), task->stepX, 0);
+     questionMarksDustAnimation = GetSecondOfSet(1, questionMarksDrawings);

@@ -1,10 +1,10 @@
 /* frame.c: the recorded steps, their blending, and the time they are shown for.
  *
- * The game's modes run at their own rates: menus 60 steps a second, the field and the world map
- * 30, battles 15. A step's draws are recorded here with the thing they belong to. When the step
- * ends, each thing is looked for in the step before it, and until the next step is due every frame
- * of the display shows positions between the two. What has no partner (a new object, another count
- * of vertices, a cut of the camera) is shown where it is.
+ * Every mode of the game takes 60 steps a second, and a display may show more pictures than that or
+ * fewer. A step's draws are recorded here with the thing they belong to. When the step ends, each
+ * thing is looked for in the step before it, and until the next step is due every frame of the
+ * display shows positions between the two. What has no partner (a new object, another count of
+ * vertices, a cut of the camera) is shown where it is.
  *
  * A battle's menu lies over its scene and has steps of its own, one for each tick (gfx_over). Its messages have
  * them too, but lie within the scene, in gaps that are left for them there. */

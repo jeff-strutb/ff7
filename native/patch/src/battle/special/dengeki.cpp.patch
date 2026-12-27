@@ -1,0 +1,79 @@
+--- a/src/battle/special/dengeki.cpp
++++ b/src/battle/special/dengeki.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the electric shock: 5 sprites and pictures from the
+  *      folder SPECIAL/DENGEKI.
+@@ -225,10 +226,10 @@
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     electricShockGlowTexture = GetSpriteOfSet(4, electricShockDrawings);
+-    size = task->frame * -0x3000 / 40 + 0x3000;
++    size = FrameBy(task->frame, -0x3000) / 40 + 0x3000;
+     phaseFrame = task->frame;
+     if (phaseFrame < 20) {
+-        electricShockGlowBlue = phaseFrame * 128 / 20;
++        electricShockGlowBlue = FrameBy(phaseFrame, 128) / 20;
+         electricShockGlowGreen = electricShockGlowBlue;
+         electricShockGlowRed = electricShockGlowGreen;
+     } else {
+@@ -270,10 +271,11 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepZ, &L.task->valueB, &L.task->valueC);
+     electricShockRingSparkTexture = GetSpriteOfSet(4, electricShockDrawings);
+     L.curStep = L.task->frame;
+     if (L.curStep < 5) {
+-        electricShockRingSparkBlue = L.curStep * 128 / 5;
++        electricShockRingSparkBlue = FrameBy(L.curStep, 128) / 5;
+         electricShockRingSparkGreen = electricShockRingSparkBlue;
+         electricShockRingSparkRed = electricShockRingSparkGreen;
+     } else {
+@@ -285,7 +287,7 @@
+         } else {
+             L.curStep -= 15;
+             if (L.curStep < 5) {
+-                electricShockRingSparkBlue = L.curStep * -128 / 5 + 128;
++                electricShockRingSparkBlue = FrameBy(L.curStep, -128) / 5 + 128;
+                 electricShockRingSparkGreen = electricShockRingSparkBlue;
+                 electricShockRingSparkRed = electricShockRingSparkGreen;
+             } else {
+@@ -329,7 +331,7 @@
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        electricShockCrackleBlue = phaseFrame * 128 / 5;
++        electricShockCrackleBlue = FrameBy(phaseFrame, 128) / 5;
+         electricShockCrackleGreen = electricShockCrackleBlue;
+         electricShockCrackleRed = electricShockCrackleGreen;
+     } else {
+@@ -341,7 +343,7 @@
+         } else {
+             phaseFrame -= 35;
+             if (phaseFrame < 5) {
+-                electricShockCrackleBlue = phaseFrame * -128 / 5 + 128;
++                electricShockCrackleBlue = FrameBy(phaseFrame, -128) / 5 + 128;
+                 electricShockCrackleGreen = electricShockCrackleBlue;
+                 electricShockCrackleRed = electricShockCrackleGreen;
+             } else {
+@@ -379,7 +381,7 @@
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        electricShockChargeBlue = phaseFrame * 128 / 5;
++        electricShockChargeBlue = FrameBy(phaseFrame, 128) / 5;
+         electricShockChargeGreen = electricShockChargeBlue;
+         electricShockChargeRed = electricShockChargeGreen;
+     } else {
+@@ -391,7 +393,7 @@
+         } else {
+             phaseFrame -= 10;
+             if (phaseFrame < 5) {
+-                electricShockChargeBlue = phaseFrame * -128 / 5 + 128;
++                electricShockChargeBlue = FrameBy(phaseFrame, -128) / 5 + 128;
+                 electricShockChargeGreen = electricShockChargeBlue;
+                 electricShockChargeRed = electricShockChargeGreen;
+             } else {

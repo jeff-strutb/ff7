@@ -1,0 +1,56 @@
+--- a/src/battle/blue/dragonn.cpp
++++ b/src/battle/blue/dragonn.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Dragon Force, unless they are loaded
+  *      already.
+@@ -119,6 +120,11 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueC);
++    SceneTurns(&L.task->stepX);
++    if (sceneBetween && L.task->valueC < 0) {    /* it has shrunk away */
++        L.task->valueC = 0;
++    }
+     L.turns[0] = 0;
+     L.turns[1] = 0;
+     L.angleZ = L.task->stepX;
+@@ -224,6 +230,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepZ);
++    SceneTurns(&L.task->stepX);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepX;
+     L.angleZ = 0;
+@@ -246,7 +254,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = 0x1000 - L.task->frame * 512;
++        L.request->fade = 0x1000 - FrameBy(L.task->frame, 512);
+     }
+     PsxSetFarColour(0, 0, 0);
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -287,6 +295,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->stepZ);
++    SceneTurns(&L.task->stepX);
+     L.turns[0] = 0;
+     L.turns[1] = L.task->stepX;
+     L.angleZ = 0;
+@@ -309,7 +319,7 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame >= 4) {
+-        L.request->fade = (L.task->frame - 4) * 512;
++        L.request->fade = FrameBy(L.task->frame - 4, 512);
+         if (L.request->fade > 0x1000) {
+             L.request->fade = 0x1000;
+         }

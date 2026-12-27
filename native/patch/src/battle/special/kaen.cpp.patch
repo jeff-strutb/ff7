@@ -1,0 +1,34 @@
+--- a/src/battle/special/kaen.cpp
++++ b/src/battle/special/kaen.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAEN,
+  *      flame, unless they are there already.
+@@ -195,6 +196,8 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->x, &L.current->y, &L.current->z);
++    SceneTurns(&L.current->valueC);
+     kaenStoneSprite = GetSecondOfSet(12, kaenSet);
+     kaenStoneTexture = GetSpriteOfSet(12, kaenSet);
+     for (L.column = 0; L.column < 3; L.column++) {
+@@ -218,7 +221,7 @@
+     PsxSetTransMatrix((PsxMatrixNode *)&L.faceMatrixHere);
+     kaenStoneFrame = L.current->stepC;
+     kaenStoneCode = L.curBrightness - 8 ? 46 : 44;
+-    kaenStoneBlue = L.curBrightness * 16;
++    kaenStoneBlue = L.curBrightness * 16 - (L.curBrightness < 8 ? PartNow(16) : 0);
+     kaenStoneGreen = kaenStoneBlue;
+     kaenStoneRed = kaenStoneGreen;
+     battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kaenStoneSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+@@ -273,6 +276,7 @@
+     } L;
+ 
+     L.taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.taskNow->x, &L.taskNow->y, &L.taskNow->z);
+     L.theScaleX = 0x800;
+     L.scaleY = 0xc00;
+     L.curScaleZ = 0x800;

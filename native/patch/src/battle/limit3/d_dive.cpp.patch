@@ -1,0 +1,53 @@
+--- a/src/battle/limit3/d_dive.cpp
++++ b/src/battle/limit3/d_dive.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and the model of Dragon Dive, one of Cid's limit breaks.
+  * HOW: Does nothing before the battle has its resources or when the set is there already. It
+@@ -64,7 +65,7 @@
+     PsxShortVector *highPoint;
+     PsxShortVector *flat;
+ 
+-    share = (float)dragonDiveShapeStep / 5.0f;
++    share = ((float)dragonDiveShapeStep + PartNowF(1.0f)) / 5.0f;
+     flat = AT(PsxShortVector *, (REF(dragonDiveFlatPoints) + index * 8));
+     highPoint = AT(PsxShortVector *, (REF(dragonDiveRisenPoints) + index * 8));
+     point->x = (float)flat->x + (float)(highPoint->x - flat->x) * share;
+@@ -207,6 +208,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&dragonDiveScreenRed, &dragonDiveScreenBlue);
+     battlePacketPointer = AddScreenColour(dragonDiveScreenRed, 0, dragonDiveScreenBlue);
+     if (battlePaused) {
+     } else {
+@@ -253,6 +255,7 @@
+     } L;
+ 
+     L.current = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.current->stepX, &L.current->stepY, &L.current->stepZ);
+     dragonDiveBlastModel = GetDrawingOfSet(0, dragonDiveDrawings);
+     PsxRotMatrixYXZ((EffectScratchVector *)dragonDiveBlastAngles, (PsxMatrix *)L.turnMatrix);
+     L.scaleX = L.current->stepX;
+@@ -267,6 +270,11 @@
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrixRoom);
+     PsxSetFarColour(0, 0, 0);
+     dragonDivePacketPointer = DrawEffectModel((ModelDrawRequest *)&dragonDiveBlastModel, battleOrderingTable + 112, 12, dragonDivePacketPointer);
++    if (sceneQuarter && L.current->frame < 4 && dragonDiveBlastModel) {
++        /* the model is drawn at the end of the tick, so the shape set on the beat is the one that was seen */
++        dragonDiveShapeStep = L.current->frame + 1;
++        ForEachVertexWithNormal(REF(ShapeDragonDiveBlast), AT(DrawnPolygonSet *, dragonDiveBlastModel->contents));
++    }
+     if (battlePaused) {
+     } else {
+         if (L.current->frame < 10) {
+@@ -309,6 +317,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     dragonDiveSmokeAnimation = GetSecondOfSet(1, dragonDiveDrawings);
+     dragonDiveSmokeTexture = GetBattleTexture(1, battleResources);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), 0x4000, 0);

@@ -1,0 +1,28 @@
+--- a/src/battle/special/hari.cpp
++++ b/src/battle/special/hari.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the spray of needles: 2 models and 2 sprites from the
+  *      folder SPECIAL/HARI.
+@@ -194,6 +195,10 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
++    if (L.task->frame > 8) {                     /* on frame 8 it is thrown aside, with a turn by chance */
++        SceneTurns(&L.task->stepD);
++    }
+     L.request = 0;
+     L.modelFlags = 0;
+     L.thisModelFade[0] = 0;
+@@ -212,7 +217,7 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     if (L.task->frame >= 18) {
+-        L.thisModelFade[1] = (26 - L.task->frame) * 16;
++        L.thisModelFade[1] = (26 - L.task->frame) * 16 - PartNow(16);
+         L.modelFlags = 8;
+         L.request = GetDrawingOfSet(1, needleSprayDrawings);
+     } else {

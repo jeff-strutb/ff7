@@ -1,0 +1,92 @@
+--- a/src/battle/special/awa2.cpp
++++ b/src/battle/special/awa2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the jet of foam: 4 models and sprites from the folder
+  *      SPECIAL/AWA2.
+@@ -185,10 +186,13 @@
+     ShownEffectTask *task;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->stepC, &foamWaterBubbleSize, &foamWaterBubbleBrightness);
+     PlaceScaledBillboard(AT(EffectScratchVector *, (REF(task) + 4)), foamWaterBubbleSize, -1000);
+     UpdateGteMatrices();
+     DrawFoamWaterBubble(8, task->stepC, 256, foamWaterBubbleBrightness);
+-    task->stepC += 256;
++    if (!sceneBetween) {
++        task->stepC += 256;
++    }
+     if (battlePaused) {
+     } else {
+         if (task->frame < 15) {
+@@ -379,6 +383,7 @@
+         SLOT int unused;
+     } L;
+ 
++    SceneMoves(&stream->stepD);
+     foamBubbleAnimation = GetSecondOfSet(1, foamJetDrawings);
+     foamBubbleTexture = GetSpriteOfSet(1, foamJetDrawings);
+     L.angleZ = 0;
+@@ -390,20 +395,27 @@
+     *(int *)((char *)L.matrixPlace + 2) = *(int *)((char *)L.matrixPlace + 6);
+     L.slot = 0;
+     for (L.bubbleCount = 0; L.slot < 200; L.slot++) {
++        if (sceneQuarter && foamBubbles[L.slot].active && foamBubbles[L.slot].age == 1) {
++            continue;                            /* it has begun after the drawing */
++        }
++        if (sceneBetween || foamBubbles[L.slot].active) {
++            SceneMoves(&foamBubbles[L.slot].active, &foamBubbles[L.slot].age);       /* as they were drawn */
++            SceneTurns(&foamBubbles[L.slot].angle);
++        }
+         if (foamBubbles[L.slot].active) {
+             L.bubbleCount++;
+-            L.place[0] = PsxCos(foamBubbles[L.slot].angle) * foamBubbles[L.slot].radius * foamBubbles[L.slot].age / 20 * (stream->stepD + 256) >> 20;
+-            L.place[1] = PsxSin(foamBubbles[L.slot].angle) * foamBubbles[L.slot].radius * foamBubbles[L.slot].age / 20 * (stream->stepD + 256) >> 20;
++            L.place[0] = PsxCos(foamBubbles[L.slot].angle) * FrameBy(foamBubbles[L.slot].age, foamBubbles[L.slot].radius) / 20 * (stream->stepD + 256) >> 20;
++            L.place[1] = PsxSin(foamBubbles[L.slot].angle) * FrameBy(foamBubbles[L.slot].age, foamBubbles[L.slot].radius) / 20 * (stream->stepD + 256) >> 20;
+             L.placeZ = 0;
+             PsxSetRotMatrix((PsxTurnMatrix *)L.streamMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)L.streamMatrix);
+             PsxRotTransSV((EffectScratchVector *)L.place, (EffectScratchVector *)L.place, &L.ownProjectionFlags);
+-            L.place[0] += stream->x + stream->stepX * foamBubbles[L.slot].age;
+-            L.place[1] += stream->y + stream->stepY * foamBubbles[L.slot].age;
+-            L.placeZ += stream->z + stream->stepZ * foamBubbles[L.slot].age;
++            L.place[0] += stream->x + FrameBy(foamBubbles[L.slot].age, stream->stepX);
++            L.place[1] += stream->y + FrameBy(foamBubbles[L.slot].age, stream->stepY);
++            L.placeZ += stream->z + FrameBy(foamBubbles[L.slot].age, stream->stepZ);
+             L.brightnessUsed = foamBubbles[L.slot].age < 17 ? 8 : 25 - foamBubbles[L.slot].age;
+-            PlaceScaledBillboard((EffectScratchVector *)L.place, foamBubbles[L.slot].age * 64 + 0x800, 0);
+-            foamBubbleBlue = L.brightnessUsed * 16;
++            PlaceScaledBillboard((EffectScratchVector *)L.place, FrameBy(foamBubbles[L.slot].age, 64) + 0x800, 0);
++            foamBubbleBlue = L.brightnessUsed * 16 - (foamBubbles[L.slot].age < 17 ? 0 : PartNow(16));
+             foamBubbleGreen = foamBubbleBlue;
+             foamBubbleRed = foamBubbleGreen;
+             foamJetPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&foamBubbleAnimation, battleOrderingTable + 112, 12, foamJetPacketPointer);
+@@ -431,8 +443,9 @@
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+     foamSwirlModel = GetDrawingOfSet(0, foamJetDrawings);
+-    L.task->stepX = -L.task->frame * 128;
++    L.task->stepX = -FrameBy(L.task->frame, 128);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.task) + 12)), (PsxMatrix *)L.thisMatrix);
++    SceneMoves(&L.task->stepD);
+     foamSwirlScaleY = L.task->valueD;
+     foamSwirlScaleZ = (L.task->stepD + 256) * 0x1a00 >> 8;
+     foamSwirlScaleX = foamSwirlScaleZ;
+@@ -444,6 +457,14 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+     foamSwirlFade = foamSwirlBrightness * 16;
++    if (sceneQuarter) {                          /* it has gone a whole step on */
++        if (L.task->frame < 8) {
++            foamSwirlFade -= 16 - PartNow(16);
++        }
++        if (L.task->frame > 37) {
++            foamSwirlFade += 16 - PartNow(16);
++        }
++    }
+     foamJetPacketPointer = DrawEffectModel((ModelDrawRequest *)&foamSwirlModel, battleOrderingTable + 112, 12, foamJetPacketPointer);
+     if (battlePaused) {
+     } else {

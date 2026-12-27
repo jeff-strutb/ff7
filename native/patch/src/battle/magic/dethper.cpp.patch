@@ -1,0 +1,108 @@
+--- a/src/battle/magic/dethper.cpp
++++ b/src/battle/magic/dethper.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the pictures and models for the spell DeSpell.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -259,6 +260,7 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.effect->stepX);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.effect->stepX;
+     L.angleZ = 0;
+@@ -293,7 +295,7 @@
+         L.request->texturePage = 32;
+         L.request->palette = 0;
+         if (L.effect->frame < 8) {
+-            L.request->fade -= (8 - L.effect->frame) * 16;
++            L.request->fade -= (8 - L.effect->frame) * 16 - PartNow(16);
+         }
+         effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     } else {
+@@ -372,13 +374,14 @@
+         SLOT int unusedShift;
+         SLOT int colourHere;
+     } L;
++    s16 *flown;
+ 
+     L.ownTriangleCount = *triangleList & 0xffff;
+     L.pieceIndexNow = work->pieceIndex;
+     L.setIndex = REF(work->pieces);
+     L.unusedShift = 14 - work->depthShift;
+     if (frame >= 4) {
+-        L.colourHere = (frame - 4) * 0xa0a0a;
++        L.colourHere = (frame - 4) * 0xa0a0a + PartNow(10) * 0x10101;
+         if (L.colourHere > 0x808080) {
+             L.colourHere = 0x808080;
+         }
+@@ -392,6 +395,8 @@
+         *(Block8 *)((char *)work + 180) = *(Block8 *)(AT(char *, corners) + L.face->corner0);
+         *(Block8 *)((char *)work + 188) = *(Block8 *)(AT(char *, corners) + L.face->corner1);
+         *(Block8 *)((char *)work + 196) = *(Block8 *)(AT(char *, corners) + L.face->corner2);
++        flown = (s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24);
++        SceneMoves(&flown[0], &flown[1], &flown[2]);
+         *(int *)&L.flownX = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24);
+         *(int *)&L.flownY = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24 + 2);
+         *(int *)&L.flownZ = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24 + 4);
+@@ -449,13 +454,14 @@
+         SLOT int unusedShift;
+         SLOT int colourHere;
+     } L;
++    s16 *flown;
+ 
+     L.myQuadCount = *quadList & 0xffff;
+     L.pieceIndexNow = work->pieceIndex;
+     L.setIndex = REF(work->pieces);
+     L.unusedShift = 14 - work->depthShift;
+     if (frame >= 4) {
+-        L.colourHere = (frame - 4) * 0xa0a0a;
++        L.colourHere = (frame - 4) * 0xa0a0a + PartNow(10) * 0x10101;
+         if (L.colourHere > 0x808080) {
+             L.colourHere = 0x808080;
+         }
+@@ -470,6 +476,8 @@
+         *(Block8 *)((char *)work + 188) = *(Block8 *)(AT(char *, corners) + L.face->corner1);
+         *(Block8 *)((char *)work + 196) = *(Block8 *)(AT(char *, corners) + L.face->corner2);
+         *(Block8 *)((char *)work + 204) = *(Block8 *)(AT(char *, corners) + L.face->corner3);
++        flown = (s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24);
++        SceneMoves(&flown[0], &flown[1], &flown[2]);
+         *(int *)&L.flownX = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24);
+         *(int *)&L.flownY = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24 + 2);
+         *(int *)&L.flownZ = *(s16 *)((char *)deSpellPieces + L.setIndex * 576 + L.pieceIndexNow * 24 + 4);
+@@ -558,9 +566,9 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.effect->frame < 8) {
+-        L.request->fade = (8 - L.effect->frame) * 512;
++        L.request->fade = (8 - L.effect->frame) * 512 - PartNow(512);
+     } else if (L.effect->frame >= 43) {
+-        L.request->fade = (L.effect->frame - 43) * 512;
++        L.request->fade = FrameBy(L.effect->frame - 43, 512);
+     }
+     if (L.request->fade > 0x1000) {
+         L.request->fade = 0x1000;
+@@ -646,6 +654,8 @@
+     } L;
+ 
+     L.effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.effect->stepX);
++    SceneMoves(&L.effect->valueB);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = 0;
+     L.angleZ = L.effect->stepX;
+@@ -680,9 +690,9 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.effect->frame < 8) {
+-        L.request->fade -= (8 - L.effect->frame) * 16;
++        L.request->fade -= (8 - L.effect->frame) * 16 - PartNow(16);
+     } else if (L.effect->frame >= L.effect->valueD - 8) {
+-        L.request->fade -= (L.effect->frame - (L.effect->valueD - 8)) * 16;
++        L.request->fade = WithinNow(L.request->fade - FrameBy(L.effect->frame - (L.effect->valueD - 8), 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.effect->frame >= L.effect->valueD) {

@@ -1,6 +1,20 @@
 --- a/src/battle/summon/fenic.cpp
 +++ b/src/battle/summon/fenic.cpp
-@@ -513,6 +513,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings and the sounds of Phoenix's summon.
+  * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+@@ -438,6 +439,7 @@
+         phoenixSceneWork = GetScratchpad(0);
+     }
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, phoenixSceneMatrix, (PsxMatrixNode *)phoenixViewMatrix);
++    SceneDraws();                                /* the matrix all is drawn with follows the camera */
+     if (battlePaused) {
+         return;
+     }
+@@ -513,6 +515,7 @@
                      phaseFrame -= 20;
                      if (phaseFrame < 25) {
                          if (phaseFrame < 15) {
@@ -8,3 +22,287 @@
                              MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)phoenixCameraPartMatrix, AT(PsxTurnMatrix *, (REF(phoenixSceneWork) + 24)));
                              PsxSetRotMatrix((PsxTurnMatrix *)phoenixSceneMatrix);
                              PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(phoenixSceneWork) + 24)));
+@@ -642,6 +645,7 @@
+     EffectTask *light;
+ 
+     light = &effectTasks[currentEffectTask];
++    SceneMoves(&light->y);
+     phoenixFallingLightCuts = GetSecondOfSet(6, phoenixDrawings);
+     phoenixFallingLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+     SetPhoenixSpriteMatrix(AT(EffectScratchVector *, (REF(light) + 4)), 0x400, 0);
+@@ -747,7 +751,7 @@
+     viewMatrix = AT(PsxTurnMatrix *, (REF(scale) + 16));
+     curFrame = ring->frame;
+     if (curFrame < 20) {
+-        scale->scaleZ = (curFrame << 12) / 20;
++        scale->scaleZ = FrameBy(curFrame, 0x1000) / 20;
+         scale->scaleY = scale->scaleZ;
+         scale->scaleX = scale->scaleY;
+         phoenixFireRingFade = 0;
+@@ -761,10 +765,10 @@
+         } else {
+             curFrame = curFrame;
+             if (curFrame < 45) {
+-                scale->scaleZ = curFrame * 0x800 / 45 + 0x1000;
++                scale->scaleZ = FrameBy(curFrame, 0x800) / 45 + 0x1000;
+                 scale->scaleY = scale->scaleZ;
+                 scale->scaleX = scale->scaleY;
+-                phoenixFireRingFade = (curFrame << 12) / 45;
++                phoenixFireRingFade = FrameBy(curFrame, 0x1000) / 45;
+             } else {
+                 ring->state = 0xffff;
+                 return;
+@@ -772,7 +776,7 @@
+         }
+     }
+     turn->x = 0;
+-    turn->y = ring->frame * 128;
++    turn->y = FrameBy(ring->frame, 128);
+     turn->z = 0;
+     PsxRotMatrixYXZ(turn, myRingMatrix);
+     PsxScaleMatrix(myRingMatrix, scale);
+@@ -785,7 +789,7 @@
+     PsxSetFarColour(0, 0, 0);
+     phoenixFireRingModel = GetDrawingOfSet(0, phoenixDrawings);
+     phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixFireRingModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+-    turn->y = ring->frame * -128;
++    turn->y = FrameBy(ring->frame, -128);
+     PsxRotMatrixYXZ(turn, myRingMatrix);
+     PsxScaleMatrix(myRingMatrix, scale);
+     PsxMulMatrix0((PsxMatrix *)phoenixViewMatrix, myRingMatrix, viewMatrix);
+@@ -843,6 +847,7 @@
+     int phaseFrame;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->y);
+     phoenixRisingLightCuts = GetSecondOfSet(6, phoenixDrawings);
+     phoenixRisingLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+     phaseFrame = task->frame;
+@@ -851,7 +856,7 @@
+     } else {
+         phaseFrame -= 10;
+         if (phaseFrame < 5) {
+-            phoenixRisingLightBlue = phaseFrame * -128 / 5 + 128;
++            phoenixRisingLightBlue = FrameBy(phaseFrame, -128) / 5 + 128;
+             phoenixRisingLightGreen = phoenixRisingLightBlue;
+             *(u8 *)&phoenixRisingLightColour = phoenixRisingLightGreen;
+         } else {
+@@ -947,7 +952,7 @@
+     L.workEndUsed = REF(L.projectionFlags) + 4;
+     L.time = L.myBeam->frame;
+     if (L.time < 5) {
+-        L.curWidth = L.myBeam->valueC * L.time / 5;
++        L.curWidth = FrameBy(L.time, L.myBeam->valueC) / 5;
+     } else {
+         L.time -= 5;
+         if (L.time < 30) {
+@@ -965,13 +970,16 @@
+                     if (!battlePaused) {
+                         L.myBeam->stepX -= L.myBeam->stepC;
+                     }
+-                    L.curWidth = L.myBeam->valueC + (0 - L.myBeam->valueC) * L.time / 5;
++                    L.curWidth = L.myBeam->valueC + FrameBy(L.time, 0 - L.myBeam->valueC) / 5;
+                 } else {
+                     L.myBeam->state = 0xffff;
+                     return;
+                 }
+             }
+         }
++    }
++    if (sceneQuarter && L.myBeam->frame >= 34) { /* it leans further before it is drawn next */
++        L.myBeam->stepX -= PartNow(L.myBeam->stepC);
+     }
+     phoenixBeamCorner2X = -L.curWidth;
+     phoenixBeamCorner0X = phoenixBeamCorner2X;
+@@ -1023,7 +1031,7 @@
+     task = &effectTasks[currentEffectTask];
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        phoenixRainbowFade = phaseFrame * -0x1000 / 5 + 0x1000;
++        phoenixRainbowFade = FrameBy(phaseFrame, -0x1000) / 5 + 0x1000;
+     } else {
+         phaseFrame -= 5;
+         if (phaseFrame < 5) {
+@@ -1031,14 +1039,14 @@
+         } else {
+             phaseFrame -= 5;
+             if (phaseFrame < 5) {
+-                phoenixRainbowFade = (phaseFrame << 12) / 5;
++                phoenixRainbowFade = FrameBy(phaseFrame, 0x1000) / 5;
+             } else {
+                 task->state = 0xffff;
+                 return;
+             }
+         }
+     }
+-    size = task->frame * 768 / 15 + 0x800;
++    size = FrameBy(task->frame, 768) / 15 + 0x800;
+     SetPhoenixSpriteMatrix(AT(EffectScratchVector *, (REF(task) + 4)), size, -1000);
+     phoenixRainbowModel = GetDrawingOfSet(3, phoenixDrawings);
+     phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixRainbowModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+@@ -1079,7 +1087,7 @@
+     } else {
+         ownPhaseFrame -= 50;
+         if (ownPhaseFrame < 15) {
+-            phoenixStreamEndFade = (ownPhaseFrame << 12) / 15;
++            phoenixStreamEndFade = FrameBy(ownPhaseFrame, 0x1000) / 15;
+             phoenixStreamFade = phoenixStreamEndFade;
+         } else {
+             stream->state = 0xffff;
+@@ -1093,11 +1101,11 @@
+     PsxCompMatrix((PsxMatrix *)phoenixViewMatrix, (char *)streamMatrix, (PsxMatrixNode *)streamMatrix);
+     turn->x = 0;
+     turn->y = 0x800;
+-    turn->z = stream->frame * 32;
++    turn->z = FrameBy(stream->frame, 32);
+     PsxRotMatrix(turn, pieceMatrix);
+     pieceMatrix->transX = stream->x;
+     pieceMatrix->transY = stream->y;
+-    pieceMatrix->transZ = stream->z;
++    pieceMatrix->transZ = stream->z + PartNow(1000);
+     PsxScaleMatrix((PsxMatrix *)pieceMatrix, (ScaleWork *)phoenixStreamScale);
+     PsxCompMatrix(streamMatrix, (char *)pieceMatrix, (PsxMatrixNode *)drawnMatrix);
+     PsxSetRotMatrix(drawnMatrix);
+@@ -1113,7 +1121,7 @@
+         PsxSetTransMatrix((PsxMatrixNode *)drawnMatrix);
+         phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixStreamModel, battleOrderingTable + 0xb18, 0, phoenixPacketPointer);
+     }
+-    turn->z = stream->frame * 32;
++    turn->z = FrameBy(stream->frame, 32);
+     PsxRotMatrix(turn, pieceMatrix);
+     pieceMatrix->transX = stream->stepX;
+     pieceMatrix->transY = stream->stepY;
+@@ -1192,6 +1200,7 @@
+     int *depthCue;
+ 
+     task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&task->stepZ);
+     matrix = (PsxTurnMatrix *)GetScratchpad(0);
+     thisScreenDepth = AT(int *, (REF(matrix) + 30));
+     depthCue = AT(int *, (REF(thisScreenDepth) + 4));
+@@ -1201,7 +1210,7 @@
+     thisScreenCentreY = AT(int *, (REF(oneScreenCentreX) + 4));
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        thisWidth = task->valueC * phaseFrame / 5;
++        thisWidth = FrameBy(phaseFrame, task->valueC) / 5;
+     } else {
+         phaseFrame -= 5;
+         if (phaseFrame < 1) {
+@@ -1209,7 +1218,7 @@
+         } else {
+             phaseFrame--;
+             if (phaseFrame < 5) {
+-                thisWidth = task->valueC + (0 - task->valueC) * phaseFrame / 5;
++                thisWidth = task->valueC + FrameBy(phaseFrame, 0 - task->valueC) / 5;
+             } else {
+                 task->state = 0xffff;
+                 return;
+@@ -1296,6 +1305,7 @@
+     ShownEffectTask *light;
+ 
+     light = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&light->z);
+     if (!(phoenixFlyingLightWorkReady & 1)) {
+         phoenixFlyingLightWorkReady |= 1;
+         phoenixFlyingLightWork = (PsxMatrix *)GetScratchpad(0);
+@@ -1451,6 +1461,32 @@
+     }
+ }
+ 
++/* Between two beats: the ripples of SetPhoenixRipples, whose front is at half of a ring, on their way of two rings. Halfway
++ * between two rings both have half of the height. */
++static void MovePhoenixRipples(int frontHalves, int reach, int height)
++{
++    int column;
++    int ring;
++    int back;
++    int ringHeight;
++
++    for (ring = 0; ring < 33; ring++) {
++        ringHeight = 0;
++        for (back = 0; back < reach; back += 8) {
++            int apart = frontHalves - (ring + back) * 2;
++            if (apart < 0) {
++                apart = -apart;
++            }
++            if (apart < 2) {
++                ringHeight = height * (2 - apart) / 2;
++            }
++        }
++        for (column = 0; column < 16; column++) {
++            *(s16 *)((char *)phoenixGroundPoints + ring * 128 + column * 8 + 2) = ringHeight;
++        }
++    }
++}
++
+ /* WHAT IT DOES: Draws the piece of ground and lets ripples run over it when the light lands.
+  * HOW: Lies flat for 20 frames. For the next 24 the front of the ripples runs outwards two
+  *      rings a frame, from 150 high to nothing. One frame more shows nothing, then the task
+@@ -1474,10 +1510,17 @@
+     L.oneTask = &effectTasks[currentEffectTask];
+     L.curFrame = L.oneTask->frame;
+     if (L.curFrame < 20) {
++        if (sceneQuarter && L.curFrame == 19) {  /* the first ripple begins to rise */
++            MovePhoenixRipples(PartNow(4) - 4, 20, -150);
++        }
+     } else {
+         L.curFrame -= 20;
+         if (L.curFrame < 24) {
+-            SetPhoenixRipples(L.curFrame * 2, 20, -(L.curFrame * -150 / 24 + 150));
++            if (sceneQuarter) {
++                MovePhoenixRipples(FrameBy(L.curFrame, 4), 20, -(FrameBy(L.curFrame, -150) / 24 + 150));
++            } else {
++                SetPhoenixRipples(L.curFrame * 2, 20, -(L.curFrame * -150 / 24 + 150));
++            }
+         } else {
+             if (L.curFrame == 24) {
+                 L.oneTask->frame++;
+@@ -1586,18 +1629,18 @@
+     } else {
+         phaseFrame -= 50;
+         if (phaseFrame < 10) {
+-            phoenixShineFade = (phaseFrame << 12) / 10;
++            phoenixShineFade = FrameBy(phaseFrame, 0x1000) / 10;
+         } else {
+             shine->state = 0xffff;
+             return;
+         }
+     }
+-    phoenixShineM11 = (shine->frame << 12) / 60 + 0x800;
++    phoenixShineM11 = FrameBy(shine->frame, 0x1000) / 60 + 0x800;
+     phoenixShineM00 = phoenixShineM11;
+     PsxSetRotMatrix((PsxTurnMatrix *)phoenixViewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)phoenixViewMatrix);
+     phoenixShineWork->x = phoenixX;
+-    phoenixShineWork->y = phoenixY - 300;
++    phoenixShineWork->y = phoenixY - 300 - (shine->frame < 44 ? PartNow(0x5dc) / 45 : 0);
+     phoenixShineWork->z = phoenixZ;
+     PsxRotTrans((EffectScratchVector *)phoenixShineWork, AT(EffectScratchWork *, (REF(phoenixShineWork) + 8)), AT(int *, (REF(phoenixShineWork) + 40)));
+     PsxVectorNormal(AT(EffectScratchWork *, (REF(phoenixShineWork) + 8)), AT(EffectScratchWork *, (REF(phoenixShineWork) + 24)));
+@@ -1632,7 +1675,7 @@
+     phoenixBurstLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+     phaseFrame = task->frame;
+     if (phaseFrame < 5) {
+-        myShare = (phaseFrame << 12) / 5;
++        myShare = FrameBy(phaseFrame, 0x1000) / 5;
+         growth = myShare;
+         phoenixBurstLightColour = 0x2e808080;
+     } else {
+@@ -1643,7 +1686,7 @@
+         } else {
+             phaseFrame -= 20;
+             if (phaseFrame < 5) {
+-                myShare = (phaseFrame << 12) / 5;
++                myShare = FrameBy(phaseFrame, 0x1000) / 5;
+                 growth = 0x1000;
+                 phoenixBurstLightBlue = (myShare * -128 >> 12) + 128;
+                 phoenixBurstLightGreen = phoenixBurstLightBlue;
+@@ -1655,6 +1698,7 @@
+         }
+     }
+     for (index = 0; index < 100; index++) {
++        SceneMoves(&phoenixBurstLights[index].x, &phoenixBurstLights[index].y, &phoenixBurstLights[index].z);
+         SetPhoenixSpriteMatrix(AT(EffectScratchVector *, (REF(phoenixBurstLights) + index * 20)), phoenixBurstLights[index].size * growth >> 12, 0);
+         phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixBurstLightCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+         if (!battlePaused) {

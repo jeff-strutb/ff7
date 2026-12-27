@@ -1,0 +1,111 @@
+--- a/src/battle/special/cold1.cpp
++++ b/src/battle/special/cold1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the breath of snow: 2 models and one sprite from the
+  *      folder SPECIAL/COLD1.
+@@ -180,6 +181,7 @@
+     MovingEffectTask *task;
+ 
+     task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneKeeps(snowBreathFlakes, 200 * sizeof *snowBreathFlakes);          /* all 200 places */
+     DrawSnowBreathFlakes(task);
+     if (battlePaused) {
+     } else {
+@@ -264,13 +266,13 @@
+     for (L.drawnCount = 0; L.slot < 200; L.slot++) {
+         if (snowBreathFlakes[L.slot].active) {
+             L.drawnCount++;
+-            L.point[0] = PsxCos(snowBreathFlakes[L.slot].angle) * snowBreathFlakes[L.slot].radius * snowBreathFlakes[L.slot].age / 20 * 256 >> 20;
+-            L.point[1] = PsxSin(snowBreathFlakes[L.slot].angle) * snowBreathFlakes[L.slot].radius * snowBreathFlakes[L.slot].age / 20 * 256 >> 20;
++            L.point[0] = FrameBy(snowBreathFlakes[L.slot].age, PsxCos(snowBreathFlakes[L.slot].angle - PartNow(128)) * snowBreathFlakes[L.slot].radius) / 20 * 256 >> 20;
++            L.point[1] = FrameBy(snowBreathFlakes[L.slot].age, PsxSin(snowBreathFlakes[L.slot].angle - PartNow(128)) * snowBreathFlakes[L.slot].radius) / 20 * 256 >> 20;
+             L.pointZUsed = 0;
+             PsxApplyMatrixSV((PsxMatrix *)L.streamMatrix, (EffectScratchVector *)L.point, (PointWork *)L.point);
+-            L.point[0] += stream->x + stream->stepX * snowBreathFlakes[L.slot].age;
+-            L.point[1] += stream->y + stream->stepY * snowBreathFlakes[L.slot].age;
+-            L.pointZUsed += stream->z + stream->stepZ * snowBreathFlakes[L.slot].age;
++            L.point[0] += stream->x + FrameBy(snowBreathFlakes[L.slot].age, stream->stepX);
++            L.point[1] += stream->y + FrameBy(snowBreathFlakes[L.slot].age, stream->stepY);
++            L.pointZUsed += stream->z + FrameBy(snowBreathFlakes[L.slot].age, stream->stepZ);
+             PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+             PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+             UpdateGteMatrices();
+@@ -279,10 +281,10 @@
+             L.dot->code = 104;
+             L.dot->code = 106;
+             L.depthHeld = PsxTransformCorner0((ScratchCorners *)L.point, REF(&L.interpolation), &L.projectionFlagsKept);
+-            L.brightness = snowBreathFlakes[L.slot].age < 17 ? 8 : 25 - snowBreathFlakes[L.slot].age;
+-            L.dot->red = L.brightness * 128 >> 3;
+-            L.dot->green = L.brightness * 128 >> 3;
+-            L.dot->blue = L.brightness * 128 >> 3;
++            L.brightness = snowBreathFlakes[L.slot].age < 17 ? 1024 : (25 - snowBreathFlakes[L.slot].age) * 128 - PartNow(128);
++            L.dot->red = L.brightness >> 3;
++            L.dot->green = L.brightness >> 3;
++            L.dot->blue = L.brightness >> 3;
+             DrawPsxPrimitive(L.dot);
+         }
+     }
+@@ -306,8 +308,9 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    snowBreathSwirlBrightness = L.task->frame < 8 ? L.task->frame : L.task->frame < 26 ? 8 : 34 - L.task->frame;   /* for each target its own */
+     snowBreathSwirlModel = GetDrawingOfSet(0, snowBreathDrawings);
+-    L.task->stepX = -L.task->frame * 128;
++    L.task->stepX = -FrameBy(L.task->frame, 128);
+     PsxRotMatrixYXZ(AT(EffectScratchVector *, (REF(L.task) + 12)), (PsxMatrix *)L.thisMatrix);
+     snowBreathSwirlScaleY = L.task->valueD;
+     snowBreathSwirlScaleZ = 0x1a00;
+@@ -319,16 +322,10 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)L.thisMatrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    snowBreathSwirlFade = snowBreathSwirlBrightness * 16;
++    snowBreathSwirlFade = snowBreathSwirlBrightness * 16 + PartNow(L.task->frame < 8 ? 16 : L.task->frame > 25 ? -16 : 0);
+     snowBreathPacketPointer = DrawEffectModel((ModelDrawRequest *)&snowBreathSwirlModel, battleOrderingTable + 112, 12, snowBreathPacketPointer);
+     if (battlePaused) {
+     } else {
+-        if (L.task->frame < 8) {
+-            snowBreathSwirlBrightness++;
+-        }
+-        if (L.task->frame > 25) {
+-            snowBreathSwirlBrightness--;
+-        }
+         L.task->frame++;
+         if (L.task->frame == 33) {
+             L.task->state = 0xffff;
+@@ -357,9 +354,11 @@
+     { static const Matrix matrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000}; ff7_copy(&L.matrix, &matrix, sizeof L.matrix); }
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    snowBreathIceFadeSteps = L.task->frame < 13 ? 0 : L.task->frame - 13;          /* for each target its own */
++    SceneMoves(&L.task->x, &L.task->y, &L.task->z);
+ 
+     snowBreathIceModel = GetDrawingOfSet(1, snowBreathDrawings);
+-    L.scaleZ = L.task->frame * 480;
++    L.scaleZ = FrameBy(L.task->frame, 480);
+     L.curScaleY = L.scaleZ;
+     L.scaleX = L.curScaleY;
+     PsxScaleMatrix((PsxMatrix *)&L.matrix, (ScaleWork *)&L.scaleX);
+@@ -369,7 +368,7 @@
+     PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&L.matrix, (PsxMatrixNode *)L.viewMatrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.viewMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.viewMatrix);
+-    snowBreathIceFade = snowBreathIceFadeSteps * 512;
++    snowBreathIceFade = snowBreathIceFadeSteps * 512 + (L.task->frame > 12 ? PartNow(512) : 0);
+     PsxSetFarColour(0, 0, 0);
+     snowBreathPacketPointer = DrawEffectModel((ModelDrawRequest *)&snowBreathIceModel, battleOrderingTable + 112, 12, snowBreathPacketPointer);
+     if (battlePaused) {
+@@ -378,9 +377,6 @@
+     L.task->y += 40;
+     L.task->x += L.task->stepX;
+     L.task->z += L.task->stepZ;
+-    if (L.task->frame > 12) {
+-        snowBreathIceFadeSteps++;
+-    }
+     L.task->frame++;
+     if (L.task->frame == 20) {
+         L.task->state = 0xffff;

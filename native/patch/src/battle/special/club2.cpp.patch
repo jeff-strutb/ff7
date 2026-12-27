@@ -1,0 +1,160 @@
+--- a/src/battle/special/club2.cpp
++++ b/src/battle/special/club2.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the second club card: 19 models and 3 sprites from the
+  *      folder SPECIAL/CLUB2.
+@@ -203,8 +204,9 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
+     if (L.card->frame <= 8) {
+-        L.tipAngle = L.card->frame * 128;
++        L.tipAngle = WithinNow(FrameBy(L.card->frame, 128), 0x400);
+     } else {
+         L.tipAngle = 0x400;
+     }
+@@ -280,6 +282,8 @@
+     } L;
+ 
+     L.card = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.card->y);
++    SceneTurns(&L.card->valueC);
+     L.tilt[0] = 0x400;
+     L.tilt[1] = 0;
+     L.tiltAngleZ = 0;
+@@ -355,6 +359,7 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->x, &L.task->z);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0x800;
+@@ -378,7 +383,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade = 128 - (L.task->frame - 12) * 16;
++        L.request->fade = WithinNow(128 - FrameBy(L.task->frame - 12, 16), 128);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 20) {
+@@ -649,6 +654,8 @@
+     } L;
+ 
+     L.stone = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.stone->x, &L.stone->y, &L.stone->z, &L.stone->target);
++    SceneTurns(&L.stone->valueC, &L.stone->valueD);
+     L.angles[0] = L.stone->valueC;
+     L.angles[1] = 0;
+     L.oneTurnZ = L.stone->valueD;
+@@ -671,7 +678,7 @@
+     L.modelRequestNow->texturePage = 32;
+     L.modelRequestNow->palette = 0;
+     effectPacketPointer = DrawEffectModel(L.modelRequestNow, battleOrderingTable + 112, 12, effectPacketPointer);
+-    if (L.stone->frame >= L.stone->valueA + 4 || L.stone->y >= -120) {
++    if (!sceneBetween && (L.stone->frame >= L.stone->valueA + 4 || L.stone->y >= -120)) {
+         L.burstNow = (ShownEffectTask *)&effectTasks[StartEffectTask(REF(DrawClubBeamBurst))];
+         *(Block8 *)((char *)L.burstNow + 4) = *(Block8 *)((char *)L.stone + 4);
+         L.burstNow->y = 0;
+@@ -720,6 +727,8 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneMoves(&L.task->valueE, &L.task->valueF);
++    SceneTurns(&L.task->valueC);
+     L.thisTurn[0] = 0;
+     L.thisTurn[1] = L.task->valueC;
+     L.turnZ = 0;
+@@ -738,7 +747,7 @@
+     L.request->model = GetDrawingOfSet(3, clubBeamDrawings);
+     L.request->flags = 40;
+     L.request->textureScroll = 0;
+-    L.request->fade = 128 - L.task->frame * 12;
++    L.request->fade = WithinNow(128 - FrameBy(L.task->frame, 12), 128);
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+@@ -819,7 +828,7 @@
+         clubBeamRayFrame = (L.task->frame - 12) % 4 + 12;
+     }
+     if (L.task->frame >= 36) {
+-        L.level = 128 - (L.task->frame - 36) * 10;
++        L.level = WithinNow(128 - FrameBy(L.task->frame - 36, 10), 128);
+     } else {
+         L.level = 128;
+     }
+@@ -901,7 +910,7 @@
+         clubBeamThinRayFrame = (L.task->frame - 4) % 4 + 4;
+     }
+     if (L.task->frame >= 36) {
+-        L.level = 128 - (L.task->frame - 36) * 10;
++        L.level = WithinNow(128 - FrameBy(L.task->frame - 36, 10), 128);
+     } else {
+         L.level = 128;
+     }
+@@ -968,6 +977,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->valueC, &L.task->valueD);
+     L.thisTurn[0] = L.task->valueC;
+     L.thisTurn[1] = L.task->valueD;
+     L.turnZ = 0;
+@@ -989,9 +999,9 @@
+     L.request->texturePage = 0;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = 0x1000 - L.task->frame * 512;
++        L.request->fade = 0x1000 - FrameBy(L.task->frame, 512);
+     } else if (L.task->frame >= 46) {
+-        L.request->fade = (L.task->frame - 46) * 512;
++        L.request->fade = WithinNow(FrameBy(L.task->frame - 46, 512), 0x1000);
+     } else {
+         L.request->fade = 0;
+     }
+@@ -1032,6 +1042,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->valueC, &L.task->valueD);
+     L.thisTurn[0] = L.task->valueC;
+     L.thisTurn[1] = 0;
+     L.turnZ = L.task->valueD;
+@@ -1054,9 +1065,9 @@
+     L.request->texturePage = 32;
+     L.request->palette = 0;
+     if (L.task->frame < 8) {
+-        L.request->fade = L.task->frame * 24;
++        L.request->fade = FrameBy(L.task->frame, 24);
+     } else if (L.task->frame >= 46) {
+-        L.request->fade = 192 - (L.task->frame - 46) * 24;
++        L.request->fade = WithinNow(192 - FrameBy(L.task->frame - 46, 24), 192);
+     } else {
+         L.request->fade = 192;
+     }
+@@ -1095,6 +1106,7 @@
+     } L;
+ 
+     L.task = (ShownEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->valueC, &L.task->valueD);
+     L.thisTurn[0] = L.task->valueC;
+     L.thisTurn[1] = 0;
+     L.turnZ = L.task->valueD;
+@@ -1118,9 +1130,9 @@
+     L.request->palette = 0;
+     L.flicker = L.task->frame % 6;
+     if (L.flicker < 3) {
+-        L.request->fade = L.flicker * 42;
+-    } else {
+-        L.request->fade = 128 - (L.flicker - 3) * 42;
++        L.request->fade = FrameBy(L.flicker, 42);
++    } else {
++        L.request->fade = 128 - FrameBy(L.flicker - 3, 42);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
+     if (L.task->frame >= 54) {

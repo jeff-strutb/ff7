@@ -1,0 +1,26 @@
+--- a/src/battle/magic/sailess.cpp
++++ b/src/battle/magic/sailess.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "scene_tick.h"
+ 
+ /* WHAT IT DOES: Loads the model in two forms, solid and see-through, of the spell Silence.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -115,6 +116,8 @@
+     } L;
+ 
+     L.task = (MovingEffectTask *)&effectTasks[currentEffectTask];
++    SceneTurns(&L.task->stepX);
++    SceneMoves(&L.task->stepZ, &L.task->valueC);
+     L.theTurn[0] = 0;
+     L.theTurn[1] = L.task->stepY;
+     L.angleZ = L.task->stepX;
+@@ -146,7 +149,7 @@
+     L.request->palette = 0;
+     if (L.task->frame >= 12) {
+         L.request->flags = 8;
+-        L.request->fade -= L.task->frame * 8 + (-96);
++        L.request->fade = WithinNow(L.request->fade - (FrameBy(L.task->frame, 8) + (-96)), 128);
+         L.request->model = GetDrawingOfSet(1, silenceDrawings);
+     }
+     effectPacketPointer = DrawEffectModel(L.request, battleOrderingTable + 112, 12, effectPacketPointer);
