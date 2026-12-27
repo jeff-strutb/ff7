@@ -143,6 +143,9 @@ void os_keys_up(void)
 
 int os_vk(int vk) { return s_vk[vk & 0xff]; }
 
+/* the screen for a name is open: letters are only letters, and the controllers' menu button is Start */
+static int naming(void) { return nameScreenOpen == 1; }
+
 /* The state of all 256 keys, 0x80 where one is down, and in the places of told_by the game's buttons.
  * The game reads this first of its devices. */
 u8 *ReadKeyboardState(void)
@@ -152,7 +155,7 @@ u8 *ReadKeyboardState(void)
     int plain, i;
     ff7_pump();
     touch_look();
-    plain = s_typing && ff7_now_ns() - s_typing < 100000000u;
+    plain = naming() || (s_typing && ff7_now_ns() - s_typing < 100000000u);
     for (i = 0; i < 256; i++)
         out[i] = bind_key_name(i) && ((s_down[i] && !s_mute[i]) || s_tapped[i]) ? 0x80 : 0;
     memset(s_tapped, 0, sizeof s_tapped);
@@ -256,6 +259,8 @@ static unsigned pads_actions(void)
     for (i = 0; i < BINDS; i++)
         if (s_pads >> bind_host_bit(bind_of(DEV_PAD, i)) & 1)
             held |= bind_action(i);
+    if (naming() && s_pads >> 7 & 1)
+        held |= ACT_START;
     for (i = 0; i < 4; i++)
         if (s_pads >> (walk + i) & 1)
             held |= way[i];
@@ -307,7 +312,7 @@ static void look_at_pads(void)
     pad_press(BY_CONTROLLERS, pads_actions());
     if (pause_is_open())
         menu_pad(fresh, all);
-    else if (fresh >> 7 & 1 || (gone && !pause_on_title()))     /* the menu button, or one was pulled out */
+    else if ((fresh >> 7 & 1 && !naming()) || (gone && !pause_on_title()))     /* the menu button, or one was pulled out */
         pause_ask();
 }
 

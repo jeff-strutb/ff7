@@ -191,7 +191,7 @@
                  if (IsMenuInputRepeated(0x2000, 4) && (L.column == nameCursors[nameCursorNumber].column && !IsMenuInputHeld(0x5000, 3))) {
                      PlaySoundEffect(1);
                      nameCursorNumber = 1;
-@@ -300,7 +298,138 @@
+@@ -300,7 +298,137 @@
                  }
                  break;
              case 1:
@@ -239,10 +239,9 @@
 +                    }
 +                }
 +            }
-+            if (IsMenuButtonRepeated(0x800)) {
-+                nameCursorNumber = 1;
-+                nameCursors[nameCursorNumber].row = pageWords + 2;
-+                PlaySoundEffect(1);
++            /* the port: Start ends the name, like Return. The original only moved the hand to Select. */
++            if (AreButtonsPressed(0x800)) {
++                typing_character(13);
 +            }
 +        }
 +        for (L.theRow = 0; L.theRow < 9; L.theRow++) {
@@ -331,7 +330,7 @@
                  if (IsMenuInputRepeated(0x8000, 8) && L.column == nameCursors[nameCursorNumber].column) {
                      PlaySoundEffect(1);
                      nameCursorNumber = 0;
-@@ -352,135 +481,6 @@
+@@ -352,135 +480,6 @@
                      break;
                  case 2:
                      if (L.theRow < 7) {

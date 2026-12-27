@@ -1,13 +1,22 @@
 --- a/src/field/ad_app.cpp
 +++ b/src/field/ad_app.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
 +
 +extern int LeaveFieldPicture(void);           /* platform/gfx/field_picture.cpp */
++extern void ResumeFieldBeat(void);            /* field_loop.cpp */
  
  /* WHAT IT DOES: Stores where the field is drawn on the screen and how large.
   * HOW: Copies the left and upper edge, the width and the height into the view globals.
-@@ -567,6 +569,7 @@
+@@ -356,6 +359,7 @@
+     }
+     fieldChangeAllowed = 1;
+     if (previousModule == 5 || previousModule == 13) {
++        ResumeFieldBeat();
+         graphicsState->nearPlane = 0x42480000;
+         graphicsState->farPlane = 32000.0f;
+         ((int (*)(double))PsxSetViewSize)(fieldProjectionSize);
+@@ -567,6 +571,7 @@
          PlaceFieldModels();
          ShowFieldFrame(graphicsState);
      } else {
@@ -15,7 +24,7 @@
          fieldChangedInFrame = 1;
          fieldFileKept = 0;
          if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
-@@ -585,7 +588,9 @@
+@@ -585,7 +590,9 @@
          fadeColourBlue = 0;
          SetBackgroundColour(REF(&L.ownBlue), graphicsState);
          ClearScreen(graphicsState);
@@ -26,7 +35,7 @@
          ClearScreen(graphicsState);
          FreeFieldTutorial();
          FreeFieldPalettes();
-@@ -677,6 +682,7 @@
+@@ -677,6 +684,7 @@
              return 0;
          }
      } else {
@@ -34,7 +43,7 @@
          fieldChangedInFrame = 2;
          fieldFileKept = 0;
          if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
-@@ -695,7 +701,9 @@
+@@ -695,7 +703,9 @@
          fadeColourBlue = 0;
          SetBackgroundColour(REF(&L.ownBlue), graphicsState);
          ClearScreen(graphicsState);

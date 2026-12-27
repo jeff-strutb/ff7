@@ -3,7 +3,8 @@
 Escape, Android's Back or a controller's menu button opens it at any moment, on the title, in the field, in a battle,
 on the world map, in the menus, the small games and the films, and closes it. While it is open the last picture stands
 still behind it; the game, its 60 Hz timer, the music, the sounds and a film stand still, too, and go on exactly where
-they were. What is held as it closes counts for the game only after it has been let go.
+they were. What is held as it closes counts for the game only after it has been let go. Only while a name is typed the
+controller's menu button is Start (`LANGUAGE.md`, Typing a name).
 
 ## What it has
 

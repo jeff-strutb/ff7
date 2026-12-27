@@ -80,7 +80,18 @@
              }
          }
      }
-@@ -3613,10 +3611,7 @@
+@@ -3552,9 +3550,7 @@
+         switch ((u32)fieldRequest) {
+         case 7:
+             ResetPhsMenu();
+-        case 6:
+-            menuClearsScreen = 0;
+-            break;
++        case 6:                        /* the port: cleared like the others, for they draw all of themselves too */
+         case 8:
+         case 14:
+             menuClearsScreen = 1;
+@@ -3613,10 +3609,7 @@
  
      if (menuSkipsDrawing) {
      } else {

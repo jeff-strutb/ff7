@@ -15,7 +15,28 @@
          DrawMenuText(portraitX + 48, portraitY + 4, shopAttackLabel, 5, 0x3e4ccccd);
          DrawNumber(portraitX + 80, portraitY + 9, oldAttack, 3, 7, 0x3e4ccccd);
          DrawMenuSign(portraitX + 115, portraitY + 9, 218, 5, 0x3e4ccccd);
-@@ -1309,10 +1310,10 @@
+@@ -971,12 +972,10 @@
+                     L.goodsY = shops[shopNumber].goodsCount > 5 ? 5 : shops[shopNumber].goodsCount;
+                     InitMenuCursor((MenuCursor *)shopGoodsCursor, 0, 0, 1, L.goodsY, 0, 0, 1, shops[shopNumber].goodsCount, 0, 0, 0, 0, 0, 1);
+                     shopStep = 1;
+-                    menuClearsScreen = 0;
+                     break;
+                 case 1:
+                     InitMenuCursor((MenuCursor *)&sellKindCursor, 0, 0, 2, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1);
+                     shopStep = 6;
+-                    menuClearsScreen = 0;
+                     break;
+                 case 2:
+                     PlaySoundEffect(1);
+@@ -1057,7 +1056,6 @@
+                 } else {
+                     if (AreButtonsPressed(64)) {
+                         shopStep = 6;
+-                        SetMenuClearsScreen(0);
+                         PlaySoundEffect(4);
+                     }
+                 }
+@@ -1309,10 +1307,10 @@
                  DrawMenuText(250, 244, materiaMasterLabel, 7, 0x3dcccccd);
              }
              DrawMenuText(108, 270, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);
@@ -28,7 +49,7 @@
              switch (materiaEffectKind) {
              case 1:
                  L.ownIndex = 0;
-@@ -1523,10 +1524,10 @@
+@@ -1523,10 +1521,10 @@
                  DrawMenuTextLow(125, 122, materiaMasterLabel, 7, 0x3dcccccd);
              }
              DrawMenuTextLow(54, 135, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);

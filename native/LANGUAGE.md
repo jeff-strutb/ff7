@@ -40,6 +40,8 @@ letters stays, and both ways can be mixed.
 
 - It is the character that counts and not the place of the key, so every layout types what is on its keys.
 - Backspace takes a letter away. Return ends the name; after the arrows have moved the hand it takes the letter there.
+- Start ends the name wherever the hand is, and on a controller the menu button is Start as long as the screen is open.
+  The original's Start only moved the hand to Select.
 - In Japanese the kana are typed as they sound: `kya`, `tte`, `nn`, and `xa` for a small one, in hiragana or katakana by
   the page that is shown. Tab turns the page. What is not a kana yet is shown behind the name. A keyboard that gives kana
   is taken at its word.
