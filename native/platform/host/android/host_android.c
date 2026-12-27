@@ -54,13 +54,23 @@ static struct android_app *s_app;
 static char s_dir[1024];                /* the app's own folder */
 
 /* ---- the system's Java classes --------------------------------------------------------- */
-/* this thread's way to them: it stays joined until it ends */
+/* this thread's way to them: it stays joined until it ends, and has to leave then, or the system ends the
+ * whole program as a crash */
+static pthread_key_t s_joined;
+static pthread_once_t s_join_once = PTHREAD_ONCE_INIT;
+static void leave(void *vm) { (*(JavaVM *)vm)->DetachCurrentThread((JavaVM *)vm); }
+static void join_init(void) { pthread_key_create(&s_joined, leave); }
+
 static JNIEnv *java(void)
 {
     JavaVM *vm = s_app->activity->vm;
     JNIEnv *e = NULL;
-    if ((*vm)->GetEnv(vm, (void **)&e, JNI_VERSION_1_6) != JNI_OK && (*vm)->AttachCurrentThread(vm, &e, NULL) != JNI_OK)
+    if ((*vm)->GetEnv(vm, (void **)&e, JNI_VERSION_1_6) == JNI_OK)
+        return e;
+    if ((*vm)->AttachCurrentThread(vm, &e, NULL) != JNI_OK)
         return NULL;
+    pthread_once(&s_join_once, join_init);
+    pthread_setspecific(s_joined, vm);
     return e;
 }
 
@@ -196,16 +206,14 @@ void host_message_box(const char *text, const char *caption)
 }
 
 /* ---- the activity's thread --------------------------------------------------------------- */
-static _Atomic int s_cut[4];            /* what the camera or a corner takes: left, top, right, bottom, pixels */
 static _Atomic float s_rate;            /* the display's fastest, Hz */
 
 /* the system's bars out of the way (a swipe at the edge shows them for a moment), and what it says of
  * the display */
 static void dress(ANativeActivity *a)
 {
-    static const char *const side[4] = { "getSafeInsetLeft", "getSafeInsetTop", "getSafeInsetRight", "getSafeInsetBottom" };
     JNIEnv *e = a->env;
-    jobject win, view, bars, insets, cut, wm, disp;
+    jobject win, view, bars, wm, disp;
     jobjectArray modes;
     int i, n;
     if ((*e)->PushLocalFrame(e, 64) != 0) {
@@ -220,13 +228,6 @@ static void dress(ANativeActivity *a)
         call_void(e, bars, "hide", "(I)V", 1 | 2 | 4);                  /* status, navigation, caption */
     } else {
         call_void(e, view, "setSystemUiVisibility", "(I)V", 0x1706);    /* full screen, sticky */
-    }
-    if (a->sdkVersion >= 28) {
-        insets = call_object(e, view, "getRootWindowInsets", "()Landroid/view/WindowInsets;");
-        cut = call_object(e, insets, "getDisplayCutout", "()Landroid/view/DisplayCutout;");
-        if (insets)
-            for (i = 0; i < 4; i++)
-                atomic_store(&s_cut[i], cut ? call_int(e, cut, side[i], "()I") : 0);
     }
     wm = call_object(e, a->clazz, "getWindowManager", "()Landroid/view/WindowManager;");
     disp = call_object(e, wm, "getDefaultDisplay", "()Landroid/view/Display;");
@@ -387,6 +388,19 @@ static Pad *pad_of(int dev)
         if (s_pad[i].on && s_pad[i].dev == dev)
             return &s_pad[i];
     return NULL;
+}
+
+/* the app is left: how the sticks and buttons move from now on is not told to it */
+static void pads_rest(void)
+{
+    int i;
+    pthread_mutex_lock(&s_plock);
+    for (i = 0; i < HOST_PADS; i++) {
+        Pad *p = &s_pad[i];
+        p->buttons = 0;
+        p->x = p->y = p->rx = p->ry = p->lt = p->rt = p->hx = p->hy = 0;
+    }
+    pthread_mutex_unlock(&s_plock);
 }
 
 static int pad_bit(int key)
@@ -736,15 +750,39 @@ static int32_t on_input(struct android_app *a, AInputEvent *e)
 }
 
 /* ---- the surface ------------------------------------------------------------------------------ */
-/* its size, the cutout and the display's rate, told to the rest (android_main's thread) */
+static float s_rate_asked;              /* of the window there is now; 0: nothing yet */
+
+/* as many pictures as the display can show. The first window comes before the display's rates are known */
+static void rate_ask(ANativeWindow *w)
+{
+    float hz = atomic_load(&s_rate);
+    int32_t (*ask)(ANativeWindow *, float, int8_t);
+    if (!w || hz <= 0 || hz == s_rate_asked || s_app->activity->sdkVersion < 30)
+        return;
+    s_rate_asked = hz;
+    ask = (int32_t (*)(ANativeWindow *, float, int8_t))dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate");
+    if (ask)
+        ask(w, hz, 0);
+}
+
+/* its size, the cutout and the display's rate, told to the rest (android_main's thread). Twice a second
+ * too: a phone turned half round has its camera at the other side, and the system calls nothing for that */
 static void measure(void)
 {
+    static const char *const side[4] = { "getSafeInsetLeft", "getSafeInsetTop", "getSafeInsetRight", "getSafeInsetBottom" };
+    static int inset[4];                /* what the camera or a corner takes: left, top, right, bottom, pixels */
     JNIEnv *e;
-    int i, inset[4], d = AConfiguration_getDensity(s_app->config);
+    int i, d = AConfiguration_getDensity(s_app->config);
     if (s_app->window)
         hostc_size(ANativeWindow_getWidth(s_app->window), ANativeWindow_getHeight(s_app->window));
-    for (i = 0; i < 4; i++)
-        inset[i] = atomic_load(&s_cut[i]);
+    rate_ask(s_app->window);
+    if (s_app->activity->sdkVersion >= 28 && (e = java()) != NULL && (*e)->PushLocalFrame(e, 16) == 0) {
+        jobject insets = call_object(e, decor(e), "getRootWindowInsets", "()Landroid/view/WindowInsets;");
+        jobject cut = call_object(e, insets, "getDisplayCutout", "()Landroid/view/DisplayCutout;");
+        for (i = 0; insets && i < 4; i++)
+            inset[i] = cut ? call_int(e, cut, side[i], "()I") : 0;
+        (*e)->PopLocalFrame(e, NULL);
+    }
     phone_measure(d > 0 && d < ACONFIGURATION_DENSITY_ANY ? (float)d / 160 : 1, inset);
     if ((e = java()) != NULL && (*e)->PushLocalFrame(e, 16) == 0) {
         jobject wm = call_object(e, s_app->activity->clazz, "getWindowManager", "()Landroid/view/WindowManager;");
@@ -758,15 +796,9 @@ static void measure(void)
 
 static void window_come(ANativeWindow *w)
 {
-    float hz = atomic_load(&s_rate);
     if (!w)
         return;
-    if (hz > 0 && s_app->activity->sdkVersion >= 30) {      /* as many pictures as the display can show */
-        int32_t (*ask)(ANativeWindow *, float, int8_t) =
-            (int32_t (*)(ANativeWindow *, float, int8_t))dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate");
-        if (ask)
-            ask(w, hz, 0);
-    }
+    s_rate_asked = 0;
     measure();
     phone_window_come(w);
 }
@@ -813,7 +845,7 @@ int host_linux_vk_surface(void *window, void *instance, void *surface)
 static AAudioStream *s_out;
 static host_audio_fn s_afn;
 static void *s_auser;
-static int s_rate_out, s_quiet;         /* quiet: the app is not in front */
+static int s_rate_out, s_quiet;         /* 0: no sound is wanted; quiet: the app is not in front */
 static pthread_mutex_t s_alock = PTHREAD_MUTEX_INITIALIZER;
 
 static aaudio_data_callback_result_t pull(AAudioStream *s, void *user, void *data, int32_t frames)
@@ -893,6 +925,8 @@ int host_audio_open(int rate, host_audio_fn fn, void *user)
     s_auser = user;
     s_rate_out = rate;
     r = s_out || out_open();
+    if (!r)
+        s_rate_out = 0;
     pthread_mutex_unlock(&s_alock);
     return r;
 }
@@ -901,6 +935,7 @@ void host_audio_close(void)
 {
     pthread_mutex_lock(&s_alock);
     out_shut();
+    s_rate_out = 0;
     pthread_mutex_unlock(&s_alock);
 }
 
@@ -910,8 +945,10 @@ static void audio_quiet(int on)
     s_quiet = on;
     if (s_out && on)
         AAudioStream_requestPause(s_out);
-    else if (s_out)
-        AAudioStream_requestStart(s_out);
+    else if (!on && s_rate_out && (!s_out || AAudioStream_requestStart(s_out) != AAUDIO_OK)) {
+        out_shut();                     /* its device went while it was paused, which nobody is told: another */
+        out_open();
+    }
     pthread_mutex_unlock(&s_alock);
 }
 
@@ -923,6 +960,8 @@ static void in_front(void)
 {
     int now = s_resumed && s_focused;
     if (now != phone_in_front()) {
+        if (!now)
+            pads_rest();
         phone_front(now);
         audio_quiet(!now);
     }
