@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 120. Resolved: 114. Open: 6.** Open and harmless: 6.
+**Listed: 121. Resolved: 115. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -18,7 +18,8 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Fades that only tint | A field that fades by taking colours away gets a see-through tint over it | The colours are taken away | `patch/src/field/fade.cpp.patch`, `opcode.cpp.patch` | Resolved |
 | Fades that mix in black | Everything goes grey and dim at the same time. The PlayStation takes the light away, so the dark parts go first: menus, shops, the opening, the game over and disc pictures, the world map, the chase, the roller coaster, the races, the snowboard, the shade in Fort Condor | It is taken away. White fades add their light | `platform/gfx/darken.cpp`, `patch/src/credits/credits_font`, `patch/src/menu/menu`, `font`, `patch/src/main/disc_screen`, `disc_change`, `patch/src/wm/wm_sky`, `highway`, `coaster`, `condor`, `chocobo`, `snobo` | Resolved |
 | The world map at half its light | Pictures and light are the PlayStation's, but 128 is full there and 255 here: the overworld and the snowfield are half as bright | As bright as there | `patch/src/wm/world.cpp.patch`, `platform/gfx/darken.cpp` | Resolved |
-| The world map under water | At half its light too, and with a fog of its own: the ground turns blue by a table that ends in black, and its light turns with the camera. The wreck, the reactor, the red submarine and Emerald Weapon have no light at all | The PlayStation's 16 steps of fog, from the two tables the PC game still holds, and its light from above, on the ground and on those models | `platform/gfx/sea_light.cpp`, `patch/src/wm/bg_mesh.cpp.patch`, `world.cpp.patch`, `wm_model.cpp.patch` | Resolved |
+| The world map's light turns with the camera | A slope is lit or dark by where one looks from, and one that faces away goes nearly black. Seen from above the ground gets too much light: the snowfield is all white | The light stands still in the world, and no slope gets less than the even light | `platform/gfx/world_light.cpp`, `patch/src/wm/bg_mesh.cpp.patch` | Resolved |
+| The world map under water | At half its light too, and with a fog of its own: the ground turns blue by a table that ends in black, and its light turns with the camera. The wreck, the reactor, the red submarine and Emerald Weapon have no light at all | The PlayStation's 16 steps of fog, from the two tables the PC game still holds, and its light from above, on the ground and on those models | `platform/gfx/world_light.cpp`, `patch/src/wm/bg_mesh.cpp.patch`, `world.cpp.patch`, `wm_model.cpp.patch` | Resolved |
 | Dust, smoke and the snake on the world map | Half as bright too. Pictures that grow brighter are not seen while they do, and three that take light away are black | As on the PlayStation | `patch/src/wm/wm_model.cpp.patch`, `wm_sky.cpp.patch` | Resolved |
 | Shadows on the world map | One dark grey is mixed in, whatever the height | They take light away, less of it the higher the thing is | `patch/src/wm/wm_model.cpp.patch`, `wmfile.cpp.patch` | Resolved |
 | Flat slot reels | The shade at the upper and lower edge is mixed in | It takes the light away | `patch/src/menu/menu_draw`, `menu_graphics`, `btlmenu/btlmenu` | Resolved |

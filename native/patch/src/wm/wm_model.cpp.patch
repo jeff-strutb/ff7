@@ -4,7 +4,7 @@
  #include "game.h"
 +#include "world_tick.h"
 +#include "darken.h"
-+#include "sea_light.h"
++#include "world_light.h"
  
  /* WHAT IT DOES: Clears the effects of the world map before it starts.
   * HOW: Chains the 32 records into the free list and stops the two timers.

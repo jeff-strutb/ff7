@@ -4,7 +4,7 @@
  #include "game.h"
 +#include "world_tick.h"
 +#include "darken.h"
-+#include "sea_light.h"
++#include "world_light.h"
  
  /* WHAT IT DOES: Does nothing.
   * HOW: It stands where a part of the game has the routine for its start.

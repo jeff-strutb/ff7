@@ -289,7 +289,7 @@ int  touches_models(void);                     /* model_touch.cpp */
 void touch_vertices(const Vertex *v, int n, int textured, float (*seen)[3], uint32_t *argb, unsigned char *pressed);
 void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
                   const unsigned short *index, int nindex, int flags, int item);
-int  draw_in_sea(uint64_t object, const PolySet *s, int n, const DrawPart *p);      /* sea_light.cpp */
+int  draw_in_sea(uint64_t object, const PolySet *s, int n, const DrawPart *p);      /* world_light.cpp */
 void dev_part(uint64_t object, DrawPart *p, int verts);
 /* a texture that is a picture of the window: where in the game's space its u and v of 0 and 1 lie.
  * Returns the texture that holds the picture, 0 for any other texture */

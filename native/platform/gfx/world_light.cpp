@@ -1,10 +1,13 @@
-/* sea_light.cpp: the light and the fog of the world map under water, as on the PlayStation.
+/* world_light.cpp: the light of the world map, and its fog under water, as on the PlayStation.
  *
- * The ground (psx/src/world, water_fog.c, ground_geometry.c). Light from straight above and an even light of
+ * The ground (psx/src/world, world_points.c, ground_geometry.c). One light from a corner of the world and an even
+ * one. It stands still: the PC game turns it with the camera, so that a slope is lit or dark by where one looks
+ * from. And a slope that faces away from it has the even light, where the PC game takes from that too.
+ *
+ * The ground under water (psx/src/world, water_fog.c, ground_geometry.c). Light from straight above and an even light of
  * 32, 32, 48; 128 is a picture's full colour. With each 512 of distance a triangle takes the next of 16 palettes:
  * less and less of the picture, and in its place up to four steps of blue. The PC game kept both tables, but its
- * cards had no such palettes: it colours the light by a table of its own that ends in black, and it turns the light
- * with the camera.
+ * cards had no such palettes: it colours the light by a table of its own that ends in black.
  *
  * The models of the sea floor (psx/src/world/entity_drawing.c, field_model_lights.c). The same even light, and one
  * from above that gets weaker with the distance. The PC game draws them without light. */
@@ -13,9 +16,26 @@
 #include "dev.h"
 #include "kept.h"
 #include "darken.h"
-#include "sea_light.h"
+#include "world_light.h"
 
+enum { GROUND_EVEN = 64, USUAL = 1774 };                         /* the usual light, 16 to a step of the colour */
 enum { ROWS = 16, STEP = 512, BLUE = 4 * 255 / 31 };             /* the most blue: four steps of 31 */
+
+int LightGroundCorner(const float *normal)
+{
+    const float *way = (const float *)&worldGroundLight->firstLight->directionX;      /* where its light comes from, y up */
+    const unsigned char *colour = (const unsigned char *)&worldGroundLight->firstLight->colour;      /* blue first */
+    float falls = -(normal[0] * way[0] + normal[1] * way[1] + normal[2] * way[2]);
+    unsigned to = 0xff000000u;
+    if (falls < 0)
+        falls = 0;
+    for (int k = 0; k < 3; k++) {
+        float full = colour[k] == USUAL / 16 ? USUAL / 16.0f : (float)colour[k];     /* the PC's number is cut off */
+        float lit = GROUND_EVEN + falls * full + 0.5f;
+        to |= (unsigned)(lit > 255 ? 255 : lit) << 8 * k;
+    }
+    return (int)to;
+}
 
 int LightSeaTriangle(int depth, float down0, float down1, float down2, int *lit0, int *lit1, int *lit2)
 {
@@ -24,7 +44,7 @@ int LightSeaTriangle(int depth, float down0, float down1, float down2, int *lit0
     int *lit[3] = { lit0, lit1, lit2 };
     int row = depth <= 0 ? 0 : depth / STEP < ROWS ? depth / STEP : ROWS - 1, added = 0;
     for (int i = 0; i < 3; i++) {
-        float above = down[i] < 0 ? -down[i] * 1774 / 16 : 0;     /* the PlayStation's light: 4096 is 256 */
+        float above = down[i] < 0 ? -down[i] * USUAL / 16 : 0;
         unsigned to = 0xff000000u;
         for (int k = 0; k < 3; k++)
             to |= (unsigned)(((float)even[k] + above) * (float)underwaterFogScales[row] / 128 + 0.5f) << 8 * k;
