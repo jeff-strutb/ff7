@@ -1,13 +1,14 @@
 --- a/src/highway/highway_05.cpp
 +++ b/src/highway/highway_05.cpp
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
  /* @flags /Od /Ob1 /GX */
  #include "game.h"
++#include "chase_tick.h"
 +#include "darken.h"
  
  /* The pictures of the score display. */
  struct HighwayDisplayPictures {
-@@ -90,7 +91,7 @@
+@@ -90,7 +92,7 @@
          this->PlaceHighwayBars();
      }
      ((ScoreDisplay *)this)->coverSprite = AT(void *, this->MakeHighwayFadeSprite());
@@ -16,7 +17,20 @@
      ((ScoreDisplay *)this)->fadesOut = 0;
      return this;
  }
-@@ -448,13 +449,12 @@
+@@ -215,6 +217,12 @@
+     int i;
+ 
+     member = (HighwayMember *)&highwayParty[0].maxHp;
++    if (ChaseStepEnds()) {  /* the port: half way to the next step */
++        for (i = 0; i < 5; i++) {
++            this->DrawHighwayBar(i, member[i].flash > 0 ? member[i].flash + 4 : 0, member[i].faceFrame);
++        }
++        return;
++    }
+     for (i = 0; i < 5; i++) {
+         if (!(ff7_rand() % 30) && (member[i].faceFrame == 1 && member[i].hp > 10)) {
+             member[i].faceFrame = 3;
+@@ -448,13 +456,12 @@
      } L;
  
      if (((HighwayFadeDisplay *)this)->fadesOut) {
@@ -27,9 +41,9 @@
 -        L.colour[1] = 0;
 -        L.colour[2] = 0;
 -        L.colour[3] = ((HighwayFadeDisplay *)this)->coverOpacity;
-+        ((HighwayFadeDisplay *)this)->coverOpacity = ((HighwayFadeDisplay *)this)->coverOpacity < 240 ? ((HighwayFadeDisplay *)this)->coverOpacity + 4 : 255;
++        ((HighwayFadeDisplay *)this)->coverOpacity = ((HighwayFadeDisplay *)this)->coverOpacity < 240 ? ((HighwayFadeDisplay *)this)->coverOpacity + 2 : 255;
 +    } else if (((HighwayFadeDisplay *)this)->coverOpacity) {
-+        ((HighwayFadeDisplay *)this)->coverOpacity -= 4;
++        ((HighwayFadeDisplay *)this)->coverOpacity -= 2;
 +    }
 +    if (((HighwayFadeDisplay *)this)->coverOpacity) {
 +        *(int *)L.colour = CoverColour(AT(DrawingList *, REF(((HighwayFadeDisplay *)this)->coverSprite)), ((HighwayFadeDisplay *)this)->coverOpacity);

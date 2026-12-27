@@ -114,7 +114,8 @@ void CountSnowboardFrames(GraphicsState *arg0)
         snowboard->framesDue += 1.0f;
 }
 
-/* the motorcycle moves everything by the time that has passed, in 25ths of a second */
+/* The motorcycle chase: 60; two of them are one step of the PlayStation (include/chase_tick.h). The original measures the
+ * time that has passed, in 25ths of a second, but nothing reads it. */
 void MeasureHighwayFrameTime(GraphicsState *arg0)
 {
     step(1, 0);

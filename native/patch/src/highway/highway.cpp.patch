@@ -1,0 +1,36 @@
+--- a/src/highway/highway.cpp
++++ b/src/highway/highway.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "chase_tick.h"
+ 
+ /* WHAT IT DOES: Goes into the motorcycle chase.
+  * HOW: Sets the frame number to 0, changes to the folder of the chase and keeps the old folder,
+@@ -11,6 +12,7 @@
+     void *folder;
+ 
+     highwayFrameNumber = 0;
++    StartChaseTicks();
+     folder = GetHighwayPath();
+     ChangeDiskDirectory((s8 *)folder, (u8 *)highwayOldDirectory);
+     return StartHighwayGame();
+@@ -98,15 +100,17 @@
+     if (!highwayRunning) {
+         ReturnFromHighwayToField(graphics);
+     } else {
+-        highwayFrameNumber++;
++        NextChaseTick();
++        highwayFrameNumber += !ChaseStepEnds();
+         ClearHighwayScreen(0, 0, 0, 0x3f800000);
+         ReadInputDevices(graphics);
+         ReadHighwayButtons();
++        KeepChaseSwing();
+         DrawHighwayFrame(graphics);
+         highwayButtons = 0;
+         highwayDirection = highwayButtons;
+         highwaySwing = highwayDirection;
+-        if (highwayIsOver) {
++        if (highwayIsOver && ChaseStepEnds()) {
+             ReturnFromHighwayToField(graphics);
+         }
+     }

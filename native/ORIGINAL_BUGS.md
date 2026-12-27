@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 121. Resolved: 115. Open: 6.** Open and harmless: 6.
+**Listed: 122. Resolved: 116. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -24,6 +24,7 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Shadows on the world map | One dark grey is mixed in, whatever the height | They take light away, less of it the higher the thing is | `patch/src/wm/wm_model.cpp.patch`, `wmfile.cpp.patch` | Resolved |
 | Flat slot reels | The shade at the upper and lower edge is mixed in | It takes the light away | `patch/src/menu/menu_draw`, `menu_graphics`, `btlmenu/btlmenu` | Resolved |
 | The chase begins at once | The motorcycle chase does not fade in | It does | `patch/src/highway/highway_05.cpp.patch` | Resolved |
+| The chase at the speed of the machine | The PlayStation makes 30 steps a second. The PC release measures the time and never looks at it: at 60 pictures a second the motorcycle chase takes 69 seconds, on a faster machine less | 138 seconds, as on the PlayStation, and everything still moves 60 times a second | `platform/gfx/chase_tick.cpp`, `patch/src/highway` | Resolved |
 | Swirl without its light | The picture before a battle turns and fades | Each step is laid over the one before, turned and grown, and every fifth is brighter: it blooms, then goes dark | `patch/src/main/swirl.cpp.patch`, `platform/gfx/swirl_feed.cpp` | Resolved |
 | No stars after the end | The program closes after the last film | Stars fly past, with their music, until a button is pressed | `patch/src/credits/credits.cpp.patch`, `platform/gfx/ending_stars.cpp` | Resolved |
 | Light and water on the legs | Effect 11, colours by depth, does nothing: `crater_2`, `las2_2`, `las2_3` | It does | `patch/src/field/kawai`, `model_draw`, `platform/gfx/model_touch.cpp` | Resolved |

@@ -1,6 +1,13 @@
 --- a/src/highway/highway_loop.cpp
 +++ b/src/highway/highway_loop.cpp
-@@ -216,7 +216,7 @@
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 /GX */
+ #include "game.h"
++#include "chase_tick.h"
+ 
+ /* The parts of the motorcycle game that are made at its start and thrown away at its end. */
+ struct HighwayMatrixSet {
+@@ -216,7 +217,7 @@
      if (!highwayRoad) {
          return 0;
      }
@@ -9,3 +16,39 @@
      ResetHighwayEffects();
      OpenSnowboardText(24, 240, 640, 240, 0, 0);
      ClearHighwayInput();
+@@ -328,15 +329,27 @@
+         SetRenderFeature(3, 1, graphics);
+         SetRenderFeature(2, 1, graphics);
+         SetRenderFeature(9, 1, graphics);
+-        RunHighwayEvents();
+-        MeasureHighwayFrameTime(graphics);
+-        AdvanceHighwayRoad();
+-        RunHighwayActors(highwayViewDistance, graphics);
+-        DrawHighwayBackdrop();
+-        DrawHighwayRoad();
+-        RunHighwayEffects();
++        /* the port: a step takes two ticks, of which the first does all the work */
++        if (!ChaseStepEnds()) {
++            BeginChaseStep();
++            RunHighwayEvents();
++            MeasureHighwayFrameTime(graphics);
++            AdvanceHighwayRoad();
++            RunHighwayActors(highwayViewDistance, graphics);
++            KeepChaseEffects();
++            RunHighwayEffects();
++            KeepChaseCamera();
++            EndChaseStep();
++        } else {
++            MeasureHighwayFrameTime(graphics);
++            SteerBetweenBeats();
++        }
++        DrawChase();
+         DrawHighwayDisplay();
+-        MoveHighwayCamera();
++        if (!ChaseStepEnds()) {
++            MoveHighwayCamera();
++            TraceChase();
++        }
+         ClearSnowboardText(-1);
+         StartDrawPass(1, graphics);
+         DrawDeferredDrawings(graphics);

@@ -18,6 +18,11 @@ FIELD = re.compile(r'^(\s+)((?:const |volatile )*[A-Za-z_]\w*) (\*+)(\w+)((?:\[\
 GLOBAL = re.compile(r'^extern ((?:const |volatile )*[A-Za-z_]\w*) (\*+)(\w+)((?:\[\d*\])*);(.*)$')
 
 
+# They are declared with a narrow parameter and read its whole four bytes, so their callers have to give an int, as for a
+# function called by address: a place on the road of the motorcycle chase, whose upper bytes are the piece.
+WHOLE = {'HighwayPointAt', 'HighwayUprightPlaceAt'}
+
+
 def read(p):
     with open(os.path.join(ROOT, p), errors='replace') as f:
         return f.read()
@@ -194,7 +199,7 @@ def functions(s, by_address, game, passes):
             inside = False
             continue
         m = re.match(r'^(.*?\b)(\w+)\((.*)\);(.*)$', l)
-        if m and m[2] not in game:
+        if m and m[2] not in game and m[2] not in WHOLE:
             m = None
         if m and m[2] in by_address:
             if m[2] in passes and m[1] == 'void ':
@@ -236,7 +241,7 @@ def main():
             where[m[2]] = rel
         s = re.sub(r'/\*.*?\*/', ' ', s, flags=re.S)       # the tags name every function
         words.update(re.findall(r'(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*\()', s))
-    by_address = (words | in_data(names)) & set(where)
+    by_address = (words | in_data(names)) & set(where) | WHOLE
 
     funcs, files = replaced()
     unknown = [f for f in files if not os.path.exists(os.path.join(ROOT, f))] + [f for f in funcs if f not in where]

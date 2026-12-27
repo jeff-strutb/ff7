@@ -1,0 +1,19 @@
+--- a/src/highway/highway_10.cpp
++++ b/src/highway/highway_10.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "world_tick.h"
+ 
+ /* WHAT IT DOES: Loads the skeleton of a rider or a vehicle with the models of its bones.
+  * HOW: Reads the skeleton file from the disk or, with the archive, through the settings for
+@@ -248,7 +249,9 @@
+     animated->nextFrame = ((HighwayDrawnModel *)this)->frame;
+     if (((HighwayDrawnModel *)this)->animated->isPlaying) {
+         drawnModel = ((HighwayDrawnModel *)this)->animated;
+-        DrawSkeletonFrame(((HighwayDrawnModel *)this)->frame, AT(SkeletonAnimation *, ((HighwayDrawnModel *)this)->animations[((HighwayDrawnModel *)this)->animationNumber]), AT(ModelStance *, (REF(drawnModel) + 56)), ((HighwayDrawnModel *)this)->skeleton, graphics);
++        int picture = ((HighwayDrawnModel *)this)->frame;
++        SkeletonAnimation *shown = GetWorldPose(this, AT(SkeletonAnimation *, ((HighwayDrawnModel *)this)->animations[((HighwayDrawnModel *)this)->animationNumber]), &picture);
++        DrawSkeletonFrame(picture, shown, AT(ModelStance *, (REF(drawnModel) + 56)), ((HighwayDrawnModel *)this)->skeleton, graphics);
+     }
+ }
+ 

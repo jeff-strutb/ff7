@@ -1,0 +1,11 @@
+--- a/src/highway/highway_03.cpp
++++ b/src/highway/highway_03.cpp
+@@ -60,7 +60,7 @@
+     LimitHighwayActors();
+     DrawHighwayActors();
+     DrawHighwayBursts();
+-    ((Object *)&highwayActorModels)->DrawHighwayActorModels(graphics);
++    /* the port draws the models in DrawChase */
+     CollideHighwayActors();
+ }
+ 
