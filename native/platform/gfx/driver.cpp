@@ -280,6 +280,8 @@ static int part_flags(const PolySet *s, int flags)
 static void draw_part(const PolySet *s, int n, DrawPart *p, int verts)
 {
     p->flags = part_flags(s, p->flags);
+    if (!verts && draw_in_sea((uint64_t)(unsigned)REF(s) << 16 | (unsigned)n, s, n, p))
+        return;
     dev_vertices((uint64_t)(unsigned)REF(s) << 16 | (unsigned)n, p->prim, p->vtype, verts ? verts : p->verts,
                  p->nverts, p->index, p->nindex, p->flags, 0);
 }

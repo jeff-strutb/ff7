@@ -1,13 +1,14 @@
 --- a/src/wm/wm_model.cpp
 +++ b/src/wm/wm_model.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
 +#include "world_tick.h"
 +#include "darken.h"
++#include "sea_light.h"
  
  /* WHAT IT DOES: Clears the effects of the world map before it starts.
   * HOW: Chains the 32 records into the free list and stops the two timers.
-@@ -487,6 +489,10 @@
+@@ -487,6 +490,10 @@
  {
      RunningWorldEffectTimer *timer;
  
@@ -18,7 +19,7 @@
      if (endedWorldEffects && lastEndedWorldEffect) {
          lastEndedWorldEffect->next = REF(freeWorldEffects);
          freeWorldEffects = endedWorldEffects;
-@@ -505,6 +511,42 @@
+@@ -505,6 +512,42 @@
              }
          }
      }
@@ -61,7 +62,7 @@
  }
  
  /* WHAT IT DOES: Draws all effects that run.
-@@ -532,6 +574,8 @@
+@@ -532,6 +575,8 @@
          SLOT int spareVar;
          SLOT ref<WorldEffect> effectNow;
      } L;
@@ -70,7 +71,7 @@
  
      L.angles[0] = 0;
      L.angles[1] = -GetWorldViewAngle();
-@@ -540,10 +584,32 @@
+@@ -540,10 +585,32 @@
      L.angles[0] = -GetWorldViewPitch();
      PsxRotMatrixYXZ((EffectScratchVector *)L.angles, (PsxMatrix *)L.facingMatrix);
      GetWorldViewCentre(REF(L.centre));
@@ -107,19 +108,18 @@
          if (L.offsetX > -0x7530 && (L.offsetX < 0x7530 && (L.offsetZ > -0x7530 && L.offsetZ < 0x7530))) {
              L.place[0] = L.offsetX;
              L.place[1] = L.ownOffsetY - GetHorizonDrop(L.offsetX, L.offsetZ);
-@@ -557,8 +623,9 @@
+@@ -557,8 +624,9 @@
              } else {
                  PsxSetRotMatrix((PsxTurnMatrix *)L.facingMatrix);
              }
 -            DrawWorldEffectPicture(AT(WorldEffectQuad *, (REF(L.effectNow) + 36)), &worldEffectPictures[L.effectNow->picture], (EffectScratchVector *)L.place, L.effectNow->isFlat);
--        }
 +            DrawWorldEffectPicture(AT(WorldEffectQuad *, (REF(L.effectNow) + 36)), &picture, (EffectScratchVector *)L.place, L.effectNow->isFlat);
-+        }
+         }
 +        L.effectNow->colour = colour;
      }
  }
  
-@@ -705,7 +772,7 @@
+@@ -705,7 +773,7 @@
          quad->list = worldEffectListAdded;
          break;
      case 2:
@@ -128,7 +128,7 @@
          break;
      case 3:
          quad->list = worldEffectListQuarter;
-@@ -1225,6 +1292,9 @@
+@@ -1225,6 +1293,9 @@
      shadow->brightnessC = size;
      shadow->brightnessB = size;
      shadow->brightnessA = size;
@@ -138,3 +138,28 @@
      size = 100 - (entity->y - entity->shadowHeight >> 6);
      switch ((u32)entity->modelId) {
      case 4:
+@@ -1386,23 +1457,7 @@
+     if (0) {
+         /* left out by the compiler */
+     }
+-    if (L.model_used == 18 || (L.model_used == 17 || (L.model_used == 26 || (L.model_used == 27 || (L.model_used == 28 || L.model_used == 30))))) {
+-        L.fogAlpha = 255 - (*(int *)((char *)L.shiftPart + 2) / 4 - 0xfa0 >> 3);
+-        if (L.fogAlpha < 0) {
+-            L.fogAlpha = 0;
+-        } else if (L.fogAlpha > 255) {
+-            L.fogAlpha = 255;
+-        }
+-        L.fogKind = IsBuiltUnderwaterModel(L.model_used) ? 11 : 9;
+-        InitVertexEffect(L.fogKind, (ModelDrawState *)L.colourEffectHeld);
+-        L.theFogColour = PsxGetFarColour();
+-        L.curEffectColour[0] = L.theFogColour;
+-        *(u8 *)((char *)L.curEffectColour + 3) = L.fogAlpha;
+-        if (L.fogKind == 11) {
+-            L.effectOptionValue = 0;
+-        }
+-        SetSkeletonColourEffect((ModelDrawState *)L.colourEffectHeld, AT(Skeleton *, slot->skeleton));
+-    }
++    KeepSeaModelLight(REF(slot), L.model_used, *(int *)((char *)L.shiftPart + 2));
+ }
+ 
+ /* WHAT IT DOES: Gives a model another colour, such as those of the chocobos.
