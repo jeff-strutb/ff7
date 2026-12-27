@@ -499,7 +499,7 @@ static void run_change(int film)
         end_change();
     } else if (s_ahead && !film) {
         s_change = s_change + passed < CHANGE ? s_change + passed : CHANGE - 1;
-        if (!film_waits())
+        if (!film_waits() || moviePlaying)    /* or it plays and has no picture: after a quick load its file was not there */
             end_change();
     } else if (film && was != FILM) {
         /* a film right behind another, or one out of the black, is there at once */
