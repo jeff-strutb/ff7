@@ -1,0 +1,38 @@
+--- a/src/menu/btlmenu/btlslot.cpp
++++ b/src/menu/btlmenu/btlslot.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Gives Cloud's hit points as a part of 65535.
+  * HOW: Looks for character 0 in the three places of the party.
+@@ -449,7 +450,7 @@
+     if (GetBattleWindowState(5) != 2 && (GetBattleWindowState(6) != 2 && (GetBattleWindowState(4) != 2 && (GetBattleWindowState(7) != 2 && (GetBattleWindowState(27) != 2 && GetBattleWindowState(26) != 2))))) {
+         for (L.curColumn = 0; L.curColumn < L.battleRecords[commandMember].commandColumns; L.curColumn++) {
+             for (L.thisRow = 0; L.thisRow < 4; L.thisRow++) {
+-                L.textX = L.curColumn * 88 + (L.curColumn ? 16 : 0) + 156;
++                L.textX = language_command_x(L.curColumn) + 156;
+                 L.entry = L.curColumn * 4 + L.thisRow;
+                 if (*(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76) != 255) {
+                     *(int *)&L.textColour = *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 79) & 2 ? 0 : 7;
+@@ -463,16 +464,15 @@
+                         }
+                     } else if (*(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76) == 7) {
+                         if (battleMenuFrame & 0x40) {
+-                            DrawMenuText(L.curColumn * 88 + (L.curColumn ? 16 : 0) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76), 8), L.textColour, 0x3f004189);
++                            DrawMenuText(language_command_x(L.curColumn) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76), 8), L.textColour, 0x3f004189);
+                         } else {
+-                            DrawMenuText(L.curColumn * 88 + (L.curColumn ? 16 : 0) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, 8, 8), L.textColour, 0x3f004189);
++                            DrawMenuText(language_command_x(L.curColumn) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, 8, 8), L.textColour, 0x3f004189);
+                         }
+                     } else {
+-                        DrawMenuText(L.curColumn * 88 + (L.curColumn ? 16 : 0) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76), 8), L.textColour, 0x3f004189);
+-                        L.textWidthHere = GetTextWidth((char *)GetKernelText(5, *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76), 8));
++                        L.textWidthHere = DrawFittedText(language_command_x(L.curColumn) + 156, L.thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 76), 8), L.curColumn ? 94 : 104, L.textColour, 0x3f004189);
+                     }
+                     if (*(u8 *)((char *)L.battleRecords + commandMember * 1088 + L.entry * 6 + 79) & 0x10) {
+-                        DrawMenuSprite(L.curColumn * 88 + (L.curColumn ? 16 : 0) + L.textWidthHere + 152, L.thisRow * 24 + 354, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
++                        DrawMenuSprite(language_command_x(L.curColumn) + L.textWidthHere + 152, L.thisRow * 24 + 354, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
+                     }
+                 }
+             }

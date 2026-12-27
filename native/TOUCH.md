@@ -83,7 +83,7 @@ the finger.
 | PHS | Two change places, the same twice shows its details |
 | Save, load | The file, the place, Yes or No |
 | Shop | The goods, then +, +10, −, −10, which go on while held |
-| Names | The letters, or the telephone's keyboard |
+| Names | The letters; Keyboard, or a tap on the name, for the telephone's own |
 | After a battle | A tap goes on; Take everything, or one item |
 
 A stroke to the side, or a face at the side, changes the member.
@@ -108,6 +108,7 @@ A stroke to the side, or a face at the side, changes the member.
 | `field.cpp`, `world.cpp`, `battle.cpp`, `menus.cpp`, `games.cpp` | what can be done now, from the game's own state |
 | `signs.c` | the pictures on the controls |
 | `words.cpp` | the texts |
+| `words_ja.cpp` | the same for the Japanese texts |
 
 A control presses the game's own button, or sets the game's own cursor and presses. No rule of the game is written a
 second time.

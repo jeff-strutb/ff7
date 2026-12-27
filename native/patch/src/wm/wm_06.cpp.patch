@@ -1,7 +1,8 @@
 --- a/src/wm/wm_06.cpp
 +++ b/src/wm/wm_06.cpp
-@@ -1,4 +1,21 @@
+@@ -1,4 +1,22 @@
  #include "game.h"
++#include "ja_field.h"
 +#include "world_tick.h"
 +
 +/* the part of the window's step that this tick does (message_op.cpp) */
@@ -22,7 +23,23 @@
  
  /* WHAT IT DOES: Does nothing.
   * HOW: Nothing calls it.
-@@ -214,7 +231,8 @@
+@@ -75,6 +93,7 @@
+         *(s16 *)((char *)worldWindowNumbers + window * 16 + i * 2) = 0;
+     }
+     worldWindowWaitFrames[window] = 0;
++    ja_window(window, JA_RESET);                 /* platform/text/ja_field.cpp */
+ }
+ 
+ /* WHAT IT DOES: Starts to close a message window.
+@@ -156,6 +175,7 @@
+     fieldWindows[window].y = top;
+     fieldWindows[window].width = widthArg;
+     fieldWindows[window].height = heightArg;
++    ja_world_placed(window);
+ }
+ 
+ /* WHAT IT DOES: Moves a message window.
+@@ -214,7 +234,8 @@
          }
          break;
      case 3:
@@ -32,7 +49,7 @@
              fieldWindows[window].state = 2;
          } else {
              worldWindowWaitFrames[window]--;
-@@ -231,6 +249,7 @@
+@@ -231,6 +252,7 @@
          if (fieldWindows[window].lockFlags & 1) {
          } else if (fieldState->mappedKeysPressed & 0x20) {
              fieldWindows[window].state = 7;
@@ -40,7 +57,7 @@
              ShrinkWorldWindow(window);
          }
          break;
-@@ -247,7 +266,9 @@
+@@ -247,7 +269,9 @@
          }
          break;
      case 9:
@@ -51,7 +68,7 @@
          break;
      case 5:
      case 7:
-@@ -266,6 +287,7 @@
+@@ -266,6 +290,7 @@
   *        is.
   * Exit: 1 when the window has closed or could not open, else 0; the chosen line is changed. */
  /* @implements 0x0075F551 ff7 RunWorldChoiceWindow */
@@ -59,7 +76,7 @@
  int RunWorldChoiceWindow(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *line)
  {
      switch (fieldWindows[window].state) {
-@@ -292,7 +314,8 @@
+@@ -292,7 +317,8 @@
          }
          break;
      case 3:
@@ -69,7 +86,7 @@
              fieldWindows[window].state = 2;
          } else {
              worldWindowWaitFrames[window]--;
-@@ -321,6 +344,7 @@
+@@ -321,6 +347,7 @@
                  }
                  (*line)++;
              }
@@ -77,7 +94,7 @@
              if (*line < firstLine) {
                  *line = firstLine;
              }
-@@ -332,6 +356,7 @@
+@@ -332,6 +359,7 @@
              if (fieldState->mappedKeysPressed & 0x20) {
                  PlayWorldCursorSound();
                  fieldWindows[window].state = 7;
@@ -85,7 +102,7 @@
                  ShrinkWorldWindow(window);
              }
          }
-@@ -349,7 +374,9 @@
+@@ -349,7 +377,9 @@
          }
          break;
      case 9:
@@ -96,7 +113,7 @@
          break;
      case 5:
      case 7:
-@@ -357,7 +384,7 @@
+@@ -357,7 +387,7 @@
              fieldWindows[window].cursorShown = 0;
              return 1;
          }
@@ -105,23 +122,23 @@
      }
      return 0;
  }
-@@ -378,6 +405,7 @@
-  * Entry: the window and the number of the text.
-  * Exit: 1 when there is no text file, else 0. */
- /* @implements 0x0075F9E6 ff7 OpenWorldWindow */
-+extern int touch_text(int window, int text, int field);
- int OpenWorldWindow(s16 window, s16 textNumber)
- {
-     if (!worldTextFile) {
-@@ -406,6 +434,7 @@
+@@ -388,6 +418,7 @@
+         return 0;
+     }
+     windowOwner[window] = currentEntity;
++    ja_world_window(window, textNumber);
+     fieldWindows[window].shownWidth = fieldWindows[window].width / 4;
+     fieldWindows[window].shownHeight = fieldWindows[window].height / 4;
+     if (fieldWindows[window].shownHeight < 8) {
+@@ -406,6 +437,7 @@
      worldWindowSource[window] = REF(worldTextFile);
      worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 2);
      worldWindowSource[window] += *(u8 *)((char *)worldTextFile + textNumber * 2 + 3) * 256;
-+    worldWindowSource[window] = touch_text(window, worldWindowSource[window], 1);    /* platform/touch/field.cpp */
++    worldWindowSource[window] = ja_world_open(window, worldWindowSource[window], textNumber);    /* platform/text/ja_field.cpp */
      worldWindowSpeed[window] = 1;
      worldWindowCredit[window] = 0;
      worldWindowLinesGone[window] = 0;
-@@ -426,21 +455,21 @@
+@@ -426,21 +458,21 @@
  {
      if (windowOwner[window] != currentEntity) {
      } else {
@@ -146,7 +163,7 @@
              fieldWindows[window].state = 2;
          }
      }
-@@ -475,7 +504,8 @@
+@@ -475,7 +507,8 @@
          theCreditStep = 256;
          letterCost = 1;
      } else {
@@ -156,7 +173,7 @@
              worldWindowSpeed[window]++;
              if (worldWindowSpeed[window] > 128) {
                  worldWindowSpeed[window] = 128;
-@@ -494,7 +524,7 @@
+@@ -494,7 +527,7 @@
              letterCost = (fieldMessageSpeed - 128 >> 5) + 1;
          }
      }
@@ -165,7 +182,38 @@
      while (worldWindowCredit[window] > letterCost) {
          switch ((u32)*AT(u8 *, worldWindowSource[window])) {
          case 255:
-@@ -706,7 +736,7 @@
+@@ -547,11 +580,12 @@
+         case 245:
+             character = countdownSecondsShown[*AT(u8 *, worldWindowSource[window])];
+             if (character == 255) {
+-                if (worldWindowNameAt[window] >= 9) {
++                int blank = 210;
++                if (worldWindowNameAt[window] >= ja_blank(&blank)) {
+                     worldWindowSource[window]++;
+                     worldWindowNameAt[window] = 0;
+                 } else {
+-                    *(u8 *)((char *)worldWindowTexts + window * 256 + fieldWindows[window].textLength) = 210;
++                    *(u8 *)((char *)worldWindowTexts + window * 256 + fieldWindows[window].textLength) = blank;
+                     fieldWindows[window].textLength++;
+                     worldWindowNameAt[window]++;
+                     fieldWindows[window].shownLength++;
+@@ -607,6 +641,7 @@
+                     case 223:
+                         WriteWorldNumberBaseSixteen(character, AT(u8 *, (window * 16 + REF(&worldWindowInsert[0].firstLetter))));
+                     }
++                    ja_insert((u8 *)worldWindowInsert + window * 16);
+                     worldWindowInsertAt[window]++;
+                 } else if (*(u8 *)((char *)worldWindowInsert + window * 16 + worldWindowInsertAt[window]) == 255 || worldWindowInsertAt[window] >= 16) {
+                     worldWindowSource[window] += 2;
+@@ -632,6 +667,7 @@
+                         *(u8 *)((char *)worldWindowInsert + window * 16 + i) = *(u8 *)((char *)savedVars + character + i);
+                     }
+                     *(u8 *)((char *)worldWindowInsert + window * 16 + i) = 255;
++                    ja_insert((u8 *)worldWindowInsert + window * 16);
+                     worldWindowInsertAt[window]++;
+                 } else if (*(u8 *)((char *)worldWindowInsert + window * 16 + worldWindowInsertAt[window]) == 255) {
+                     worldWindowSource[window] += 6;
+@@ -706,7 +742,7 @@
  {
      if (windowOwner[window] != currentEntity) {
      } else if (fieldWindows[window].textScroll & 0xf) {
@@ -174,7 +222,7 @@
      } else {
          fieldWindows[window].state = 2;
      }
-@@ -720,10 +750,13 @@
+@@ -720,10 +756,13 @@
  /* @implements 0x00760DFF ff7 ScrollWorldWindowPage */
  void ScrollWorldWindowPage(s16 window)
  {
@@ -191,7 +239,7 @@
              worldWindowSpeed[window]++;
              if (worldWindowSpeed[window] > 128) {
                  worldWindowSpeed[window] = 128;
-@@ -734,7 +767,7 @@
+@@ -734,7 +773,7 @@
                  worldWindowSpeed[window] = 1;
              }
          }
@@ -200,7 +248,7 @@
          fieldWindows[window].state = 9;
      }
  }
-@@ -772,12 +805,12 @@
+@@ -772,12 +811,12 @@
      if (fieldWindows[window].shownWidth < 8) {
          fieldWindows[window].shownWidth = 8;
      } else {

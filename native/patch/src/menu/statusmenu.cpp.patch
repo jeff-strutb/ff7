@@ -1,0 +1,28 @@
+--- a/src/menu/statusmenu.cpp
++++ b/src/menu/statusmenu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Prepares the status screen.
+  * HOW: Starts at the first page with the member the menu shows, and chooses the window, the
+@@ -737,11 +738,14 @@
+         for (L.j = 0; L.j < 4; L.j++) {
+             if (*(u8 *)((char *)L.record + (L.j + L.i * 4) * 6 + 76) != 255) {
+                 L.gap = L.columnCount > 1 && L.i > 0 ? 8 : 0;
+-                DrawMenuText(x + (L.gap + L.i * 73) + 10, y + L.j * 26 + 11, (char *)GetKernelText(5, *(u8 *)((char *)L.record + (L.j + L.i * 4) * 6 + 76), 8), 7, 0x3dcccccd);
+-            }
+-        }
+-    }
+-    SetMenuRect((MenuRects *)L.windowRect, x, y, commandWidthTable[L.columnCount - 1], commandHeightRect->height);
++                if (language_japanese) {
++                    L.gap += L.i * 13;
++                }
++                DrawFittedText(x + (L.gap + L.i * 73) + 10, y + L.j * 26 + 11, (char *)GetKernelText(5, *(u8 *)((char *)L.record + (L.j + L.i * 4) * 6 + 76), 8), 84, 7, 0x3dcccccd);
++            }
++        }
++    }
++    SetMenuRect((MenuRects *)L.windowRect, x, y, commandWidthTable[L.columnCount - 1] + (language_japanese ? L.columnCount * 13 - 3 : 0), commandHeightRect->height);
+     DrawMenuWindow((MenuRects *)L.windowRect, 0.1f);
+ }
+ 

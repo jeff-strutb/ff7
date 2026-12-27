@@ -18,6 +18,7 @@ typedef struct quick_info {
     uint8_t place[32];                           /* the last place with a name, in the game's letters */
     uint32_t gil, seconds;                       /* the money, the time played */
     int number;                                  /* counts the quick saves */
+    int japanese;                                /* the language of the names */
 } quick_info;
 
 /* 0: there is none; 1: it can be loaded; -1: another build of the program made it, so it cannot */

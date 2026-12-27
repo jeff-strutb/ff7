@@ -10,3 +10,12 @@
          SetInputRepeat(200, 50);
          SetNewGamePosition();
          if (isSoundOn) {
+@@ -530,6 +531,8 @@
+     if (fieldRequest == 26) {
+         fieldRequest = 0;
+         currentGameMode = 26;
++        FreeFieldFileAndModelList();             /* kept for the end of the battle; the next game has its own field */
++        scriptModels = 0;
+         RunSoundCommand(192, 127, 0, 0, 0, 0, 0, 0, 0);
+         SetNewGamePosition();
+         LoadKernelFiles();

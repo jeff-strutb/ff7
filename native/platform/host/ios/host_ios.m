@@ -156,7 +156,7 @@ static int s_text_on;                   /* (the main thread's) */
         unichar c = [text characterAtIndex:i];
         if (c == '\n' || c == '\r')
             hostc_text('\r');
-        else if (c >= ' ' && c != 127 && !CFStringIsSurrogateHighCharacter(c) && !CFStringIsSurrogateLowCharacter(c))
+        else if (hostc_writes(c))
             hostc_text(c);
     }
 }
@@ -187,13 +187,14 @@ void host_text(int on)
             s_text.spellCheckingType = UITextSpellCheckingTypeNo;
             s_text.smartQuotesType = UITextSmartQuotesTypeNo;
             s_text.smartDashesType = UITextSmartDashesTypeNo;
-            s_text.keyboardType = UIKeyboardTypeASCIICapable;
             s_text.keyboardAppearance = UIKeyboardAppearanceDark;
             s_text.returnKeyType = UIReturnKeyDone;
             [s_view addSubview:s_text];
         }
         if (on) {
+            s_text.keyboardType = on == 2 ? UIKeyboardTypeDefault : UIKeyboardTypeASCIICapable;
             s_text_on = [s_text becomeFirstResponder];
+            [s_text reloadInputViews];
         } else if (s_text_on) {
             s_text_on = 0;
             [s_text resignFirstResponder];
@@ -275,7 +276,7 @@ void host_text(int on)
             any = 1;
             if (down && c.length == 1) {
                 unichar ch = [c characterAtIndex:0];
-                if (ch < 0x7F && (ch >= 0x20 || ch == 0x0D || ch == 0x08))
+                if (hostc_writes(ch) || ch == 0x0D || ch == 0x08)
                     hostc_char(ch);
             }
             if (down && p.key.keyCode == UIKeyboardHIDUsageKeyboardEscape)

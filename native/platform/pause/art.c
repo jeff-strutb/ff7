@@ -8,6 +8,7 @@
 #include "art.h"
 #include "check.h"
 #include "host.h"
+#include "language.h"
 #include "menu.h"
 #include "os.h"
 #include "rdr.h"
@@ -15,7 +16,7 @@
 float art_w = 640, art_h = 480, art_finger;
 
 /* ---- the files -------------------------------------------------------------------------------------- */
-enum { FONT_A, FONT_B, WIN_A, WIN_B, WIN_C, WIN_D, FACES, SLOTS = FACES + 11, CHOCOBO, RADAR, FILES, PALETTES = 16 };
+enum { FONT_A, FONT_B, WIN_A, WIN_B, WIN_C, WIN_D, FACES, SLOTS = FACES + 11, CHOCOBO, RADAR, FILES, FONT_JA = FILES /* language.h's */, PALETTES = 16 };
 static const char *const file_name[FILES] = {
     "usfont_a_h.tex", "usfont_b_h.tex", "btl_win_a_h.tex", "btl_win_b_h.tex", "btl_win_c_h.tex", "btl_win_d_h.tex",
     "cloud.tex", "barre.tex", "tifa.tex", "earith.tex", "red.tex", "yufi.tex", "ketc.tex", "bins.tex", "cido.tex",
@@ -25,7 +26,7 @@ static struct picture {
     uint8_t *data;                               /* the file: a head of 236 bytes, the palettes, the places */
     int w, h, colours, palettes;
     uint32_t made[PALETTES];                     /* the renderer's texture for each palette that was used */
-} s_file[FILES];
+} s_file[FILES + 1];
 
 static uint32_t word(const uint8_t *p) { return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
@@ -38,16 +39,24 @@ static int same_name(const char *a, const char *b)
     return i == 20 || a[i] == b[i];
 }
 
+enum { HEAD = 236 };
+static void check_picture(struct picture *p, uint32_t n);
+
 static void take(FILE *f, uint32_t at, struct picture *p)
 {
-    enum { HEAD = 236 };
     uint8_t size[4];
-    uint32_t n, colours;
+    uint32_t n;
     if (fseek(f, (long)at + 20, SEEK_SET) || fread(size, 1, 4, f) != 4)
         return;
     n = word(size);
     if (n < HEAD || n > 1 << 24 || !(p->data = (uint8_t *)malloc(n)) || fread(p->data, 1, n, f) != n)
         return;
+    check_picture(p, n);
+}
+
+static void check_picture(struct picture *p, uint32_t n)
+{
+    uint32_t colours;
     p->palettes = (int)word(p->data + 12 * 4);
     p->colours = (int)word(p->data + 13 * 4);
     p->w = (int)word(p->data + 15 * 4);
@@ -94,6 +103,11 @@ int art_open(void)
     if (!take_all("data\\menu\\menu_us.lgp", 0, RADAR))
         return 0;
     take_all("data\\wm\\world_us.lgp", RADAR, FILES);
+    if (language_there()) {
+        uint32_t n;
+        s_file[FONT_JA].data = (uint8_t *)(uintptr_t)language_file("font.tex", &n);
+        check_picture(&s_file[FONT_JA], n);
+    }
     s_state = 1;
     for (k = 0; k < FILES; k++)
         if (!s_file[k].w) {
@@ -301,7 +315,7 @@ void art_window_held(box b, int held)
 /* ---- letters ------------------------------------------------------------------------------------------------ */
 /* The letters lie 21 to a row in cells of 24; the picture is cut in two at 256. Bytes from 250 on say that the
  * next one is from another part of the letters. s: draws it when ink is not -1. */
-static float letter(float x, float y, const uint8_t **s, int ink)
+static float letter(float x, float y, const uint8_t **s, int japanese, int ink)
 {
     static const struct { short first, down; } parts[5] = { { 231, 132 }, { 441, 0 }, { 672, 132 }, { 882, 132 }, { 0x444, 132 } };
     int c = *(*s)++, first = 0, down = 0, width, cell, cx, cy;
@@ -313,32 +327,41 @@ static float letter(float x, float y, const uint8_t **s, int ink)
         (*s)++;
         return x;
     }
-    width = game_letter_widths[first + c];
+    width = language_widths(japanese)[first + c];
     cell = c == 210 || c == 211 ? c - 78 : c;
     cx = cell % 21 * 24;
     cy = down + cell / 21 * 24;
     x += (float)(int)((float)(width >> 5) * 1.6666666f);
-    if (ink >= 0) {
+    if (ink >= 0 && japanese) {
+        cell = first + c;                        /* 42 cells to a row of a picture that is 1024 across */
+        part(FONT_JA, ink * 2, x, y, 24, 24, (float)(cell % 42 * 24) / 4, (float)(cell / 42 * 24) / 4, 6, 6, RDR_BLEND_NONE);
+    } else if (ink >= 0) {
         int file = cx > 240 ? FONT_B : FONT_A, w = cx == 240 ? 16 : 24;
         part(file, ink * 2, x, y, (float)w, 24, (float)(cx > 240 ? cx - 256 : cx), (float)cy, (float)w, 24, RDR_BLEND_NONE);
     }
     return x + (float)(int)((float)(width & 31) * 1.6666666f);
 }
 
-float art_letters(float x, float y, const uint8_t *text, int most, int ink)
+float art_letters(float x, float y, const uint8_t *text, int most, int japanese, int ink)
 {
     const uint8_t *end = text + most;
     while (text < end && *text != 255)
-        x = letter(x, y, &text, ink);
+        x = letter(x, y, &text, japanese, ink);
     return x;
 }
 
 float art_text(float x, float y, const char *text, int ink)
 {
+    if (language_wanted()) {
+        const char *said = language_say(text);
+        uint8_t letters[256];
+        language_letters(said ? said : text, letters, sizeof letters);
+        return art_letters(x, y, letters, sizeof letters, 1, ink);
+    }
     for (; *text; text++) {
         uint8_t code = (uint8_t)(*text - 32);
         const uint8_t *s = &code;
-        x = letter(x, y, &s, ink);
+        x = letter(x, y, &s, 0, ink);
     }
     return x;
 }

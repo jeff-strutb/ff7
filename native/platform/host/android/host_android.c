@@ -686,7 +686,7 @@ static int on_key(const AInputEvent *e)
     }
     if (!again) {
         key_event(key, down);
-        if (c && c < 127)
+        if (c)
             hostc_char(c);
     }
     return 1;

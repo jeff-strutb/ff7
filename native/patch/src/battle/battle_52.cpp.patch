@@ -1,0 +1,75 @@
+--- a/src/battle/battle_52.cpp
++++ b/src/battle/battle_52.cpp
+@@ -8,6 +8,12 @@
+ void SetNoDamage(void)
+ {
+     currentAttack->resultFlags |= 2;
++}
++
++/* Damage far above the limit of 9999 is held where nothing that follows can take it past 32 bits or below the limit. */
++static int HoldDamage(long long points)
++{
++    return points > 0xffffff ? 0xffffff : (int)points;
+ }
+ 
+ /* WHAT IT DOES: Works out the damage of a physical attack.
+@@ -26,7 +32,8 @@
+ {
+     int base;
+     int attack;
+-    int points;
++    long long points;
++    int held;
+     int rowHalves;
+     int level;
+ 
+@@ -36,7 +43,7 @@
+     attack = currentAttack->attackStat;
+     level = currentAttack->attackerLevel;
+     base = level * attack / 32 * ((level + attack) / 32) + attack;
+-    points = base * (512 - currentAttack->targetDefense) * currentAttack->power / 0x2000;
++    points = (long long)base * (512 - currentAttack->targetDefense) * currentAttack->power / 0x2000;
+     if (currentAttack->damageFlags & 2) {
+         points *= 2;
+     }
+@@ -67,14 +74,15 @@
+     if (currentAttack->attackerStatus & 0x800) {
+         points >>= 2;
+     }
+-    points = LowerDamageBySadness(points);
+-    points = SpreadDamageOverTargets(points, 0);
+-    points = ApplyBarrierToDamage(points);
++    held = HoldDamage(points);
++    held = LowerDamageBySadness(held);
++    held = SpreadDamageOverTargets(held, 0);
++    held = ApplyBarrierToDamage(held);
+     if (currentAttack->attackerStatus & 0x1000) {
+-        points = 0;
+-    }
+-    points = VaryDamage(points);
+-    currentAttack->damage = points;
++        held = 0;
++    }
++    held = VaryDamage(held);
++    currentAttack->damage = held;
+ }
+ 
+ /* WHAT IT DOES: Halves damage for a barrier of the target and adds the attacker's damage bonus.
+@@ -142,7 +150,7 @@
+ /* @implements 0x005DE8F8 ff7 VaryDamage */
+ int VaryDamage(int damage)
+ {
+-    damage = damage * (BattleRandomByte() + 0xf01) >> 12;
++    damage = (int)((long long)damage * (BattleRandomByte() + 0xf01) >> 12);
+     if (!damage) {
+         damage = 1;
+     }
+@@ -164,7 +172,7 @@
+ 
+     wholeGroup = (currentAttack->targetFlags & 0xc) == 4;
+     baseDamage = (currentAttack->attackStat + currentAttack->attackerLevel) * 6;
+-    total = baseDamage * (512 - currentAttack->targetDefense) * currentAttack->power / 0x2000;
++    total = HoldDamage((long long)baseDamage * (512 - currentAttack->targetDefense) * currentAttack->power / 0x2000);
+     total = LowerDamageBySadness(total);
+     total = SpreadDamageOverTargets(total, wholeGroup);
+     total = ApplyBarrierToDamage(total);

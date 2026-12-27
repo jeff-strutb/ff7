@@ -1,19 +1,34 @@
 --- a/src/menu/shopmenu.cpp
 +++ b/src/menu/shopmenu.cpp
-@@ -1309,10 +1309,10 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Counts the pieces of one kind of materia in the stock.
+  * HOW: Looks through all 200 places.
+@@ -142,7 +143,7 @@
+         } else {
+             myGlowOrColour = 7;
+         }
+-        DrawMenuText(portraitX + 48, portraitY + 30, shopDefenceLabel, 5, 0x3e4ccccd);
++        DrawMenuText(portraitX + 48, portraitY + 30, language_japanese ? shopAttackLabel + 4 : shopDefenceLabel, 5, 0x3e4ccccd);
+         DrawMenuText(portraitX + 48, portraitY + 4, shopAttackLabel, 5, 0x3e4ccccd);
+         DrawNumber(portraitX + 80, portraitY + 9, oldAttack, 3, 7, 0x3e4ccccd);
+         DrawMenuSign(portraitX + 115, portraitY + 9, 218, 5, 0x3e4ccccd);
+@@ -1309,10 +1310,10 @@
                  DrawMenuText(250, 244, materiaMasterLabel, 7, 0x3dcccccd);
              }
              DrawMenuText(108, 270, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);
 -            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
-+            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, language_words("Equip effect", "%QUIP\0EFFECT\xff"), 5, 0x3dcccccd);
              DrawMenuText(207, 244, abilityPointsLabel, 5, 0x3dcccccd);
              DrawMenuText(8, 300, ((char *)ff7_data_at(9519256)), 5, 0x3dcccccd);
 -            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
-+            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, language_words("Equip effect", "%QUIP\0EFFECT\xff"), 5, 0x3dcccccd);
              switch (materiaEffectKind) {
              case 1:
                  L.ownIndex = 0;
-@@ -1523,10 +1523,10 @@
+@@ -1523,10 +1524,10 @@
                  DrawMenuTextLow(125, 122, materiaMasterLabel, 7, 0x3dcccccd);
              }
              DrawMenuTextLow(54, 135, ((char *)ff7_data_at(9519376)), 5, 0x3dcccccd);

@@ -25,6 +25,7 @@
 extern "C" int  pause_in_round(void);            /* the pause menu runs at the top of a round */
 extern "C" void quick_loaded(void);              /* input.cpp: the player's keys, timer and settings again */
 
+#include "language.h"
 extern u8 touch_texts[4][4096];                  /* messages with the controls' names: platform/touch/field.cpp */
 
 enum { VERSION = 3, BLOCK = 1 << 20 };
@@ -321,6 +322,7 @@ static void describe(quick_info *q)
     }
     memcpy(q->place, &mapName[0], sizeof q->place);
     q->place[sizeof q->place - 1] = 0xFF;
+    q->japanese = language_japanese;
     q->gil = partyGil;
     q->seconds = playSeconds;
 }

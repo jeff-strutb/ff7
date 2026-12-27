@@ -8,6 +8,7 @@
 
 #include "data.h"
 #include "host.h"
+#include "language.h"
 #include "os.h"
 #include "rdr.h"
 
@@ -44,6 +45,7 @@ static int game(void *arg)
     ff7_log("renderer: %s, %d x %d at %.2f Hz\n", rdr_name(), w, h, host_refresh_hz());
     ff7_data_start();                  /* the addresses in the game's data, then its global objects */
     ff7_data_construct();
+    language_start();
     code = ff7_main();
     rdr_close();
     return code;

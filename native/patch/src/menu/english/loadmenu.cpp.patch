@@ -1,0 +1,48 @@
+--- a/src/menu/english/loadmenu.cpp
++++ b/src/menu/english/loadmenu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Makes one of the fifteen games of the file that was read the current game.
+  * HOW: Copies it over the game's data and sets the window colours from its preview. The preview
+@@ -215,6 +216,7 @@
+ int CopySavePreview(int notUsed, int place)
+ {
+     *(Block84 *)((char *)savePreviews + place * 84) = *(Block84 *)(AT(char *, saveFileData) + place * 4340);
++    language_save_shown(place);
+     return 0;
+ }
+ 
+@@ -470,6 +472,7 @@
+                     ReadGameFile(1, REF(&lastSavePlace), AT(GameFile *, L.file));
+                     ReadGameFile(4, REF(&L.places), AT(GameFile *, L.file));
+                     ReadGameFile(0xfe4c, saveFileData, AT(GameFile *, L.file));
++                    language_save_in(L.file);
+                     saveFileStates[fileNumber].state = 1;
+                     L.resultKept = 1;
+                     usedSavePlaces = L.places & 0xffff;
+@@ -492,6 +495,7 @@
+                     ReadGameFile(1, REF(&lastSavePlace), AT(GameFile *, L.file));
+                     ReadGameFile(4, REF(&L.places), AT(GameFile *, L.file));
+                     ReadGameFile(0xfe4c, saveFileData, AT(GameFile *, L.file));
++                    language_save_in(L.file);
+                     saveFileStates[fileNumber].state = 1;
+                     L.resultKept = 1;
+                     usedSavePlaces = L.places & 0xffff;
+@@ -506,6 +510,7 @@
+         } else {
+             if (!AllocateSaveFileData()) {
+                 saveFileStates[fileNumber].state = 2;
++                language_save_in(0);
+                 L.resultKept = 1;
+                 usedSavePlaces = 0;
+                 lastSavePlace = 0;
+@@ -822,6 +827,7 @@
+                         PlaySoundEffect(3);
+                         OpenMenuMessage(((char *)ff7_data_at(9532028)), L.scrollOrResult);
+                     } else {
++                        language_save_taken(loadPlaceRow + loadPlaceFirstRow);
+                         PlaySoundEffect(208);
+                         loadFadeState = 2;
+                         SetMenuFrameSkip(0);

@@ -1,12 +1,26 @@
 --- a/src/wm/wm_03.cpp
 +++ b/src/wm/wm_03.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "ja_field.h"
 +#include "world_tick.h"
  
  /* WHAT IT DOES: Clears all variables of the scripts that are saved with the game.
   * HOW: Clears 1024 bytes. Nothing calls this routine.
-@@ -505,7 +506,7 @@
+@@ -398,9 +400,9 @@
+ void SaveWorldPlaceName(s16 textNumber)
+ {
+     int at;
+-    u8 *letter;
+-
+-    letter = GetWorldMessageText(textNumber);
++    const u8 *letter;
++
++    letter = ja_region(textNumber, GetWorldMessageText(textNumber));    /* platform/text/ja_field.cpp */
+     at = 872;
+     while (at < 896 && (savedVars[at++] = *letter++) != 255) {
+     }
+@@ -505,7 +507,7 @@
          GetPlayerEntityPosition(REF(L.placeUsed));
          GetPlayerEntityLastPosition(REF(L.thisLastPlace));
          if (IsPlayerModelInMask(71) && areWorldEncountersOn) {

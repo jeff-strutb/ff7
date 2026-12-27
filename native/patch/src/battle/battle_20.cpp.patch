@@ -1,0 +1,16 @@
+--- a/src/battle/battle_20.cpp
++++ b/src/battle/battle_20.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Tells on which side an actor fights at the moment.
+  * HOW: Counts what puts it on the side of the party: being a member, being confused, being
+@@ -69,6 +70,7 @@
+ {
+     int message;
+ 
++    language_message_text(textNumber);
+     message = MakeBattleMessage(GetUnpackedBattleText(textNumber), values);
+     QueueAnimNote(actor, 2, showMode, message + 256);
+ }

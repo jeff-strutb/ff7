@@ -278,7 +278,7 @@ static void full_step(void)
         unichar ch = [c characterAtIndex:0];
         if (ch == 0x7F)
             ch = 0x08;                       /* the Mac's Backspace */
-        if (ch < 0x7F && (ch >= 0x20 || ch == 0x0D || ch == 0x08 || ch == 0x1B))
+        if (hostc_writes(ch) || ch == 0x0D || ch == 0x08 || ch == 0x1B)
             hostc_char(ch);
     }
 }

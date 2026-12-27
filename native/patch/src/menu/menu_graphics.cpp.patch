@@ -1,7 +1,8 @@
 --- a/src/menu/menu_graphics.cpp
 +++ b/src/menu/menu_graphics.cpp
-@@ -1,4 +1,8 @@
+@@ -1,4 +1,9 @@
  #include "game.h"
++#include "language.h"
 +#include "kept.h"
 +#include "darken.h"
 +
@@ -9,7 +10,7 @@
  
  /* WHAT IT DOES: Loads the menu's pictures and creates the lists for its plain shapes.
   * HOW: Loads the set of pictures for the game. Then three lists for shaded shapes and four for
-@@ -24,6 +28,8 @@
+@@ -24,6 +29,8 @@
      blendedShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit));
      InitBlendLoadOptions(1, (GraphicsLoadOptions *)L.loadOptions);
      glowShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit));
@@ -18,7 +19,16 @@
      InitBlendLoadOptions(1, (GraphicsLoadOptions *)L.loadOptions);
      plainBoxes = REF(CreateSprite(1, 8, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit)));
      InitBlendLoadOptions(0, (GraphicsLoadOptions *)L.loadOptions);
-@@ -112,6 +118,7 @@
+@@ -92,7 +99,7 @@
+     int portrait;
+ 
+     if (ReadScreenSizeMode() == 2) {
+-        FreeSpriteAt(&fontTextureA);
++        language_font_free(FONT_MENU, &fontTextureA);
+         FreeSpriteAt(&fontTextureB);
+         FreeSpriteAt(&windowTextureA);
+         FreeSpriteAt((int *)&windowTextureB);
+@@ -112,6 +119,7 @@
      FreeSpriteAt((int *)&windowFrameTexture);
      FreeSpriteAt((int *)&opaqueShapes);
      FreeSpriteAt((int *)&blendedShapes);
@@ -26,7 +36,24 @@
      FreeSpriteAt((int *)&glowShapes);
      FreeSpriteAt(&plainBoxes);
      FreeSpriteAt((int *)&blendedBoxes);
-@@ -395,6 +402,7 @@
+@@ -160,7 +168,7 @@
+     L.sizeMode = ReadScreenSizeMode();
+     L.graphicsState = GetGraphicsState();
+     if (L.sizeMode == 2) {
+-        FreeSpriteAt(&fontTextureA);
++        language_font_free(FONT_MENU, &fontTextureA);
+         FreeSpriteAt(&fontTextureB);
+         FreeSpriteAt(&windowTextureA);
+         FreeSpriteAt((int *)&windowTextureB);
+@@ -193,6 +201,7 @@
+         L.fileNameUsed = REF((forMenu ? (char *)"usfont_a_h.tim" : (char *)"usfont_a_l.tim"));
+         fontTextureA = REF(CreateSprite(1, 12, (GraphicsLoadOptions *)L.oneLoadOptions, AT(char *, L.fileNameUsed), AT(SoftwareRenderer *, L.graphicsState->spriteKit)));
+         SetLoadBlendMode(4, (GraphicsLoadOptions *)L.oneLoadOptions);
++        language_font(FONT_MENU, &fontTextureA, L.graphicsState->spriteKit);
+         L.fileNameUsed = REF((forMenu ? (char *)"usfont_b_h.tim" : (char *)"usfont_b_l.tim"));
+         fontTextureB = REF(CreateSprite(1, 12, (GraphicsLoadOptions *)L.oneLoadOptions, AT(char *, L.fileNameUsed), AT(SoftwareRenderer *, L.graphicsState->spriteKit)));
+         L.fileNameUsed = REF((forMenu ? (char *)"btl_win_a_h.tim" : (char *)"btl_win_a_l.tim"));
+@@ -395,6 +404,7 @@
      windowFrameTexture = 0;
      opaqueShapes = 0;
      blendedShapes = 0;

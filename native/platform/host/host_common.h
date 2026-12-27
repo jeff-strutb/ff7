@@ -11,6 +11,7 @@ int  hostc_on_main(void);
 /* the event queue. Full, it drops its oldest: what a key did last is what counts. */
 void hostc_push(const host_event *e);
 void hostc_key(int vk, int scan, int down);
+int  hostc_writes(int ch);
 void hostc_char(int ch);
 void hostc_focus(int gained);
 void hostc_close(void);

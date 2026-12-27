@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 122. Resolved: 116. Open: 6.** Open and harmless: 6.
+**Listed: 127. Resolved: 121. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -52,6 +52,7 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Fourth layer in direct colours | Its tiles take their column from a counter that is always 0 | From the count of the tiles placed | `patch/src/field/ad_data.cpp.patch` | Resolved |
 | Light from below | The three lights of a field's models and of the world map's leader and chocobo point the other way and turn with the camera | They stand still and come from where the PlayStation has them, worked out once in the model's first pose | `patch/src/lib/graphics/light`, `graphics_03`, `patch/src/lib/polygon/anm`, `patch/src/field/ad_obj`, `kawai_model`, `patch/src/wm/wmfile`, `wm_01` | Resolved |
 | Vincent moves as Cloud | Five fields (ancnt1, the water altar, ancnt4, sea, sininb32, sky) name Cloud's standing, walking and running for him, and his arms and cape twist | His own three moves, as in all other fields | `tools/uncensor.py` | Resolved |
+| Yuffie warp | A lost battle leaves its field in memory. In a saved game loaded after it, the win against Yuffie on the world map leads into that field's file, scripts and places instead of hers | The game over, and the way back to the title, clear it away: each field begins with its own file | `patch/src/main/main.cpp.patch`, `platform/pause/game.cpp` | Resolved |
 | Colours of shining models | The store of a model's colours holds 300 points and nothing checks that | No model of the game has more | `src/field/field_13.cpp` | Open: harmless |
 
 ## World map
@@ -88,6 +89,10 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | More than sixteen commands | The list of a member's commands has no limit | It has | `patch/src/battle/party.cpp.patch` | Resolved |
 | Value of Enemy Away | Never set. No screen shows it | Set | `patch/src/battle/party.cpp.patch` | Resolved |
 | Full lists of animations and results | The entry behind the list is written | Held to the last one | `patch/src/battle/battle_09.cpp.patch` | Resolved |
+| W-Item makes items | With W-Item the first item leaves the list when it is chosen. Each Cancel at the second one's target gives it back once more, and leaving the list, a change of member, sleep, death or the end of the battle loses it | It goes back once, when the list closes before the second is chosen | `patch/src/menu/btlmenu/btlmenu.cpp.patch` | Resolved |
+| Damage overflow | Very strong attacks go past 32 bits and turn negative: the target dies at once, whatever its HP | The rule is worked out in full and ends at 9999 | `patch/src/battle/battle_52.cpp.patch` | Resolved |
+| Transform costs the others their share | Whoever is joined to Cait Sith gets no AP and half the experience, and is missing on the results | They get all that a member who fought to the end gets | `patch/src/battle/battle_01.cpp.patch` | Resolved |
+| Absorbing from a healing spell | HP Absorb and MP Absorb take points from the caster when the spell heals, or when the target absorbs its element | Healing absorbs nothing | `patch/src/battle/battle_47.cpp.patch` | Resolved |
 | Mimic of a limit that is no longer set | A record can stay unset. No way to reach it was found | As it was | `src/battle/battle_25.cpp` | Open: harmless |
 | A hundred effects at once | The next one is written before the list. No battle comes near | As it was | `src/battle/effect_common.cpp` | Open: harmless |
 

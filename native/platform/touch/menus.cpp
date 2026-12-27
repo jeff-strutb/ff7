@@ -12,7 +12,9 @@
 
 #include "game.h"
 #include "host.h"
+#include "language.h"
 #include "touch.h"
+#include "typing.h"
 
 
 /* a list's place: its first entry that is seen, and the way to the next ones */
@@ -192,6 +194,11 @@ static void name_of(int member, char *to, const char *without)
     const u8 *name = (const u8 *)characterRecords + characterRecordNumbers[partyMembers[member]] * 132 + 16;
     int i, n = 0;
     to[n++] = ' ';
+    if (language_japanese) {
+        language_plain(name, 12, 1, to + 1, 40);
+        strcat(to, " ");
+        return;
+    }
     for (i = 0; i < 12 && name[i] != 255; i++) {
         if (name[i] > 94) {                      /* not one of the plain letters */
             strcpy(to, without);
@@ -206,7 +213,7 @@ static void name_of(int member, char *to, const char *without)
 /* the screens of one member: the others, by name, and by a stroke to the side */
 static void members(int now)
 {
-    static char before[20], after[20];
+    static char before[48], after[48];
     int next = now, last = now, way;
     if ((unsigned)now > 2)
         return;
@@ -686,61 +693,56 @@ static void load_menu(void)
 }
 
 /* ---- names ----------------------------------------------------------------------------------------------------------------- */
-static int s_keyboard, s_typed_end;              /* the phone's own is shown; its return was pressed */
+static int s_keyboard;                           /* the phone's own is shown */
 
 static void keyboard(int on)
 {
     if (on || s_keyboard)
-        host_text(on);
+        host_text(on && language_japanese ? 2 : on);
     s_keyboard = on;
 }
 
 static void name_menu(void)
 {
-    static const lies letters = { 73, 203, 33, 34, 33, 34 }, choices = { 470, 322, 170, 34, 0, 34 }, line = { 150, 77, 250, 80, 0, 0 };
+    static const lies pc = { 73, 203, 33, 34, 33, 34 }, pc_choices = { 470, 322, 170, 34, 0, 34 }, line = { 150, 77, 250, 80, 0, 0 },
+                      ja = { 73, NAME_TOP_JA - 3, 33, NAME_LINE_JA, 33, NAME_LINE_JA },
+                      pages = { 470, NAME_TOP_JA - 3, 170, NAME_LINE_JA, 0, NAME_LINE_JA },
+                      ja_choices = { 470, NAME_TOP_JA - 3 + 4 * NAME_LINE_JA, 170, NAME_LINE_JA, 0, NAME_LINE_JA };
+    const lies &letters = language_japanese ? ja : pc, &choices = language_japanese ? ja_choices : pc_choices;
+    int rows = !language_japanese ? 7 : letterPage == 2 ? NAME_LATIN_JA : NAME_ROWS_JA, first = language_japanese ? 3 : 0, row;
     MenuCursor *c;
-    if (lands(letters, 10, 7))
+    if (lands(letters, 10, rows))
         nameCursorNumber = 0;
-    else if (lands(choices, 1, 4))
+    else if (lands(choices, 1, 4) || (first && lands(pages, 1, first)))
         nameCursorNumber = 1;
     live(NAME, nameCursorNumber);
     c = nth(&nameCursors[0].column, nameCursorNumber);
-    if (nameCursorNumber ? pick(0, &c->row, 1, 4, choices) : pick(&c->column, &c->row, 10, 7, letters))
-        touch_press(ACT_OK);
-    if (s_typed_end) {
-        nameCursorNumber = 1;
-        nameCursors[1].row = 2;
-        touch_press(ACT_OK);
+    if (!nameCursorNumber) {
+        if (pick(&c->column, &c->row, 10, rows, letters))
+            touch_press(ACT_OK);
+    } else {
+        row = c->row;
+        if (first && pick(0, &row, 1, first, pages))
+            touch_press(ACT_OK);
+        if (row < first)
+            c->row = row;
+        row = c->row - first;
+        if (pick(0, &row, 1, 4, choices))
+            touch_press(ACT_OK);
+        if (row >= 0)
+            c->row = row + first;
     }
-    s_typed_end = 0;
     if (once_above("Keyboard", 0) || lands(line, 1, 1))
         keyboard(1);
 }
 
-/* A character typed on the phone's keyboard: 8 takes one away, 13 ends the name, 0 the keyboard was put away. */
+/* A character typed on the phone's keyboard (typing.h), or 0: the keyboard was put away. */
 extern "C" void touch_typed(int ch)
 {
-    u8 letter[2];
-    s8 plain[2] = { (s8)ch, 0 };
-    if (!ch)
+    if (ch)
+        typing_character(ch);
+    else
         s_keyboard = 0;
-    if (!nameScreenOpen || nameScreenState != 1)
-        return;
-    if (ch == 8) {
-        DeleteNameLetter();
-        PlaySoundEffect(4);
-    } else if (ch == 13)
-        s_typed_end = 1;
-    else if (ch >= 32 && ch < 256 && ch != 127) {
-        if (ch < 127)
-            letter[0] = (u8)(ch - 32);
-        else
-            EncodeMenuText(letter, plain);
-        if (letter[0] || ch == 32) {
-            AddNameLetter(letter[0]);
-            PlaySoundEffect(1);
-        }
-    }
 }
 
 /* ---- shops -------------------------------------------------------------------------------------------------------------------- */

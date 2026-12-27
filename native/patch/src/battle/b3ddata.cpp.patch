@@ -1,13 +1,23 @@
 --- a/src/battle/b3ddata.cpp
 +++ b/src/battle/b3ddata.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
++#include "language.h"
 +#include "darken.h"
 +#include "scene_tick.h"
  
  /* WHAT IT DOES: Gives one of the seven textures that the whole battle shares.
   * HOW: 1 to 3 are the effect sheets of the first set, 4 to 7 the window pictures of the battle
-@@ -433,6 +435,8 @@
+@@ -96,7 +99,7 @@
+         FreeSpriteAt((int *)&p->windowPictureB);
+         FreeSpriteAt((int *)&p->windowPictureC);
+         FreeSpriteAt((int *)&p->windowPictureD);
+-        FreeSpriteAt((int *)&p->letterPictureA);
++        language_font_free(FONT_BATTLE, (int *)&p->letterPictureA);
+         FreeSpriteAt((int *)&p->letterPictureB);
+         FreeSpriteAt((int *)&p->plainMenuFaces);
+         FreeSpriteAt((int *)&p->glowMenuFaces);
+@@ -433,6 +436,8 @@
      }
  }
  
@@ -16,7 +26,7 @@
  /* WHAT IT DOES: Draws one of the four layers of the battle picture.
   * HOW: Every layer draws its drawing sets and PSX primitives. Layer 0 adds the scene pictures
   *      of its own and the windows and letters of the menu. Layer 1 adds the shadows, the rain,
-@@ -464,18 +468,22 @@
+@@ -464,18 +469,22 @@
              DrawSpriteBlocks(resources->windowPictureD, graphics);
              DrawSpriteBlocks(resources->letterPictureA, graphics);
              DrawSpriteBlocks(resources->letterPictureB, graphics);
@@ -40,7 +50,7 @@
              DrawSprite(REF(resources->effectSheet1), graphics);
              DrawSprite(REF(resources->effectSheet2), graphics);
              DrawSprite(REF(resources->effectSheet3), graphics);
-@@ -520,6 +528,8 @@
+@@ -520,6 +529,8 @@
      alpha = fadeLevel >> 4;
      if (alpha >= 256) {
          alpha = 0;
@@ -49,7 +59,7 @@
      } else {
          alpha = 255 - alpha;
      }
-@@ -769,6 +779,7 @@
+@@ -769,6 +780,7 @@
          request->isShown = 0;
      }
      if (request->isShown) {

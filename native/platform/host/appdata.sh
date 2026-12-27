@@ -2,8 +2,9 @@
 # read with ". native/platform/host/appdata.sh" in the source tree's folder. They have die(), $CALLED (the
 # folder they were called in), and
 #   DATA   the game's data folder, from the player's install or disc (battle, field, ...)
-#   MADE   what native/tools made from the player's discs: psx/ (psxsound.py, psxmovies.py), and field/ and
-#          wm/, the uncensored script (uncensor.py), which take the originals' places
+#   MADE   what native/tools made from the player's discs: psx/ (psxsound.py, psxmovies.py), ja/ (japanese.py,
+#          japanese_fields.py), and field/ and wm/, the uncensored script (uncensor.py), which take the originals'
+#          places
 full() { case $1 in /*) echo "$1" ;; *) echo "$CALLED/$1" ;; esac; }
 
 # are they whole?
@@ -32,6 +33,10 @@ data_put() {
     rm -rf "$1/movies"                   # the PC's films and songs: the PlayStation's take their place
     mkdir -p "$1/psx"
     data_copy "$MADE/psx" "$1/psx"
+    if [ -d "$MADE/ja" ]; then           # the Japanese texts, when there was a Japanese disc
+        mkdir -p "$1/ja"
+        data_copy "$MADE/ja" "$1/ja"
+    fi
     for f in field/flevel.lgp wm/world_us.lgp; do
         old=$(find "$1/" -maxdepth 2 -ipath "*/$f" | head -1)
         cp "$MADE/$f" "$old"

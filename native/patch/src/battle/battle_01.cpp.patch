@@ -1,6 +1,19 @@
 --- a/src/battle/battle_01.cpp
 +++ b/src/battle/battle_01.cpp
-@@ -214,7 +214,7 @@
+@@ -197,6 +197,12 @@
+         }
+         if (!(battleOutcome & 0xde) && !(specialBattleFlags & 0x20)) {
+             screenAfterBattle = 4;
++            for (indexKept = 0; indexKept < 3; indexKept++) {
++                if (mergedActors & 1 << indexKept) {     /* whoever was joined to another has fought, too */
++                    partyMembers[indexKept] = savedPartyMembers[indexKept];
++                    emptyPartyPlaces &= ~(1 << indexKept);
++                }
++            }
+             for (indexKept = 0; indexKept < 6; indexKept++) {
+                 thisEnemyKind = formationEnemies[indexKept].enemy;
+                 if (thisEnemyKind != -1) {
+@@ -214,7 +220,7 @@
                                          break;
                                      }
                                  }

@@ -1,5 +1,18 @@
 --- a/src/battle/battle_47.cpp
 +++ b/src/battle/battle_47.cpp
+@@ -726,10 +726,10 @@
+     if (!(currentAttack->attackFlags & 0x10)) {
+         AbsorbAttackDamage();
+     }
+-    if (currentAttack->actionFlags & 0x80) {
++    if (currentAttack->actionFlags & 0x80 && !(currentAttack->damageFlags & 1)) {
+         AddPendingHpMpLoss(currentAttack->roundActor, currentAttack->target, currentAttack->damage / 100, 1);
+     }
+-    if (currentAttack->actionFlags & 0x40) {
++    if (currentAttack->actionFlags & 0x40 && !(currentAttack->damageFlags & 1)) {
+         AddPendingHpMpLoss(currentAttack->roundActor, currentAttack->target, currentAttack->damage / 10, 2);
+     }
+     if (targetArg < 3 && (currentAttack->attacker >= 4 && (currentAttack->targetPartyData->knownEnemySkills && currentAttack->effectKind == 13))) {
 @@ -813,7 +813,7 @@
      }
      if (aimedAt < 3 && (currentAttack->power && (aimedAt != currentAttack->attacker && currentAttack->targetCount == 1))) {

@@ -11,8 +11,11 @@
  *                          on the world map 102 MODEL puts a vehicle where the player is, 103 NUMBER runs one of
  *                          the map's own scripts, 104 OUT SPEED KIND one of its fades
  *                          in a field 105 ENTITY SCRIPT runs one of its scripts, 106 PLACE VALUE sets a byte they keep
+ *                          110 ENTITY PLACE has a script of the field go on at that place
  *   260 wait 3000          until the asked action has been shown, at most so long; later lines are later by that
  *   270 quicksave          the quick save, at the top of the game's next round; quickload loads it
+ *   275 language 1         the texts turn to Japanese, with 0 to English
+ *   275 windows a.txt      the message windows as they are then, added to that file
  *   280 key pause          the pause menu; the lines after it go on while it is open
  *   290 padin 1            a controller is connected, of host.h's kind 1; padout pulls it out
  *   300 pad a 6            its button, as host.h names it, or walkup, walkright, walkdown, walkleft

@@ -25,8 +25,9 @@ void art_begin(const uint32_t window[4]);
 void art_end(void);
 
 void  art_window(box b);                         /* the frame and the ground in the player's colours */
-float art_text(float x, float y, const char *text, int ink);             /* returns where it ends */
-float art_letters(float x, float y, const uint8_t *text, int most, int ink);     /* in the game's letters, to 0xFF */
+/* English words are drawn as language_say has them when the player wants Japanese. Returns where it ends. */
+float art_text(float x, float y, const char *text, int ink);
+float art_letters(float x, float y, const uint8_t *text, int most, int japanese, int ink);       /* in the game's letters, to 0xFF */
 float art_width(const char *text);
 void  art_number(float x, float y, unsigned n, int places, int zeros, int ink);  /* 12 to a place */
 enum { SIGN_LV, SIGN_HP, SIGN_MP };

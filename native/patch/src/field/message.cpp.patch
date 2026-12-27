@@ -1,6 +1,20 @@
 --- a/src/field/message.cpp
 +++ b/src/field/message.cpp
-@@ -265,6 +265,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "ja_field.h"
+ 
+ /* WHAT IT DOES: Prepares the message windows of a field that was just loaded.
+  * HOW: Puts all four windows back and finds the texts by the offset in the header of the
+@@ -71,6 +72,7 @@
+         *(s16 *)((char *)messageVarPlace + window * 16 + variable * 2) = 0;
+     }
+     windowPauseFrames[window] = 0;
++    ja_window(window, JA_RESET);                 /* platform/text/ja_field.cpp */
+ }
+ 
+ /* WHAT IT DOES: Tells a message window to close.
+@@ -265,6 +267,7 @@
   *        of the choice.
   * Exit: 1 when the question is over or there are no texts, else 0; the choice is changed. */
  /* @implements 0x00631011 ff7 RunFieldQuestion */
@@ -8,7 +22,7 @@
  int RunFieldQuestion(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *choice)
  {
      switch (fieldWindows[window].state) {
-@@ -320,6 +321,7 @@
+@@ -320,6 +323,7 @@
                  }
                  (*choice)++;
              }
@@ -16,19 +30,51 @@
              if (*choice < firstLine) {
                  *choice = firstLine;
              }
-@@ -382,6 +384,7 @@
-  * Entry: number of the window, number of the text.
-  * Exit: 1 when the field has no texts, else 0; the window belongs to the running entity. */
- /* @implements 0x006314F6 ff7 OpenFieldWindow */
-+extern int touch_text(int window, int text, int field);
- int OpenFieldWindow(s16 window, s16 textNumber)
- {
-     if (!fieldTexts) {
-@@ -409,6 +412,7 @@
+@@ -409,6 +413,7 @@
      windowTextPlace[window] = REF(fieldTexts);
      windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
      windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
-+    windowTextPlace[window] = touch_text(window, windowTextPlace[window], currentFieldId);    /* platform/touch/field.cpp */
++    windowTextPlace[window] = ja_open(window, windowTextPlace[window]);    /* platform/text/ja_field.cpp */
      windowWriteSpeed[window] = 1;
      windowLetterBudget[window] = 0;
      windowScrolledLines[window] = 0;
+@@ -503,7 +508,7 @@
+     }
+     windowLetterBudget[window] += baseLetters + (windowWriteSpeed[window] >> 4) * theLetterCost;
+     while (windowLetterBudget[window] > theLetterCost) {
+-        switch ((u32)*AT(u8 *, windowTextPlace[window])) {
++        switch ((u32)ja_code(*AT(u8 *, windowTextPlace[window]))) {
+         case 255:
+             fieldWindows[window].state = 6;
+             windowLetterBudget[window] = 0;
+@@ -594,11 +599,12 @@
+         case 245:
+             value = countdownSecondsShown[*AT(u8 *, windowTextPlace[window])];
+             if (value == 255) {
+-                if (windowNamePlace[window] >= 9) {
++                int blank = 169;
++                if (windowNamePlace[window] >= ja_blank(&blank)) {
+                     windowTextPlace[window]++;
+                     windowNamePlace[window] = 0;
+                 } else {
+-                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 169;
++                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = blank;
+                     fieldWindows[window].textLength++;
+                     windowNamePlace[window]++;
+                     fieldWindows[window].shownLength++;
+@@ -654,6 +660,7 @@
+                     case 223:
+                         NumberToHexFieldText(value, AT(u8 *, (window * 16 + REF(&windowNumberTexts[0].firstDigit))));
+                     }
++                    ja_insert((u8 *)windowNumberTexts + window * 16);
+                     windowNumberPlace[window]++;
+                 } else if (*(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]) == 255 || windowNumberPlace[window] >= 16) {
+                     windowTextPlace[window] += 2;
+@@ -679,6 +686,7 @@
+                         *(u8 *)((char *)windowNumberTexts + window * 16 + i) = *(u8 *)((char *)savedVars + value + i);
+                     }
+                     *(u8 *)((char *)windowNumberTexts + window * 16 + i) = 255;
++                    ja_insert((u8 *)windowNumberTexts + window * 16);
+                     windowNumberPlace[window]++;
+                 } else if (*(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]) == 255) {
+                     windowTextPlace[window] += 6;

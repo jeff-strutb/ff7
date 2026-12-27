@@ -1,0 +1,16 @@
+--- a/src/battle/yama/inits.cpp
++++ b/src/battle/yama/inits.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Loads the scene of a battle: its three kinds of enemies, their attacks and
+  *      scripts, and the one formation of four that is wanted.
+@@ -71,6 +72,7 @@
+         CopyWords((int *)sceneAttackNames, L.attackNames, 0x400);
+         CopyWords((int *)formationAiScripts, L.ownFormationScripts, 512);
+         CopyWords((int *)enemyAiScripts, L.enemyScripts, 0x1000);
++        language_scene(battle / 4);
+         if (battleModeFlags & 4 && (formationFlags & 0x10 && !battleFormation)) {
+             battleFormation = 1;
+         }

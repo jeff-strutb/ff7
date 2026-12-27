@@ -6,12 +6,15 @@
 #include "check.h"
 #include "dev.h"
 #include "host.h"
+#include "ja_field.h"
+#include "language.h"
 #include "os.h"
 #include "png.h"
 #include "rdr.h"
 
 typedef struct line { uint32_t at; int what, scan, vk; char name[200]; } line;
-enum { KEY_DOWN, KEY_UP, SHOT, DRAWS, ASK, WAIT, QUIT, QUICK_SAVE, QUICK_LOAD, PAD_IN, PAD_OUT, PAD_DOWN, PAD_UP, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP, POINT, CLICK };
+enum { KEY_DOWN, KEY_UP, SHOT, DRAWS, ASK, WAIT, QUIT, QUICK_SAVE, QUICK_LOAD, PAD_IN, PAD_OUT, PAD_DOWN, PAD_UP, TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP, POINT, CLICK,
+       WINDOWS, LANGUAGE, TYPE };
 static line *s_line;
 static int s_lines, s_next;
 int check_quick;
@@ -23,7 +26,7 @@ static const struct { const char *name; int scan, vk; } key_of[] = {
     { "home", 199, 36 }, { "end", 207, 35 }, { "pageup", 201, 33 }, { "pagedown", 209, 34 },
     { "ok", 156, 13 }, { "cancel", 82, 96 }, { "menu", 78, 107 }, { "switch", 83, 110 }, { "assist", 74, 109 },
     { "start", 76, 101 }, { "p", 25, 'P' }, { "z", 44, 'Z' }, { "x", 45, 'X' }, { "g", 34, 'G' },
-    { "ctrl", 29, 17 }, { "q", 16, 'Q' }, { "backspace", 14, 8 }, { "capslock", 58, 20 }, { "f11", 87, 122 }, { "pause", 1, 27 }, { "f1", 59, 112 }, { "f5", 63, 116 }, { "f9", 67, 120 },
+    { "ctrl", 29, 17 }, { "tab", 15, 9 }, { "q", 16, 'Q' }, { "backspace", 14, 8 }, { "capslock", 58, 20 }, { "f11", 87, 122 }, { "pause", 1, 27 }, { "f1", 59, 112 }, { "f5", 63, 116 }, { "f9", 67, 120 },
 };
 
 /* the buttons of the controller that a script connects, in the order of host.h's bits; then the left stick's ways */
@@ -80,6 +83,12 @@ static int read_script(const char *path)
             add(at, SHOT, 0, 0, name);
         else if (!strcmp(what, "draws"))
             add(at, DRAWS, 0, 0, name);
+        else if (!strcmp(what, "windows"))
+            add(at, WINDOWS, 0, 0, name);
+        else if (!strcmp(what, "language"))
+            add(at, LANGUAGE, atoi(name), 0, "");
+        else if (!strcmp(what, "type"))
+            add(at, TYPE, 0, 0, strstr(p, "type") + 5);
         else if (!strcmp(what, "quit"))
             add(at, QUIT, 0, 0, "");
         else if (!strcmp(what, "quicksave") || !strcmp(what, "quickload"))
@@ -210,6 +219,21 @@ void check_frame(void)
             sscanf(l.name, "%d %d %d %d %d %d", &s_ask[0], &s_ask[1], &s_ask[2], &s_ask[3], &s_ask[4], &s_ask[5]);
             s_asking = 1;
             break;
+        case WINDOWS:
+            ja_note_windows(l.name);
+            break;
+        case LANGUAGE:
+            language_want(l.scan);
+            break;
+        case TYPE:                       /* as a keyboard gives it, in UTF-8 */
+            for (const unsigned char *t = (const unsigned char *)l.name; *t >= 32;) {
+                int n = *t < 0x80 ? 1 : *t < 0xE0 ? 2 : 3;
+                e.type = HOST_EV_CHAR;
+                e.ch = n == 1 ? *t : n == 2 ? (t[0] & 31) << 6 | (t[1] & 63) : (t[0] & 15) << 12 | (t[1] & 63) << 6 | (t[2] & 63);
+                ff7_event(&e);
+                t += n;
+            }
+            break;
         case QUICK_SAVE:
         case QUICK_LOAD:
             check_quick = l.what == QUICK_SAVE ? 1 : 2;
@@ -251,6 +275,11 @@ void check_frame(void)
             e.vk = l.vk;
             e.down = l.what == KEY_DOWN;
             ff7_event(&e);
+            if (e.down && (l.scan == 28 || l.scan == 14)) {      /* these write, too */
+                e.type = HOST_EV_CHAR;
+                e.ch = l.scan == 28 ? 13 : 8;
+                ff7_event(&e);
+            }
         }
     }
 }

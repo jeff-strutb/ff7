@@ -1,19 +1,25 @@
 --- a/src/menu/materiamenu.cpp
 +++ b/src/menu/materiamenu.cpp
-@@ -922,10 +922,10 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ #pragma pack(push, 1)
+ /* One command of a character's battle command window. */
+@@ -922,10 +923,10 @@
                  DrawMenuText(250, 244, materiaMasterText, 7, 0x3dcccccd);
              }
              DrawMenuText(108, 270, ((char *)ff7_data_at(9511688)), 5, 0x3dcccccd);
 -            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
-+            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, language_words("Equip effect", "%QUIP\0EFFECT\xff"), 5, 0x3dcccccd);
              DrawMenuText(207, 244, materiaApText, 5, 0x3dcccccd);
              DrawMenuText(8, 300, ((char *)ff7_data_at(9511568)), 5, 0x3dcccccd);
 -            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
-+            DrawMenuText(187, 300, "%QUIP\0EFFECT\xff", 5, 0x3dcccccd);
++            DrawMenuText(187, 300, language_words("Equip effect", "%QUIP\0EFFECT\xff"), 5, 0x3dcccccd);
              switch (materiaEffectKind) {
              case 1:
                  L.i = 0;
-@@ -1156,10 +1156,10 @@
+@@ -1156,10 +1157,10 @@
                  DrawMenuTextLow(125, 122, materiaMasterText, 7, 0x3dcccccd);
              }
              DrawMenuTextLow(54, 135, ((char *)ff7_data_at(9511688)), 5, 0x3dcccccd);

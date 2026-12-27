@@ -5,6 +5,7 @@
  * name of the control that does the same here (touch_name). With a keyboard or a controller the texts stay. */
 #include <string.h>
 
+#include "language.h"
 #include "touch.h"
 
 typedef unsigned char u8;
@@ -167,6 +168,8 @@ static u8 *write(u8 *o, const char *s, int under)
 /* `in` in other words: 1, and `out` (4096 bytes) has them; 0 when it says nothing of buttons */
 int touch_reword(const u8 *in, u8 *out, int field)
 {
+    if (language_japanese)
+        return touch_reword_japanese(in, out, field);
     static struct { char c; short from, to; } t[MOST + 8];
     int n = 0, i, at = 0, quoted = 0, changed = 0, end;
     u8 *o = out;

@@ -1,0 +1,29 @@
+--- a/src/menu/savemenu.cpp
++++ b/src/menu/savemenu.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Loads the portraits of the party again when the save screen goes back to the
+  *      main menu.
+@@ -43,10 +44,12 @@
+     L.saveFile = (packedPlaceArg & 0xf0) >> 4;
+     packedPlaceArg &= 0xf;
+     L.cursorByte = savePlaceFirstRow * 16 | savePlaceRow;
++    language_save_begins();
+     FillSavePreview();
+     isBattlePaused = 1;
+     savedGame = ComputeSaveChecksum(0x10f0, &previewLevel);
+     ff7_memcpy(AT(void *, (saveFileData + packedPlaceArg * 0x10f4)), (const void *)&savedGame, 0x10f4);
++    language_save_put(packedPlaceArg);
+     CopySavePreview(0, packedPlaceArg);
+     isBattlePaused = 0;
+     L.ownFileMark = 0x6277371;
+@@ -60,6 +63,7 @@
+         WriteGameFile(1, REF(&L.cursorByte), AT(WrittenGameFile *, L.curFile));
+         WriteGameFile(4, REF(&L.thisUsedPlaces), AT(WrittenGameFile *, L.curFile));
+         WriteGameFile(0xfe4c, saveFileData, AT(WrittenGameFile *, L.curFile));
++        language_save_out(L.curFile);
+         CloseGameFile(AT(void *, L.curFile));
+         saveFileStates[L.saveFile].state = 1;
+         return 0;

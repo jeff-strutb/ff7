@@ -126,6 +126,12 @@ void hostc_key(int vk, int scan, int down)
     hostc_push(&e);
 }
 
+/* a character that writes something: no control code, half of a pair, or a key of Apple's private ones */
+int hostc_writes(int ch)
+{
+    return (ch >= 0x20 && ch < 0x7F) || (ch >= 0xA0 && ch < 0xD800) || (ch >= 0xF900 && ch < 0xFFF0);
+}
+
 void hostc_char(int ch)
 {
     host_event e;

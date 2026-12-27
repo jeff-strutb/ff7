@@ -1,0 +1,27 @@
+--- a/src/main/text_unpack.cpp
++++ b/src/main/text_unpack.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Copies a text of the battle and writes values into the places it keeps open for
+  *      them.
+@@ -72,7 +73,8 @@
+         SLOT int length;
+     } L;
+ 
+-    L.length = FillInTextValues((GameText *)L.filledText, text, values);
++    language_message_made(nextBattleMessage, text, values);
++    L.length = FillInTextValues((GameText *)L.filledText, (GameText *)language_line(text), values);
+     if (battleMessageEnd + L.length > 0x800) {
+         battleMessageEnd = 0;
+     }
+@@ -94,5 +96,7 @@
+ /* @implements 0x0041D255 ff7 GetBattleMessageText */
+ char *GetBattleMessageText(int a)
+ {
+-    return (char *)battleMessageMemory + battleMessagePlaces[a];
++    char *again = (char *)language_message_again(a);
++
++    return again ? again : (char *)battleMessageMemory + battleMessagePlaces[a];
+ }

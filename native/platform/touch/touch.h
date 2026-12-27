@@ -94,6 +94,7 @@ void touch_coaster(void);
 
 /* ---- the texts ------------------------------------------------------------------------------------------ */
 int  touch_reword(const unsigned char *in, unsigned char *out, int field);   /* words.cpp */
+int  touch_reword_japanese(const unsigned char *in, unsigned char *out, int field);   /* words_ja.cpp */
 const char *touch_name(unsigned bit, int field); /* field.cpp: what a control is called there, or 0 */
 
 /* ---- for the rest of the platform ----------------------------------------------------------------------- */

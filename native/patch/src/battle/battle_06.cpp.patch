@@ -1,7 +1,16 @@
 --- a/src/battle/battle_06.cpp
 +++ b/src/battle/battle_06.cpp
-@@ -313,7 +313,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "language.h"
+ 
+ /* WHAT IT DOES: Battle event: an action is over and the turn gauge starts again at zero.
+  * HOW: For a manipulated enemy it is the gauge of the member who controls it. The actor is no
+@@ -311,9 +312,10 @@
+ 
+     L.theCharacter = shownActors[member].character;
      L.messageText = GetBattleText(38);
++    language_message_text(38);
      L.message = MakeBattleMessage(L.messageText, (u16 *)&L.theCharacter);
      topMessage = L.message + 256;
 -    topMessageFrames = 15;

@@ -1,12 +1,106 @@
 --- a/src/menu/btlmenu/btlmenu.cpp
 +++ b/src/menu/btlmenu/btlmenu.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "language.h"
 +#include "darken.h"
  
  /* WHAT IT DOES: Does nothing. Nobody calls it.
   * HOW: Empty.
-@@ -2495,12 +2496,26 @@
+@@ -86,7 +88,7 @@
+         if (commandWindowState != 2) {
+             return;
+         }
+-        menuHandX = battleWindows->commandX + battleMenuCursors[commandMember].column * 88 + (battleMenuCursors[commandMember].column ? 16 : 0) + (-36);
++        menuHandX = battleWindows->commandX + language_command_x(battleMenuCursors[commandMember].column) + (-36);
+         menuHandY = battleWindows->commandY + battleMenuCursors[commandMember].row * 24 + 14;
+         break;
+     case 24:
+@@ -1117,6 +1119,48 @@
+         count++;
+     }
+     return count;
++}
++
++/* the port: a Japanese text of that window, in the middle of it. Its letters have pages of their own (language.h). */
++static void DrawJapaneseTopText(u8 *text, int left, int top, int windowWidth, int colour)
++{
++    float u, v, w, h;
++    int x = windowWidth / 2 - GetTextWidth((char *)text) / 2;
++    int part, width, corner;
++    DrawingList *list = battleResources->letterPictureA;
++
++    for (; *text != 255; text++) {
++        if (*text == 248) {
++            text++;
++            continue;
++        }
++        part = 0;
++        if (*text >= 250 && *text <= 254) {
++            static const int parts[5] = { 231, 441, 672, 882, 1092 };
++            part = parts[*text++ - 250];
++        }
++        part += *text;
++        width = letterWidths[part];
++        x += (width >> 5) * 2;
++        if (IsMenuDrawing() && (!battlePaused && ReserveSpritePrimitives(1, list))) {
++            language_letter(part, &u, &v, &w, &h);
++            for (corner = 0; corner < 4; corner++) {
++                ScreenVertex *place = list->currentVertices + corner;
++                float cornerU = u + (corner & 2 ? w : 0), cornerV = v + (corner & 1 ? h : 0);
++                place->x = (float)(left + x + (corner & 2 ? 24 : 0));
++                place->y = (float)(top + 12 + (corner & 1 ? 24 : 0));
++                place->z = 0;
++                place->rhw = 0x3f800000;
++                place->colour = -0x7f000001;
++                place->specular = -0x1000000;
++                place->u = *(int *)&cornerU;
++                place->v = *(int *)&cornerV;
++            }
++            *list->currentPalette = (colour & 0xff) * 2;
++            list->lastPalette = colour * 2;
++        }
++        x += (width & 0x1f) * 2;
++    }
+ }
+ 
+ /* WHAT IT DOES: Draws a window with one centred line of text: the name of an action, a message
+@@ -1322,7 +1366,12 @@
+         L.theText = battleTopText;
+         L.longestText = 26;
+     }
+-    if (isLowResolution != 1) {
++    if (language_japanese) {
++        for (L.indexValue = 0; ((u8 *)&*L.theText)[L.indexValue] != 255; L.indexValue++) {
++            L.isCoveredNow |= ((u8 *)&*L.theText)[L.indexValue] == 248;
++        }
++        DrawJapaneseTopText((u8 *)&*L.theText, L.oneWindowX, L.oneWindowY, *(s16 *)((char *)battleWindows + window * 152 + 4), L.theTextColour);
++    } else if (isLowResolution != 1) {
+         L.count = 0;
+         L.myTextStart = L.theText;
+         L.theTextX = 0;
+@@ -2412,17 +2461,17 @@
+         theDigit = tensOfGil / thrownGilDivisors[i];
+         if (!theDigit) {
+             if (!theIsLeading) {
+-                thrownGilText[length] = 16;
++                thrownGilText[length] = language_digit();
+                 length++;
+             }
+         } else {
+             theIsLeading = 0;
+-            thrownGilText[length] = theDigit + 16;
++            thrownGilText[length] = theDigit + language_digit();
+             length++;
+         }
+         tensOfGil %= thrownGilDivisors[i];
+     }
+-    thrownGilText[length] = 16;
++    thrownGilText[length] = language_digit();
+     length++;
+     for (i = 0; i < 5; i++) {
+         thrownGilText[length] = gilLabel[i];
+@@ -2495,12 +2544,26 @@
              }
          }
      }
@@ -34,7 +128,90 @@
      }
      if (optionFlags & 0x4000) {
          battleTopText = (GameText *)emptyBattleHelp;
-@@ -4974,6 +4989,7 @@
+@@ -3425,6 +3488,10 @@
+     cursor = &battleMenuCursors[commandMember];
+     battleWindows->commandWidth = commandWindowWidths[columnCount - 1];
+     battleWindows->commandRight = commandWindowWidths[columnCount - 1];
++    if (language_japanese) {                     /* the columns are further apart: language_command_x */
++        battleWindows->commandWidth += columnCount > 1 ? columnCount * 12 - 6 : 8;
++        battleWindows->commandRight = battleWindows->commandWidth;
++    }
+     if (!cursorRemembered) {
+         cursor->column = 0;
+         cursor->row = 0;
+@@ -4513,6 +4580,28 @@
+     }
+ }
+ 
++/* The first of two items is out of the list from its choice on. When the list closes before the second is chosen it goes
++ * back: to its own place, or where any item given back in battle goes when that place has changed. */
++static void GiveBackFirstItem(void)
++{
++    BattleItem *own = &battleItems[firstChoiceEntry];
++    int i;
++
++    if (doubleChoiceStep == 2 && commandMenuKind == 10) {
++        for (i = 0; i < 320 && battleItems[i].item != (u16)firstChoiceAction; i++) {
++        }
++        if (i == 320 && own->item == 0xffff && !(own->restrictions & 2)) {
++            own->item = firstChoiceAction;
++            own->count = 1;
++        } else {
++            returnedItems[returnedItemsWrite] = firstChoiceAction;
++            returnedItemsWrite++;
++            returnedItemsWrite &= 0xf;
++        }
++        doubleChoiceStep = 0;
++    }
++}
++
+ /* WHAT IT DOES: Runs the windows of the battle menu for one frame, and the choice of a target
+  *      while no window takes the input.
+  * HOW: Closes all windows when the member of the command window has left the party. Button 16
+@@ -4522,7 +4611,7 @@
+  *      confirms: with menu kind 10, and with 3 or 5 when the command is not a double one, the
+  *      entry's count goes down and the entry is emptied (0xFFFF) at 0. The first of two choices
+  *      is put aside and its list comes back; after the second both are given. Button 64
+- *      cancels, and gives back an item that the first of two choices took.
++ *      cancels. An item that the first of two choices took goes back when the list closes.
+  * Entry: nothing.
+  * Exit: nothing; battleInputWindow is the window that has the input next, battleButtonUsed is
+  *        set when a button was used. */
+@@ -4607,6 +4696,7 @@
+                             }
+                         }
+                         GiveDoubleBattleCommand();
++                        doubleChoiceStep = 0;
+                     } else {
+                         if (commandMenuKind == 10) {
+                             itemPlaces[itemCursor->row + itemCursor->firstRow].count--;
+@@ -4639,15 +4729,6 @@
+                 }
+             } else {
+                 if (IsMenuButtonRepeated(64)) {
+-                    if (doubleChoiceStep == 2 && commandMenuKind == 10) {
+-                        if (!itemPlaces[firstChoiceEntry].count) {
+-                            itemPlaces[firstChoiceEntry].item = firstChoiceAction;
+-                        }
+-                        itemPlaces[firstChoiceEntry].count++;
+-                        if (itemPlaces[firstChoiceEntry].count > 99) {
+-                            itemPlaces[firstChoiceEntry].count = 99;
+-                        }
+-                    }
+                     PlaySoundEffect(4);
+                     battleInputWindow = targetReturnWindow;
+                     pointerNeedsErase = 1;
+@@ -4658,6 +4739,9 @@
+                 }
+             }
+         }
++    }
++    if (!itemWindowState || itemWindowState == 3) {
++        GiveBackFirstItem();
+     }
+ }
+ 
+@@ -4974,6 +5058,7 @@
      DrawSpriteBlocks(blendedBoxes, graphics);
      DrawSpriteBlocks(glowBoxes, graphics);
      DrawSpriteBlocks(blendedShapes, graphics);
@@ -42,7 +219,7 @@
      DrawSpriteBlocks(glowShapes, graphics);
      DrawSpriteBlocks(windowTextureAHalf, graphics);
      DrawSpriteBlocks(fadeBoxes, graphics);
-@@ -4988,6 +5004,7 @@
+@@ -4988,6 +5073,7 @@
      ForgetSpriteBlocks(blendedBoxes);
      ForgetSpriteBlocks(glowBoxes);
      ForgetSpriteBlocks(blendedShapes);
@@ -50,7 +227,7 @@
      ForgetSpriteBlocks(glowShapes);
      ForgetSpriteBlocks(AT(DrawingList *, windowTextureA));
      ForgetSpriteBlocks(windowTextureB);
-@@ -5028,6 +5045,7 @@
+@@ -5028,6 +5114,7 @@
      DrawSpriteBlocks(blendedBoxes, graphics);
      DrawSpriteBlocks(glowBoxes, graphics);
      DrawSpriteBlocks(blendedShapes, graphics);
@@ -58,7 +235,7 @@
      DrawSpriteBlocks(glowShapes, graphics);
      DrawSpriteBlocks(windowTextureLowHalf, graphics);
      DrawSpriteBlocks(fadeBoxes, graphics);
-@@ -5038,6 +5056,7 @@
+@@ -5038,6 +5125,7 @@
      ForgetSpriteBlocks(blendedBoxes);
      ForgetSpriteBlocks(glowBoxes);
      ForgetSpriteBlocks(blendedShapes);

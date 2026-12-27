@@ -135,6 +135,26 @@ extern "C" int check_ask(const int *ask)
         savedVars[ask[1]] = (u8)ask[2];
         return 1;
     }
+    if (ask[0] == 111) {                  /* 111 NUMBER X Y WIDTH HEIGHT: a message of the world map */
+        FRAME { SLOT PsxShortVector frame; } L;
+        if (currentGameMode != 3 || !HasWorldPlayerControl())
+            return 0;
+        L.frame.x = (s16)ask[2];
+        L.frame.y = (s16)ask[3];
+        L.frame.z = (s16)ask[4];
+        L.frame.height = (s16)ask[5];
+        SetWorldMessageFrame(&L.frame);
+        ShowWorldMessage((u8)ask[1]);
+        return 1;
+    }
+    if (ask[0] == 110) {                  /* 110 ENTITY PLACE: the entity's script goes on at that place of the field's */
+        if (currentGameMode != 1 || !fieldState || !fieldScript || fieldState->request)
+            return 0;
+        CloseAllFieldWindows();
+        scriptPlace[ask[1]] = (u16)ask[2];
+        entityWait[ask[1]] = 0;
+        return 1;
+    }
     if (ask[0] >= 100)
         return ask_battle(ask);
     if (currentGameMode != 1 || !fieldState)

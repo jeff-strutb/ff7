@@ -14,6 +14,7 @@
 #include "bindings.h"
 #include "gfx.h"
 #include "host.h"
+#include "language.h"
 #include "menu.h"
 #include "os.h"
 #include "pause.h"
@@ -21,7 +22,7 @@
 
 enum { NOTHING = -1 };
 enum { PAGE_MENU, PAGE_CONTROLS, PAGE_CARD };
-enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_CONTROLS,
+enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_CONTROLS,
        IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
 enum { CARD_SAVE_OVER, CARD_LOAD, CARD_SAVED, CARD_NOT_SAVED, CARD_FOREIGN, CARD_NOT_LOADED };
 enum { GO_UP = 1, GO_RIGHT = 2, GO_DOWN = 4, GO_LEFT = 8 };
@@ -119,20 +120,20 @@ static void page(float w, float h)
 
 static void lay_menu(void)
 {
-    static const struct { const char *name; int column, item[4]; } list[3] = {
-        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING } },
-        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING } },
-        { "Settings", 1, { IT_FULL, IT_MUSIC, IT_SOUND, IT_CONTROLS } }
+    static const struct { const char *name; int column, item[5]; } list[3] = {
+        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING, NOTHING } },
+        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING, NOTHING } },
+        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CONTROLS } }
     };
-    int there[3][4], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
+    int there[3][5], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
     int tall = art_h > art_w * 1.1f, columns = tall ? 1 : 2, lines, fixed;
     float line = art_finger > LINE ? art_finger : LINE, wide, high = 0, y = 0, x;
 
     for (i = 0; i < 3; i++)
-        for (k = 0; k < 4; k++) {
+        for (k = 0; k < 5; k++) {
             int item = list[i].item[k];
             if (item == NOTHING || (title && (item == IT_SAVE || item == IT_TITLE)) || (item == IT_LOAD && !m.quick)
-                || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()))
+                || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && !language_there()))
                 continue;
             there[i][count[i]++] = item;
         }
@@ -251,7 +252,7 @@ static const char *name_of(int item)
 {
     static const char *const name[IT_BIND] = {
         "Resume", "Quick save", "Quick load", "Quit to title", "Quit game", "Full screen", "Music volume", "Sound volume",
-        "Controls", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
+        "Language", "Controls", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
     };
     return item >= IT_BIND ? bind_name(item - IT_BIND) : name[item];
 }
@@ -270,6 +271,8 @@ static const char *value_of(int item)
     switch (item) {
     case IT_FULL:
         return host_is_fullscreen() ? "On" : "Off";
+    case IT_LANGUAGE:
+        return language_wanted() ? "にほんご" : "English";
     case IT_CONTROLS:
         return "...";
     case IT_STICK:
@@ -307,7 +310,7 @@ static void draw_member(float x, float y, const quick_member *q)
         return;
     art_portrait(x, y, q->id);
     x += 100;
-    art_letters(x, y - 2, q->name, sizeof q->name, down ? INK_RED : INK_WHITE);
+    art_letters(x, y - 2, q->name, sizeof q->name, m.info.japanese, down ? INK_RED : INK_WHITE);
     art_sign(x, y + 28, SIGN_LV);
     art_number(x + 30, y + 27, (unsigned)q->level, 2, 0, down ? INK_RED : INK_WHITE);
     art_sign(x, y + 52, SIGN_HP);
@@ -340,7 +343,7 @@ static void draw_card(void)
         for (i = 0; i < 3; i++)
             draw_member(s_page.x + 28, top + 11 + (float)(i * MEMBER), &q->party[i]);
         art_text(x + 18, top + 16, "Place", INK_CYAN);
-        art_letters(x + 18, top + 50, q->place, sizeof q->place, INK_WHITE);
+        art_letters(x + 18, top + 50, q->place, sizeof q->place, q->japanese, INK_WHITE);
         art_text(x + 18, top + 96 + 20, "Time", INK_WHITE);
         art_number(right - 62, top + 96 + 23, hours > 99 ? 99 : hours, 2, 1, INK_WHITE);
         art_colon(right - 40, top + 96 + 25);
@@ -356,14 +359,18 @@ static void draw_card(void)
 
 static void draw_prompt(void)
 {
-    char text[96];
+    char text[160];
     /* the menu button goes back, too: it is named where the controller is what the player holds */
     const char *back = on_pad() && input_pad_there() ? bind_menu_button(input_pad_kind()) : "Escape";
     float y = floorf(s_prompt.y + (s_prompt.h - 26) / 2) + 2;
     art_window(s_prompt);
-    snprintf(text, sizeof text, "Press %s for \"%s\".", touch() ? "a button" : input_pad_there() ? "a key or button" : "a key", bind_name(m.awaiting));
+    const char *press = touch() ? "a button" : input_pad_there() ? "a key or button" : "a key";
+    if (language_wanted())
+        snprintf(text, sizeof text, "「%s」の%sをおしてください。", language_say(bind_name(m.awaiting)), language_say(press));
+    else
+        snprintf(text, sizeof text, "Press %s for \"%s\".", press, bind_name(m.awaiting));
     art_text(s_prompt.x + 18, y, text, INK_WHITE);
-    snprintf(text, sizeof text, "%s: back", back);
+    snprintf(text, sizeof text, language_wanted() ? "%s:もどる" : "%s: back", back);
     art_text(s_prompt.x + s_prompt.w - 18 - art_width(text), y, text, INK_CYAN);
 }
 
@@ -461,6 +468,9 @@ static void choose(int item)
         break;
     case IT_FULL:
         host_fullscreen(!host_is_fullscreen());
+        break;
+    case IT_LANGUAGE:
+        language_want(!language_wanted());
         break;
     case IT_CONTROLS:
         m.page = PAGE_CONTROLS;

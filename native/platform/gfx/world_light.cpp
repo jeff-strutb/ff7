@@ -11,6 +11,7 @@
  *
  * The models of the sea floor (psx/src/world/entity_drawing.c, field_model_lights.c). The same even light, and one
  * from above that gets weaker with the distance. The PC game draws them without light. */
+#include <math.h>
 #include <vector>
 #include "records.h"
 #include "dev.h"

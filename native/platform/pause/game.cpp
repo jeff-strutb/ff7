@@ -8,7 +8,6 @@
 #include "os.h"
 #include "pause.h"
 
-const uint8_t *game_letter_widths = (const uint8_t *)letterWidthTable;
 
 /* The player's colours are in the saved game's data; the title has the game's blue. */
 void game_look(uint32_t window[4])
@@ -63,6 +62,7 @@ static void enter_title(refarg<GraphicsState> graphics_in)
     FreeMovieCamera();
     CloseMovie();
     QuitFieldModule(REF(graphics));
+    scriptModels = 0;                            /* or the next field after a battle goes on with this one's scripts */
     CloseWorldMapFromMenu();
     if (!menu_gone)
         FreeMenuGraphics();

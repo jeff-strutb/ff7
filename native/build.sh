@@ -18,6 +18,7 @@
 #   GEN=0    leave native/src, native/gen and build/native/data as they are
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
+#            and, for the Japanese texts, one of Final Fantasy VII International (Japan)
 #   FF7_DATA your PC game's data folder; the uncensored fields and the list of the faces are made from it
 #   TOOLCHAINS   what a build for another system needs: linux/{sysroot,sdl3}, windows/sdl3
 #            default: ../brally/tools/toolchains
@@ -121,6 +122,24 @@ if [ "${GEN:-1}" = 1 ]; then
     if [ -n "$FF7_DATA" ] && [ -n "$DISC1" ] && changed $S native/tools/psxpictures.py "$DISCS"; then
         echo "build: the pictures the PC release left out, from the discs"
         python3 native/tools/psxpictures.py --pc "$FF7_DATA" --discs "$DISCS" --out $B/data/psx || die "tools/psxpictures.py failed"
+        done_with $S
+    fi
+    # after the uncensored fields: the texts are found by places in their scripts
+    S=$B/japanese_fields.stamp
+    [ -f $B/data/ja/field.bin ] && [ -f $B/data/ja/world.bin ] || rm -f $S
+    if [ -n "$FF7_DATA" ] && [ -n "$(find "$DISCS" -name '*Japan*.bin' 2>/dev/null | head -1)" ] &&
+       changed $S native/tools/japanese_fields.py native/tools/ja_letters.py native/tools/uncensor.py native/tools/psxsound.py $B/data/field $B/data/wm "$DISCS"; then
+        echo "build: the Japanese text of the fields and the world map, from the discs"
+        python3 native/tools/japanese_fields.py --pc "$FF7_DATA" --discs "$DISCS" --out $B/data || die "tools/japanese_fields.py failed"
+        done_with $S
+    fi
+    S=$B/japanese.stamp
+    [ -f $B/data/ja/font.tex ] && [ -f $B/data/ja/words.bin ] && [ -f $B/data/ja/pic/ehelp1.tim ] || rm -f $S
+    if [ -n "$FF7_DATA" ] && [ -n "$(find "$DISCS" -name '*Japan*.bin' 2>/dev/null | head -1)" ] &&
+       changed $S native/tools/japanese.py native/tools/japanese_pictures.py native/tools/ja_letters.py native/tools/psxpictures.py \
+               native/tools/psxsound.py native/config/japanese "$DISCS"; then
+        echo "build: the Japanese letters, words and pictures, from the discs"
+        python3 native/tools/japanese.py --pc "$FF7_DATA" --discs "$DISCS" --out $B/data/ja || die "tools/japanese.py failed"
         done_with $S
     fi
 fi

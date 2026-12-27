@@ -20,7 +20,6 @@ int  input_pad_there(void);
 int  input_pad_kind(void);                       /* host.h's kind of the controller used last */
 
 /* ---- game.cpp: the game's own records ---- */
-extern const uint8_t *game_letter_widths;        /* three bits of room before a letter, five of its width */
 void game_look(uint32_t window[4]);              /* the window's colours: upper left, lower left, upper right, lower right */
 int  game_volume(int effects);                   /* 0 to 100 */
 void game_set_volume(int effects, int percent);

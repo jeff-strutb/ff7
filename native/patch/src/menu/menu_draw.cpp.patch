@@ -1,12 +1,70 @@
 --- a/src/menu/menu_draw.cpp
 +++ b/src/menu/menu_draw.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "language.h"
 +#include "darken.h"
  
  /* WHAT IT DOES: Does nothing with the number it is given; purpose not known.
   * HOW: It is empty.
-@@ -1078,67 +1079,70 @@
+@@ -184,7 +186,13 @@
+         }
+         L.thisFontList = AT(DrawingList *, fontTextureA);
+     }
+-    if (usesMenuFont) {
++    if (language_japanese) {
++        L.thisFontList = AT(DrawingList *, fontTextureA);
++        L.drawnWidth = (int)((usesMenuFont ? 20 : 24) * language_narrow + 0.5f);
++    }
++    if (language_narrow != 1) {
++        xArg += (int)((float)(letterWidths[A.letter + L.fontPart] >> 5) * (usesMenuFont ? 1.6666666f : 2.0f) * language_narrow);
++    } else if (usesMenuFont) {
+         xArg += (int)(int)(long long)(((float)(letterWidths[A.letter + L.fontPart] >> 5) * 1.6666666f));
+     } else {
+         xArg = (letterWidths[A.letter + L.fontPart] >> 5) * 2 + xArg;
+@@ -194,6 +202,7 @@
+         L.textureTop = (float)L.cellY * 0.00390625f;
+         L.theTextureWidth = L.cellWidth * 0.00390625f;
+         L.textureHeightNow = 0.09375f;
++        language_letter(A.letter + L.fontPart, &L.ownLeftU, &L.textureTop, &L.theTextureWidth, &L.textureHeightNow);
+         L.letterUpperLeft = L.thisFontList->currentVertices;
+         L.letterUpperLeft->x = (float)xArg;
+         L.letterUpperLeft->y = (float)yArg;
+@@ -233,7 +242,9 @@
+         *L.thisFontList->currentPalette = (colourArg & 0xff) * 2;
+         L.thisFontList->lastPalette = colourArg * 2;
+     }
+-    if (usesMenuFont) {
++    if (language_narrow != 1) {
++        xArg += (int)((float)(letterWidths[A.letter + L.fontPart] & 0x1f) * (usesMenuFont ? 1.6666666f : 2.0f) * language_narrow);
++    } else if (usesMenuFont) {
+         xArg += (int)(int)(long long)(((float)(letterWidths[A.letter + L.fontPart] & 0x1f) * 1.6666666f));
+     } else {
+         xArg = (letterWidths[A.letter + L.fontPart] & 0x1f) * 2 + xArg;
+@@ -274,6 +285,22 @@
+             }
+         }
+     }
++}
++
++/* the port: a Japanese text that is wider than its place gets narrower letters. Gives the width it is drawn with. */
++float language_narrow = 1;
++
++int DrawFittedText(int x, int y, char *text, int room, int colour, int depth)
++{
++    int width = GetTextWidth(text);
++
++    if (language_japanese && width > room) {
++        language_narrow = (float)room / (float)width;
++        width = room;
++    }
++    DrawMenuText(x, y, text, colour, depth);
++    language_narrow = 1;
++    return width;
+ }
+ 
+ /* WHAT IT DOES: Draws one sign of the small letters on the 640 by 480 screen.
+@@ -1078,67 +1105,70 @@
          SLOT int depth;
      } L;
  
@@ -95,7 +153,18 @@
                  L.lowerCornerD->specular = -0x1000000;
              }
          } else {
-@@ -3250,69 +3254,72 @@
+@@ -1226,6 +1256,10 @@
+ /* @implements 0x006EDDBB ff7 DrawMenuSprite */
+ void DrawMenuSprite(int xArg, int yArg, int pictureX, int pictureY, int width, int height, int colourArg, int glows, int unusedValue, int depth)
+ {
++    if (language_japanese && !pictureX && pictureY == 16 && width == 40 && height == 16) {    /* the port: the picture says "MP needed" */
++        DrawFittedText(xArg, yArg + 7, language_words("MP needed", ""), 80, 7, depth);
++        return;
++    }
+     FRAME {
+         SLOT ref<ScreenVertex> onePartFourLowerRight;
+         SLOT ref<ScreenVertex> myPartFourUpperRight;
+@@ -3250,69 +3284,72 @@
          SLOT int depth;
      } L;
  

@@ -46,6 +46,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/audio/` | the PlayStation's sound: its driver and sound chip written anew, music, effects, a film's track | `include/snd.h` |
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
+| `platform/text/` | the two languages, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
 | `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
@@ -90,6 +91,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | Music, sound effects, films | PlayStation (USA), as they are on the discs |
 | Eyes, mouths, the swirl, darkening, the light of the world map and more that the PC release lost | PlayStation: `ORIGINAL_BUGS.md`, Lost between the releases |
 | The stamp for 100 points on the snowboard | PlayStation (Japan) |
+| Japanese text | PlayStation: Final Fantasy VII International (Japan) |
 | What the PC release censored | put back: `config/script/uncensored.txt` lists every changed message and its source |
 
 - `tools/psxsound.py` and `tools/psxmovies.py` copy sound and films off the discs byte for byte, to
@@ -99,6 +101,10 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   and five fields Vincent's own moves.
 - `tools/psxpictures.py` takes the pictures of eyes and mouths off the disc and lists which model has which, and takes
   the stamp from a Japanese disc in the same folder. Without that disc the snowboard shows what the USA release shows.
+- `tools/japanese_fields.py` takes the Japanese text of the fields, the world map and the lessons in the menu off a disc
+  of Final Fantasy VII International, to `build/native/data/ja`. The scripts stay the PC's. Every text and window is
+  listed by the place of the PC instruction that shows it, so the language can change while a message is open.
+- `tools/japanese.py` takes the letters, words and pictures with words off that disc, to the same folder: `LANGUAGE.md`.
 - **The files in that folder take the place of the ones in the game's data folder** (`FF7_MADE` names
   another folder). `package_app.sh` puts both in the program.
 
@@ -127,8 +133,8 @@ FF7_DATA=... FF7_CHECK=script.txt build/native/null-metal/ff7
 ```
 
 `include/check.h` lists the script's commands: keys, pictures, a field, battle, menu or small game
-asked for by number, an action in a battle, a wait. `FF7_CHECK_WAV=FILE` writes the sound,
-`FF7_CHECK_TEX=DIR` the textures. `FF7_HEAP=1` puts a fence behind every block of the game's heap,
+asked for by number, an action in a battle, a wait, the language, the message windows as text.
+`FF7_CHECK_WAV=FILE` writes the sound, `FF7_CHECK_TEX=DIR` the textures. `FF7_HEAP=1` puts a fence behind every block of the game's heap,
 `FF7_HEAP=2` in front of it.
 
 For the motorcycle chase: `FF7_CHASE=FILE` writes what every step has done, `FF7_CHASE_SHOWN=FILE` where the camera and the

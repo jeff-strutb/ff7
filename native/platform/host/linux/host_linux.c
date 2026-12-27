@@ -354,9 +354,14 @@ static void translate(const SDL_Event *ev)
         }
         break;
     case SDL_EVENT_TEXT_INPUT:
-        for (i = 0; ev->text.text[i]; i++) {
-            unsigned char c = (unsigned char)ev->text.text[i];
-            if (c >= 0x20 && c < 0x7F)    /* ASCII only, as the other hosts */
+        for (i = 0; ev->text.text[i];) {
+            const unsigned char *t = (const unsigned char *)ev->text.text + i;
+            int c = t[0], n = c < 0xC0 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4, k;
+            c = n == 1 ? c : c & 0x7F >> n;
+            for (k = 1; k < n && (t[k] & 0xC0) == 0x80; k++)
+                c = c << 6 | (t[k] & 63);
+            i += k;
+            if (k == n && hostc_writes(c))
                 hostc_char(c);
         }
         break;

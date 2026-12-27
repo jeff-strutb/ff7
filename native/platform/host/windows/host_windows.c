@@ -302,7 +302,7 @@ static LRESULT CALLBACK wnd_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         key_event(wp, lp, 0);
         return 0;
     case WM_CHAR:
-        if (!(lp & (1 << 30)) && wp < 0x7F && (wp >= 0x20 || wp == 0x0D || wp == 0x08 || wp == 0x1B))
+        if (!(lp & (1 << 30)) && (hostc_writes((int)wp) || wp == 0x0D || wp == 0x08 || wp == 0x1B))
             hostc_char((int)wp);
         return 0;
     case WM_SYSCHAR:

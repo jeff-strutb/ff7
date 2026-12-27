@@ -22,6 +22,8 @@
 #include "../touch/touch.h"
 
 extern "C" void film_hold(int on);        /* movie/movie_seam.cpp */
+#include "language.h"
+#include "typing.h"
 extern "C" void quick_round(void);        /* quick.cpp: a load that waits for the top of a round */
 
 /* ---- the game's sixteen buttons ------------------------------------------------------------------- */
@@ -497,6 +499,8 @@ static void watch_full_screen(void)
     s_was = now;
 }
 
+static int s_pad_key;                     /* the last key that went down is on the number pad */
+
 /* The pause menu's keys never come here. */
 void ff7_event(const host_event *e)
 {
@@ -504,6 +508,13 @@ void ff7_event(const host_event *e)
     int again, mine;
     switch (e->type) {
     case HOST_EV_KEY:
+        if (e->down) {
+            s_pad_key = (e->scan >= 71 && e->scan <= 83) || e->scan == 55 || e->scan == 156 || e->scan == 181;
+            if (e->scan == 28 && !pause_is_open() && typing_return_ends())
+                s_mute[28] = 1;                        /* the end of the name, and nothing more until it is let go */
+            if (e->scan == 15 && !pause_is_open())
+                typing_character(9);
+        }
         mine = note_key(e, &again);
         if (pause_is_open()) {
             if (e->down ? !again : 1)
@@ -520,7 +531,11 @@ void ff7_event(const host_event *e)
         }
         break;
     case HOST_EV_CHAR:
-        if (!os_vk(17) && e->ch != 27 && !pause_is_open())    /* with Ctrl Windows gives a control code, which the game ignores */
+        if (os_vk(17) || e->ch == 27 || pause_is_open())       /* with Ctrl Windows gives a control code, which the game ignores */
+            break;
+        if (e->ch != 13 ? !s_pad_key : s_mute[28])             /* (the number pad works the game while a name is typed, too) */
+            typing_character(e->ch);
+        if (e->ch < 127)
             to_game(app, WM_CHAR_, e->ch);
         break;
     case HOST_EV_TEXT:
@@ -602,6 +617,7 @@ int ff7_PeekMessageA(crt_ptr, int, int, int, int)
     quick_round();
     ff7_pump();
     pause_round();
+    language_round();
     return 0;
 }
 

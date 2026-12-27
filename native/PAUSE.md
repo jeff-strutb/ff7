@@ -16,6 +16,7 @@ they were. What is held as it closes counts for the game only after it has been 
 | | Quit game | Not on systems where programs do not end themselves. |
 | Settings | Full screen | Not on phones. |
 | | Music volume, Sound volume | The same two as in the game's Config. |
+| | Language | English or にほんご, at once. Only where the program has the Japanese texts: `LANGUAGE.md`. |
 | | Controls | A page of its own. On a phone it is there while a controller is connected. |
 
 Both ways to leave want to be chosen twice: "Sure?" stands at the right after the first time.
@@ -77,7 +78,7 @@ The game itself reads the third set, which it leaves empty. Each of its buttons 
 and `input.cpp` holds those down. All that presses a button of the game goes through one function, `pad_press`
 (`platform/os/actions.h`): the keyboard, the controllers, and controls on the glass once there are any.
 
-While a name is typed, the letters are only letters.
+While a name is typed, the letters are only letters: `LANGUAGE.md`, Typing a name.
 
 ## How it is made
 

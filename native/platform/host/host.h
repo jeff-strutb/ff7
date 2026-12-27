@@ -104,7 +104,7 @@ const void *host_asset(const char *name, size_t *n);
 enum {
     HOST_EV_NONE,
     HOST_EV_KEY,          /* vk (Win32 virtual key), down, scan (DirectInput DIK) */
-    HOST_EV_CHAR,         /* ch */
+    HOST_EV_CHAR,         /* ch: what a real keyboard writes (Unicode), 8, 13 or 27 */
     HOST_EV_FOCUS,        /* down: 1 gained, 0 lost (every held key has gone up first) */
     HOST_EV_CLOSE,        /* the player asked to quit; the window stays until the game ends */
     HOST_EV_TOUCH,        /* a finger: id (its own while it is down), phase, x, y */
@@ -160,8 +160,8 @@ void host_cursor(int on);
  * be NULL */
 int  host_touch(float *scale, int inset[4]);
 /* the system's keyboard on the screen: shown (or shown again), or put away. While it is there what is
- * typed comes as HOST_EV_TEXT, from a real keyboard too, and not as keys. Nothing where there is no
- * touch */
+ * typed comes as HOST_EV_TEXT, from a real keyboard too, and not as keys. 2: one with Japanese letters will do, 1: only
+ * one with Latin letters. Nothing where there is no touch */
 void host_text(int on);
 /* a message the player must answer; before the window is open too */
 void host_message_box(const char *text, const char *caption);
