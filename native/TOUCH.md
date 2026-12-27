@@ -14,8 +14,8 @@ option.
 5. A controller that is used puts the controls away, and the first touch brings them back. Buttons are listed and
    changed in the pause menu only while a controller is connected.
 
-The controls stay inside the safe part of the window, sideways and upright. Nothing is smaller than 44 points to
-the finger.
+On a telephone and a tablet the game is played sideways only, either way round. The controls stay inside the safe part
+of the window. Nothing is smaller than 44 points to the finger.
 
 ## Everywhere
 

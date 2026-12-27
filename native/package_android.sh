@@ -117,7 +117,7 @@ cat > "$D/AndroidManifest.xml" <<EOF
         android:dataExtractionRules="@xml/extraction" android:enableOnBackInvokedCallback="false"
         android:theme="@style/Game" $ICONKEY>
         <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
-            android:screenOrientation="fullUser" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
+            android:screenOrientation="userLandscape" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
             android:configChanges="mcc|mnc|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale|colorMode">
             <meta-data android:name="android.app.lib_name" android:value="ff7"/>
             <intent-filter>

@@ -227,7 +227,7 @@ void host_text(int on)
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 /* a finger at an edge is the game's first: the system's gesture takes a second one */
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeAll; }
-- (UIInterfaceOrientationMask)supportedInterfaceOrientations { return UIInterfaceOrientationMaskAll; }
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations { return UIInterfaceOrientationMaskLandscape; }
 - (BOOL)canBecomeFirstResponder { return YES; }
 
 /* The pictures are the game thread's. The link only asks the system for the display's full rate, which

@@ -66,7 +66,7 @@ sdk() { xcrun -sdk $IOS_SDK "$1"; }
 SDKV=$(sdk --show-sdk-version); SDKB=$(sdk --show-sdk-build-version)
 XCV=$(xcodebuild -version | awk '/^Xcode/ { split($2, v, "."); printf "%02d%d%d", v[1], v[2], v[3] }')
 XCB=$(xcodebuild -version | awk '/^Build/ { print $3 }')
-TURNS="<string>UIInterfaceOrientationLandscapeRight</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationPortrait</string>"
+TURNS="<string>UIInterfaceOrientationLandscapeRight</string><string>UIInterfaceOrientationLandscapeLeft</string>"
 cat > "$APP/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -88,8 +88,8 @@ cat > "$APP/Info.plist" <<EOF
     <key>UILaunchScreen</key><dict/>
     <key>UIStatusBarHidden</key><true/>
     <key>UISupportedInterfaceOrientations</key><array>$TURNS</array>
-    <key>UISupportedInterfaceOrientations~ipad</key>
-    <array>$TURNS<string>UIInterfaceOrientationPortraitUpsideDown</string></array>
+    <key>UISupportedInterfaceOrientations~ipad</key><array>$TURNS</array>
+    <key>UIRequiresFullScreen</key><true/>
     <key>UIApplicationSceneManifest</key>
     <dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/>
