@@ -224,8 +224,7 @@ int host_window_open(const char *title)
         if (d > 0 && d != 1)
             SDL_SetWindowSize(s_win, (int)(w / d + 0.5f), (int)(h / d + 0.5f));
     }
-    {   /* the window's icon: icon.png beside the game, which build.sh takes from the player's
-           own ff7.exe */
+    {   /* the window's icon: icon.png beside the game */
         char png[1100];
         SDL_Surface *ic;
         snprintf(png, sizeof png, "%s/icon.png", host_resource_dir());

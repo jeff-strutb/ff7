@@ -1,7 +1,6 @@
 /* game.rc: what the Windows build says about itself: its icon, its name and version, and a
  * manifest (no elevation, true pixels on every monitor, UTF-8 paths). game_rc.h, written by
- * game_rc.sh, has the version, and the icon when the build could take one from the player's
- * own ff7.exe. */
+ * game_rc.sh, has the version, and the icon, native/icon/windows.ico. */
 #include <windows.h>
 #include "game_rc.h"
 

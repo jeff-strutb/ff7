@@ -144,10 +144,17 @@ native/build.sh
 
 `HOST` is macos, ios, android, linux, windows or null; `RENDER` is metal, vulkan, d3d or null. The output goes to
 `build/native/$HOST-$RENDER`. `package_app.sh`, `package_ios.sh` and `package_android.sh` make what is installed.
+`ARCH` is arm64 or x86_64, for macOS, Linux and Android. The icon is `native/icon`.
 `FF7_D3D=11` takes Direct3D 11 where 12 is there. `FF7_SILENT=1` runs without sound.
 
 On Linux and Windows the program runs from its folder: the game's `data` folder beside it, or `FF7_DATA`, and
 `build/native/data` as `FF7_MADE`. The Linux window is an X11 one; a Wayland desktop shows it through XWayland.
+
+For those who only want to play there is [Final Fantasy VII Builder](../builder/README.md), an app that makes the game from
+the player's own discs without a compiler. For it the game is compiled with none of its data in it (`BARE=1`, and `--bare` for
+the three package scripts): the data of `ff7.exe` is then the file `data/program.bin`, read at the start
+(`platform/os/data.cpp`). The Builder's converter writes in C what `tools/*.py` write here; whoever changes one of those
+changes it too, and `builder/tools/compare.sh` compares the two.
 
 ## Checks
 

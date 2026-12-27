@@ -10,21 +10,27 @@
 #            (d3d is Direct3D 12, with 11 behind it)
 #   IOS_SDK  iphonesimulator | iphoneos       default: iphonesimulator. A device's build goes to
 #            ios-device-$RENDER
+#   ARCH     arm64 | x86_64, for macOS, Linux and Android        default: this machine's; arm64 for Android, and
+#            x86_64 for Linux from another system. A build for the other one goes to $HOST-$RENDER-$ARCH
+#   BARE=1   with none of the game's data in it, for the builder (builder/): it reads data/program.bin, which is
+#            native/gen/data.bin, when it starts. Goes to a folder of its own, ...-bare
 #   ANDROID_NDK_HOME   the Android NDK        default: Homebrew's, else the newest of the SDK's
 #   JOBS     compile jobs at once             default: ninja's own choice
 #   FF7_REF_CHECK=1   every pointer that goes into a record is checked (include/ref.h)
 #   CFLAGS, LDFLAGS   added at the end of each command
 #   VERSION  the Windows build's version      default: 1.0
 #   GEN=0    leave native/src, native/gen and build/native/data as they are
+#   LOCK=0   with GEN=0: beside other builds, each of another kind (builder/build.sh makes all of them at once)
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
 #            and, for the Japanese texts, one of Final Fantasy VII International (Japan)
 #   FF7_DATA your PC game's data folder; the uncensored fields and the list of the faces are made from it
-#   TOOLCHAINS   what a build for another system needs: linux/{sysroot,sdl3}, windows/sdl3
+#   TOOLCHAINS   what a build for another system needs: linux/{sysroot,sdl3}, windows/sdl3, and for Linux on ARM
+#            linux/{sysroot-arm64,sdl3-arm64}
 #            default: ../brally/tools/toolchains
 #
 # First the parts made from the player's own copy, when what they are made from has changed: the
-# core (tools/nativize), the game's data (tools/datalift.py, from orig/ff7.exe) and the icon. Then
+# core (tools/nativize) and the game's data (tools/datalift.py, from orig/ff7.exe). Then
 # a build file is written, for ninja or, without it, make, and run; it follows every header.
 set -e
 cd "$(dirname "$0")/.."
@@ -61,14 +67,30 @@ esac
 case $SYS in macos|ios) [ $HERE = macos ] || die "a $HOST build needs a Mac" ;; esac
 [ $SYS != ios ] || [ $RENDER != vulkan ] || die "RENDER=vulkan is not for iOS"
 IOS_SDK=${IOS_SDK:-iphonesimulator}
-OUT=$B/$HOST-$RENDER${TAG:+-$TAG}
-[ $HOST-$IOS_SDK != ios-iphoneos ] || OUT=$B/ios-device-$RENDER${TAG:+-$TAG}
+case "$(uname -m)" in arm64|aarch64) MINE=arm64 ;; *) MINE=x86_64 ;; esac
+case $SYS in
+    ios|android) MINE=arm64 ;;
+    windows) MINE=x86_64 ;;
+    linux) [ $HERE = linux ] || MINE=x86_64 ;;
+esac
+ARCH=${ARCH:-$MINE}
+case $SYS-$ARCH in
+    macos-arm64|macos-x86_64|linux-arm64|linux-x86_64|android-arm64|android-x86_64|ios-arm64|windows-x86_64|null-*) ;;
+    *) die "ARCH=$ARCH is not one for $HOST" ;;
+esac
+OUT=$HOST-$RENDER
+[ $HOST-$IOS_SDK != ios-iphoneos ] || OUT=ios-device-$RENDER
+[ $ARCH = $MINE ] || OUT=$OUT-$ARCH
+[ "${BARE:-0}" != 1 ] || OUT=$OUT-bare
+OUT=$B/$OUT${TAG:+-$TAG}
 DISCS=${DISCS:-reference/psx}
 TC=${TOOLCHAINS:-$ROOT/../brally/tools/toolchains}
 mkdir -p "$OUT/obj"
 # one build at a time: they share native/src, native/gen and the lists behind them
-. native/tools/lock.sh
-lock "$B/lock"
+if [ "${LOCK:-1}" = 1 ] || [ "${GEN:-1}" = 1 ]; then
+    . native/tools/lock.sh
+    lock "$B/lock"
+fi
 
 # ---- what is made from the player's copy -------------------------------------------------------
 # changed STAMP PATH...: something under the paths is newer than STAMP, or has come or gone
@@ -143,19 +165,18 @@ if [ "${GEN:-1}" = 1 ]; then
         done_with $S
     fi
 fi
-if [ -f orig/ff7.exe ] && { [ ! -f $B/icon/game.ico ] || [ orig/ff7.exe -nt $B/icon/game.ico ]; }; then
-    python3 $P/host/icon.py orig/ff7.exe $B/icon || echo "build: no icon" >&2
-fi
 
 # ---- the compiler and the system's libraries ------------------------------------------------------
 CC=${CC:-clang}
 OPT="-O2 -g -fsigned-char -fno-strict-aliasing -fwrapv -ffp-contract=off"
 [ "${FF7_REF_CHECK:-0}" = 1 ] && OPT="$OPT -DFF7_REF_CHECK"
+# (it is given away: no file is named by where it is on this machine)
+[ "${BARE:-0}" != 1 ] || OPT="$OPT -DFF7_BARE -ffile-prefix-map=$ROOT=."
 INC="-I$P/include -I$P/host -I$P/render -Inative/include"
 EXE='' BIN='' HOSTFLAGS='' PLATFLAGS='' LIBS='' CXXTARGET='' TARGET_C=''
 case $SYS in
 macos)
-    TARGET=-mmacosx-version-min=12.0
+    TARGET="-arch $ARCH -mmacosx-version-min=12.0"
     LINK="$CC $TARGET --driver-mode=g++"
     OSDIRS="posix macos"
     LIBS="-framework Foundation"
@@ -177,7 +198,7 @@ ios)
     LIBS="$LIBS -framework AVFoundation -framework GameController -framework CoreHaptics"
     ;;
 android)
-    # the NDK's clang, for Android 8 (API 26) and later on 64-bit ARM
+    # the NDK's clang, for Android 8 (API 26) and later
     OSDIRS="posix android"
     NDK=${ANDROID_NDK_HOME:-}
     if [ -z "$NDK" ]; then
@@ -190,7 +211,8 @@ android)
     fi
     [ -d "$NDK/toolchains/llvm/prebuilt" ] || die "no Android NDK (ANDROID_NDK_HOME)"
     for CC in "$NDK"/toolchains/llvm/prebuilt/*/bin/clang; do :; done
-    TARGET="--target=aarch64-linux-android26 -fPIC -fvisibility=hidden -fno-math-errno"
+    case $ARCH in arm64) TARGET=aarch64 ;; *) TARGET=$ARCH ;; esac
+    TARGET="--target=$TARGET-linux-android26 -fPIC -fvisibility=hidden -fno-math-errno"
     BIN=libff7.so
     # the system loads it as a library, on phones with pages of 16 KB too; the files in the package are
     # found by host/android/apk.c
@@ -206,16 +228,18 @@ linux)
         TARGET="-fno-pie"
         LINK="$CC --driver-mode=g++"
         SDL=${SDL3:-$TC/linux/sdl3}
-        case $(uname -m) in x86_64) TARGET="$TARGET -march=x86-64-v2" ;; esac
+        [ $ARCH = $MINE ] || die "a Linux build for the other processor is made on a Mac"
     else
         LLD=${LD_LLD:-$(command -v ld.lld || echo /opt/homebrew/opt/lld/bin/ld.lld)}
-        SYSROOT=${LINUX_SYSROOT:-$TC/linux/sysroot}
+        case $ARCH in arm64) CPU=aarch64 OF=-arm64 ;; *) CPU=x86_64 OF='' ;; esac
+        SYSROOT=${LINUX_SYSROOT:-$TC/linux/sysroot$OF}
         [ -d "$SYSROOT/usr/include" ] || die "no Linux sysroot at $SYSROOT"
         [ -x "$LLD" ] || die "no ld.lld (LLVM's linker) for a Linux build"
-        TARGET="--target=x86_64-linux-gnu --sysroot=$SYSROOT -fno-pie -march=x86-64-v2"
-        LINK="$CC --target=x86_64-linux-gnu --sysroot=$SYSROOT --driver-mode=g++ --ld-path=$LLD"
-        SDL=${SDL3:-$TC/linux/sdl3}
+        TARGET="--target=$CPU-linux-gnu --sysroot=$SYSROOT -fno-pie"
+        LINK="$CC --target=$CPU-linux-gnu --sysroot=$SYSROOT --driver-mode=g++ --ld-path=$LLD"
+        SDL=${SDL3:-$TC/linux/sdl3$OF}
     fi
+    [ $ARCH != x86_64 ] || TARGET="$TARGET -march=x86-64-v2"
     TARGET="$TARGET -fno-math-errno"
     LINK="$LINK -no-pie"
     if [ $HOST = linux ]; then
@@ -260,7 +284,7 @@ vulkan)
     # the headers alone: the loader is opened at run time
     if [ $SYS = android ]; then
         :                                 # (the NDK has them)
-    elif [ $SYS != linux ] || [ -n "$VULKAN_SDK" ]; then
+    elif [ $SYS != linux ] || [ -n "$VULKAN_SDK" ] || [ $ARCH != $MINE ]; then      # (those of the ARM sysroot are too old)
         VKH=${VULKAN_SDK:-$(brew --prefix vulkan-headers 2>/dev/null)}/include
         [ -f "$VKH/vulkan/vulkan.h" ] || die "no Vulkan headers (VULKAN_SDK)"
         # by themselves: the folder may hold this machine's other headers, which are not the target's
@@ -293,6 +317,7 @@ PCH_CMD="$CC $COREFLAGS"
 CORE_CMD="$CC $COREFLAGS -include-pch $PCH"
 GENC_CMD="$CC $TARGET $TARGET_C $OPT -std=gnu11 -w $GAME"
 S_CMD="$CC $TARGET $GAME"
+[ "${BARE:-0}" != 1 ] || S_CMD="$S_CMD -DFF7_BARE"
 
 # ---- the sources: a command's name, the source, the object ------------------------------------------
 # another system's folders, and files named for one (dec_win.c), are left out wherever they are
@@ -344,7 +369,7 @@ cmp -s "$OUT/objects.new" "$OUT/objects.txt" || cp "$OUT/objects.new" "$OUT/obje
 rm -f "$OUT/objects.new"
 
 # ---- the build file ------------------------------------------------------------------------------
-ICO=''; [ ! -f $B/icon/game.ico ] || ICO=$B/icon/game.ico
+ICO=native/icon/windows.ico
 RC="VERSION=${VERSION:-1.0} $P/host/windows/game_rc.sh"
 RCDEPS="$P/host/windows/game_rc.sh $P/host/windows/game.rc $P/host/windows/game.manifest $ICO"
 BIN=$OUT/${BIN:-ff7$EXE}
@@ -392,5 +417,5 @@ else
     make -f "$F" -j"${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}" "$@"
 fi
 
-if [ $HOST = linux ] && [ -f $B/icon/icon.png ]; then cp $B/icon/icon.png "$OUT/icon.png"; fi
+[ $HOST != linux ] || cp native/icon/linux.png "$OUT/icon.png"
 [ ! -f "$BIN" ] || echo "build: $BIN"

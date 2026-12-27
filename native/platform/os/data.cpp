@@ -3,6 +3,7 @@
 #include "ref.h"
 #include "os.h"
 #include "quick_io.h"
+#include <stdio.h>
 #include <string.h>
 
 /* gen/data.S. The cleared object starts at the page that holds its first name. */
@@ -25,6 +26,20 @@ extern "C" uint32_t ff7_data_where(const void *p)
     if (n >= c + (ff7_data_split - page) && n - c < DATA_END - page) return page + (uint32_t)(n - c);
     return 0;
 }
+
+#ifdef FF7_BARE
+extern "C" int ff7_data_read(const char *path)
+{
+    size_t want = ff7_data_split - DATA_AT, n = 0;
+    FILE *f = fopen(path, "rb");
+    if (f) {
+        n = fread(ff7_data, 1, want, f);
+        if (fgetc(f) != EOF) n = 0;
+        fclose(f);
+    }
+    return n == want;
+}
+#endif
 
 static void store(uint32_t at, int bits)
 {

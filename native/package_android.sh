@@ -1,18 +1,21 @@
 #!/bin/sh
-# Makes FinalFantasyVII.apk, for Android 8 and later on 64-bit ARM: the game (native/build.sh, Vulkan) with
+# Makes FinalFantasyVII.apk, for Android 8 and later on 64-bit ARM (or x86-64): the game (native/build.sh, Vulkan) with
 # the player's own data in it, as package_app.sh does for the Mac.
 #
 #   native/package_android.sh --data DIR [--made DIR] [--no-build]
+#   native/package_android.sh --bare [--no-build]
 #
 #   --data, --made, --no-build   as for package_app.sh
+#   --bare         without any of the game's data and not signed, for the builder (builder/)
 #   env: VERSION=1.0  VERSION_CODE=1    the version the app says it is
 #        ANDROID_HOME      the SDK: build-tools and a platform, 35 or later
 #        ANDROID_NDK_HOME  the NDK, as for build.sh
 #        ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS   the key that signs it (default: one made
 #                          here for this folder; an app is updated only by one with the same key)
+#        ARCH=arm64        or x86_64, the processor; as for build.sh
 #        TAG               as for build.sh
 #
-#   build/native/android-vulkan/FinalFantasyVII.apk
+#   build/native/android-vulkan/FinalFantasyVII.apk      (-x86_64 and -bare after the folder's name, for those)
 #
 # The data is stored in it as it is, under assets/data, and the game reads it from there
 # (platform/host/android/apk.c): nothing is unpacked on the phone. The app has no Java of its own.
@@ -27,16 +30,26 @@ die() { echo "package_android: $*" >&2; exit 1; }
 
 DATA=$FF7_DATA
 MADE=build/native/data
-BUILD=1
+BUILD=1 BARE=0
 while [ $# -gt 0 ]; do
     case $1 in
         --data) [ $# -gt 1 ] || die "--data needs a folder"; DATA=$2; shift 2 ;;
         --made) [ $# -gt 1 ] || die "--made needs a folder"; MADE=$(full "$2"); shift 2 ;;
+        --bare) BARE=1; shift ;;
         --no-build) BUILD=0; shift ;;
         *) die "unknown argument $1" ;;
     esac
 done
+export BARE
 data_check
+ARCH=${ARCH:-arm64} KIND=
+case $ARCH in
+    arm64) ABI=arm64-v8a ;;
+    x86_64) ABI=x86_64 KIND=-x86_64 ;;
+    *) die "ARCH is arm64 or x86_64, not $ARCH" ;;
+esac
+export ARCH
+[ $BARE = 0 ] || KIND=$KIND-bare
 SDK=
 for d in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/homebrew/share/android-commandlinetools; do
     [ -n "$d" ] || continue
@@ -46,37 +59,30 @@ for d in "$ANDROID_HOME" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/ho
 done
 [ -n "$SDK" ] || die "no Android SDK with build-tools and a platform, 35 or later (ANDROID_HOME)"
 
-
-OUT=build/native/android-vulkan${TAG:+-$TAG}
+OUT=build/native/android-vulkan$KIND${TAG:+-$TAG}
 APK=$OUT/FinalFantasyVII.apk
 [ $BUILD = 0 ] || HOST=android RENDER=vulkan native/build.sh
 [ -f $OUT/libff7.so ] || die "$OUT/libff7.so is not there (run without --no-build)"
 
 D=$OUT/apk
 rm -rf "$D" "$APK" "$OUT/unsigned.apk"
-mkdir -p "$D/lib/arm64-v8a" "$D/res/values" "$D/res/values-v28" "$D/res/values-v30" "$D/res/xml"
-cp $OUT/libff7.so "$D/lib/arm64-v8a/libff7.so"
+mkdir -p "$D/lib/$ABI" "$D/res/values" "$D/res/values-v28" "$D/res/values-v30" "$D/res/xml"
+cp $OUT/libff7.so "$D/lib/$ABI/libff7.so"
 STRIP=$(ls "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-strip \
     /opt/homebrew/share/android-ndk/toolchains/llvm/prebuilt/*/bin/llvm-strip \
     /usr/local/share/android-ndk/toolchains/llvm/prebuilt/*/bin/llvm-strip \
     "$SDK"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-strip 2>/dev/null | head -1) || true
 [ -x "$STRIP" ] || die "no Android NDK (ANDROID_NDK_HOME)"
-"$STRIP" --strip-unneeded "$D/lib/arm64-v8a/libff7.so"
-icon_make
-ICONKEY=
-if [ -f build/native/icon/game.iconset/icon_512x512.png ]; then
-    # an adaptive icon: the launcher shows the middle 72 of its 108 units, cut to its own shape, a circle
-    # on many: the picture's corners, where the letters are, are just inside it
-    mkdir -p "$D/res/drawable-nodpi" "$D/res/mipmap-anydpi"
-    cp build/native/icon/game.iconset/icon_512x512.png "$D/res/drawable-nodpi/picture.png"
-    cat > "$D/res/mipmap-anydpi/icon.xml" <<'EOF'
+"$STRIP" --strip-unneeded "$D/lib/$ABI/libff7.so"
+# an adaptive icon: the launcher shows the middle 72 of its 108 units, cut to its own shape
+mkdir -p "$D/res/drawable-nodpi" "$D/res/mipmap-anydpi"
+cp native/icon/icon.png "$D/res/drawable-nodpi/picture.png"
+cat > "$D/res/mipmap-anydpi/icon.xml" <<'EOF'
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background><color android:color="#FFFFFF"/></background>
-    <foreground><inset android:drawable="@drawable/picture" android:inset="25%"/></foreground>
+    <foreground><inset android:drawable="@drawable/picture" android:inset="16.67%"/></foreground>
 </adaptive-icon>
 EOF
-    ICONKEY='android:icon="@mipmap/icon"'
-fi
 # the whole screen, the part beside the camera too (28: at the short sides, 30: at any)
 theme() {
     cat > "$D/res/$1/style.xml" <<EOF
@@ -115,7 +121,7 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <application android:label="Final Fantasy VII" android:hasCode="false" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:fullBackupContent="@xml/backup"
         android:dataExtractionRules="@xml/extraction" android:enableOnBackInvokedCallback="false"
-        android:theme="@style/Game" $ICONKEY>
+        android:theme="@style/Game" android:icon="@mipmap/icon">
         <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
             android:screenOrientation="userLandscape" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
             android:configChanges="mcc|mnc|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale|colorMode">
@@ -131,8 +137,17 @@ EOF
 "$TOOLS/aapt2" compile --dir "$D/res" -o "$OUT/res.zip"
 "$TOOLS/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest "$D/AndroidManifest.xml" "$OUT/res.zip"
 data_put "$D/assets/data"
-(cd "$D" && zip -q -X -D -0 -r ../unsigned.apk lib assets)     # (as they are: both are read in the file)
+PARTS=lib
+[ ! -d "$D/assets" ] || PARTS="lib assets"
+# shellcheck disable=SC2086
+(cd "$D" && zip -q -X -D -0 -r ../unsigned.apk $PARTS)         # (as they are: both are read in the file)
 rm -rf "$D/assets"
+if [ $BARE = 1 ]; then
+    "$TOOLS/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$APK"
+    rm -f "$OUT/unsigned.apk" "$OUT/res.zip"
+    echo "packaged: $APK, without data"
+    exit 0
+fi
 KEY=${ANDROID_KEYSTORE:-$OUT/debug.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-debug}
 KEYPASS=${ANDROID_KEY_PASS:-android}

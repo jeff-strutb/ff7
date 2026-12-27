@@ -5,10 +5,12 @@
 #   MADE   what native/tools made from the player's discs: psx/ (psxsound.py, psxmovies.py), ja/ (japanese.py,
 #          japanese_fields.py), and field/ and wm/, the uncensored script (uncensor.py), which take the originals'
 #          places
+#   BARE   1: none of it goes in. The builder (builder/) puts in what it makes of the player's own discs
 full() { case $1 in /*) echo "$1" ;; *) echo "$CALLED/$1" ;; esac; }
 
 # are they whole?
 data_check() {
+    [ "${BARE:-0}" = 0 ] || return 0
     [ -n "$DATA" ] || die "say where your game's data folder is: --data DIR"
     DATA=$(full "$DATA")
     # an install's or a disc's own folder will do: the data is in it
@@ -27,6 +29,7 @@ data_copy() { cp -Rc "$1/." "$2/" 2>/dev/null || cp -R "$1/." "$2/"; }
 
 # data_put DIR: all of it as the folder DIR, the PlayStation's under DIR/psx
 data_put() {
+    [ "${BARE:-0}" = 0 ] || return 0
     mkdir -p "$1"
     data_copy "$DATA" "$1"
     chmod -R u+w "$1"                    # (a disc's files are read-only)
@@ -44,10 +47,4 @@ data_put() {
         cp "$MADE/$f" "$old"
     done
     find "$1" -name .DS_Store -delete
-}
-
-# the icon in the player's ff7.exe, as pictures in build/native/icon
-icon_make() {
-    [ -f build/native/icon/game.ico ] && [ -f build/native/icon/phone.png ] || [ ! -f orig/ff7.exe ] ||
-        python3 native/platform/host/icon.py orig/ff7.exe build/native/icon
 }

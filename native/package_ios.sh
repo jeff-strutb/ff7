@@ -7,12 +7,15 @@
 #   build/native/ios-device-metal/Final Fantasy VII.xcarchive    for TestFlight (--archive)
 #
 #   native/package_ios.sh [--device | --archive] --data DIR [--made DIR] [--no-build]
+#   native/package_ios.sh --bare [--no-build]
 #
 #   --device       for a device. Signed with IOS_SIGN and IOS_PROFILE, or without them with a certificate and
 #                  a profile found on this Mac (platform/host/ios/sign.sh); where there is none it is left
 #                  unsigned, for a tool that signs it (Xcode, Sideloadly, AltStore)
 #   --archive      for a device, in an archive that Xcode's Organizer opens, signs and sends to App Store
 #                  Connect (open the .xcarchive, then Distribute App)
+#   --bare         for a device, without any of the game's data and not signed, for the builder (builder/):
+#                  build/native/ios-device-metal-bare
 #   --data, --made, --no-build   as for package_app.sh
 #   env: VERSION=1.0    the version the app says it is
 #        BUILD_NUMBER=1 the build of that version: App Store Connect takes each number once
@@ -32,20 +35,24 @@ die() { echo "package_ios: $*" >&2; exit 1; }
 
 DATA=$FF7_DATA
 MADE=build/native/data
-BUILD=1 DEVICE=0 ARCHIVE=0
+BUILD=1 DEVICE=0 ARCHIVE=0 BARE=0
 while [ $# -gt 0 ]; do
     case $1 in
         --device) DEVICE=1; shift ;;
         --archive) DEVICE=1; ARCHIVE=1; shift ;;
+        --bare) DEVICE=1; BARE=1; shift ;;
         --data) [ $# -gt 1 ] || die "--data needs a folder"; DATA=$2; shift 2 ;;
         --made) [ $# -gt 1 ] || die "--made needs a folder"; MADE=$(full "$2"); shift 2 ;;
         --no-build) BUILD=0; shift ;;
         *) die "unknown argument $1" ;;
     esac
 done
+export BARE
 data_check
+KIND=
+[ $BARE = 0 ] || KIND=-bare
 if [ $DEVICE = 1 ]; then
-    IOS_SDK=iphoneos PLAT=iPhoneOS OUT=build/native/ios-device-metal${TAG:+-$TAG}
+    IOS_SDK=iphoneos PLAT=iPhoneOS OUT=build/native/ios-device-metal$KIND${TAG:+-$TAG}
 else
     IOS_SDK=iphonesimulator PLAT=iPhoneSimulator OUT=build/native/ios-metal${TAG:+-$TAG}
 fi
@@ -133,24 +140,23 @@ cat > "$APP/PrivacyInfo.xcprivacy" <<EOF
 </dict>
 </plist>
 EOF
-icon_make
-ICON=build/native/icon/phone.png
-if [ -f $ICON ]; then
-    SET=$OUT/icon.xcassets
-    rm -rf "$SET"
-    mkdir -p "$SET/AppIcon.appiconset"
-    cp "$ICON" "$SET/AppIcon.appiconset/icon.png"
-    echo '{ "images": [ { "idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "icon.png" } ], "info": { "version": 1, "author": "xcode" } }' \
-        > "$SET/AppIcon.appiconset/Contents.json"
-    # (full paths: actool's work is done by a process that other builds share, in the folder of whichever began it)
-    xcrun actool "$PWD/$SET" --compile "$PWD/$APP" --platform $IOS_SDK --minimum-deployment-target 15.0 --app-icon AppIcon \
-        --target-device iphone --target-device ipad --output-partial-info-plist "$PWD/$OUT/icon.plist" >/dev/null
-    /usr/libexec/PlistBuddy -c "Merge $OUT/icon.plist" "$APP/Info.plist" >/dev/null
-    rm -rf "$SET"
-fi
+SET=$OUT/icon.xcassets
+rm -rf "$SET"
+mkdir -p "$SET/AppIcon.appiconset"
+cp native/icon/icon.png "$SET/AppIcon.appiconset/icon.png"
+echo '{ "images": [ { "idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "icon.png" } ], "info": { "version": 1, "author": "xcode" } }' \
+    > "$SET/AppIcon.appiconset/Contents.json"
+# (full paths: actool's work is done by a process that other builds share, in the folder of whichever began it)
+xcrun actool "$PWD/$SET" --compile "$PWD/$APP" --platform $IOS_SDK --minimum-deployment-target 15.0 --app-icon AppIcon \
+    --target-device iphone --target-device ipad --output-partial-info-plist "$PWD/$OUT/icon.plist" >/dev/null
+/usr/libexec/PlistBuddy -c "Merge $OUT/icon.plist" "$APP/Info.plist" >/dev/null
+rm -rf "$SET"
 plutil -lint -s "$APP/Info.plist" "$APP/PrivacyInfo.xcprivacy"
 SIGNED=1
-if [ $DEVICE = 0 ]; then
+if [ $BARE = 1 ]; then
+    echo "packaged: $APP, without data"
+    exit 0
+elif [ $DEVICE = 0 ]; then
     codesign --force --sign - "$APP" 2>/dev/null || die "the app could not be signed"
 elif [ -n "$IOS_SIGN" ] && [ -f "$IOS_PROFILE" ]; then
     cp "$IOS_PROFILE" "$APP/embedded.mobileprovision"

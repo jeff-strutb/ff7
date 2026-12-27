@@ -11,6 +11,12 @@
 extern "C" {
 #endif
 
+#ifdef FF7_BARE
+/* Reads the data from a file: a program that is given away has none of it in it (BARE=1 in build.sh). 1: it is
+ * all there. Before anything else here. */
+int ff7_data_read(const char *path);
+#endif
+
 /* Turns the original's addresses in the data into native ones. Before anything else of the game runs. */
 void ff7_data_start(void);
 

@@ -3,16 +3,19 @@
 # player's own data in it, so that it runs with no disc and no source tree beside it.
 #
 #   native/package_app.sh --data DIR [--made DIR] [--no-build]
+#   native/package_app.sh --bare [--no-build]
 #
 #   --data DIR     the game's data folder, from the player's install or disc (battle, field, ...).
 #                  FF7_DATA does as well.
 #   --made DIR     what native/tools made from the player's discs (default: build/native/data):
 #                  psx/ the PlayStation's music, sound and films (psxsound.py, psxmovies.py),
 #                  field/ and wm/ the uncensored script (uncensor.py), which take the originals' places
+#   --bare         without any of the game's data and for both processors, not signed: what the builder (builder/)
+#                  puts the player's data in. Goes to build/native/macos-metal-bare
 #
 #   Contents/MacOS/ff7              the game; what it needs of ff7.exe is compiled in
 #   Contents/Resources/data/        the data, the PlayStation's under data/psx
-#   Contents/Resources/FF7.icns     the icon in the player's ff7.exe
+#   Contents/Resources/FF7.icns     the icon, native/icon
 #
 # Saves and settings go to ~/Library/Application Support/Final Fantasy VII.
 set -e
@@ -24,35 +27,46 @@ die() { echo "package_app: $*" >&2; exit 1; }
 
 DATA=$FF7_DATA
 MADE=build/native/data
-BUILD=1
+BUILD=1 BARE=0
 while [ $# -gt 0 ]; do
     case $1 in
         --data) [ $# -gt 1 ] || die "--data needs a folder"; DATA=$2; shift 2 ;;
         --made) [ $# -gt 1 ] || die "--made needs a folder"; MADE=$(full "$2"); shift 2 ;;
+        --bare) BARE=1; shift ;;
         --no-build) BUILD=0; shift ;;
         *) die "unknown argument $1" ;;
     esac
 done
+export BARE
 data_check
 
 OUT=build/native/macos-metal
+[ $BARE = 0 ] || OUT=$OUT-bare
 APP="$OUT/Final Fantasy VII.app"
-[ $BUILD = 0 ] || HOST=macos RENDER=metal native/build.sh
-[ -f $OUT/ff7 ] || die "$OUT/ff7 is not there (run without --no-build)"
+if [ $BARE = 1 ]; then
+    ARCHS='arm64 x86_64'
+else
+    ARCHS=$(uname -m)
+fi
+PARTS=
+for a in $ARCHS; do
+    [ $BUILD = 0 ] || HOST=macos RENDER=metal ARCH=$a native/build.sh
+    # (build.sh names the folder of the processor that is not this machine's)
+    p=$OUT/ff7
+    [ "$a" = "$(uname -m)" ] || p=build/native/macos-metal-$a-bare/ff7
+    [ -f "$p" ] || die "$p is not there (run without --no-build)"
+    PARTS="$PARTS $p"
+done
 
 rm -rf "$APP"
 RES="$APP/Contents/Resources"
 mkdir -p "$APP/Contents/MacOS" "$RES"
-cp $OUT/ff7 "$APP/Contents/MacOS/ff7"
+# shellcheck disable=SC2086
+lipo -create $PARTS -output "$APP/Contents/MacOS/ff7"
 strip -S "$APP/Contents/MacOS/ff7"
 data_put "$RES/data"
 
-ICON=
-icon_make
-if [ -d build/native/icon/game.iconset ]; then
-    iconutil -c icns build/native/icon/game.iconset -o "$RES/FF7.icns"
-    ICON="<key>CFBundleIconFile</key><string>FF7</string>"
-fi
+cp native/icon/macos.icns "$RES/FF7.icns"
 
 VERSION=${VERSION:-1.0}
 cat > "$APP/Contents/Info.plist" <<EOF
@@ -67,7 +81,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
-    $ICON
+    <key>CFBundleIconFile</key><string>FF7</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.role-playing-games</string>
     <key>LSMinimumSystemVersion</key><string>12.0</string>
     <key>NSHighResolutionCapable</key><true/>
@@ -77,5 +91,5 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 plutil -lint -s "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+[ $BARE = 1 ] || codesign --force --sign - "$APP"
 echo "packaged: $APP ($(du -sh "$APP" | cut -f1 | tr -d ' '))"

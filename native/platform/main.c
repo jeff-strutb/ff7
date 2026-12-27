@@ -77,7 +77,10 @@ static int data_there(void)
     static const char *const need[] = {
         "battle\\battle.lgp", "battle\\magic.lgp", "battle\\scene.bin", "field\\char.lgp", "field\\flevel.lgp",
         "kernel\\KERNEL.BIN", "kernel\\kernel2.bin", "kernel\\WINDOW.BIN", "menu\\menu_us.lgp",
-        "wm\\world_us.lgp"
+        "wm\\world_us.lgp",
+#ifdef FF7_BARE
+        "program.bin"                  /* (the last: it is read when it is there) */
+#endif
     };
     const char *dir = host_game_dir();
     char text[4096], path[2048], name[64];
@@ -100,6 +103,12 @@ static int data_there(void)
             n += (size_t)snprintf(text + n, sizeof text - n, "\n%s", need[i]);
         }
     }
+#ifdef FF7_BARE
+    if (!missing && !ff7_data_read(path)) {
+        host_message_box("The game's data is damaged: data/program.bin is not whole.\n\nBuild the game again.", HOST_APP_NAME);
+        return 0;
+    }
+#endif
     if (missing)
         host_message_box(text, HOST_APP_NAME);
     return !missing;

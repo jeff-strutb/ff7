@@ -270,6 +270,15 @@ def string_at(b, o):
     return e - o >= 2 and all(32 <= c < 127 or c in b'\t\n\r' for c in b[o:e])
 
 
+# (BARE=1 in build.sh: the program has the room alone, and reads the bytes when it starts)
+BYTES = '''
+#ifdef FF7_BARE
+\t.zero %d
+#else
+\t.incbin "data.bin"
+#endif'''
+
+
 def assembly(fmt, syms, split):
     """Two objects with labels. The cleared one starts at the page its first name is in."""
     kinds = {'macho': ('__APPLE__', '_', '__DATA,__data', '__DATA,__bss,zerofill'),
@@ -289,7 +298,7 @@ def assembly(fmt, syms, split):
             out.append('\t.section .note.GNU-stack,"",@progbits')
     if fmt == 'any':
         out.append('#endif')
-    for n, base, first, end, fill in (('data', FIRST, FIRST, split, '.incbin "data.bin"'),
+    for n, base, first, end, fill in (('data', FIRST, FIRST, split, BYTES % (split - FIRST)),
                                       ('cleared', page, split, END, '.zero 0x%X' % (END - page))):
         out += ['', '\tin_' + n, '\tobject ff7_' + n, '\t' + fill]
         out += ['\tname %s, ff7_%s, 0x%X' % (s, n, v - base) for s, v in syms if first <= v < end]
