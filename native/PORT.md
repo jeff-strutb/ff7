@@ -73,10 +73,12 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   - **The world map** has all of its ground in memory and draws whatever rises over the horizon
     (`platform/gfx/world_land.cpp`). The original drew the 25 squares around the player, and coasts and mountains came in
     as whole squares. The world stays as round as it was, so land comes up from behind the horizon.
+    The snake of the swamp swims on the ground at any distance. It lay in a heap under it until the player came near.
   - The submarine draws the whole floor of the sea, the chocobo race its whole course with all that stands on it and every
     racer. The submarine's enemies are still seen from where the sonar has them.
-  - **The snowboard** draws its whole slope (`platform/gfx/snow_slope.cpp`). The story's is 160,000 units long: far away it
-    comes out of the white mist that lies under the mountains.
+  - **The snowboard** draws the next 70 pieces of its slope, where the original drew 8 to 20, and the 50 after them ever
+    fainter (`platform/gfx/snow_slope.cpp`): the rest would hang in the sky, with no mountain under it. A way that was
+    not taken fades after the parting, and so does what lies 10 pieces behind.
   - **The motorcycle chase** draws its road to the end (`platform/gfx/far_road.cpp`), dark against the sky. The original
     laid 80 pieces and put the next one at the far end. The game still steers by its 80.
   - **The coaster** goes by lists of what is seen from each place of the ride. What they bring in the next 60 steps, or have

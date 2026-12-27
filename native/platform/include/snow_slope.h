@@ -4,7 +4,9 @@
 
 void DrawWholeSlope(void);                       /* the ground, into the slope's lists */
 void DrawWholeSlopeThings(void);                 /* what stands on the ground that was drawn last */
-int  SlopeMist(int colour);                       /* a colour of the model that is drawn, in the mist it stands in */
+int  DrawFaintTriangle(int first, int second, int third, int firstColour, int secondColour, int thirdColour);
+                                                 /* a face of a model that stands far away; 0: it is drawn as ever */
+void DrawFaintSlope(void);                       /* what of both one can see through, after all the rest */
 int  IsSnowboardAhead(void);                     /* things are only looked at: no sound */
 
 #endif

@@ -1,8 +1,9 @@
 --- a/src/snobo/tmd.cpp
 +++ b/src/snobo/tmd.cpp
-@@ -1,5 +1,9 @@
+@@ -1,5 +1,10 @@
  /* @flags /Od /Ob1 */
  #include "game.h"
++#include "snow_slope.h"
 +/* Which face is drawn next, for its name: GFX_FACE in platform/gfx/dev.h. By it the pictures between two steps
 + * find the face again. */
 +unsigned slopeFace;
@@ -10,7 +11,7 @@
  
  /* A colour made from the number a model holds. */
  struct ModelColour {
-@@ -377,6 +381,7 @@
+@@ -377,6 +382,7 @@
          colourA = SwapColour(faces->firstColour);
          theColourC = SwapColour(faces->thirdColour);
          theColourB = SwapColour(faces->secondColour);
@@ -18,7 +19,7 @@
          (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangleFrom(REF(work) + curCornerA * 16 + 16, REF(work) + curCornerC * 16 + 16, REF(work) + curCornerB * 16 + 16, colourA, theColourC, theColourB);
      }
  }
-@@ -407,6 +412,7 @@
+@@ -407,6 +413,7 @@
          for (j = 0; j < 3; j++) {
              curFaded[j] = ((Fader *)this)->FadeWithDepth(colours[j], *AT(float *, (REF(work) + cornerNumbers[j] * 16 + 24)), shade);
          }
@@ -26,7 +27,7 @@
          (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangleFrom(REF(work) + cornerNumbers[0] * 16 + 16, REF(work) + cornerNumbers[1] * 16 + 16, REF(work) + cornerNumbers[2] * 16 + 16, curFaded[0], curFaded[1], curFaded[2]);
      }
  }
-@@ -464,6 +470,7 @@
+@@ -464,6 +471,7 @@
                  L.vertexNow->z = L.myScreenZ;
                  L.vertexNow->rhw = L.reciprocal;
                  L.vertexNow->colour = *(int *)((char *)&L.colourA + L.curJ * 4);
@@ -34,7 +35,7 @@
              }
          }
      }
-@@ -654,7 +661,7 @@
+@@ -654,7 +662,7 @@
                      L.vertex->z = L.ownScreenZ;
                      L.vertex->rhw = L.rhw;
                      L.vertex->colour = L.colour_kept;
@@ -43,3 +44,11 @@
                      L.vertex->u = *(int *)((char *)&L.theTextureUA + L.cornerValue * 8);
                      L.vertex->v = *(int *)((char *)&L.textureVAHere + L.cornerValue * 8);
                  }
+@@ -677,6 +685,7 @@
+ 
+     graphics = GetGraphicsState();
+     (AT(Object *, snowboard->slopeDrawer))->FlushSlopeLists();
++    DrawFaintSlope();
+     for (index = 0; index < 16; index++) {
+         if (slopePictures[index].isUsed) {
+             if (slopePictures[index].blendMode != 4) {

@@ -217,7 +217,9 @@ static int has_entity(int column, int row)
     for (WorldEntity *e = worldEntityList; e; e = AT(WorldEntity *, e->next))
         if (e != playerWorldEntity && e->x >> 13 == column && e->z >> 13 == row)
             return 1;
-    return 0;
+    /* The snake of the swamp swims only where it finds its ground. Without it it lies in a heap below, and is there all
+     * at once when the player comes near. */
+    return IsMidgarZolomActive() && midgarZolomNow->x + 0x34000 >> 13 == column && midgarZolomNow->z + 0x20000 >> 13 == row;
 }
 
 void DrawFarWorldLand(int column, int row, int insideX, int insideZ)
