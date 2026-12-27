@@ -12,6 +12,8 @@ LLVM=${LLVM:-$(brew --prefix llvm 2>/dev/null || echo /usr/lib/llvm)}
 mkdir -p "$W/err"
 . native/tools/lock.sh
 lock "$W/lock"
+# build.sh's note that all is up to date: it writes a new one when this has gone well
+rm -f build/native/nativize.stamp
 
 if [ ! -x "$W/nativize" ] || [ "$T/nativize.cpp" -nt "$W/nativize" ]; then
     # shellcheck disable=SC2046
@@ -25,10 +27,14 @@ find native/src -name '*.cpp' 2>/dev/null | sed 's|^native/||' | grep -vxF -f "$
     rm -f "native/$f" "$W/stamp/$(echo "$f" | tr / _)"
 done
 
-# only what changed: the source, its patch, the converter, or what the lists and headers say
+# only what changed: the source, its patch, the converter, or what the lists and headers say. A stamp says whether a
+# patch went in, for one that is gone since has no date to go by
 if [ $# -gt 0 ]; then printf '%s\n' "$@" > "$W/todo.txt"; else
     while read -r f; do
         s=$W/stamp/$(echo "$f" | tr / _)
+        now=plain; if [ -f "native/patch/$f.patch" ]; then now=patched; fi
+        was=; if [ -e "$s" ]; then read -r was < "$s" || was=; fi
+        if [ "$was" != $now ]; then echo "$f"; continue; fi
         for n in "$f" "native/patch/$f.patch" "$W/nativize" "$W/left_out.txt" "$W/by_address.txt" "$W/game.txt" "$W/passes.txt" "$W/texts.txt" include/types.h include/globals.h include/functions.h; do
             if [ ! -e "native/$f" ] || [ ! -e "$s" ] || [ "$n" -nt "$s" ]; then echo "$f"; break; fi
         done
@@ -50,11 +56,13 @@ xargs -P "${JOBS:-4}" -n 1 sh -c '
     mkdir -p "$(dirname "$o")"
     pch=; if grep -q "^#include \"game.h\"" "$f"; then pch="-include-pch $W/game.pch"; fi
     if NATIVIZE_TEXTS="$W/texts.txt" "$W/nativize" "$f" "$t" "$W/left_out.txt" "$W/by_address.txt" "$W/game.txt" "$W/passes.txt" -- $FLAGS $pch 2> "$e"; then
+        how=plain
         if [ -f "native/patch/$f.patch" ]; then
+            how=patched
             patch -s -F0 "$t" "native/patch/$f.patch" || { echo "FAIL $f: its patch no longer applies"; exit 0; }
         fi
         if cmp -s "$t" "$o"; then rm -f "$t"; else mv "$t" "$o"; fi
-        touch "$W/stamp/$(echo "$f" | tr / _)"
+        echo $how > "$W/stamp/$(echo "$f" | tr / _)"
         if [ -s "$e" ]; then echo "NOTE $f"; else echo "OK $f"; fi
     else
         echo "FAIL $f"
