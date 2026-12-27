@@ -35,6 +35,7 @@ Final Fantasy VII Builder makes a native build of Final Fantasy VII from your ow
 - **Native, with no emulation**: written in C and C++ from the decompilation and compiled for each system.
 - **60 steps a second in every part of the game**, drawn at your display's own rate, and pictures as sharp as the window is large.
 - **Wide screens filled**, on computers, phones and tablets.
+- **Nothing pops in**: the world map's land shows up to the horizon, and the races, the snowboard, the submarine and the motorcycle chase show their ways far ahead.
 - **The PlayStation's music, sound effects and films**, as they are on the discs, played by the game itself; nothing is converted a second time.
 - **Uncensored**: what the PC release changed in the script is put back.
 - **What the PC release had lost is back**, eyes and mouths among it, and [bugs of the original are put right](${REPO}/blob/$REV/native/ORIGINAL_BUGS.md).
