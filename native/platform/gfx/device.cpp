@@ -323,7 +323,7 @@ int OpenGraphics(GraphicsState *arg0)
      * that it would draw shadows with in another way (bit 1). */
     arg0->use3dDevice = 1;
     arg0->useDirect3d2 = 1;
-    arg0->useSoftware3d = 1;
+    arg0->useSoftware3d = 0;  /* Allow the game's per-draw texture filtering requests. */
     arg0->useZBuffer = 1;
     arg0->triangleAlphaCaps = 1 | 4;
     *AT(int *, REF(arg0) + 0x398) = ~0;        /* its two lists of texture blends: all */
