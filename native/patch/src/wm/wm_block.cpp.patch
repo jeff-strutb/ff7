@@ -1,15 +1,16 @@
 --- a/src/wm/wm_block.cpp
 +++ b/src/wm/wm_block.cpp
-@@ -1,4 +1,8 @@
+@@ -1,4 +1,9 @@
  #include "game.h"
 +#include "world_tick.h"
++#include "world_land.h"
 +#include "../../platform/include/gfx.h"
 +
 +static KEPT WorldEase centreXEase, centreZEase;
  
  /* WHAT IT DOES: Unpacks the data of one ground mesh.
   * HOW: LZSS: a byte holds eight marks, the lowest first. A set one stands for one byte as it
-@@ -127,7 +131,7 @@
+@@ -127,7 +132,7 @@
  /* @implements 0x0074643C ff7 MoveWorldViewCentre */
  void MoveWorldViewCentre(WorldProbe *place, int glide)
  {
@@ -18,7 +19,7 @@
  
      if (GetWorldCameraMode() != 2) {
          if (glide < 0) {
-@@ -136,6 +140,8 @@
+@@ -136,6 +141,8 @@
              isViewCentreGliding |= glide;
          }
          if (isViewCentreGliding) {
@@ -27,7 +28,7 @@
              if (place->x - worldViewCentreX > 0x24000) {
                  worldViewCentreX += 0x48000;
              } else if (place->x - worldViewCentreX < -0x24000) {
-@@ -146,15 +152,23 @@
+@@ -146,15 +153,23 @@
              } else if (place->z - worldViewCentreZ < -0x1c000) {
                  worldViewCentreZ -= 0x38000;
              }
@@ -54,7 +55,7 @@
          } else {
              *(Block16 *)&worldViewCentreX = *(Block16 *)place;
          }
-@@ -371,7 +385,7 @@
+@@ -371,7 +386,7 @@
      SelectPlayerEntity();
      GetPlayerEntityPosition(REF(&L.curPlaceX));
      GetPlayerEntityLastPosition(REF(L.lastPlace));
@@ -63,17 +64,35 @@
          L.theOffset[1] = 0;
          L.theOffset[0] = L.theOffset[1];
          L.theOffsetZ = 0xe000;
-@@ -403,7 +417,8 @@
-             SetWorldLoadWait(4);
+@@ -389,21 +404,13 @@
+         } else if (L.aheadZ >= 0x38000) {
+             L.aheadZ -= 0x38000;
          }
-     }
+-        RequestWorldBlocksAround((WorldProbe *)&L.aheadX);
++        /* the port: the whole ground is there from the start, and nothing is waited for */
++        ReadWorldLand(GetWorldMapKind(), worldChangeStage);
+         RequestWorldMeshesAround((WorldProbe *)&L.curPlaceX, viewAngle);
+-        GetWorldMeshPlace((WorldProbe *)&L.aheadX, 0, &L.columnUsed, &L.rowLocal);
+-        ReadNearestWorldBlock(L.columnUsed, L.rowLocal);
+-        FinishReadWorldBlock();
+-        UnpackWorldMeshes();
+-        L.lastWait = blockWaitFrames;
+-        blockWaitFrames = CountPendingWorldBlocks() > 2 ? blockWaitFrames + 1 : 0;
+-        if (L.lastWait < 300 && blockWaitFrames >= 300) {
+-            SetWorldLoadWait(1);
+-        } else if (L.lastWait >= 300 && !blockWaitFrames) {
+-            SetWorldLoadWait(4);
+-        }
+-    }
 -    if (GetWorldDismountStep() == 2) {
++        isWorldGroundStarted = 1;
++    }
 +    if (worldPart == WORLD_HALF) {
 +    } else if (GetWorldDismountStep() == 2) {
          StepOffVehicle(0);
      } else if (worldStepOutStage == 1) {
          StepOffVehicle(worldStepOutDistance);
-@@ -587,9 +602,9 @@
+@@ -587,9 +594,9 @@
  }
  
  /* WHAT IT DOES: Reads the block that is nearest to a mesh.
@@ -86,7 +105,7 @@
   * Entry: column and row of the mesh.
   * Exit: nothing. */
  /* @implements 0x00746F59 ff7 ReadNearestWorldBlock */
-@@ -612,8 +627,10 @@
+@@ -612,8 +619,10 @@
          nearestDistance = 0x7fff;
          thisPrevious = 0;
          for (request = queuedBlockRequests; request; thisPrevious = request, request = AT(WorldBlockRequest *, request->next)) {
@@ -99,7 +118,33 @@
              theColumnGap = theColumn - column > 0 ? theColumn - column : -(theColumn - column);
              if (theColumnGap > 18) {
                  theColumnGap = 36 - theColumnGap;
-@@ -1095,6 +1112,13 @@
+@@ -986,21 +995,10 @@
+                     if (L.theMesh) {
+                         L.theMesh->column = L.columnKept;
+                         L.theMesh->row = L.ownMeshRow;
+-                        *(int *)&L.block = (L.ownMeshRow >> 2) * 9 + (L.columnKept >> 2);
+-                        L.loadedBlockHeld = FindLoadedWorldBlock(L.block);
+-                        if (L.loadedBlockHeld) {
+-                            QueueWorldMeshUnpack(L.theMesh);
+-                        } else {
+-                            if (!IsWorldBlockPending(L.block)) {
+-                                if (!freeBlockRequests) {
+-                                    ReportWorldError(15);
+-                                }
+-                                L.request = freeBlockRequests;
+-                                freeBlockRequests = AT(WorldBlockRequest *, L.request->next);
+-                                L.request->blockNumber = L.block;
+-                                QueueWorldBlockRequest(L.request);
+-                            }
+-                        }
++                        FillWorldMesh(L.theMesh);
++                        waitingWorldMeshes = AT(WorldMesh *, L.theMesh->next);
++                        L.theMesh->next = REF(loadedWorldMeshes);
++                        loadedWorldMeshes = L.theMesh;
+                     }
+                 }
+             }
+@@ -1095,6 +1093,13 @@
   *      meshes between them. The 3 by 3 in the middle are always in.
   * Entry: the place, the angle of the view and the table for the 25 marks.
   * Exit: nothing. */
@@ -113,7 +158,7 @@
  /* @implements 0x00747C84 ff7 FindVisibleWorldMeshes */
  void FindVisibleWorldMeshes(WorldProbe *place, s16 viewAngle, void *isVisible)
  {
-@@ -1143,11 +1167,11 @@
+@@ -1143,11 +1148,11 @@
      L.moveRest = 0;
      PsxTransMatrix((PsxMatrixNode *)L.matrix, (EffectScratchWork *)&L.curZeroX);
      PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
@@ -127,7 +172,7 @@
      PsxRotMatrix((EffectScratchVector *)L.turn, (PsxTurnMatrix *)L.matrix);
      PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
      PsxRotTrans((EffectScratchVector *)L.ahead, (EffectScratchWork *)L.edgeB, &L.flag);
-@@ -1164,7 +1188,7 @@
+@@ -1164,7 +1169,7 @@
                  L.oneOffsetZ = (L.rowVal << 13) - L.placeZ;
                  PsxOuterProduct12((ScaleWork *)L.leftEdgeNow, (ScaleWork *)&L.myGapX, (EffectScratchWork *)&L.leftCross);
                  PsxOuterProduct12((ScaleWork *)L.edgeB, (ScaleWork *)&L.myGapX, (EffectScratchWork *)&L.crossB);
@@ -136,7 +181,23 @@
              }
          }
      }
-@@ -1461,12 +1485,13 @@
+@@ -1342,6 +1347,7 @@
+         SetWorldProbe(L.probe, (EffectScratchVector *)L.theStep, (EffectScratchVector *)L.turn, L.distance);
+         L.turn[1] -= L.curTurnStep;
+     }
++    BeginWorldLand();
+     L.queueHeld[0] = L.probes;
+     L.queue_end_held = &L.queueHeld[1];
+     L.queueAtUsed = L.queueHeld;
+@@ -1417,6 +1423,7 @@
+                 }
+             }
+         }
++        NoteWorldMeshDrawn(L.theMesh);
+         PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+         PlaceEntitiesOnMesh(L.theMesh);
+         SetWorldPointMatrix(REF(L.meshOffsetSpace));
+@@ -1461,12 +1468,13 @@
          }
      }
      wasWorldGroundSearched = 1;
@@ -152,7 +213,7 @@
  bridgeDone:
      if (!L.foundPlace) {
          RestorePlayerEntityPosition();
-@@ -1474,7 +1499,7 @@
+@@ -1474,7 +1482,7 @@
              worldBridgeHold = 5;
          }
      }
@@ -161,3 +222,19 @@
      GetWorldMeshPlace(place, (EffectScratchVector *)L.placeInside, &L.ownColumn, &L.theRow);
      FindVisibleWorldMeshes(place, viewAngle, L.visible);
      L.thisPrevious = 0;
+@@ -1484,6 +1492,7 @@
+             L.meshOffsetSpace[0] = (L.columnStep << 13) - L.viewInside[0];
+             L.meshOffsetSpace[1] = -L.viewInside[1];
+             L.meshOffsetZUsed = (L.rowStep << 13) - L.viewInsideZVar;
++            NoteWorldMeshDrawn(L.theMesh);
+             SetWorldPointMatrix(REF(L.meshOffsetSpace));
+             TurnWorldMeshVertices(L.theMesh->vertices, GetWorldCurveStart());
+             PlaceEntitiesOnMesh(L.theMesh);
+@@ -1515,6 +1524,7 @@
+         L.lastDrawnPtr->next = REF(loadedWorldMeshes);
+         loadedWorldMeshes = L.firstDrawnNow;
+     }
++    DrawFarWorldLand(L.ownColumn, L.theRow, L.viewInside[0], L.viewInsideZVar);
+ }
+ 
+ /* WHAT IT DOES: Tests the places of the eight directions on one side that lie in a given mesh.

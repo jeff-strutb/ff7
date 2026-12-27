@@ -116,6 +116,37 @@ static const unsigned short *in_front(const unsigned short *index, int *n, int p
     return s_ix;
 }
 
+/* The same for sprites, each with corners of its own: those behind the eye are left out as a whole and the others
+ * close up, so that each stays a thing of its own and keeps its name. Returns the corners that are left, or -1 when a
+ * sprite of four has only some of them behind the eye, or the index does not go from sprite to sprite alike. */
+static int close_up(int n, const unsigned short *index, int *nindex, int item)
+{
+    int i, k, m = 0, per = index ? *nindex / (n / item) : item;
+    if (index)
+        for (i = per; i < *nindex; i++)
+            if (index[i] != index[i - per] + item)
+                return -1;
+    for (i = 0; i < n; i += item) {
+        int away = 0;
+        for (k = 0; k < item; k++)
+            away += s_v[i + k].w <= 0;
+        if (item > 3 && away && away < item)
+            return -1;
+    }
+    for (i = 0; i < n; i += item) {
+        for (k = 0; k < item && s_v[i + k].w > 0; k++)
+            ;
+        if (k < item)
+            continue;
+        if (m != i)
+            memcpy(&s_v[m], &s_v[i], (size_t)item * sizeof *s_v);
+        m += item;
+    }
+    if (index)
+        *nindex = m / item * per;
+    return m;
+}
+
 /* The battle swirl's pieces of the window. The last row of its grid reaches past the picture: it is
  * cut where the picture ends. A piece's texture places are one short of its neighbour's; they are
  * made to meet. */
@@ -237,7 +268,13 @@ void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
             d->argb = v[i].argb;
             d->spec = v[i].spec;
         }
-        if (behind) {
+        int left = behind && prim == GFX_TRIANGLES && item > 2 && nverts % item == 0 && (!index || nindex % (nverts / item) == 0)
+                       ? close_up(nverts, index, &nindex, item) : -1;
+        if (!left)
+            return;
+        if (left > 0)
+            nverts = left;
+        else if (behind) {
             if (!index)
                 nindex = nverts;
             index = in_front(index, &nindex, prim == GFX_LINES ? 2 : 3);

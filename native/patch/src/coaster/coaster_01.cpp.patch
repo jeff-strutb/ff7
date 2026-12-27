@@ -1,0 +1,108 @@
+--- a/src/coaster/coaster_01.cpp
++++ b/src/coaster/coaster_01.cpp
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 /GX */
+ #include "game.h"
++#include <string.h>
+ 
+ /* The object that draws the coaster: 0xD8 bytes, made by 005EF440 and taken down by 005EF698. */
+ class CoasterDrawing {
+@@ -193,6 +194,82 @@
+  *      each.
+  * Entry: nothing.
+  * Exit: nothing. */
++/* the port: the two chains hold what the ride's lists show at this step, and in a wide window, or through a gate, that
++ * is seen to come and go. What the lists bring within the next SOON steps, or have taken away within the last, is drawn
++ * as well, before the chains. Not all of the ride: from many places parts of it are hidden for good reason. What
++ * shines through the rest comes and goes with its light. */
++enum { SOON = 60, MOST_LISTED = 12000 };
++static u8 s_stepsAway[MOST_LISTED];              /* 0: not now, or in the chain */
++extern float coasterFade;                        /* coaster_draw.cpp */
++
++/* The lists are read from where the ride stands in them; 0xffff ends a step. */
++static void look_along(int comesBlock, int goesBlock, const u16 *comes, const u16 *goes)
++{
++    const u16 *end = AT(u16 *, coasterBlocks + CoasterBlockOffset(comesBlock + 1));
++    const u16 *first = AT(u16 *, coasterBlocks + CoasterBlockOffset(goesBlock));
++    int step;
++
++    memset(s_stepsAway, 0, sizeof s_stepsAway);
++    for (step = 1; step <= SOON && comes < end; step++, comes++) {
++        for (; comes < end && *comes != 0xffff; comes++) {
++            if (*comes < MOST_LISTED && !s_stepsAway[*comes]) {
++                s_stepsAway[*comes] = step;
++            }
++        }
++    }
++    goes--;
++    for (step = 1; step <= SOON && goes >= first; step++) {
++        for (goes--; goes >= first && *goes != 0xffff; goes--) {
++            if (*goes < MOST_LISTED && (!s_stepsAway[*goes] || s_stepsAway[*goes] > step)) {
++                s_stepsAway[*goes] = step;
++            }
++        }
++    }
++}
++
++static void draw_soon_scenery(int triangleData)
++{
++    CoasterTriangle *triangle;
++    int number;
++
++    if (!coasterStepIsDrawn || !triangleData) {
++        return;
++    }
++    look_along(8, 9, (const u16 *)&*trianglesAddedList, (const u16 *)&*trianglesGoneList);
++    if (shownTriangleCount) {
++        for (number = firstSceneryTriangle; number != 0xffff; number = (u16)sceneryChain[number].next) {
++            s_stepsAway[number] = 0;
++        }
++    }
++    (AT(Object *, coasterDrawing))->SetCoasterModelMatrix((PsxMatrix *)coasterViewMatrix);
++    for (number = 0; number < MOST_LISTED; number++) {
++        if (s_stepsAway[number]) {
++            triangle = AT(CoasterTriangle *, triangleData + number * 36);
++            coasterFade = triangle->flags & 2 ? 1 - (float)s_stepsAway[number] / (SOON + 1) : 1;
++            (AT(Object *, coasterDrawing))->DrawSceneryTriangle(triangle);
++        }
++    }
++    coasterFade = 1;
++}
++
++static void draw_soon_track(void)
++{
++    int point;
++
++    if (!coasterStepIsDrawn) {
++        return;
++    }
++    look_along(2, 3, (const u16 *)&*trackAddedList, (const u16 *)&*trackGoneList);
++    for (point = firstTrackPiece; point != 0xffff; point = (u16)trackChain[point].next) {
++        s_stepsAway[point] = 0;
++    }
++    for (point = 0; point < 9000; point++) {
++        if (s_stepsAway[point]) {
++            (AT(Object *, coasterDrawing))->DrawCoasterTrackPiece(AT(CoasterTriangle *, (trackFirstEdge + point * 8)), trackSecondEdge + point * 8);
++        }
++    }
++}
++
+ /* @implements 0x005E9DEE ff7 DrawCoasterScenery */
+ void DrawCoasterScenery(void)
+ {
+@@ -207,6 +284,7 @@
+     } else {
+         triangleData = coasterBlocks + offset;
+     }
++    draw_soon_scenery(triangleData);
+     if (shownTriangleCount) {
+         triangleNumber = firstSceneryTriangle;
+         (AT(Object *, coasterDrawing))->SetCoasterModelMatrix((PsxMatrix *)coasterViewMatrix);
+@@ -232,6 +310,7 @@
+ 
+     point = firstTrackPiece;
+     (AT(Object *, coasterDrawing))->SetCoasterModelMatrix((PsxMatrix *)coasterViewMatrix);
++    draw_soon_track();
+     do {
+         if (coasterStepIsDrawn) {
+             (AT(Object *, coasterDrawing))->DrawCoasterTrackPiece(AT(CoasterTriangle *, (trackFirstEdge + point * 8)), trackSecondEdge + point * 8);

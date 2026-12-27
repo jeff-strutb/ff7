@@ -1,7 +1,8 @@
 --- a/src/chocobo/ch_race.cpp
 +++ b/src/chocobo/ch_race.cpp
-@@ -1,4 +1,214 @@
+@@ -1,4 +1,215 @@
  #include "game.h"
++#include "../../platform/include/gfx.h"
 +
 +int RaceStepEnds(void);                          /* ch_draw.cpp: how a step is cut into ticks */
 +int RaceNearer(int now, float *rest, float goal, float keep);
@@ -215,7 +216,7 @@
  
  /* WHAT IT DOES: Gives the segment at which the racers begin the final spurt.
   * HOW: 990 on the long course, 800 on the short one.
-@@ -370,8 +580,7 @@
+@@ -370,8 +581,7 @@
      int segments[6];
      int inner;
      int racer;
@@ -225,7 +226,7 @@
  
      for (racer = 0; racer < 6; racer++) {
          segments[racer] = chocoboRacers[racer].segment;
-@@ -392,7 +601,7 @@
+@@ -392,7 +602,7 @@
      for (racer = 0; racer < 6; racer++) {
          chocoboRacers[racerOrder[racer]].rank = racer;
      }
@@ -234,7 +235,7 @@
      for (racer = 0; racer < 6; racer++) {
          MoveRacer(racer);
      }
-@@ -439,6 +648,7 @@
+@@ -439,6 +649,7 @@
          SLOT ref<ChocoboRacer> ownCurrent;
          SLOT int ownFogFactor;
      } L;
@@ -242,7 +243,7 @@
  
      L.ownCurrent = &chocoboRacers[racer];
      if (!raceStarted) {
-@@ -449,7 +659,7 @@
+@@ -449,7 +660,7 @@
          RunRacer(racer);
          L.ownCurrent->animationStep = L.ownCurrent->speed / racerStepDivisor;
      } else {
@@ -251,7 +252,7 @@
          if (raceAgainstTeioh && L.ownCurrent->chocoboModel == 1) {
              switch (L.ownCurrent->place) {
              case 1:
-@@ -475,8 +685,10 @@
+@@ -475,8 +686,10 @@
          }
          L.ownCurrent->animationStep = 256;
      }
@@ -264,7 +265,7 @@
      L.chocobo = AT(RacingChocoboModel *, (REF(raceModels) + L.ownCurrent->chocoboModel * 60));
      L.rider = AT(RacingRiderModel *, (REF(raceModels) + L.ownCurrent->riderModel * 60));
      if (L.ownCurrent->animationTime >> 8 >= racerAnimationLengths[L.ownCurrent->animation]) {
-@@ -495,7 +707,9 @@
+@@ -495,7 +708,9 @@
          L.distance = L.ownCurrent->x - L.otherKept->x;
          L.gapZ = L.ownCurrent->z - L.otherKept->z;
          L.distance = PsxSquareRoot0(L.distance * L.distance + L.gapZ * L.gapZ);
@@ -275,7 +276,7 @@
              if (L.otherKept->finished) {
                  L.otherKept->speed = L.ownCurrent->speed;
                  L.ownCurrent->speed = 10;
-@@ -522,19 +736,19 @@
+@@ -522,19 +737,19 @@
                  RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
              }
              if (L.ownDivisor) {
@@ -303,7 +304,29 @@
              ff7_rand();
              if (0) {
                  L.ownCurrent->sprintTime = 4;
-@@ -624,10 +838,21 @@
+@@ -543,7 +758,9 @@
+     }
+     racersInView[racer] = 0;
+     L.depth = PsxRotTransPers(AT(EffectScratchVector *, (REF(L.ownCurrent) + 16)), (EffectScratchVector *)L.screenPlace, &L.ownFogFactor, &L.theFlag);
+-    if (L.depth < 0x898 && (L.screenPlace[0] > -20 && (L.screenPlace[0] < 350 && (L.screenPlace[1] > 0 && L.screenPlace[1] < 320)))) {
++    /* the port: a racer is drawn at any distance and until all of it is past the window's sides. The original stops at
++     * 2200; the depth it keeps there is also what the sound of a bump goes by. */
++    if (L.depth > 0 && L.screenPlace[0] > gfx_view.x0 / 2 - 300 && L.screenPlace[0] < gfx_view.x1 / 2 + 300) {
+         L.rider->turnedAround = 0;
+         L.chocobo->turnedAround = 0;
+         L.chocobo->angleY = 256 - (L.ownCurrent->heading >> 4);
+@@ -555,7 +772,9 @@
+         L.chocobo->z = L.ownCurrent->z;
+         L.rider->z = L.chocobo->z;
+         racersInView[racer] = 1;
+-        racerDepths[racer] = L.depth;
++        if (L.depth < 0x898 && L.screenPlace[0] > -20 && L.screenPlace[0] < 350 && L.screenPlace[1] > 0 && L.screenPlace[1] < 320) {
++            racerDepths[racer] = L.depth;
++        }
+     }
+ }
+ 
+@@ -624,10 +843,21 @@
          SLOT int lineZ;
          SLOT int spareVar;
      } L;
@@ -326,7 +349,7 @@
          if (L.ownCurrent->speed < 100) {
              L.ownCurrent->speed = 0;
          } else {
-@@ -636,7 +861,7 @@
+@@ -636,7 +866,7 @@
              if (L.ownCurrent->personality == 2) {
                  L.ownCurrent->animationTime = 0;
                  L.ownCurrent->animation = 1;
@@ -335,7 +358,7 @@
              }
          }
      }
-@@ -671,6 +896,12 @@
+@@ -671,6 +901,12 @@
          L.ownCurrent->segment = L.ownCurrent->nextSegment;
          L.ownCurrent->nextSegment = L.distance + courseSegmentCount;
          L.ownCurrent->nextSegment = L.ownCurrent->nextSegment % courseSegmentCount;
@@ -348,7 +371,7 @@
          if (racer || (!playerInRace || L.ownCurrent->ridesItself)) {
              if (ff7_rand() < 0x1388) {
                  switch (L.ownCurrent->ridingStyle) {
-@@ -733,22 +964,15 @@
+@@ -733,22 +969,15 @@
              }
              L.ownCurrent->averageLane = (L.ownCurrent->averageLane + L.ownCurrent->lane) / 2;
          } else {
@@ -378,7 +401,7 @@
              L.ownCurrent->cruisingSpeed += L.ownCurrent->cruisingSpeed * L.ownCurrent->speedOrder / 100;
              L.valueWord = L.ownCurrent->runSpeed * 5 / 4;
              if (L.ownCurrent->cruisingSpeed > L.valueWord) {
-@@ -757,7 +981,7 @@
+@@ -757,7 +986,7 @@
              if (L.ownCurrent->stamina < 0) {
                  L.ownCurrent->cruisingSpeed = L.ownCurrent->runSpeed;
              }
@@ -387,7 +410,7 @@
                  L.ownCurrent->stamina -= (L.ownCurrent->cruisingSpeed - L.ownCurrent->runSpeed) / 128;
              }
              if (L.ownCurrent->speedOrder > 0) {
-@@ -786,24 +1010,18 @@
+@@ -786,24 +1015,18 @@
              } else {
                  L.ownCurrent->paceSpeed = L.ownCurrent->sprintSpeed;
              }
@@ -416,7 +439,7 @@
                  L.valueWord = 25 - L.ownCurrent->cooperation / 2;
                  L.ownCurrent->lane += ((ff7_rand() & 3) - 1) * L.valueWord;
                  if (L.ownCurrent->stamina > 0 && !(ff7_rand() & 7)) {
-@@ -841,47 +1059,12 @@
+@@ -841,47 +1064,12 @@
              }
              L.ownCurrent->lane += L.valueWord;
          }
@@ -470,7 +493,7 @@
          L.mark = courseSegments[L.ownCurrent->segment].cameraMark;
          if (L.mark) {
              StartRaceCamera(L.mark, racer);
-@@ -956,14 +1139,10 @@
+@@ -956,14 +1144,10 @@
      if (L.ownCurrent->heading - L.ownCurrent->targetHeading < -0xbb8) {
          L.ownCurrent->heading += 0x1000;
      }
@@ -488,7 +511,7 @@
      }
      L.thisAcrossX = courseSegments[L.ownCurrent->nextSegment].rightX - courseSegments[L.ownCurrent->nextSegment].leftX;
      L.lineYUsed = courseSegments[L.ownCurrent->nextSegment].rightY - courseSegments[L.ownCurrent->nextSegment].leftY;
-@@ -977,7 +1156,7 @@
+@@ -977,7 +1161,7 @@
      } else {
          L.valueWord = L.ownCurrent->y;
      }
@@ -497,7 +520,7 @@
      L.ownCurrent->lastHeight = L.ownCurrent->y;
  }
  
-@@ -1174,13 +1353,9 @@
+@@ -1174,13 +1358,9 @@
      if (L.cameraHeld->heading - L.cameraHeld->targetHeading < -0xbb8) {
          L.cameraHeld->heading += 0x1000;
      }
@@ -514,7 +537,7 @@
      L.thisAcrossX = courseSegments[L.cameraHeld->nextSegment].rightX - courseSegments[L.cameraHeld->nextSegment].leftX;
      L.lineYUsed = courseSegments[L.cameraHeld->nextSegment].rightY - courseSegments[L.cameraHeld->nextSegment].leftY;
      L.lineZ = courseSegments[L.cameraHeld->nextSegment].rightZ - courseSegments[L.cameraHeld->nextSegment].leftZ;
-@@ -1190,12 +1365,12 @@
+@@ -1190,12 +1370,12 @@
      PsxOuterProduct12((ScaleWork *)&L.toCameraX, (ScaleWork *)&L.thisAcrossX, (EffectScratchWork *)&L.normalXHeld);
      if (L.normalY) {
          L.heightNow = ((courseSegments[chocoboRacers[watchedRacer].segment].leftX - L.cameraHeld->x) * L.normalXHeld + (courseSegments[chocoboRacers[watchedRacer].segment].leftZ - L.cameraHeld->z) * L.curNormalZ + L.normalY * courseSegments[chocoboRacers[watchedRacer].segment].leftY) / L.normalY;

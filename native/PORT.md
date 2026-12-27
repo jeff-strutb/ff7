@@ -68,8 +68,22 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   (`platform/gfx/battle_lens.cpp`), so that what filled the original's width fills the window, and the menu lies over the
   lower part. The others have real ground and sky at the sides and are shown wider. The lens also gets longer where an
   attack takes the camera under the ground.
-- **The world map** asks for all of its ground that a wide window sees. Its horizon bends down at the sides as far as it
-  did in the original's picture, and its clouds are drawn as much larger as the window is wider: the same sweep of them.
+- **Nothing of the 3D world pops in.** What the game works out for itself (racers, enemies, events, sounds, random rolls)
+  goes by the original's distances as before; only what is drawn goes further:
+  - **The world map** has all of its ground in memory and draws whatever rises over the horizon
+    (`platform/gfx/world_land.cpp`). The original drew the 25 squares around the player, and coasts and mountains came in
+    as whole squares. The world stays as round as it was, so land comes up from behind the horizon.
+  - The submarine draws the whole floor of the sea, the chocobo race its whole course with all that stands on it and every
+    racer. The submarine's enemies are still seen from where the sonar has them.
+  - **The snowboard** draws its whole slope (`platform/gfx/snow_slope.cpp`). The story's is 160,000 units long: far away it
+    comes out of the white mist that lies under the mountains.
+  - **The motorcycle chase** draws its road to the end (`platform/gfx/far_road.cpp`), dark against the sky. The original
+    laid 80 pieces and put the next one at the far end. The game still steers by its 80.
+  - **The coaster** goes by lists of what is seen from each place of the ride. What they bring in the next 60 steps, or have
+    taken away in the last 60, is drawn too (`src/coaster/coaster_01.cpp`); its darkness stays. Not all of the ride is
+    drawn, as the lists also hide what should not be seen: towers without a foot, a cave whose light would add up to white.
+- **The world map**'s horizon bends down at the sides as far as it did in the original's picture, and its clouds are drawn
+  as much larger as the window is wider: the same sweep of them.
 - **A field fills a wide window** (`platform/gfx/field_picture.cpp`). Its background is a picture of a fixed size: the
   view shows as much of its width as there is, up to its edges. One that is narrower than the window is shown larger,
   twice at most, with its models and effects; the message windows keep their size. The rows that are left follow the
@@ -84,8 +98,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   moving backdrops: such a one is shown larger as soon as a model stands before it. Layers that the original repeats
   while they scroll go on past the 640, and those laid over the screen (flames, driving snow) are drawn larger, in their
   shape, until they cover the window. In a window of the original's shape a field looks as it did.
-- Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), the submarine more of the sea's floor, and the chocobo
-  race has no strips above and below. The backdrop of its betting and the picture behind the names of the opening are
+- Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), and the chocobo race has no strips above and below. The backdrop of its betting and the picture behind the names of the opening are
   drawn larger until they cover the window; the names come in from the window's edges and arrive on the same frame.
 - Menus, the title, the game over and films outside of a field are whole at 4:3, on black.
 
@@ -108,6 +121,8 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 - Frames are drawn at the display's refresh rate, with no other limit. Between two steps of a mode
   the picture is blended from the last two: `platform/gfx` keeps the draws of both steps, pairs them
   by object, and blends transformed positions. A cut, a new object or a changed count is not blended.
+  A triangle that says which one it is (`GFX_NAMED`, `GFX_FACE` in `platform/gfx/dev.h`) is paired with itself: whatever
+  draws more or fewer of them from step to step needs such names, or shapes flash between two steps at 75 or 144 Hz.
 
 ## What comes from which release
 

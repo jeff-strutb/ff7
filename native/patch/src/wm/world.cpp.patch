@@ -25,6 +25,15 @@
          SetInputRepeat(200, 50);
          AllocWorldMemory();
          isWorldMapStarted = 0;
+@@ -96,7 +100,7 @@
+         SetViewport(worldScreenLeft, worldScreenTop, worldScreenWidth, worldScreenHeight, graphics);
+         loadedWorldMapKind = -1;
+         graphics->nearPlane = 0x43fa0000;
+-        graphics->farPlane = 40000.0f;
++        graphics->farPlane = 200000.0f;                  /* the port: was 40000, in front of the last mountains */
+     }
+     worldFrameTicks = graphics->clockFrequency / worldFrameRate;
+     isWorldFrameLate = 0;
 @@ -281,11 +285,11 @@
      } else {
          StartDrawPass(0, graphics);

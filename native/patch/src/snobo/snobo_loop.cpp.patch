@@ -1,29 +1,93 @@
 --- a/src/snobo/snobo_loop.cpp
 +++ b/src/snobo/snobo_loop.cpp
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,7 @@
  /* @flags /Od /Ob1 /Oi /GX */
  #include "game.h"
++#include "snow_slope.h"
 +extern unsigned slopeFace;                  /* the name of the face that is drawn: tmd.cpp */
  
  /* The single precision forms, as the C library header gives them. The brackets round the whole
   * result are the header's too: they make the compiler keep the result in single precision. */
-@@ -1921,6 +1922,7 @@
+@@ -142,7 +144,8 @@
+     MakeIdentityMatrix((Matrix4 *)L.viewMatrix);
+     SetViewMatrix(REF(L.viewMatrix), graphics);
+     SetSnowboardView(graphics);
+-    SetProjection(0x4260999a, 0x42800000, 0x46800000, 0, 0, (float)graphics->viewportWidth, (float)graphics->viewportHeight, graphics);
++    /* the port: a far side at 262,144, beyond the whole slope */
++    SetProjection(0x4260999a, 0x42800000, 0x48800000, 0, 0, (float)graphics->viewportWidth, (float)graphics->viewportHeight, graphics);
+     return 1;
+ }
+ 
+@@ -1648,8 +1651,7 @@
+     if (!snowboard->drawsFrame) {
+         goto drawActors;
+     }
+-    ProjectFirstPiece(ownWork);
+-    DrawSlopePiece(ownWork);
++    /* the port: this walk only notes the pieces, which puts their moving things into play; all of the slope is drawn */
+     NoteDrawnPiece(ownWork);
+     for (;;) {
+         ownWork->wayFlag = 0;
+@@ -1672,12 +1674,6 @@
+                 ownWork->startsWay = 0;
+             }
+             SetSlopePiece(ownWork);
+-            if (ownWork->startsWay) {
+-                ProjectNextPiece(ownWork, REF(ownWork) + 0x41c, AT(int *, (REF(ownWork) + 0x5b0)));
+-            } else {
+-                ProjectNextPiece(ownWork, REF(ownWork) + 908, AT(int *, (REF(ownWork) + 0x594)));
+-            }
+-            DrawSlopePiece(ownWork);
+             NoteDrawnPiece(ownWork);
+         }
+         if (ownWork->otherWay) {
+@@ -1688,16 +1684,13 @@
+             ownWork->piecePlace = AT(DrawnPiecePlace *, ownWork->coursePart->piecePlaces);
+             ownWork->piecesLeft = ownWork->piecesAtFork;
+             SetSlopePiece(ownWork);
+-            if (!ProjectNextPiece(ownWork, REF(ownWork) + 0x47c, AT(int *, (REF(ownWork) + 0x5c8)))) {
+-                DrawSlopePiece(ownWork);
+-                NoteDrawnPiece(ownWork);
+-                continue;
+-            }
++            NoteDrawnPiece(ownWork);
++            continue;
+         }
+         break;
+     }
++    DrawWholeSlope();
+     (AT(Object *, snowboard->slopeDrawer))->FlushSlopeLists();
+-    PlaceSlopeThings(ownWork);
+ drawActors:
+     UpdatePieceActors(ownWork);
+     DrawSlopeActors(ownWork);
+@@ -1921,6 +1914,7 @@
                  *(Block16 *)((char *)L.myPoints + L.theI * 16) = *(Block16 *)((char *)work + *(int *)((char *)&L.firstNumberKept + L.theI * 4) * 16 + 236);
                  L.myColours[L.theI] = SwapColour(*(int *)((char *)work + *(int *)((char *)&L.firstNumberKept + L.theI * 4) * 4 + 0x4ec));
              }
-+            slopeFace = 0x5B000000 | (unsigned)((work->part * 64 + work->piece) * 72 + L.faceCount) & 0xffffff;
++            slopeFace = 0x5B000000 | (unsigned)((snowboard->firstPieces[work->part] + work->piece) * 72 + L.faceCount) & 0xffffff;
              (AT(Object *, snowboard->slopeDrawer))->DrawSlopeTriangle((SlopeTriangle *)L.myPoints, L.myColours);
          }
      } else {
-@@ -1937,6 +1939,7 @@
+@@ -1937,6 +1931,7 @@
              L.cornerB = L.square + 1;
              L.cornerC = L.square + 7;
              L.fourth = L.square + 8;
-+            slopeFace = 0x5B000000 | (unsigned)((work->part * 64 + work->piece) * 72 + L.square) & 0xffffff;
++            slopeFace = 0x5B000000 | (unsigned)((snowboard->firstPieces[work->part] + work->piece) * 72 + L.square) & 0xffffff;
              L.colour = SwapColour(*(int *)((char *)&L.evenColourVar + (L.square & 1) * 4));
              (AT(Object *, snowboard->slopeDrawer))->DrawSlopeQuad(AT(SlopeFirstCorner *, (REF(work) + L.first * 16 + 236)), AT(SlopeSecondCorner *, (REF(work) + L.cornerB * 16 + 236)), AT(SlopeThirdCorner *, (REF(work) + L.cornerC * 16 + 236)), AT(SlopeFourthCorner *, (REF(work) + L.fourth * 16 + 236)), L.colour);
          }
-@@ -3308,6 +3311,7 @@
+@@ -3174,6 +3169,9 @@
+ /* @implements 0x0071FD41 ff7 PlaySnowboardSound */
+ void PlaySnowboardSound(int channel, int sound, int volume)
+ {
++    if (IsSnowboardAhead()) {
++        return;
++    }
+     switch (channel) {
+     case 1:
+         snowboard->soundCommand->command = 40;
+@@ -3308,6 +3306,7 @@
   * Entry: nothing.
   * Exit: returns the number of the picture, 0 to 11. */
  /* @implements 0x00720293 ff7 ChooseResultPicture */
@@ -31,7 +95,7 @@
  int ChooseResultPicture(void)
  {
      int index;
-@@ -3316,7 +3320,7 @@
+@@ -3316,7 +3315,7 @@
      if (!snowboard->isTimeAttack) {
          result = snowboard->totalScore;
          if (result >= 100) {

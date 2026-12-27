@@ -1,13 +1,107 @@
 --- a/src/coaster/coaster_draw.cpp
 +++ b/src/coaster/coaster_draw.cpp
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,13 @@
  /* @flags /Od /Ob1 */
  #include "game.h"
++
++/* the port: which triangle of the scenery or piece of the track is drawn, by which the pictures between two steps
++ * find it again: GFX_NAMED in platform/gfx/dev.h. 0 for a model, whose faces go by their address: GFX_FACE. */
++static unsigned coasterFace;
++/* the port: how far a triangle has its light, 0 to 1: coaster_01.cpp */
++float coasterFade = 1;
++static int face_name(CoasterTriangle *face) { return coasterFace ? coasterFace : 0x5B000000 | (unsigned)REF(face) >> 2 & 0xffffff; }
 +#include "darken.h"
  
  /* WHAT IT DOES: Makes the object that draws the coaster: its two matrices and all its sprites.
   * HOW: Loads the digits, the board for the points, the frame of the power bar, the pause sign,
-@@ -1208,10 +1209,7 @@
+@@ -272,6 +280,7 @@
+         SLOT int white;
+     } L;
+ 
++    coasterFace = 0x5A000000 | 0x800000 | (unsigned)(REF(firstEdge) - trackFirstEdge) / 8 * 2;
+     L.white = -1;
+     L.textureHere = (CoasterTexturePlaces *)QuadTexture(0);
+     L.ownIsCut = 0;
+@@ -305,7 +314,7 @@
+             L.frontFirstHere->z = L.curFirstZ;
+             L.frontFirstHere->rhw = L.w0;
+             L.frontFirstHere->colour = L.firstColourUsed;
+-            L.frontFirstHere->specular = L.white;
++            L.frontFirstHere->specular = coasterFace;
+             L.frontFirstHere->u = trackBackTexture[0].u;
+             L.frontFirstHere->v = trackBackTexture[0].v;
+             L.frontB = ((CoasterTrackDrawing *)this)->track->currentVertices + 2;
+@@ -342,7 +351,7 @@
+             L.backAHeld->z = L.curFirstZ;
+             L.backAHeld->rhw = L.w0;
+             L.backAHeld->colour = L.firstColourUsed;
+-            L.backAHeld->specular = L.white;
++            L.backAHeld->specular = coasterFace + 1;
+             L.backAHeld->u = L.textureHere->firstU;
+             L.backAHeld->v = L.textureHere->firstV;
+             L.backSecond = ((CoasterTrackDrawing *)this)->track->currentVertices + 1;
+@@ -386,7 +395,7 @@
+                 *(int *)(AT(char *, L.oneVertices) + L.corner * 12 + 16) = *(int *)((char *)&L.thisViewY + L.corner * 12);
+                 *(int *)(AT(char *, L.oneVertices) + L.corner * 12 + 20) = *(int *)((char *)&L.view_z_at + L.corner * 12);
+                 *(int *)(AT(char *, L.oneVertices) + L.corner * 4 + 92) = *(int *)((char *)&L.firstColourUsed + L.corner * 4);
+-                *(int *)(AT(char *, L.oneVertices) + L.corner * 4 + 108) = 0x3f000000;
++                *(int *)(AT(char *, L.oneVertices) + L.corner * 4 + 108) = coasterFace + 1;
+                 *(int *)(AT(char *, L.oneVertices) + L.corner * 8 + 60) = *(int *)((char *)L.textureHere + L.corner * 8);
+                 *(int *)(AT(char *, L.oneVertices) + L.corner * 8 + 64) = *(int *)((char *)L.textureHere + L.corner * 8 + 4);
+             }
+@@ -404,12 +413,13 @@
+                 *(int *)(AT(char *, L.oneVertices) + L.target * 12 + 16) = *(int *)((char *)&L.thisViewY + L.corner * 12);
+                 *(int *)(AT(char *, L.oneVertices) + L.target * 12 + 20) = *(int *)((char *)&L.view_z_at + L.corner * 12);
+                 *(int *)(AT(char *, L.oneVertices) + L.target * 4 + 92) = *(int *)((char *)&L.firstColourUsed + L.corner * 4);
+-                *(int *)(AT(char *, L.oneVertices) + L.target * 4 + 108) = 0x3f000000;
++                *(int *)(AT(char *, L.oneVertices) + L.target * 4 + 108) = coasterFace;
+                 *(int *)(AT(char *, L.oneVertices) + L.target * 8 + 60) = trackBackTexture[L.corner].u;
+                 *(int *)(AT(char *, L.oneVertices) + L.target * 8 + 64) = trackBackTexture[L.corner].v;
+             }
+         }
+     }
++    coasterFace = 0;
+ }
+ 
+ /* WHAT IT DOES: Draws one triangle of the scenery.
+@@ -419,7 +429,9 @@
+ /* @implements 0x005F03F2 ff7 Object::DrawSceneryTriangle */
+ void Object::DrawSceneryTriangle(CoasterTriangle *triangle)
+ {
++    coasterFace = 0x5A000000 | (unsigned)(REF(triangle) - coasterBlocks) / 36 & 0x7fffff;
+     this->DrawCoasterTriangle(triangle, AT(DrawingList *, ((CoasterSceneryDrawing *)this)->solidTriangles), ((CoasterSceneryDrawing *)this)->solidCutTriangles, AT(DrawingList *, ((CoasterSceneryDrawing *)this)->clearTriangles), ((CoasterSceneryDrawing *)this)->clearCutTriangles, AT(QuadHandle *, ((CoasterSceneryDrawing *)this)->solidFace), AT(QuadHandle *, ((CoasterSceneryDrawing *)this)->clearFace));
++    coasterFace = 0;
+ }
+ 
+ /* One of the two sets of texture coordinates for the corners of a triangle. */
+@@ -498,7 +510,7 @@
+         if (L.curDepth > 0.0f) {
+             L.thisAnyInFront = 1;
+         }
+-        *(float *)((char *)&L.firstLight + L.cornerNow * 4) = this->GetCoasterLight(L.curDepth);
++        *(float *)((char *)&L.firstLight + L.cornerNow * 4) = coasterFade * this->GetCoasterLight(L.curDepth);
+     }
+     if (L.thisAnyInFront) {
+         if (triangle->flags & 2) {
+@@ -524,7 +536,7 @@
+             L.firstVertexKept->z = L.z0Kept;
+             L.firstVertexKept->rhw = L.ownFirstRhw;
+             L.firstVertexKept->colour = L.firstColour;
+-            L.firstVertexKept->specular = L.white;
++            L.firstVertexKept->specular = face_name(triangle);
+             L.firstVertexKept->u = 0;
+             L.firstVertexKept->v = 0;
+             L.vertexB = L.curSprite->currentVertices + 2;
+@@ -560,7 +572,7 @@
+                 *(int *)(AT(char *, L.myVertices) + L.cornerNow * 12 + 16) = *(int *)((char *)&L.theFirstViewY + L.cornerNow * 12);
+                 *(int *)(AT(char *, L.myVertices) + L.cornerNow * 12 + 20) = *(int *)((char *)&L.viewZ + L.cornerNow * 12);
+                 *(int *)(AT(char *, L.myVertices) + L.cornerNow * 4 + 92) = *(int *)((char *)&L.firstColour + L.cornerNow * 4);
+-                *(int *)(AT(char *, L.myVertices) + L.cornerNow * 4 + 108) = 0x3f000000;
++                *(int *)(AT(char *, L.myVertices) + L.cornerNow * 4 + 108) = face_name(triangle);
+                 *(int *)(AT(char *, L.myVertices) + L.cornerNow * 8 + 60) = REF(L.texturePlacesUsed[L.cornerNow].u);
+                 *(int *)(AT(char *, L.myVertices) + L.cornerNow * 8 + 64) = L.texturePlacesUsed[L.cornerNow].v;
+             }
+@@ -1208,10 +1220,7 @@
          SLOT int colourHere[1];
      } L;
  

@@ -1,0 +1,18 @@
+--- a/src/highway/highway_04.cpp
++++ b/src/highway/highway_04.cpp
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 /GX */
+ #include "game.h"
++#include "far_road.h"
+ 
+ /* One of the 80 pieces the road is built from. */
+ struct HighwayPieceObject {
+@@ -415,6 +416,8 @@
+             *(Block12 *)((char *)L.oldLeft + L.iHere * 12) = *(Block12 *)((char *)L.oneLeft + L.iHere * 12);
+         }
+     }
++    /* the port: the road goes on behind the last piece */
++    DrawFarRoad((HighwayDrawnRoad *)this, L.oldLeft);
+     (AT(Object *, ((HighwayDrawnRoad *)this)->roadPictures))->DrawHighwayPictures();
+     (AT(Object *, ((HighwayDrawnRoad *)this)->wallPictures))->DrawHighwayPictures();
+ }

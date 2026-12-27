@@ -1,14 +1,15 @@
 --- a/src/wm/entity.cpp
 +++ b/src/wm/entity.cpp
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  #include "game.h"
++#include "world_land.h"
 +#include "world_tick.h"
 +
 +static KEPT WorldEase turnOffsetEase, buggyPitchEase, buggyRollEase;
  
  /* WHAT IT DOES: Clears all entities of the world map before it starts.
   * HOW: Chains the 16 records into the list of free ones and empties the list of those on the
-@@ -79,6 +82,7 @@
+@@ -79,6 +83,7 @@
      u32 recordEnd;
      int *theCell;
  
@@ -16,7 +17,7 @@
      entity->drawKind = 0;
      recordEnd = REF(entity) + 192;
      theCell = AT(int *, (REF(entity) + 4));
-@@ -671,7 +675,9 @@
+@@ -671,7 +676,9 @@
  void EaseActiveTurnOffset(s16 offset)
  {
      if (activeWorldEntity) {
@@ -26,7 +27,7 @@
      }
  }
  
-@@ -935,12 +941,12 @@
+@@ -935,12 +942,12 @@
          if ((terrain >= 3 && terrain <= 6) || terrain == 26) {
              if (playerWorldEntity->flags & 1) {
                  if (chocoboWaterDepth < 0) {
@@ -41,7 +42,7 @@
                  } else if (chocoboWaterDepth < lowest - 20) {
                      chocoboWaterDepth = lowest;
                  }
-@@ -987,10 +993,19 @@
+@@ -987,10 +994,19 @@
  /* @implements 0x00758675 ff7 MovePlayerEntitySmoothly */
  void MovePlayerEntitySmoothly(WorldPosition *place)
  {
@@ -63,7 +64,7 @@
      if (terrain == 1 || terrain == 25) {
          heightEaseFrames = 30;
      } else if (terrain == 2 || terrain == 12) {
-@@ -1030,6 +1045,14 @@
+@@ -1030,6 +1046,14 @@
          heightEaseStep = 0;
          heightEaseFrames = 0;
      }
@@ -78,7 +79,7 @@
  }
  
  /* WHAT IT DOES: Sets the height of the player's entity.
-@@ -1145,6 +1168,7 @@
+@@ -1145,6 +1169,7 @@
  void RestorePlayerEntityPosition(void)
  {
      if (playerWorldEntity) {
@@ -86,6 +87,38 @@
          if (playerWorldEntity->flags & 4) {
              playerWorldEntity->x = playerWorldEntity->lastX;
              playerWorldEntity->z = playerWorldEntity->lastZ;
+@@ -1356,6 +1381,7 @@
+         SLOT ref<WorldEntity> entity;
+     } L;
+ 
++    RaiseSunkWorldVertices();       /* the port: they stand on the ground as it is; what is drawn sinks with it */
+     L.ownPrevious = 0;
+     for (L.entity = worldEntityList; L.entity; L.ownPrevious = L.entity, L.entity = AT(WorldEntity *, L.entity->next)) {
+         if (L.entity != playerWorldEntity) {
+@@ -1371,6 +1397,7 @@
+     }
+     PlaceMidgarZolom(mesh);
+     ExtendChocoboPath(mesh);
++    SinkWorldVertices();
+ }
+ 
+ /* WHAT IT DOES: Moves the active entity by a step.
+@@ -1451,12 +1478,9 @@
+     MakePointToScreenMatrix(REF(L.ownViewMatrix), REF(L.screenMatrix));
+     TransformPointToClip(REF(L.screenMatrix), REF(&L.placeXNow), REF(L.clipPoint));
+     TransformPointDepth(REF(L.ownViewMatrix), REF(&L.placeXNow), REF(L.turned));
+-    L.beyond = (int)(int)(long long)(L.depth) >> 2;
+-    L.theSide = (int)(int)(long long)((L.clipPoint[0] / L.clipW));
+-    L.theSide = L.theSide >= L.centreX ? L.theSide - L.centreX : L.centreX - L.theSide;
+-    L.beyond -= GetWorldCurveStart();
+-    L.beyond = L.beyond > 0 ? (L.beyond * L.beyond >> 12) + (L.theSide * L.theSide >> 10) : 0;
+-    return L.beyond >> 2;
++    /* the port: as far as the ground sinks there. It was a quarter of that, for the heights that were found on
++     * sunk ground had the rest in them */
++    return (int)GetWorldSink(L.depth, L.clipW > 0 ? (int)(L.clipPoint[0] / L.clipW) : L.centreX, GetWorldCurveStart());
+ }
+ 
+ /* WHAT IT DOES: Gives the tilt the buggy is drawn with.
 @@ -1483,6 +1507,7 @@
  {
      WorldEntity *entity;

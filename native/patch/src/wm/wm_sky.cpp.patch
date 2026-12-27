@@ -333,7 +333,7 @@
 +            point.height = point.height + next->height >> 1;
 +            point.angle += (next->angle - point.angle) << 20 >> 21;
 +        }
-+        if (IsWorldMeshLoaded((point.x >> 13) + 26, (point.z >> 13) + 16)) {
++        {      /* the port: all of the ground is there */
 +            L.gap = point.x + 0x34000 - L.viewCentre[0];
              if (L.gap < -0x7530 || L.gap > 0x7530) {
                  continue;
@@ -346,7 +346,7 @@
              }
              L.theQuad->offsetZ = L.gap;
 -            DrawWorldGroundQuad(300, 300, L.trackPointPointer->height - GetHorizonDrop(L.theQuad->offsetX, L.theQuad->offsetZ) * 4, L.trackPointPointer->angle + 0x800, L.theQuad, 0);
-+            DrawWorldGroundQuad(300, 300, point.height - GetHorizonDrop(L.theQuad->offsetX, L.theQuad->offsetZ) * 4, point.angle + 0x800, L.theQuad, 0);
++            DrawWorldGroundQuad(300, 300, point.height - GetHorizonDrop(L.theQuad->offsetX, L.theQuad->offsetZ), point.angle + 0x800, L.theQuad, 0);
          }
      }
  }

@@ -1,14 +1,15 @@
 --- a/src/wm/wm_model.cpp
 +++ b/src/wm/wm_model.cpp
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  #include "game.h"
++#include "world_land.h"
 +#include "world_tick.h"
 +#include "darken.h"
 +#include "world_light.h"
  
  /* WHAT IT DOES: Clears the effects of the world map before it starts.
   * HOW: Chains the 32 records into the free list and stops the two timers.
-@@ -487,6 +490,10 @@
+@@ -487,6 +491,10 @@
  {
      RunningWorldEffectTimer *timer;
  
@@ -19,7 +20,7 @@
      if (endedWorldEffects && lastEndedWorldEffect) {
          lastEndedWorldEffect->next = REF(freeWorldEffects);
          freeWorldEffects = endedWorldEffects;
-@@ -505,6 +512,42 @@
+@@ -505,6 +513,42 @@
              }
          }
      }
@@ -62,7 +63,7 @@
  }
  
  /* WHAT IT DOES: Draws all effects that run.
-@@ -532,6 +575,8 @@
+@@ -532,6 +576,8 @@
          SLOT int spareVar;
          SLOT ref<WorldEffect> effectNow;
      } L;
@@ -71,7 +72,7 @@
  
      L.angles[0] = 0;
      L.angles[1] = -GetWorldViewAngle();
-@@ -540,10 +585,32 @@
+@@ -540,10 +586,32 @@
      L.angles[0] = -GetWorldViewPitch();
      PsxRotMatrixYXZ((EffectScratchVector *)L.angles, (PsxMatrix *)L.facingMatrix);
      GetWorldViewCentre(REF(L.centre));
@@ -108,7 +109,7 @@
          if (L.offsetX > -0x7530 && (L.offsetX < 0x7530 && (L.offsetZ > -0x7530 && L.offsetZ < 0x7530))) {
              L.place[0] = L.offsetX;
              L.place[1] = L.ownOffsetY - GetHorizonDrop(L.offsetX, L.offsetZ);
-@@ -557,8 +624,9 @@
+@@ -557,8 +625,9 @@
              } else {
                  PsxSetRotMatrix((PsxTurnMatrix *)L.facingMatrix);
              }
@@ -119,7 +120,7 @@
      }
  }
  
-@@ -705,7 +773,7 @@
+@@ -705,7 +774,7 @@
          quad->list = worldEffectListAdded;
          break;
      case 2:
@@ -128,7 +129,17 @@
          break;
      case 3:
          quad->list = worldEffectListQuarter;
-@@ -1225,6 +1293,9 @@
+@@ -1217,6 +1286,9 @@
+     s16 halfLength;
+     int size;
+ 
++    if (!IsNearWorldView(entity->x, entity->z)) {    /* the port: its record has 16 bits, and there it is out of sight */
++        return;
++    }
+     size = 32 - (entity->y - entity->shadowHeight >> 8);
+     if (size < 0) {
+         size = 0;
+@@ -1225,6 +1297,9 @@
      shadow->brightnessC = size;
      shadow->brightnessB = size;
      shadow->brightnessA = size;
@@ -138,7 +149,7 @@
      size = 100 - (entity->y - entity->shadowHeight >> 6);
      switch ((u32)entity->modelId) {
      case 4:
-@@ -1386,23 +1457,7 @@
+@@ -1386,23 +1461,7 @@
      if (0) {
          /* left out by the compiler */
      }

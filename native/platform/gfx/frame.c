@@ -424,7 +424,7 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
     op *o;
     tint t;
     gfx_rv *v;
-    int i, k, each, spread, n = c->index ? c->ni : c->nv, flat = 0, per = c->prim == GFX_LINES ? 2 : 3;
+    int i, k, each, spread, item, n = c->index ? c->ni : c->nv, flat = 0, per = c->prim == GFX_LINES ? 2 : 3;
     uint64_t sig;
 
     if (c->nv <= 0 || n < per)
@@ -549,7 +549,10 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
 
     /* what it is, for the step after this one */
     spread = flat && c->index;                   /* its corners stand in the order of the index then */
-    each = !c->item || c->nv % c->item ? 0 : spread ? n / (c->nv / c->item) : c->item;
+    item = c->item;
+    if (!item && c->nv <= 4 && !g->specular && (c->v[0].spec & 0xfe000000u) == GFX_NAMED)
+        item = c->nv;                            /* a single face that says which one it is */
+    each = !item || c->nv % item ? 0 : spread ? n / (c->nv / item) : item;
     if (each && c->prim == GFX_TRIANGLES && o->nv % (uint32_t)each == 0) {
         for (i = 0; i < (int)o->nv; i += each) {
             float at[4];

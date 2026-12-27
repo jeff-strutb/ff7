@@ -1,13 +1,23 @@
 --- a/src/lib/graphics/dx_sfx.cpp
 +++ b/src/lib/graphics/dx_sfx.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,16 @@
  #include "game.h"
++
++/* the port: a face that is still to be cut may have a name in place of the 1/w it has no use for: GFX_NAMED or
++ * GFX_FACE in platform/gfx/dev.h. A corner that had one keeps none of it. */
++static int face_name(int given, int was)
++{
++    if ((given & 0xfe000000) == 0x5a000000) {
++        return given;
++    }
++    return (was & 0xfe000000) == 0x5a000000 ? 0xff000000 : was;
++}
 +#include "darken.h"
 +#include "language.h"
  
  /* WHAT IT DOES: Frees the records with which the vertices of the parts of a polygon set are
   *      worked on.
-@@ -137,6 +139,10 @@
+@@ -137,6 +149,10 @@
  /* @implements 0x0066FDF9 ff7 FreeRenderStateWithTexture */
  void FreeRenderStateWithTexture(int releasesImage, int renderState)
  {
@@ -18,7 +28,7 @@
      if (renderState) {
          if (*(int *)(AT(char *, renderState) + 20)) {
              if (releasesImage) {
-@@ -203,6 +209,9 @@
+@@ -203,6 +219,9 @@
                      L.image_held->keepsBlack = 1;
                  }
                  L.image_held->paletteNumber = options->paletteNumber;
@@ -28,7 +38,7 @@
              }
              SetTexturedRenderState(1, smooth, options->blendMode, AT(RenderStateForm *, L.theRenderState));
              SetTextureBlend(L.image_held, AT(RenderStateForm *, L.theRenderState));
-@@ -211,6 +220,7 @@
+@@ -211,6 +230,7 @@
                  *(int *)(AT(char *, L.theRenderState) + 16) = textureNumber;
                  *(int *)(AT(char *, L.theRenderState) + 20) = L.oneTexture;
                  FreeTimImage(L.timImage);
@@ -36,7 +46,23 @@
              } else {
                  L.thisFailed = 1;
              }
-@@ -2175,10 +2185,9 @@
+@@ -936,6 +956,7 @@
+                         *(int *)((char *)vertexLocal + 8) = *(int *)((char *)instance + i * 12 + 20);
+                         *(float *)&vertexLocal->rhw = 0.0f;
+                         vertexLocal->colour = *(int *)((char *)instance + i * 4 + 92);
++                        *(int *)((char *)vertexLocal + 20) = face_name(*(int *)((char *)instance + i * 4 + 108), *(int *)((char *)vertexLocal + 20));
+                         theExtraPlace += 32;
+                         vertexLocal++;
+                     }
+@@ -970,6 +991,7 @@
+                         *(int *)((char *)vertex_ref + 8) = *(int *)((char *)instance + i * 12 + 20);
+                         *(float *)&vertex_ref->rhw = 0.0f;
+                         vertex_ref->colour = *(int *)((char *)instance + i * 4 + 92);
++                        *(int *)((char *)vertex_ref + 20) = face_name(*(int *)((char *)instance + i * 4 + 108), *(int *)((char *)vertex_ref + 20));
+                         *(int *)((char *)vertex_ref + 24) = *(int *)((char *)instance + i * 8 + 60);
+                         *(int *)((char *)vertex_ref + 28) = *(int *)((char *)instance + i * 8 + 64);
+                         the_extra_vertex += 32;
+@@ -2175,10 +2197,9 @@
  
  /* WHAT IT DOES: Calls a function for every pair of vertices of two polygon sets.
   * HOW: Both must have the same number of parts and, part by part, of vertices; at the first
@@ -50,7 +76,7 @@
   *        second and the vertex of the second; firstSet and secondSet the polygon sets.
   * Exit: nothing. */
  /* @implements 0x0067345D ff7 ForEachVertexPair */
-@@ -2213,6 +2222,8 @@
+@@ -2213,6 +2234,8 @@
                              normalCurrent = secondNormalNow;
                              (AT(int (*)(int, int, int, int), callback))(i, REF(oneFirstNow), normalCurrent, REF(secondNow));
                              firstVertex++;

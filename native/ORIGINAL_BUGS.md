@@ -60,7 +60,9 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 
 | Bug | Original | Now | Where | Status |
 |---|---|---|---|---|
-| Land appears in the wrong order | The nearest block is to load first, but a row of blocks is taken for 4 and holds 9 | Counted in nines | `patch/src/wm/wm_block.cpp.patch` | Resolved |
+| Land appears in the wrong order | The nearest block is to load first, but a row of blocks is taken for 4 and holds 9 | All of the ground is there from the start | `patch/src/wm/wm_block.cpp.patch` | Resolved |
+| Land comes in as squares | Only the 25 squares of ground around the player are drawn. Coasts and mountains beyond them stand higher than the horizon and appear a whole square at a time | Everything that rises over the horizon is drawn | `platform/gfx/world_land.cpp`, `patch/src/wm/bg_mesh.cpp.patch` | Resolved |
+| Far away things sink twice | What stands on the ground is placed on ground that has already sunk behind the horizon, and is then sunk once more | It stands on the ground | `platform/gfx/world_land.cpp`, `patch/src/wm/entity.cpp.patch` | Resolved |
 
 ## Menus
 

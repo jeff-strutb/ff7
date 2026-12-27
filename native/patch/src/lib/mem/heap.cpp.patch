@@ -1,0 +1,21 @@
+--- a/src/lib/mem/heap.cpp
++++ b/src/lib/mem/heap.cpp
+@@ -162,7 +162,7 @@
+             nextPoolBlock = REF(TakePoolBlock(AT(BlockPool *, pool->nextPool)));
+             taken = nextPoolBlock;
+         } else {
+-            pool->nextPool = REF(MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize, pool->poolLevel + 1, pool->setUpValue, REF(pool->setUpRoutine)));
++            pool->nextPool = REF(MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize * 2, pool->poolLevel + 1, pool->setUpValue, REF(pool->setUpRoutine)));
+             thisNewPoolBlock = REF(TakePoolBlock(AT(BlockPool *, pool->nextPool)));
+             taken = thisNewPoolBlock;
+         }
+@@ -240,7 +240,8 @@
+             if (blockTotal > pool->blockCount) {
+                 pool->nextPool = REF(MakeBlockPoolWithSetup(pool->blockSize, blockTotal * pool->blockSize, pool->poolLevel + 1, pool->setUpValue, REF(pool->setUpRoutine)));
+             } else {
+-                pool->nextPool = REF(MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize, pool->poolLevel + 1, pool->setUpValue, REF(pool->setUpRoutine)));
++                /* the port: twice as large, for a scene drawn to the horizon goes through the chain for each triangle */
++                pool->nextPool = REF(MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize * 2, pool->poolLevel + 1, pool->setUpValue, REF(pool->setUpRoutine)));
+             }
+             newPoolBlocks = REF(TakePoolBlocks(blockTotal, AT(BlockPool *, pool->nextPool)));
+             firstTaken = newPoolBlocks;

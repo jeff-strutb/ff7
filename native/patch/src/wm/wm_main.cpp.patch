@@ -1,10 +1,11 @@
 --- a/src/wm/wm_main.cpp
 +++ b/src/wm/wm_main.cpp
-@@ -1,5 +1,14 @@
+@@ -1,5 +1,15 @@
  /* @flags /Od /Ob1 */
  #include "game.h"
 +#include "../../platform/include/gfx.h"
 +#include "world_tick.h"
++#include "world_land.h"
 +
 +/* what goes a part of its way in each step (world_tick.h) */
 +static KEPT WorldEase viewAngleEase, viewRollEase, viewHeightEase, viewPitchEase, viewDistanceEase, screenCentreEase, forwardSpeedEase, flightClimbEase;
@@ -15,6 +16,16 @@
  
  /* WHAT IT DOES: Gets the number of an error in the world map and drops it.
   * HOW: Empty here; the numbers come from the time the game was made. The code after a report
+@@ -554,8 +564,7 @@
+         SLOT int shiftYWord;
+         SLOT int shiftZ;
+         SLOT int unusedKept;
+-        SLOT s16 curPlace[2];
+-        SLOT s16 placeZHeld;
++        SLOT int place[3];
+     } L;
+ 
+     L.rowD = 0x1000;
 @@ -576,7 +585,7 @@
          L.shiftX = worldViewShiftX / 2;
          L.shiftYWord = worldViewShiftY / 2;
@@ -24,7 +35,23 @@
          if (!lockedBattleFrames) {
              PlayWorldMusic(lastWorldMusic);
          }
-@@ -960,8 +969,10 @@
+@@ -587,10 +596,11 @@
+     }
+     PsxTransMatrix(matrix, (EffectScratchWork *)&L.shiftX);
+     PsxSetTransMatrix(matrix);
+-    L.curPlace[0] = (int)(int)(long long)(model->x);
+-    L.curPlace[1] = (int)(int)(long long)(model->y);
+-    L.placeZHeld = (int)(int)(long long)(model->z);
+-    PsxRotTrans((EffectScratchVector *)L.curPlace, (EffectScratchWork *)&L.shiftX, &L.flag);
++    /* the port: 16 bits do not hold a place far away */
++    TurnFarWorldPlace((int)model->x, (int)model->y, (int)model->z, L.place);
++    L.shiftX += L.place[0] - worldViewShiftX;
++    L.shiftYWord += L.place[1] - worldViewShiftY;
++    L.shiftZ += L.place[2] - worldViewShiftZ;
+     model->z = 0.0f;
+     model->y = 0.0f;
+     model->x = 0.0f;
+@@ -960,8 +970,10 @@
      ResetWorldStateOnce();
      worldFrameArgument = 0;
      worldFrameArgument = keptArgument;
@@ -35,7 +62,16 @@
              if (*exitKind) {
                  L.theMapKind = GetSavedWorldMapKind();
              } else {
-@@ -1033,6 +1044,7 @@
+@@ -1020,7 +1032,7 @@
+                 SetPlayerEntityFreeHeight(1);
+                 SetPlayerEntityHeight(-0xbb8);
+             }
+-            LoadFirstWorldBlocks();
++            ReadWorldLand(worldMapKind, worldChangeStage);     /* the port: all of the ground */
+             GetWorldModel(GetPartyLeaderModel());
+             if (GetWorldMusic() < 6) {
+                 SetWorldMusicChangeOn(1);
+@@ -1033,34 +1045,53 @@
              MoveWorldPlayer();
              worldMapState = -15;
              isWorldMapStarted = 1;
@@ -43,7 +79,8 @@
          }
          if (worldMapState < 6) {
              if (!worldMenuOpen) {
-@@ -1040,27 +1052,44 @@
++                ReadWorldLand(worldMapKind, worldChangeStage);  /* a quick load can be of another map */
+                 SetWorldScreenOffset();
                  AnimateWorldTextures(worldFrameStep - (worldFrameStep == 1));
                  worldViewBlocked = 0;
                  StartWorldEntityFrame();
@@ -91,7 +128,7 @@
                  if ((worldViewMode == 3 && !worldLiftDirection) || (worldMapKind == 2 && IsWorldGroundFound())) {
                      GetPlayerEntityPosition(REF(&L.thePlayerPlace));
                      L.groundHeight = GetPlayerGroundHeight();
-@@ -1079,12 +1108,16 @@
+@@ -1079,12 +1110,16 @@
                  }
                  PlaceWorldSky(worldViewAngle);
                  DrawWorldClouds(worldViewAngle);
@@ -110,7 +147,7 @@
                  UpdateChocoboPath();
                  PsxSetGeomScreen(worldLensDistance);
                  if (worldMapState >= 0) {
-@@ -1092,14 +1125,17 @@
+@@ -1092,14 +1127,17 @@
                  }
                  UpdateWorldEffects();
                  UpdateMidgarZolom();
@@ -131,7 +168,7 @@
              CallWorldSystemScript(1);
              while (AreWorldScriptsRunning()) {
                  RunWorldScripts();
-@@ -1228,20 +1264,32 @@
+@@ -1228,20 +1266,32 @@
  {
      int offsetY;
      int offsetX;
@@ -170,7 +207,7 @@
          PsxSetScreenCentre(0, offsetY);
      }
  }
-@@ -1311,6 +1359,21 @@
+@@ -1311,6 +1361,21 @@
          theFourthVertex->colour = polygon->colourD;
          theFourthVertex->specular = -0x1000000;
      }
@@ -192,7 +229,7 @@
  }
  
  /* WHAT IT DOES: Shows the next picture of water and other moving ground.
-@@ -1444,6 +1507,9 @@
+@@ -1444,6 +1509,9 @@
          SLOT int leanWord;
          SLOT int theStepZ;
      } L;
@@ -202,7 +239,7 @@
  
      L.theStepZ = 0;
      L.stepX = L.theStepZ;
-@@ -1516,17 +1582,19 @@
+@@ -1516,17 +1584,19 @@
          if (worldViewMode == 2 || (worldViewMode == 3 || worldMapKind == 3)) {
              L.isStrafingNow = worldViewMode == 3 && L.buttons & 0x80;
              if (worldMapKind == 3) {
@@ -227,7 +264,7 @@
              if (worldViewAngleTarget < 0) {
                  worldViewAngleTarget += 0x1000;
              } else if (worldViewAngleTarget >= 0x1000) {
-@@ -1540,6 +1608,7 @@
+@@ -1540,6 +1610,7 @@
              }
              if (worldViewMode == 3 || worldMapKind == 2) {
                  L.thisWantedSpeed = L.buttons & (L.isStrafingNow ? 0xf000 : 32) ? L.fullSpeed : 0;
@@ -235,7 +272,7 @@
                  worldForwardSpeed = worldMapKind == 2 ? L.thisWantedSpeed : worldForwardSpeed * 3 + L.thisWantedSpeed >> 2;
                  if (L.isStrafingNow) {
                      L.stepX = L.buttons & 0x8000 ? -worldForwardSpeed : L.buttons & 0x2000 ? worldForwardSpeed : 0;
-@@ -1548,6 +1617,7 @@
+@@ -1548,6 +1619,7 @@
                      L.stepX = 0;
                      L.theStepZ = -worldForwardSpeed;
                  }
@@ -243,7 +280,7 @@
                  if (!(L.buttons & 0x20)) {
                      L.leanWord = 0;
                  }
-@@ -1573,34 +1643,43 @@
+@@ -1573,34 +1645,43 @@
              L.climb = 0;
              if (worldViewMode == 3 && !L.isStrafingNow) {
                  GetPlayerEntityPosition(REF(&L.placeXNow));
@@ -293,7 +330,7 @@
              if (worldMapKind == 3) {
              } else {
                  if (worldPadAngle != -1) {
-@@ -1618,7 +1697,7 @@
+@@ -1618,7 +1699,7 @@
                  TurnActiveEntity(0x800 - worldViewAngleTarget + (worldViewMode == 2 && worldMapKind != 2 ? worldPadAngle : 0));
              }
          } else {
@@ -302,7 +339,7 @@
              if (worldPadAngle != -1) {
                  TurnActiveEntity(worldPadAngle);
              }
-@@ -1655,7 +1734,7 @@
+@@ -1655,7 +1736,7 @@
                  }
              }
          }
@@ -311,7 +348,7 @@
              GetWorldRandom();
          }
          lastWorldButtons = L.buttons;
-@@ -1665,23 +1744,27 @@
+@@ -1665,23 +1746,27 @@
          if (L.model == 5) {
              SetWorldVehicleSound(L.stepX | L.theStepZ ? 493 : -493);
          }
@@ -343,7 +380,7 @@
  }
  
  /* WHAT IT DOES: Sets the camera for the point reached in taking off or landing.
-@@ -1718,8 +1801,21 @@
+@@ -1718,8 +1803,21 @@
          SLOT int myPlace[4];
          SLOT int wanted;
      } L;
@@ -367,7 +404,7 @@
          if (!worldLiftSpeed) {
              if (worldLiftDirection > 0) {
                  SetWorldViewMode(3);
-@@ -1738,15 +1834,25 @@
+@@ -1738,15 +1836,25 @@
              } else if (worldLiftProgress > 256) {
                  worldLiftProgress = 256;
              }
@@ -397,7 +434,7 @@
              if (worldLiftDirection < 0) {
                  SetWorldViewMode(lastWorldViewMode);
                  SetWorldPlayerControl(0, 2);
-@@ -1756,9 +1862,15 @@
+@@ -1756,9 +1864,15 @@
      }
      L.mode = worldLiftDirection < 0 && !lastWorldViewMode ? 0 : worldViewMode;
      L.wanted = forcedViewPitch ? forcedViewPitch : worldViewPitches[L.mode] + viewLiftPitch;
@@ -413,7 +450,7 @@
      return worldLiftProgress * ((worldViewHeight >> 5) + 0x6d6) + (256 - worldLiftProgress) * presentViewPitch >> 8;
  }
  
-@@ -1791,7 +1903,11 @@
+@@ -1791,7 +1905,11 @@
          SLOT int theHeight;
          SLOT int unused[2];
      } L;
@@ -426,7 +463,7 @@
      switch (worldMapState) {
      case 0:
          if (forcedViewDistance) {
-@@ -1848,7 +1964,14 @@
+@@ -1848,7 +1966,14 @@
      case 4:
      case 5:
          GetPlayerEntityPosition(REF(&L.place));

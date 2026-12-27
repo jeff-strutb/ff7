@@ -288,7 +288,50 @@
  }
  
  /* WHAT IT DOES: Draws the models that stand in the part of the course that is seen.
-@@ -1569,6 +1663,12 @@
+@@ -1521,6 +1615,7 @@
+  * Entry: nothing.
+  * Exit: nothing. */
+ /* @implements 0x00772EAF ff7 DrawCourseModelsInView */
++static void draw_still_models(int firstSegment, int endSegment);
+ void DrawCourseModelsInView(void)
+ {
+     int firstSegment;
+@@ -1530,11 +1625,34 @@
+     segmentCount = raceCourse->segmentCount;
+     firstSegment = (courseViewStart + segmentCount) % segmentCount;
+     lastSegment = (courseViewEnd + segmentCount) % segmentCount;
++    /* the port: the models of the whole course; only those the original draws move */
+     if (firstSegment > lastSegment) {
+         DrawCourseModels(0, lastSegment);
++        draw_still_models(lastSegment, firstSegment);
+         DrawCourseModels(firstSegment, segmentCount);
+     } else {
++        draw_still_models(0, firstSegment);
+         DrawCourseModels(firstSegment, lastSegment);
++        draw_still_models(lastSegment, segmentCount);
++    }
++}
++
++static void draw_still_models(int firstSegment, int endSegment)
++{
++    for (int segment = firstSegment; segment < endSegment; segment++) {
++        const int number = courseSegments[segment].modelNumber;
++        if (number) {
++            const CourseModel *stands = AT(CourseModel *, (raceCourse->models + (number - 1) * 16));
++            RaceModel *drawn = AT(RaceModel *, (REF(raceModels) + stands->model * 60));
++            drawn->x = stands->x;
++            drawn->y = stands->y;
++            drawn->z = stands->z;
++            drawn->angleX = stands->angleX;
++            drawn->angleY = stands->angleY;
++            drawn->angleZ = stands->angleZ;
++            drawn->frame = stands->frame;
++            PrepareRaceModel(drawn);
++        }
+     }
+ }
+ 
+@@ -1569,6 +1687,12 @@
              drawn->angleZ = courseModel->angleZ;
              drawn->frame = courseModel->frame;
              PrepareRaceModel(drawn);

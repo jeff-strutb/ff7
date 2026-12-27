@@ -1,0 +1,11 @@
+--- a/src/highway/highway_09.cpp
++++ b/src/highway/highway_09.cpp
+@@ -32,7 +32,7 @@
+     ((HighwayCameraStart *)this)->viewHeight = (float)((HighwayCameraStart *)this)->graphics->viewportHeight;
+     ((HighwayCameraStart *)this)->viewLeft = (float)((HighwayCameraStart *)this)->graphics->viewportX;
+     ((HighwayCameraStart *)this)->viewTop = (float)((HighwayCameraStart *)this)->graphics->viewportY;
+-    ((int (*)(int, int, int, int, int, int, int, int))SetProjection)(0x4260999a, 0x42480000, 0x471c4000, 0, 0, *(int *)((char *)this + 176), *(int *)((char *)this + 176), REF(((HighwayCameraStart *)this)->graphics));
++    ((int (*)(int, int, int, int, int, int, int, int))SetProjection)(0x4260999a, 0x42480000, 0x49000000 /* the port: 524288, as the whole road is drawn; it was 40000 */, 0, 0, *(int *)((char *)this + 176), *(int *)((char *)this + 176), REF(((HighwayCameraStart *)this)->graphics));
+     ((HighwayCameraStart *)this)->depthRange = 0x471c0e00;
+     ((HighwayCameraStart *)this)->flatDepth = 0x38000000;
+     return (HighwayCameraStart *)this;
