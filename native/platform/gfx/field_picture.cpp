@@ -266,7 +266,147 @@ static int in_sight(int model, float *high, float *low)
 /* how far the rows have to go at least, so that they show those from high to low */
 static float way_to(float high, float low, float half) { return low > half ? low - half : high < -half ? high + half : 0; }
 
-static float wanted(float half)
+/* Where a model ends above and below, as it was drawn last: from where it stands, in parts of the height in_sight gives
+ * everybody. One who crawls is lower than that, and hair is higher. */
+enum { MODELS = 64 };
+static KEPT struct { float rise, fall; int is, x, y, still; } s_drawn[MODELS];      /* still: beats it has not walked */
+static struct { gfx_view_t box; int is; } s_drawing[MODELS];
+static int s_model = -1;
+int field_model_drawn;
+
+void BeginFieldModel(int model)
+{
+    s_model = model;
+    field_model_drawn = model >= 0 && model < MODELS;
+}
+
+void EndFieldModel(void) { field_model_drawn = 0; }
+
+/* corners of that model, in the field's space; x and y are still to be divided by w */
+void SeeFieldModel(const gfx_vtx *v, int count)
+{
+    gfx_view_t *b = &s_drawing[s_model].box;
+    for (int i = 0; i < count; i++) {
+        const float w = v[i].w;
+        if (w <= 0)
+            continue;
+        if (!s_drawing[s_model].is) {
+            b->x0 = b->x1 = v[i].x / w;
+            b->y0 = b->y1 = v[i].y / w;
+            s_drawing[s_model].is = 1;
+        }
+        b->x0 = fminf(b->x0, v[i].x / w);
+        b->x1 = fmaxf(b->x1, v[i].x / w);
+        b->y0 = fminf(b->y0, v[i].y / w);
+        b->y1 = fmaxf(b->y1, v[i].y / w);
+    }
+}
+
+/* where it stands, and a man's height above that; 0 when that is not before the camera */
+static int stands_at(int model, float *high, float *low)
+{
+    float x;
+    return fieldModelStates[model].visible && place_of(model, 0, &x, low) &&
+           place_of(model, (int)fieldScale * 128 >> 9, &x, high) && *low - *high > 1;
+}
+
+/* a drawn end of a model, after the last one: farther out at once; back only when it is much less, and slowly, or the
+ * view would nod with everybody who breathes */
+static float kept_end(float last, float now)
+{
+    return now > last ? now : last - now < 0.15f ? last : last + (now - last) * 0.02f;
+}
+
+static void measure_models(void)
+{
+    for (int i = 0; i < MODELS; i++) {
+        const gfx_view_t *b = &s_drawing[i].box;
+        float high, low;
+        int is = s_drawing[i].is && i < fieldModelCount && b->x0 + b->x1 > 0 && b->x0 + b->x1 < 1280;
+        s_drawing[i].is = 0;
+        is = is && stands_at(i, &high, &low);
+        if (is) {
+            const float rise = (low - b->y0 / (float)fieldPixelScale + 112) / (low - high);
+            const float fall = (b->y1 / (float)fieldPixelScale - 112 - low) / (low - high);
+            s_drawn[i].rise = s_drawn[i].is ? kept_end(s_drawn[i].rise, rise) : rise;
+            s_drawn[i].fall = s_drawn[i].is ? kept_end(s_drawn[i].fall, fall) : fall;
+        }
+        s_drawn[i].is = is;
+    }
+}
+
+/* on the beat */
+static void count_still(void)
+{
+    for (int i = 0; i < MODELS && i < fieldModelCount; i++) {
+        const int x = fieldModelStates[i].x >> 12, y = fieldModelStates[i].y >> 12;
+        s_drawn[i].still = x != s_drawn[i].x || y != s_drawn[i].y ? 0 : s_drawn[i].still < 100 ? s_drawn[i].still + 1 : 100;
+        s_drawn[i].x = x;
+        s_drawn[i].y = y;
+    }
+}
+
+/* where a model's head begins and ends, its shoes begin, and it ends, in the original's own rows; 0: it is not seen */
+typedef struct figure { float high, neck, shoes, low; } figure;
+static int figure_of(int model, figure *f)
+{
+    enum { AIR = 3, ROWS = 120 };
+    float high, low, tall;
+    if (model < 0 || model >= MODELS || !s_drawn[model].is || !stands_at(model, &high, &low))
+        return 0;
+    tall = low - high;
+    f->high = low - s_drawn[model].rise * tall;
+    f->low = low + s_drawn[model].fall * tall;
+    if (f->low < -112 || f->high > 112)
+        return 0;
+    f->neck = fminf(ROWS, f->high + (f->low - f->high) * 0.4f);
+    f->shoes = fminf(ROWS, f->high + (f->low - f->high) * 0.85f);
+    f->high = fmaxf(-ROWS, f->high - AIR);
+    f->low = fminf(ROWS, f->low);
+    return 1;
+}
+
+/* No large head is cut off that the original showed. The rows go up for the player's own; and where a script has the
+ * player stand still, for whoever fills a third of the picture's height, as long as the player's head is seen, and for
+ * whoever fills a fifth and stands still too, as long as all of the player but the shoes is. They do not go where that
+ * would not show the whole head. Once up they stay for the scene while they show the player, whoever comes and goes. */
+enum { NOT_UP = 1000 };
+static KEPT float s_up = NOT_UP;              /* where they went for others */
+static float with_heads(float want, float half)
+{
+    enum { NEAR = 75, LARGE = 45, STILL = 8, BONES = 12 };       /* chests and switches have fewer bones */
+    figure own, f;
+    const int has_own = figure_of(playerModelSlot, &own);
+    const float went = scriptScrolls || (has_own && own.shoes > s_up + half) ? NOT_UP : s_up;
+    float before;
+
+    s_up = NOT_UP;
+    want = fmaxf(half - 120, fminf(120 - half, want));
+    if (has_own)
+        want = fminf(want, own.high + half);
+    if (!scriptLocksPlayer && !scriptScrolls)
+        return want;                          /* they walk: the view is theirs, whoever comes by */
+    before = want;
+    for (int nearby = 0; nearby < 2; nearby++) {
+        float to = want;
+        for (int i = 0; i < fieldModelCount; i++) {
+            if (i == playerModelSlot || !figure_of(i, &f) || !fieldModels[i].scene || !fieldModels[i].scene->skeleton ||
+                fieldModels[i].scene->skeleton->boneCount < BONES)
+                continue;
+            if (f.low - f.high < (nearby ? NEAR : LARGE) || (!nearby && s_drawn[i].still < STILL))
+                continue;
+            if (!has_own || (nearby ? own.neck : own.shoes) <= f.high + 2 * half)
+                to = fminf(to, f.high + half);
+        }
+        want = to;
+    }
+    want = fminf(want, went);
+    if (want < before)
+        s_up = want;
+    return want;
+}
+
+static float wanted_place(float half)
 {
     enum { HEAD = 12, FEET = 8 };
     float x, y, foot, high = 1e9f, low = -1e9f, own_high = 0, own_low = 0;
@@ -295,6 +435,8 @@ static float wanted(float half)
         return way_to(high, low, half);
     return own ? way_to(own_high, own_low, half) : 0;
 }
+
+static float wanted(float half) { return with_heads(wanted_place(half), half); }
 
 /* how much of the picture's width may be seen at once, in its pixels */
 static float most_wide(void)
@@ -330,6 +472,7 @@ void MoveFieldRows(int cut)
 
     s_down_before = s_down;
     s_age += s_age < 1000;
+    count_still();
     want = most > 0 ? fmaxf(-most, fminf(most, wanted(half))) : 0;
     if (cut || s_age < 10)
         s_owed = 0;
@@ -460,6 +603,9 @@ int IsFilmAwaited(void) { return s_ahead; }
 static void begin_field(void)
 {
     s_shows = NOTHING;
+    s_up = NOT_UP;
+    for (auto &d : s_drawn)
+        d.is = 0;
     if (!s_change || s_held)
         end_change();
 }
@@ -640,6 +786,7 @@ void EndFieldPicture(void)
     float free[2][4];                         /* what the black leaves free: when the picture was taken, and now */
     gfx_vtx v[30] = {};
 
+    measure_models();
     if (!s_change)
         return;
     for (int i = 0; i < 2; i++) {

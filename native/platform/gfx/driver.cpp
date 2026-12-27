@@ -9,6 +9,7 @@
 
 #include "records.h"
 #include "model_touch.h"
+#include "field_picture.h"
 
 Mat4 dev_world, dev_view, dev_proj;
 
@@ -304,6 +305,8 @@ void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
             d->argb = vtype == 1 ? 0xffffffffu : v[i].argb;        /* type 1 holds a normal there */
             d->spec = vtype == 1 ? 0 : v[i].spec;
         }
+        if (field_model_drawn)
+            SeeFieldModel(s_v, nverts);
     }
     send(object, prim, nverts, index, index ? nindex : 0, vtype == 3 && flags & 4, item);
 }

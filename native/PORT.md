@@ -90,7 +90,8 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
   view shows as much of its width as there is, up to its edges. One that is narrower than the window is shown larger,
   twice at most, with its models and effects; the message windows keep their size. The rows that are left follow the
   player, or go only as far as it takes to keep everybody in sight where a script leads the view, and never show more
-  than the original did. Rooms that are painted on black stay on black, with all that was painted of them. A film that
+  than the original did. They go up where they would cut off the player's head, or that of somebody large while a script
+  has the player stand still. How high a head is comes from the model as it was drawn last (`SeeFieldModel`). Rooms that are painted on black stay on black, with all that was painted of them. A film that
   covers the field stays whole. Where the field turns into one, black closes in from the window's edges over the field
   while that still goes on; half a second later the film begins, scripts wait until then, and it fades in through the
   field's last picture. Where a film ends the same runs backwards at the same pace: its last picture fades into the
