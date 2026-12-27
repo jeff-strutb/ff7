@@ -17,13 +17,14 @@ extern int fieldViewRest[8];                  /* patch/src/field/ad_bk.cpp: the 
 /* ---- what is painted ------------------------------------------------------------------------------------------- */
 
 static KEPT int s_left, s_right;              /* where it begins and ends across, inside the camera's limits */
+static KEPT int s_all_left, s_all_right;      /* the same for a room on black, beyond those limits too */
 static KEPT int s_on_black;                   /* it touches neither of them: nothing is cut off there */
 static KEPT int s_age;                        /* the beats since the field was entered */
 /* The third and the fourth layer as pictures that do not come again beside themselves: a sky as wide as the
  * original's screen, or a keyhole one looks through. The window shows nothing beside such a one. */
 static KEPT struct { int is, left, right, top, bottom; } s_sheet[2];
 
-enum { PAGE = 256, EDGE = 8, DARK = 1, SCREEN = 300, KEYHOLE = 219 };
+enum { PAGE = 256, EDGE = 8, DARK = 1, SCREEN = 300, KEYHOLE = 219, VENT = 252, FOOTBRIDGE = 420 };
 
 /* a part of a field's plane, and which of its points are painted and not black; all in points */
 typedef struct paint {
@@ -135,6 +136,35 @@ static int measure_sheet(int layer, const char *tiles, int count, int again)
     return 0;
 }
 
+/* A room on black may be painted a little further than the camera of the original went: a footbridge, a pipe. */
+static void measure_all_painted(const FieldSection *in)
+{
+    const char *tiles[2] = { layer1Loaded ? (const char *)layer1Tiles : 0, layer2Loaded ? (const char *)layer2Tiles : 0 };
+    const int count[2] = { layer1TileCount, layer2TileCount };
+    int left = in->cameraLeft, right = in->cameraRight;
+    paint p;
+    for (int layer = 0; layer < 2; layer++)
+        for (int i = 0; tiles[layer] && i < count[layer]; i++) {
+            const BackgroundTile *t = tile_at(tiles[layer], i);
+            left = t->x < left ? t->x : left;
+            right = t->x + 16 > right ? t->x + 16 : right;
+        }
+    if (right - left > 4096)
+        return;
+    p = paint_room(left, in->cameraTop, right, in->cameraBottom);
+    if (!p.lit)
+        return;
+    for (int layer = 0; layer < 2; layer++)
+        if (tiles[layer])
+            paint_layer(&p, tiles[layer], count[layer], 16);
+    for (int x = p.from; x < p.to; x++)
+        if (lit_rows(&p, x)) {
+            s_all_left = x < s_all_left ? x : s_all_left;
+            s_all_right = x + 1 > s_all_right ? x + 1 : s_all_right;
+        }
+    free(p.lit);
+}
+
 /* the background of a field has just been read, its pages and palettes are at hand */
 void MeasureFieldPicture(void)
 {
@@ -145,8 +175,8 @@ void MeasureFieldPicture(void)
     s_age = 0;
     s_on_black = 1;
     s_sheet[0].is = s_sheet[1].is = 0;
-    s_left = -32768;
-    s_right = 32767;
+    s_left = s_all_left = -32768;
+    s_right = s_all_right = 32767;
     if (!in || !GetFieldSection(3))
         return;
     sky = layer3Loaded && measure_sheet(0, (const char *)layer3Tiles, layer3TileCount, in->layer3Width);
@@ -181,6 +211,10 @@ void MeasureFieldPicture(void)
         s_left = in->cameraLeft;
         s_right = in->cameraRight;
     }
+    s_all_left = in->cameraLeft;
+    s_all_right = in->cameraRight;
+    if (s_on_black)
+        measure_all_painted(in);
 }
 
 /* ---- whom the rows that are left have to show ------------------------------------------------------------------ */
@@ -323,6 +357,14 @@ void BeginFieldPicture(void)
         borders.y1 = (float)((fieldTriggers->cameraBottom + down) * fieldPixelScale - fieldViewRest[1]);
         fill.x0 = borders.x0;
         fill.x1 = borders.x1;
+        if (s_on_black) {                        /* a room on black: all that was painted of it, the camera's end or not */
+            borders.x0 = (float)((s_all_left + across) * fieldPixelScale - fieldViewRest[0]);
+            borders.x1 = (float)((s_all_right + across) * fieldPixelScale - fieldViewRest[0]);
+        }
+        if (currentFieldId == VENT || currentFieldId == FOOTBRIDGE) {    /* a model stands half beside the picture */
+            borders.x0 = gfx_view.x0;
+            borders.x1 = gfx_view.x1;
+        }
         for (int i = 0; i < 2; i++)
             if (s_sheet[i].is) {
                 const int from = 320 - (i ? layer4ViewX : layer3ViewX), rest = fieldViewRest[2 + 2 * i];

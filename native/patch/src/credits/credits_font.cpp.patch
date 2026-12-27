@@ -1,12 +1,13 @@
 --- a/src/credits/credits_font.cpp
 +++ b/src/credits/credits_font.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "darken.h"
++#include "../../platform/include/gfx.h"
  
  /* WHAT IT DOES: Sets the area that is covered with black.
   * HOW: Keeps the edges; right and lower edge are worked out from the size.
-@@ -78,6 +79,8 @@
+@@ -78,6 +80,8 @@
          } else {
              *(u8 *)((char *)L.blackColour + 3) = creditsCoverStrength;
          }
@@ -15,7 +16,45 @@
          if (ReserveSpritePrimitives(1, creditsCoverSprite)) {
              L.upperLeft = creditsCoverSprite->currentVertices;
              L.upperLeft->x = (float)creditsCoverLeft;
-@@ -1374,7 +1377,7 @@
+@@ -108,6 +112,24 @@
+             L.lowerRight->colour = L.blackColour[0];
+             L.lowerRight->specular = -0x1000000;
+         }
++    }
++}
++
++/* the port: a wide or tall window shows the same picture larger about its middle, until it covers the window. The
++ * names over it keep their size and place. */
++static void FillWindow(DrawingList *list)
++{
++    const float across = (gfx_view.x1 - gfx_view.x0) / 640, down = (gfx_view.y1 - gfx_view.y0) / 480;
++    const float larger = across > down ? across : down;
++    ScreenVertex *corner = list->currentVertices;
++    int i;
++
++    if (larger <= 1 || ReadScreenSizeMode() != 2) {
++        return;
++    }
++    for (i = 0; i < 4; i++) {
++        corner[i].x = 320 + (corner[i].x - 320) * larger;
++        corner[i].y = 240 + (corner[i].y - 240) * larger;
+     }
+ }
+ 
+@@ -397,6 +419,12 @@
+         *creditsBackSprite6->currentPalette = 0;
+         creditsBackSprite6->lastPalette = 0;
+     }
++    FillWindow(AT(DrawingList *, creditsBackSprites[0]));
++    FillWindow(creditsBackSprite2);
++    FillWindow(creditsBackSprite3);
++    FillWindow(creditsBackSprite4);
++    FillWindow(creditsBackSprite5);
++    FillWindow(creditsBackSprite6);
+ }
+ 
+ /* WHAT IT DOES: Draws the picture behind the names in the small size.
+@@ -1374,7 +1402,7 @@
  
      isSmall = ReadScreenSizeMode() != 2;
      for (strip = 0; strip < 76; strip++) {
@@ -24,7 +63,7 @@
          creditsStrips[strip].step = -(76 - strip + 4) >> 1;
          creditsStrips[strip].isShown = 1;
      }
-@@ -1417,7 +1420,7 @@
+@@ -1417,7 +1445,7 @@
                      continue;
                  }
                  L.theScreenX = L.theStrip * creditsStripWidth + creditsStripLeft;

@@ -1,14 +1,15 @@
 --- a/src/wm/wm_block.cpp
 +++ b/src/wm/wm_block.cpp
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  #include "game.h"
 +#include "world_tick.h"
++#include "../../platform/include/gfx.h"
 +
 +static KEPT WorldEase centreXEase, centreZEase;
  
  /* WHAT IT DOES: Unpacks the data of one ground mesh.
   * HOW: LZSS: a byte holds eight marks, the lowest first. A set one stands for one byte as it
-@@ -127,7 +130,7 @@
+@@ -127,7 +131,7 @@
  /* @implements 0x0074643C ff7 MoveWorldViewCentre */
  void MoveWorldViewCentre(WorldProbe *place, int glide)
  {
@@ -17,7 +18,7 @@
  
      if (GetWorldCameraMode() != 2) {
          if (glide < 0) {
-@@ -136,6 +139,8 @@
+@@ -136,6 +140,8 @@
              isViewCentreGliding |= glide;
          }
          if (isViewCentreGliding) {
@@ -26,7 +27,7 @@
              if (place->x - worldViewCentreX > 0x24000) {
                  worldViewCentreX += 0x48000;
              } else if (place->x - worldViewCentreX < -0x24000) {
-@@ -146,15 +151,23 @@
+@@ -146,15 +152,23 @@
              } else if (place->z - worldViewCentreZ < -0x1c000) {
                  worldViewCentreZ -= 0x38000;
              }
@@ -53,7 +54,7 @@
          } else {
              *(Block16 *)&worldViewCentreX = *(Block16 *)place;
          }
-@@ -371,7 +384,7 @@
+@@ -371,7 +385,7 @@
      SelectPlayerEntity();
      GetPlayerEntityPosition(REF(&L.curPlaceX));
      GetPlayerEntityLastPosition(REF(L.lastPlace));
@@ -62,7 +63,7 @@
          L.theOffset[1] = 0;
          L.theOffset[0] = L.theOffset[1];
          L.theOffsetZ = 0xe000;
-@@ -403,7 +416,8 @@
+@@ -403,7 +417,8 @@
              SetWorldLoadWait(4);
          }
      }
@@ -72,7 +73,7 @@
          StepOffVehicle(0);
      } else if (worldStepOutStage == 1) {
          StepOffVehicle(worldStepOutDistance);
-@@ -587,9 +601,9 @@
+@@ -587,9 +602,9 @@
  }
  
  /* WHAT IT DOES: Reads the block that is nearest to a mesh.
@@ -85,7 +86,7 @@
   * Entry: column and row of the mesh.
   * Exit: nothing. */
  /* @implements 0x00746F59 ff7 ReadNearestWorldBlock */
-@@ -612,8 +626,10 @@
+@@ -612,8 +627,10 @@
          nearestDistance = 0x7fff;
          thisPrevious = 0;
          for (request = queuedBlockRequests; request; thisPrevious = request, request = AT(WorldBlockRequest *, request->next)) {
@@ -98,7 +99,44 @@
              theColumnGap = theColumn - column > 0 ? theColumn - column : -(theColumn - column);
              if (theColumnGap > 18) {
                  theColumnGap = 36 - theColumnGap;
-@@ -1461,12 +1477,13 @@
+@@ -1095,6 +1112,13 @@
+  *      meshes between them. The 3 by 3 in the middle are always in.
+  * Entry: the place, the angle of the view and the table for the 25 marks.
+  * Exit: nothing. */
++/* the port: a wide window sees further to the sides, up to 88 degrees */
++static int WiderSight(void)
++{
++    const int more = (int)(-gfx_view.x0 / 2);
++    return more <= 0 ? 0 : more > 108 ? 108 : more;
++}
++
+ /* @implements 0x00747C84 ff7 FindVisibleWorldMeshes */
+ void FindVisibleWorldMeshes(WorldProbe *place, s16 viewAngle, void *isVisible)
+ {
+@@ -1143,11 +1167,11 @@
+     L.moveRest = 0;
+     PsxTransMatrix((PsxMatrixNode *)L.matrix, (EffectScratchWork *)&L.curZeroX);
+     PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+-    L.turn[1] = -viewAngle + 896;
++    L.turn[1] = -viewAngle + 896 + WiderSight();
+     PsxRotMatrix((EffectScratchVector *)L.turn, (PsxTurnMatrix *)L.matrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxRotTrans((EffectScratchVector *)L.ahead, (EffectScratchWork *)L.leftEdgeNow, &L.flag);
+-    L.turn[1] = -viewAngle - 896;
++    L.turn[1] = -viewAngle - 896 - WiderSight();
+     PsxRotMatrix((EffectScratchVector *)L.turn, (PsxTurnMatrix *)L.matrix);
+     PsxSetRotMatrix((PsxTurnMatrix *)L.matrix);
+     PsxRotTrans((EffectScratchVector *)L.ahead, (EffectScratchWork *)L.edgeB, &L.flag);
+@@ -1164,7 +1188,7 @@
+                 L.oneOffsetZ = (L.rowVal << 13) - L.placeZ;
+                 PsxOuterProduct12((ScaleWork *)L.leftEdgeNow, (ScaleWork *)&L.myGapX, (EffectScratchWork *)&L.leftCross);
+                 PsxOuterProduct12((ScaleWork *)L.edgeB, (ScaleWork *)&L.myGapX, (EffectScratchWork *)&L.crossB);
+-                *(int *)((char *)isVisible + (L.rowVal + 2) * 20 + L.column * 4 + 8) = L.thisLeftCrossY < 0 && L.thisRightCrossY > 0;
++                *(int *)((char *)isVisible + (L.rowVal + 2) * 20 + L.column * 4 + 8) = gfx_view.x0 < -110 || (L.thisLeftCrossY < 0 && L.thisRightCrossY > 0);     /* the port: all of them in a very wide window */
+             }
+         }
+     }
+@@ -1461,12 +1485,13 @@
          }
      }
      wasWorldGroundSearched = 1;
@@ -114,7 +152,7 @@
  bridgeDone:
      if (!L.foundPlace) {
          RestorePlayerEntityPosition();
-@@ -1474,7 +1491,7 @@
+@@ -1474,7 +1499,7 @@
              worldBridgeHold = 5;
          }
      }

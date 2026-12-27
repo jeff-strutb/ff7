@@ -1,13 +1,14 @@
 --- a/src/battle/battle_draw.cpp
 +++ b/src/battle/battle_draw.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
 +#include "darken.h"
 +#include "scene_tick.h"
++#include "../../platform/gfx/battle_lens.h"
  
  /* WHAT IT DOES: Brings the first battle onto the screen, one step in each frame.
   * HOW: First it restores the tables of the party's places from their copies, makes the 3D
-@@ -706,7 +708,7 @@
+@@ -706,7 +709,7 @@
          stageNode6Z = 0xd8f0;
          stageNode7Z = 0xb1e0;
          stageNode8Z = 0x8ad0;
@@ -16,7 +17,7 @@
          break;
      case 4:
          SetMatrixParent(REF(battleCameraMatrix), (PsxMatrixNode *)stageNode6Matrix);
-@@ -1602,6 +1604,7 @@
+@@ -1602,6 +1605,7 @@
      MarkBattleFramePart(1);
      RunBattleMessages();
      RunBattleScene();
@@ -24,17 +25,24 @@
      for (actor = 0; actor < 10; actor++) {
          if (!battleActorStates[actor].scriptIdle) {
              battleShowIdle = 0;
-@@ -1621,9 +1624,6 @@
-     if (!emptyCallMade) {
+@@ -1622,15 +1626,12 @@
          PsxEmptyCallB(1);
          emptyCallMade = 1;
--    }
+     }
 -    if (battleModeFlags & 2) {
 -        DrawBattleTimer(battleOrderingTable + 0x40e4, 16, 16, countdownTime);
-     }
+-    }
      frameMarkSpare = 0;
      CheckEffectThread();
-@@ -1676,7 +1676,10 @@
+     if (IsPrimitiveDrawingOn()) {
+         drawBufferResult = SwapBattleDrawBuffers();
+     }
+-    PsxSetGeomScreen(battleViewDistance);
++    PsxSetGeomScreen(BattleLens(battleViewDistance));     /* the port: a wide window */
+     battleFrameCounter++;
+     AdvanceBattleLoads();
+     PublishActorScreenPlaces();
+@@ -1676,7 +1677,10 @@
  /* @implements 0x0042D902 ff7 RunBattleScene */
  void RunBattleScene(void)
  {
@@ -45,7 +53,7 @@
      if (entranceFramesLeft) {
          entranceFramesLeft--;
      }
-@@ -1721,6 +1724,27 @@
+@@ -1721,6 +1725,27 @@
          RunDrawTasks();
      }
      RunEffectTasks();
@@ -73,7 +81,7 @@
  }
  
  /* WHAT IT DOES: Starts the effect of an action that has no actor's script.
-@@ -2536,6 +2560,8 @@
+@@ -2536,6 +2561,8 @@
      L.drawWork = actorDrawWork;
      if (!IsPrimitiveDrawingOn()) {
      } else {
@@ -82,7 +90,7 @@
          *battleWorkD = 0;
          if (actorLooks[actor].flags & 0x20) {
              *battleWorkA = actorLooks[actor].scaleX * battleActorStates[actor].scale >> 12;
-@@ -2680,6 +2706,8 @@
+@@ -2680,6 +2707,8 @@
              }
              L.centrePartHere = battleActorStates[actor].centerPart;
              L.thePartPlace = REF(&battleActorStates[0].partPositions) + actor * 0x1aec + L.centrePartHere * 12;
@@ -91,7 +99,7 @@
              if (ProjectPointToScreen(AT(Matrix4 *, (actor * 0x1aec + REF(actorViewMatrices))), L.thePartPlace, (ClipPoint *)L.theClipPoint, (ScreenPoint *)&L.seenX)) {
                  actorScreenPlaces[actor].markX = (int)(int)(long long)(L.seenX);
                  actorScreenPlaces[actor].markY = (int)(int)(long long)(L.screenY);
-@@ -2736,14 +2764,11 @@
+@@ -2736,14 +2765,11 @@
                  MultiplyMatrix(REF(&L.theShadowM00), actor * 0x1aec + REF(actorViewMatrices), REF(L.oneShadowView));
                  L.shadowModel = *(int *)((char *)battleResources + 4);
                  L.myShadowPolygons = AT(DrawnPolygonSet *, *(int *)(AT(char *, L.shadowModel) + 4));
@@ -107,7 +115,7 @@
                  L.myShadowPolygons->effectOn = 1;
                  L.myShadowPolygons->effect = L.look;
                  SetModelMatrix(REF(L.oneShadowView), AT(int *, L.shadowModel), L.oneGraphicsState);
-@@ -2874,6 +2899,7 @@
+@@ -2874,6 +2900,7 @@
      } else if (!(battleActorStates[member].displayFlags & 4)) {
          PsxSetFarColour(battleActorStates[member].red, battleActorStates[member].green, battleActorStates[member].blue);
          L.oneStats = GetMemberBattleRecord(member);
@@ -115,7 +123,7 @@
          if (L.oneStats) {
              L.weaponNumber = L.oneStats->weaponModel & 0xf;
              if (!battleActorStates[member].modelId && L.weaponNumber == 15) {
-@@ -2959,6 +2985,7 @@
+@@ -2959,6 +2986,7 @@
      } else if (!(battleActorStates[actor].displayFlags & 4)) {
          PsxSetFarColour(battleActorStates[actor].red, battleActorStates[actor].green, battleActorStates[actor].blue);
          L.weaponNumber = 0;

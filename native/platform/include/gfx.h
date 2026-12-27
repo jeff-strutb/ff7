@@ -43,8 +43,6 @@ void gfx_field_windows(void);
 /* A battle's scene ends at this row of the game's space, and its menu stands below. Here the scene goes on to the
  * window's edge under the menu, and so does what covers all of it. 0 when no battle is shown. */
 extern int gfx_floor;
-/* 1 while a model is drawn as in a mirror: its faces turn the other way round then */
-extern int gfx_mirrored;
 
 /* What is drawn from here to the end of the step is this much larger, about the middle, and fills all rows of the window,
  * also those the viewport leaves out. */

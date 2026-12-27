@@ -1,0 +1,44 @@
+--- a/src/submarine/submarine_08.cpp
++++ b/src/submarine/submarine_08.cpp
+@@ -11,6 +11,17 @@
+  *      itself still only inside the window.
+  * Entry: nothing.
+  * Exit: always 0; the drawing lists are filled. */
++#include "../../platform/include/gfx.h"
++
++/* the port: how many cells of the sea's ground are drawn to each side of the submarine. The original's 12 end inside
++ * the picture of a wide window, though the map goes on. */
++static int cells_around(void)
++{
++    const float wide = (gfx_view.x1 - gfx_view.x0) / 640, high = (gfx_view.y1 - gfx_view.y0) / 480;
++    const int cells = (int)(12 * (wide > high ? wide : high) * 1.25f);
++    return wide <= 1 && high <= 1 ? 12 : cells > 31 ? 31 : cells;
++}
++
+ /* @implements 0x00796340 ff7 DrawSeaGround */
+ int DrawSeaGround(void)
+ {
+@@ -121,17 +132,17 @@
+     SetSpriteMatrix(0, (ModelDrawState *)L.viewMatrixRoom, seaFlatCutList);
+     L.ownColumn = (playerSubX >> 12) + 0x800 >> 6;
+     L.playerRowHeld = 63 - ((playerSubZ >> 12) + 0x800 >> 6);
+-    L.cur_first_column = L.ownColumn - 12 > 0 ? L.ownColumn - 12 : 0;
+-    L.lastColumn = L.cur_first_column + 24;
++    L.cur_first_column = L.ownColumn - cells_around() > 0 ? L.ownColumn - cells_around() : 0;
++    L.lastColumn = L.cur_first_column + 2 * cells_around();
+     if (L.lastColumn > 63) {
+         L.lastColumn = 63;
+-        L.cur_first_column = 39;
++        L.cur_first_column = 63 - 2 * cells_around();
+     }
+-    L.firstRow = L.playerRowHeld - 12 > 0 ? L.playerRowHeld - 12 : 0;
+-    L.rowTo = L.firstRow + 24;
++    L.firstRow = L.playerRowHeld - cells_around() > 0 ? L.playerRowHeld - cells_around() : 0;
++    L.rowTo = L.firstRow + 2 * cells_around();
+     if (L.rowTo > 63) {
+         L.rowTo = 63;
+-        L.firstRow = 39;
++        L.firstRow = 63 - 2 * cells_around();
+     }
+     if (subTestFlags & 0x40) {
+         for (L.cellRow = 0; L.cellRow < 63; L.cellRow++) {

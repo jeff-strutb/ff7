@@ -39,15 +39,22 @@
      L.offset[1] = 0;
      PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
      L.polygon->cornerXd = L.turnedX * worldScreenScale;
-@@ -525,6 +530,42 @@
+@@ -525,6 +530,45 @@
          L.theFourthVertex->specular = -0x1000000;
          L.theFourthVertex->u = *(int *)&L.rightU;
          L.theFourthVertex->v = *(int *)&L.bottomV;
 +    }
 +}
 +
-+/* The clouds go on past the 320 points of the game's picture when the window is wider. */
-+static void DrawCloudsBeyond(int bottom)
++/* How much larger the clouds are in a wide window: it shows the same sweep of them as the original's picture did. They
++ * are one strip of 256 points that goes round, and side by side the same cloud would be seen again and again. */
++static float CloudSize(void)
++{
++    const float wide = (gfx_view.x1 - gfx_view.x0) / 640;
++    return wide < 1 ? 1 : wide > 2.5f ? 2.5f : wide;
++}
++
++static void DrawWideClouds(int bottom)
 +{
 +    FRAME {
 +        SLOT WorldSkyQuad quad;
@@ -55,34 +62,30 @@
 +        SLOT int turned[4];
 +        SLOT int flags;
 +    } L;
-+    int half = (int)(320 - gfx_view.x0) / 2 + 20, side, i;
++    const float size = CloudSize();
++    const int half = (int)((320 - gfx_view.x0) / 2 / size) + 20;
++    int x = -half, i;
 +
-+    if (gfx_view.x0 >= 0) {
-+        return;
-+    }
-+    for (side = 0; side < 2; side++) {
-+        int x = side ? 160 : -half, end = side ? half : -160;
-+        while (x < end) {
-+            int u = (x + 96 - worldCloudPosition) & 255, w = 256 - u < end - x ? 256 - u : end - x;
-+            L.quad = *(WorldSkyQuad *)worldCloudQuads;
-+            for (i = 0; i < 4; i++) {
-+                s16 *out = i == 0 ? &L.quad.screenXa : i == 1 ? &L.quad.screenXb : i == 2 ? &L.quad.screenXc : &L.quad.screenXd;
-+                L.corner[0] = i & 1 ? x + w : x;
-+                L.corner[1] = i & 2 ? bottom : bottom - 64;
-+                L.corner[2] = 0;
-+                PsxRotTrans((EffectScratchVector *)L.corner, (EffectScratchWork *)L.turned, &L.flags);
-+                out[0] = L.turned[0];
-+                out[1] = L.turned[1];
-+            }
-+            L.quad.textureUa = L.quad.textureUc = u;
-+            L.quad.textureUb = L.quad.textureUd = u + w > 255 ? 255 : u + w;
-+            DrawWorldSkyPicture(&L.quad);
-+            x += w;
++    while (x < half) {
++        int u = (x + 96 - worldCloudPosition) & 255, w = 256 - u < half - x ? 256 - u : half - x;
++        L.quad = *(WorldSkyQuad *)worldCloudQuads;
++        for (i = 0; i < 4; i++) {
++            s16 *out = i == 0 ? &L.quad.screenXa : i == 1 ? &L.quad.screenXb : i == 2 ? &L.quad.screenXc : &L.quad.screenXd;
++            L.corner[0] = (s16)__builtin_floorf((i & 1 ? x + w : x) * size);
++            L.corner[1] = (s16)(i & 2 ? bottom : bottom - (int)(64 * size));
++            L.corner[2] = 0;
++            PsxRotTrans((EffectScratchVector *)L.corner, (EffectScratchWork *)L.turned, &L.flags);
++            out[0] = L.turned[0];
++            out[1] = L.turned[1];
 +        }
++        L.quad.textureUa = L.quad.textureUc = u;
++        L.quad.textureUb = L.quad.textureUd = u + w > 255 ? 255 : u + w;
++        DrawWorldSkyPicture(&L.quad);
++        x += w;
      }
  }
  
-@@ -613,7 +654,15 @@
+@@ -613,7 +657,15 @@
          SLOT int oneCloudStep;
          SLOT ref<WorldSkyQuad> quad;
      } L;
@@ -99,17 +102,28 @@
      L.bufferIndex = GetWorldBufferIndex();
      L.quad = (WorldSkyQuad *)worldCloudQuads;
      L.thisOrderEntry = GetWorldSkyOrderEntry();
-@@ -729,7 +778,8 @@
+@@ -671,6 +723,10 @@
+         PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
+         for (L.i = 0; L.i < 12; L.i++) {
+             PsxRotTrans(AT(EffectScratchVector *, (REF(L.oneCornerA) + L.i * 8)), AT(EffectScratchWork *, (REF(&L.screenXaNow) + L.i * 16)), &L.flags);
++        }
++        if (gfx_view.x0 < 0) {
++            DrawWideClouds(L.bottomHere);
++            goto meteor;
+         }
+         if (worldCloudPosition < 192) {
+             L.quad->screenXa = L.screenXaNow;
+@@ -729,7 +785,8 @@
          L.quad->textureUd = 255 - worldCloudPosition;
          L.quad->textureUb = L.quad->textureUd;
          DrawWorldSkyPicture(L.quad);
 -        if (isMeteorShown && (L.theScreenXk > worldScreenLeft && L.curScreenXi < worldScreenTop + 320)) {
-+        DrawCloudsBeyond(L.bottomHere);
++    meteor:
 +        if (isMeteorShown && (L.theScreenXk > worldScreenLeft + (int)gfx_view.x0 / 2 && L.curScreenXi < worldScreenTop + (int)gfx_view.x1 / 2)) {
              L.curMeteorQuad = (WorldSkyQuad *)worldMeteorQuad;
              L.curMeteorQuad->screenXa = L.curScreenXi;
              L.curMeteorQuad->screenYa = L.oneScreenYi;
-@@ -1032,8 +1082,13 @@
+@@ -1032,8 +1089,13 @@
   * Entry: nothing.
   * Exit: nothing. */
  /* @implements 0x0074B647 ff7 ResetWorldFadeLayers */
@@ -123,7 +137,7 @@
      snowLayerSpeedB = 0;
      snowLayerSpeedA = snowLayerSpeedB;
      worldFadeSpeeds[0] = snowLayerSpeedA;
-@@ -1077,16 +1132,20 @@
+@@ -1077,16 +1139,20 @@
          SLOT int thisLeft;
          SLOT int thisTop;
      } L;
@@ -147,7 +161,7 @@
              worldFadeLevels[L.i] += L.i ? worldFadeSpeeds[L.i] : worldFadeSpeeds[L.i] * (worldFadeLevels[L.i] + 128) >> 8;
              if (worldFadeLevels[L.i] <= 0) {
                  worldFadeLevels[L.i] = 0;
-@@ -1099,14 +1158,15 @@
+@@ -1099,14 +1165,15 @@
          if (worldFadeLevels[L.i]) {
              if (L.i) {
                  if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[L.i])) && IsWorldDrawingOn()) {
@@ -169,7 +183,7 @@
                      L.ownFirstSnowVertex->z = 0;
                      L.ownFirstSnowVertex->rhw = 0x3f800000;
                      L.ownFirstSnowVertex->colour = L.ownColour[0];
-@@ -1114,8 +1174,8 @@
+@@ -1114,8 +1181,8 @@
                      L.ownFirstSnowVertex->u = *(int *)&L.leftUValue;
                      L.ownFirstSnowVertex->v = *(int *)&L.topVHere;
                      L.curSecondSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 32));
@@ -180,7 +194,7 @@
                      L.curSecondSnowVertex->z = 0;
                      L.curSecondSnowVertex->rhw = 0x3f800000;
                      L.curSecondSnowVertex->colour = L.ownColour[0];
-@@ -1123,8 +1183,8 @@
+@@ -1123,8 +1190,8 @@
                      L.curSecondSnowVertex->u = *(int *)&L.leftUValue;
                      *(float *)&L.curSecondSnowVertex->v = L.topVHere + L.sizeV;
                      L.thirdSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 64));
@@ -191,7 +205,7 @@
                      L.thirdSnowVertex->z = 0;
                      L.thirdSnowVertex->rhw = 0x3f800000;
                      L.thirdSnowVertex->colour = L.ownColour[0];
-@@ -1132,8 +1192,8 @@
+@@ -1132,8 +1199,8 @@
                      *(float *)&L.thirdSnowVertex->u = L.leftUValue + L.sizeU;
                      L.thirdSnowVertex->v = *(int *)&L.topVHere;
                      L.snowVertexD = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 96));
@@ -202,7 +216,7 @@
                      L.snowVertexD->z = 0;
                      L.snowVertexD->rhw = 0x3f800000;
                      L.snowVertexD->colour = L.ownColour[0];
-@@ -1143,21 +1203,16 @@
+@@ -1143,21 +1210,16 @@
                  }
              } else {
                  if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[0])) && IsWorldDrawingOn()) {
@@ -228,7 +242,7 @@
                      }
                      L.oneFadeVertexA = AT(ScreenVertex *, *(int *)(AT(char *, worldFadeLists[0]) + 112));
                      L.oneFadeVertexA->x = (float)L.thisLeft;
-@@ -1190,7 +1245,7 @@
+@@ -1190,7 +1252,7 @@
                  }
              }
          }
@@ -237,7 +251,7 @@
              fadeLayerHoldTimes[L.i]--;
              if (!fadeLayerHoldTimes[L.i]) {
                  StartFadeLayerOut(L.i);
-@@ -1198,9 +1253,10 @@
+@@ -1198,9 +1260,10 @@
          }
      }
      snowLayerLeftA = PsxSin(GetGameTimerTicks() * 16 & 0xfff) >> 3;
@@ -250,7 +264,7 @@
  }
  
  /* WHAT IT DOES: Starts to make the picture bright.
-@@ -1210,9 +1266,8 @@
+@@ -1210,9 +1273,8 @@
  /* @implements 0x0074BD22 ff7 StartWorldFadeIn */
  void StartWorldFadeIn(int speed, int unusedNumber)
  {
@@ -261,7 +275,7 @@
          worldFadeSpeeds[0] = -speed;
      } else {
          worldFadeSpeeds[0] = 0;
-@@ -1226,9 +1281,8 @@
+@@ -1226,9 +1288,8 @@
  /* @implements 0x0074BD49 ff7 StartWorldFadeOut */
  void StartWorldFadeOut(int speed, int unusedNumber)
  {
@@ -272,7 +286,7 @@
          worldFadeSpeeds[0] = speed;
      } else {
          worldFadeSpeeds[0] = 0;
-@@ -1421,7 +1475,7 @@
+@@ -1421,7 +1482,7 @@
  
      for (i = 0; i < 12; i++) {
          quad = AT(MidgarZolomQuad *, (i * 48 + REF(midgarZolomQuads)));
@@ -281,7 +295,7 @@
          quad->palette = i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3;
          quad->textureUc = (i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3) * 16;
          quad->textureUa = quad->textureUc;
-@@ -1569,6 +1623,12 @@
+@@ -1569,6 +1630,12 @@
      } L;
  
      GetPlayerEntityPosition(REF(L.playerPlace));
@@ -294,7 +308,7 @@
      if (IsMidgarZolomActive()) {
          if (!hasMidgarZolomGround) {
              midgarZolomNow->x = midgarZolomNow->x * 63 + 0x2710 >> 6;
-@@ -1730,6 +1790,7 @@
+@@ -1730,6 +1797,7 @@
          SLOT int thisCentreZ;
          SLOT int unused;
      } L;
@@ -302,7 +316,7 @@
  
      L.bufferIndex = GetWorldBufferIndex();
      GetWorldViewCentre(REF(L.viewCentre));
-@@ -1742,18 +1803,29 @@
+@@ -1742,18 +1810,29 @@
          if ((u32)REF(L.trackPointPointer) >= REF(&chocoboWalkDistances[0])) {
              L.trackPointPointer -= 48;
          }
@@ -336,7 +350,7 @@
          }
      }
  }
-@@ -2012,6 +2084,10 @@
+@@ -2012,6 +2091,10 @@
  /* @implements 0x0074D58B ff7 UpdateChocoboPath */
  void UpdateChocoboPath(void)
  {
@@ -347,7 +361,7 @@
      RunChocoboPathSearch();
      if (isChocoboPathAwaited) {
          if (chocoboPathState == 3) {
-@@ -2424,7 +2500,8 @@
+@@ -2424,7 +2507,8 @@
              SelectEntityByModel(L.myModel);
              GetActiveEntityPosition(REF(L.place));
              if (chocoboWalkMarks[L.i] & 4) {
@@ -357,7 +371,7 @@
                      GetPathPointPlace(AT(ChocoboPathPoint *, chocoboWalkPoints[L.i]), (WorldProbe *)L.place);
                      PlaceActiveEntity((WorldPosition *)L.place);
                  } else {
-@@ -2446,6 +2523,11 @@
+@@ -2446,6 +2530,11 @@
                  L.stepRoom[1] = 0;
                  L.stepRoom[0] = L.stepRoom[1];
                  L.step_z_var = 120;
@@ -369,7 +383,7 @@
                  SetActiveEntityDirection(chocoboWalkAngles[L.i].angle);
                  RotateWorldOffset((EffectScratchVector *)L.stepRoom, chocoboWalkAngles[L.i].angle);
                  MoveActiveEntity(L.stepRoom[0], L.step_z_var);
-@@ -2578,8 +2660,16 @@
+@@ -2578,8 +2667,16 @@
          SLOT s16 offsetZHeld;
          SLOT s16 viewAngle;
      } L;
@@ -386,7 +400,7 @@
      if (snowStormCount == snowStormLength) {
          snowStormFacing = GetActiveEntityFacing() + L.viewAngle;
          ShowSnowLayer(1);
-@@ -2587,13 +2677,14 @@
+@@ -2587,13 +2684,14 @@
      } else if (snowStormCount < snowStormLength) {
          TurnActiveEntity(snowStormFacing - L.viewAngle);
      }
@@ -402,7 +416,7 @@
      if (snowStormCount >= snowStormLength && isMarking) {
          if (!SelectEntityByModel(nextSnowMarker + 21)) {
              AddWorldEntity();
-@@ -2610,6 +2701,9 @@
+@@ -2610,6 +2708,9 @@
          PlaceActiveEntity((WorldPosition *)L.place);
          FaceActiveEntity(-L.viewAngle);
          SelectPlayerEntity();
@@ -412,7 +426,7 @@
      }
      return snowStormCount < snowStormLength ? snowStormTurn : 0;
  }
-@@ -2689,8 +2783,8 @@
+@@ -2689,8 +2790,8 @@
  
      L.bridge = FindRopeBridge(column, row);
      if (L.bridge && L.bridge->height) {
@@ -423,7 +437,7 @@
          L.angles[0] = 0;
          L.angles[1] = L.bridge->z;
          L.roll = L.bridge->height * PsxSin(L.thisPhase) >> 17;
-@@ -2711,6 +2805,9 @@
+@@ -2711,6 +2812,9 @@
              L.oneVertex->y = (float)L.resultY;
              L.oneVertex->z = (float)L.curPlaceZ + L.oneVertex->z;
          }
@@ -433,7 +447,7 @@
          GetPlayerEntityPosition(REF(&L.placeXUsed));
          GetWorldMeshPlace((WorldProbe *)&L.placeXUsed, (EffectScratchVector *)L.myPoint, 0, 0);
          if (GetWorldBridgeHold()) {
-@@ -2802,7 +2899,7 @@
+@@ -2802,7 +2906,7 @@
          SLOT ref<PsxShortVector> bridge;
      } L;
  

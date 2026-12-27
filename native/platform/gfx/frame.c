@@ -24,7 +24,7 @@
 
 gfx_state gfx_st;
 gfx_view_t gfx_view = { 0, 0, 640, 480 };
-int gfx_space = -1, gfx_boxed, gfx_floor, gfx_mirrored;
+int gfx_space = -1, gfx_boxed, gfx_floor;
 
 enum { OP_CLEAR, OP_DRAW, OP_GAP };
 typedef struct op {
@@ -422,8 +422,6 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
     t = to_rdr(&o->st, g, own_alpha);
     o->st.texture = rdr_id;
     o->prim = RDR_TRIANGLES;
-    if (gfx_mirrored && o->st.cull != RDR_CULL_NONE)
-        o->st.cull = o->st.cull == RDR_CULL_FRONT ? RDR_CULL_BACK : RDR_CULL_FRONT;
     o->noclip = (uint8_t)c->noclip;
     o->space = (uint8_t)(gfx_space >= 0 ? gfx_space : gfx_boxed ? GFX_SPACE_BOX : GFX_SPACE_OPEN);
 

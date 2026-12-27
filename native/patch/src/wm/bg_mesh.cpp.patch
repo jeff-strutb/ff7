@@ -16,7 +16,17 @@
      MakePointToScreenMatrix(REF(worldGroundMatrix), REF(worldScreenMatrix));
      L.centreX = (worldScreenWidth >> 1) + worldScreenLeft;
      L.thisDistance = 0;
-@@ -112,10 +114,11 @@
+@@ -73,7 +75,8 @@
+             if (L.theScreenX < 0) {
+                 L.theScreenX = 0 - L.theScreenX;
+             }
+-            L.sidePart = (float)L.theScreenX * 0.03125f;
++            /* the port: the horizon bends over a wide window as it did over the original picture, no further down */
++            L.sidePart = (float)L.theScreenX * 0.03125f * (640 / (gfx_view.x1 - gfx_view.x0));
+             L.drop += L.sidePart;
+             L.drop *= L.drop;
+             worldVertices[L.ownVertex - 2].y -= L.drop;
+@@ -112,10 +115,11 @@
      int thisLeft;
  
      indexNow = 0;
@@ -32,7 +42,7 @@
      TransformPointToClip(REF(worldScreenMatrix), indexNow * 12 + REF(&worldVertices[0].x), indexNow * 16 + REF(&worldClipPoints[0].x));
      TransformPointToClip(REF(worldScreenMatrix), (indexNow + 1) * 12 + REF(&worldVertices[0].x), (indexNow + 1) * 16 + REF(&worldClipPoints[0].x));
      TransformPointToClip(REF(worldScreenMatrix), (indexNow + 2) * 12 + REF(&worldVertices[0].x), (indexNow + 2) * 16 + REF(&worldClipPoints[0].x));
-@@ -324,70 +327,6 @@
+@@ -324,70 +328,6 @@
          worldViewBlocked = 1;
  testNearPlane:
          if (((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + L.oneTriangle->vertexA * 16 + 12)) > 0 && (((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + L.oneTriangle->vertexB * 16 + 12)) > 0 && ((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + L.oneTriangle->vertexC * 16 + 12)) > 0)) {
@@ -103,7 +113,7 @@
              L.myInfo = AT(int *, (REF(L.oneTriangle) + 8));
              L.textureCur = *L.myInfo;
              L.textureCur >>= 14;
-@@ -409,9 +348,13 @@
+@@ -409,9 +349,13 @@
                  L.normalXc = (float)L.thirdNormalNow->x * 0.00024414062f;
                  L.thirdNormalYHeld = (float)L.thirdNormalNow->y * 0.00024414062f;
                  L.normalZcHeld = (float)L.thirdNormalNow->z * 0.00024414062f;
@@ -120,7 +130,7 @@
                  L.ownFirstRhw = 1.0f / worldClipPoints[L.oneTriangle->vertexA].w;
                  L.firstCorner = AT(GroundCornerFirst *, *(int *)(AT(char *, worldTextures[L.textureCur]) + 112));
                  L.firstCorner->x = worldClipPoints[L.oneTriangle->vertexA].x * L.ownFirstRhw;
-@@ -419,6 +362,8 @@
+@@ -419,6 +363,8 @@
                  L.firstCorner->z = worldClipPoints[L.oneTriangle->vertexA].z * L.ownFirstRhw;
                  L.firstCorner->rhw = *(int *)&L.ownFirstRhw;
                  L.firstCorner->colour = L.ownFirstLit;
@@ -129,7 +139,7 @@
                  L.firstCorner->u = *(int *)&L.firstUCur;
                  L.firstCorner->v = *(int *)&L.textureVaHeld;
                  L.curSecondRhw = 1.0f / worldClipPoints[L.oneTriangle->vertexB].w;
-@@ -428,6 +373,7 @@
+@@ -428,6 +374,7 @@
                  L.thisSecondCorner->z = worldClipPoints[L.oneTriangle->vertexB].z * L.curSecondRhw;
                  L.thisSecondCorner->rhw = *(int *)&L.curSecondRhw;
                  L.thisSecondCorner->colour = L.litB;

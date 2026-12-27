@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "data.h"
+#include "battle_lens.h"
 #include "game.h"
 #include "scene_tick.h"
 
@@ -906,7 +907,7 @@ void MoveSceneCamera(int tick)
     s_view = c;
     set_camera(&c);
     UpdateBattleCamera();
-    PsxSetGeomScreen(battleViewDistance);
+    PsxSetGeomScreen(BattleLens(battleViewDistance));
     set_camera(&kept);
 }
 

@@ -57,22 +57,31 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 - **3D fills the window at any shape.** The game's vertical angle is kept and a wide window sees more
   to the sides; a tall window keeps the horizontal angle and sees more above and below. No limit is
   put on the ratio. The game's own culling is widened to the same view.
+- **Nothing is made up to fill a window**: no picture is mirrored, repeated or stretched. A wide window shows more of what
+  is really there, or the original's own picture larger.
 - 2D keeps its shape, 640 x 480 scaled to fit and centred. What the game draws over the whole
-  screen (fades, clears, the battle swirl) covers the whole window. The skies of the world map, the snowboard and the
-  motorcycle go on to its edges, too.
-- **A battle's scene goes on under the menu** to the lower edge, in every window. Its floors go on where the original's
-  picture ended, and an effect that filled the original's screen fills the window (`gfx_larger`). Where the camera dives
-  under the floor, the hills around it go on downward.
+  screen (fades, clears, the battle swirl) covers the whole window. The skies of the snowboard and the motorcycle go on
+  to its edges, too.
+- **A battle's scene goes on under the menu** to the lower edge, in every window, and an effect that filled the original's
+  screen fills the window (`gfx_larger`). The original's picture above its menu was 640 by 332, nearly twice as wide as
+  high. 36 stages end just outside of it: there a wide window shows the scene through a longer lens
+  (`platform/gfx/battle_lens.cpp`), so that what filled the original's width fills the window, and the menu lies over the
+  lower part. The others have real ground and sky at the sides and are shown wider. The lens also gets longer where an
+  attack takes the camera under the ground.
+- **The world map** asks for all of its ground that a wide window sees. Its horizon bends down at the sides as far as it
+  did in the original's picture, and its clouds are drawn as much larger as the window is wider: the same sweep of them.
 - **A field fills a wide window** (`platform/gfx/field_picture.cpp`). Its background is a picture of a fixed size: the
   view shows as much of its width as there is, up to its edges. One that is narrower than the window is shown larger,
   twice at most, with its models and effects; the message windows keep their size. The rows that are left follow the
   player, or go only as far as it takes to keep everybody in sight where a script leads the view, and never show more than
-  the original did. Rooms that are painted on black stay as they are. A film that covers the field stays whole until a
-  model stands before it. Layers that repeat go on past the 640, and those laid over the screen (flames, driving snow) are
-  stretched over the window. In a window of the original's shape a field looks as it did.
-- Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), the chocobo race has no strips above and below, and the
-  backdrop of its betting goes on to the edges.
-- Menus, the title and films outside of a field are whole at 4:3, on black.
+  the original did. Rooms that are painted on black stay on black, with all that was painted of them. A film that covers
+  the field stays whole until a model stands before it. Layers that the original repeats while they scroll go on past the
+  640, and those laid over the screen (flames, driving snow) are drawn larger, in their shape, until they cover the window.
+  In a window of the original's shape a field looks as it did.
+- Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), the submarine more of the sea's floor, and the chocobo
+  race has no strips above and below. The backdrop of its betting and the picture behind the names of the opening are
+  drawn larger until they cover the window; the names come in from the window's edges and arrive on the same frame.
+- Menus, the title, the game over and films outside of a field are whole at 4:3, on black.
 
 ## Time
 

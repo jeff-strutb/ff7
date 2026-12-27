@@ -73,7 +73,7 @@
      }
  }
  
-@@ -584,9 +602,57 @@
+@@ -584,9 +602,64 @@
      if (layer2Loaded) {
          QueueLayer2Tiles(viewX, viewY);
      }
@@ -81,8 +81,15 @@
 +        for (int page = 0; page < 42; page++) {
 +            tilesPlain[page] = queuedTiles[page].tileCount;
 +        }
++        /* flames and snow keep their shape in a wide or tall window: as much larger both ways, the rest goes past the
++         * edges */
 +        tilesWide = (gfx_seen.x1 - gfx_seen.x0) / 640;
 +        tilesHigh = (gfx_seen.y1 - gfx_seen.y0) / 448;
++        if (tilesWide > tilesHigh) {
++            tilesHigh = tilesWide;
++        } else if (tilesHigh > 480.5f / 448) {
++            tilesWide = tilesHigh;
++        }
 +    }
      QueueLayer4Tiles(layer4ViewX, layer4ViewY);
      WriteQueuedTiles();
@@ -120,7 +127,7 @@
 +            }
 +            if (tilesWide != 1 || tilesHigh != 1) {
 +                if (!across && !down) {
-+                    QueueTile(gfx_seen.x0 + x * tilesWide, gfx_seen.y0 + y * tilesHigh, depth, u, v, palette, page);
++                    QueueTile((gfx_seen.x0 + gfx_seen.x1) / 2 + (x - 320) * tilesWide, (gfx_seen.y0 + gfx_seen.y1) / 2 + (y - 224) * tilesHigh, depth, u, v, palette, page);
 +                }
 +                continue;
 +            }
@@ -132,7 +139,7 @@
  }
  
  /* WHAT IT DOES: Puts the tiles of the third layer, mostly a sky or another far background, on
-@@ -616,8 +682,8 @@
+@@ -616,8 +689,8 @@
      }
      L.textureWidth = 0x3e000000;
      L.textureHeightHere = 0x3e000000;
@@ -143,7 +150,7 @@
      if (layer3Depth >= 0xfff) {
          L.thisDepth = 0.9998f;
      } else {
-@@ -646,9 +712,9 @@
+@@ -646,9 +719,9 @@
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
              if (!layer3Tiles[L.ownTile].blends) {
@@ -156,7 +163,7 @@
              }
          }
      }
-@@ -683,8 +749,8 @@
+@@ -683,8 +756,8 @@
      }
      L.textureWidth = 0x3e000000;
      L.textureHeightHere = 0x3e000000;
@@ -167,7 +174,7 @@
      L.thisDepth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer4Depth, 0, 0);
      for (L.index = 0; L.index < layer4TileCount; L.index++) {
          L.ownTile = *(s16 *)((char *)layer4Order + L.index * 4);
-@@ -704,7 +770,7 @@
+@@ -704,7 +777,7 @@
                  L.theX -= fieldTriggers->layer4Width;
              }
          }
@@ -176,7 +183,7 @@
              layer4Tiles[L.ownTile].drawn = 1;
              L.theX = L.theX * fieldPixelScale + L.shiftX;
              L.curY = L.curY * fieldPixelScale + L.shiftY;
-@@ -712,9 +778,9 @@
+@@ -712,9 +785,9 @@
                  continue;
              }
              if (!layer4Tiles[L.ownTile].blends) {
