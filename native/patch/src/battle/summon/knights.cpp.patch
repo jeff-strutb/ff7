@@ -1,0 +1,17 @@
+--- a/src/battle/summon/knights.cpp
++++ b/src/battle/summon/knights.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the drawings, the knights and the sounds of the summon Knights of the
+  *      Round.
+@@ -5299,6 +5300,8 @@
+                 L.theTriangle->tag = 0x4000000;
+                 GteStoreAverageDepth(L.theDepth);
+                 L.theTriangle->colour = *A.pieceColour;
++                SetPrimitiveBlendMode(BLEND_DARKEN);     /* over all but what stands before it */
++                UseExtraPrimitiveSprites(1);
+                 DrawPsxPrimitive((PsxPacket *)L.theTriangle);
+             }
+         }

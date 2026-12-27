@@ -1,0 +1,63 @@
+--- a/src/field/kawai_model.cpp
++++ b/src/field/kawai_model.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void LightOnPart(int part, int lights);        /* light.cpp */
+ 
+ /* WHAT IT DOES: Adds one part of a field model to the list of its parts.
+  * HOW: ForEachSkeletonPart calls it for every polygon set. It notes two sizes of the part's
+@@ -219,7 +220,9 @@
+     ModelLights *lights;
+ 
+     lights = lightsArg;
++    LightOnPart(polygonSet, REF(lights));
+     LightVertexColours(AT(DrawnPolygonSet *, polygonSet), lights);
++    LightOnPart(0, 0);
+ }
+ 
+ /* WHAT IT DOES: Adds a packed colour to all parts of a field model.
+@@ -700,7 +703,9 @@
+     ModelLights *lights;
+ 
+     lights = lightsArg;
++    LightOnPart(polygonSet, REF(lights));
+     LightUntintedPolygonSet(AT(DrawnPolygonSet *, polygonSet), lights);
++    LightOnPart(0, 0);
+ }
+ 
+ /* WHAT IT DOES: Lights those parts of a polygon set whose drawn colour is still the first one,
+@@ -871,7 +876,9 @@
+     ModelLights *lights;
+ 
+     lights = lightsArg;
++    LightOnPart(polygonSet, REF(lights));
+     LightTintedPolygonSet(AT(DrawnPolygonSet *, polygonSet), lights);
++    LightOnPart(0, 0);
+ }
+ 
+ /* WHAT IT DOES: Lights a polygon set from the colours it is drawn with now, such as an effect
+@@ -1068,6 +1075,8 @@
+  * Entry: the names of the pictures, the model of the field.
+  * Exit: 1, or 0 when the character has no pictures or one is missing. */
+ /* @implements 0x0064CDB6 ff7 LoadModelEyeTextures */
++extern void FindModelFace(int model, const char *name);                  /* blink.cpp */
++extern void FreeModelFace(int model);
+ int LoadModelEyeTextures(EyeTextureNames *names, FieldModelSlot *model)
+ {
+     FRAME {
+@@ -1081,6 +1090,7 @@
+         SLOT ref<GraphicsState> oneGraphics;
+     } L;
+ 
++    FindModelFace(REF(model), (char *)fieldModelList + (REF(model) - REF(fieldModels)) / 400 * 10380 + 512);
+     L.oneGraphics = GetGraphicsState();
+     InitLoadOptions((GraphicsLoadOptions *)L.myOptions);
+     L.pictureFolder = REF(eyeTexturePath);
+@@ -1154,6 +1164,7 @@
+         model->secondEyeShutPicture = 0;
+     }
+     RestoreModelFace(model);
++    FreeModelFace(REF(model));
+ }
+ 
+ /* WHAT IT DOES: Gives the head of a field model its own pictures again.

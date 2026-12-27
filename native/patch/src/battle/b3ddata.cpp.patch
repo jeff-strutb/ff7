@@ -1,6 +1,12 @@
 --- a/src/battle/b3ddata.cpp
 +++ b/src/battle/b3ddata.cpp
-@@ -433,6 +433,8 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Gives one of the seven textures that the whole battle shares.
+  * HOW: 1 to 3 are the effect sheets of the first set, 4 to 7 the window pictures of the battle
+@@ -433,6 +434,8 @@
      }
  }
  
@@ -9,7 +15,7 @@
  /* WHAT IT DOES: Draws one of the four layers of the battle picture.
   * HOW: Every layer draws its drawing sets and PSX primitives. Layer 0 adds the scene pictures
   *      of its own and the windows and letters of the menu. Layer 1 adds the shadows, the rain,
-@@ -464,6 +466,7 @@
+@@ -464,18 +467,22 @@
              DrawSpriteBlocks(resources->windowPictureD, graphics);
              DrawSpriteBlocks(resources->letterPictureA, graphics);
              DrawSpriteBlocks(resources->letterPictureB, graphics);
@@ -17,7 +23,15 @@
              SetRenderFeature(2, 1, graphics);
              SetRenderFeature(14, 0, graphics);
              break;
-@@ -476,6 +479,7 @@
+         case 1:
++            DrawDrawingSets(0, PASS_DARKEN, pool);
++            DrawModelPolygonSet(REF(resources->shadowOrPicture), graphics);
++            DrawPrimitiveSprites(PASS_DARKEN);
+             DrawDrawingSets(drawMode, layer, pool);
+-            DrawModelPolygonSet(REF(resources->shadowOrPicture), graphics);
+             DrawPrimitiveSprites(layer);
+             DrawSpriteBlocks(resources->rainPicture, graphics);
+             DrawSceneShots(1, 4, AT(BattleResources *, (REF(resources) + 84)));
              SetRenderFeature(14, 1, graphics);
              DrawSpriteBlocks((DrawingList *)resources->plainMenuFaces, graphics);
              DrawSpriteBlocks(resources->glowMenuFaces, graphics);

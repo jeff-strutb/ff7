@@ -1,0 +1,10 @@
+--- a/src/battle/summon/fenic.cpp
++++ b/src/battle/summon/fenic.cpp
+@@ -513,6 +513,7 @@
+                     phaseFrame -= 20;
+                     if (phaseFrame < 25) {
+                         if (phaseFrame < 15) {
++                            GetActorBoneMatrix(3, 10, (PsxTurnMatrix *)phoenixCameraPartMatrix);     /* the PC release never fetched it */
+                             MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)phoenixCameraPartMatrix, AT(PsxTurnMatrix *, (REF(phoenixSceneWork) + 24)));
+                             PsxSetRotMatrix((PsxTurnMatrix *)phoenixSceneMatrix);
+                             PsxSetTransMatrix(AT(PsxMatrixNode *, (REF(phoenixSceneWork) + 24)));

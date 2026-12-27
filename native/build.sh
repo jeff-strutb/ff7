@@ -18,7 +18,7 @@
 #   GEN=0    leave native/src, native/gen and build/native/data as they are
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
-#   FF7_DATA your PC game's data folder; the uncensored fields are made from it
+#   FF7_DATA your PC game's data folder; the uncensored fields and the list of the faces are made from it
 #   TOOLCHAINS   what a build for another system needs: linux/{sysroot,sdl3}, windows/sdl3
 #            default: ../brally/tools/toolchains
 #
@@ -114,6 +114,13 @@ if [ "${GEN:-1}" = 1 ]; then
     if [ -n "$FF7_DATA" ] && [ -n "$DISC1" ] && changed $S native/tools/uncensor.py native/config/script; then
         echo "build: the uncensored script and fields"
         python3 native/tools/uncensor.py --pc "$FF7_DATA" --psx "$DISC1" --out $B/data || die "tools/uncensor.py failed"
+        done_with $S
+    fi
+    S=$B/pictures.stamp
+    [ -f $B/data/psx/faces/faces.tab ] || rm -f $S
+    if [ -n "$FF7_DATA" ] && [ -n "$DISC1" ] && changed $S native/tools/psxpictures.py "$DISCS"; then
+        echo "build: the pictures the PC release left out, from the discs"
+        python3 native/tools/psxpictures.py --pc "$FF7_DATA" --discs "$DISCS" --out $B/data/psx || die "tools/psxpictures.py failed"
         done_with $S
     fi
 fi

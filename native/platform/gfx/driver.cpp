@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "records.h"
+#include "model_touch.h"
 
 Mat4 dev_world, dev_view, dev_proj;
 
@@ -156,6 +157,53 @@ static void draw_screen(uint64_t object, const Vertex *v, int nverts, const unsi
     gfx_st.texture = texture;
 }
 
+/* The corners of a model that one of the field's effects changes, and its faces without those that lie wholly
+ * beyond the plane: these become a point, so that every face keeps its number from step to step. */
+static const Vertex *touched(const Vertex *v, int n, const unsigned short **index, int *nindex)
+{
+    static Vertex *to;
+    static float (*seen)[3];
+    static uint32_t *argb;
+    static unsigned char *pressed;
+    static int held;
+    int i, k, faces = *index ? *nindex : n;
+    if (n > held) {
+        held = n * 2;
+        to = (Vertex *)realloc(to, (size_t)held * sizeof *to);
+        seen = (float (*)[3])realloc(seen, (size_t)held * sizeof *seen);
+        argb = (uint32_t *)realloc(argb, (size_t)held * sizeof *argb);
+        pressed = (unsigned char *)realloc(pressed, (size_t)held);
+        if (!to || !seen || !argb || !pressed)
+            ff7_die("out of memory for %d corners", n);
+    }
+    touch_vertices(v, n, gfx_st.texture != 0, seen, argb, pressed);
+    for (i = 0; i < n; i++) {
+        to[i] = v[i];
+        to[i].x = seen[i][0];
+        to[i].y = seen[i][1];
+        to[i].z = seen[i][2];
+        to[i].argb = argb[i];
+    }
+    if (faces > s_cix) {
+        s_cix = faces * 2;
+        s_ix = (unsigned short *)realloc(s_ix, (size_t)s_cix * 2);
+        if (!s_ix)
+            ff7_die("out of memory for %d indices", faces);
+    }
+    for (i = 0; i + 3 <= faces; i += 3) {
+        int gone = 1;
+        for (k = 0; k < 3; k++) {
+            s_ix[i + k] = *index ? (*index)[i + k] : (unsigned short)(i + k);
+            gone &= pressed[s_ix[i + k]];
+        }
+        if (gone)
+            s_ix[i + 1] = s_ix[i + 2] = s_ix[i];
+    }
+    *index = s_ix;
+    *nindex = i;
+    return to;
+}
+
 void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
                   const unsigned short *index, int nindex, int flags, int item)
 {
@@ -198,6 +246,12 @@ void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
     } else {
         const GraphicsState *g = GetGraphicsState();
         const float *m = eye()->m;
+        Mat4 seen;
+        if (touches_models() && prim == GFX_TRIANGLES && vtype != 1) {
+            v = touched(v, nverts, &index, &nindex);
+            times(&seen, &dev_view, &dev_proj);
+            m = seen.m;
+        }
         float hx = (float)gfx_st.vw / 2, cx = (float)gfx_st.vx + hx;
         float hy = (float)(g->projectionHeight ? g->projectionHeight : gfx_st.vh) / 2, cy = (float)gfx_st.vy + (float)gfx_st.vh / 2;
         for (i = 0; i < nverts; i++) {

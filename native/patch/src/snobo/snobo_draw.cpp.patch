@@ -1,13 +1,70 @@
 --- a/src/snobo/snobo_draw.cpp
 +++ b/src/snobo/snobo_draw.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,44 @@
  #include "game.h"
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
++#include "kept.h"
++#include "os.h"
++#include <string.h>
++
++/* the port: the stamp that the Japanese International release gives for all 100 points on course 3, from its disc
++ * (tools/psxpictures.py). 0 without it: then the picture for 100 points is shown, as in the other releases. */
++#define STAMP_FILE "C:\\FF7\\DATA\\psx\\snow\\all.tex"
++static KEPT int stampList;
++static KEPT ResultPicture stampPicture;
++
++int HasStampForAll(void)
++{
++    return stampList != 0;
++}
++
++static void LoadStampForAll(void)
++{
++    char path[1024];
++    GraphicsLoadOptions options;
++    float end = 80 / 128.0f;                                    /* 80 x 80 dots of a picture of 128 x 128 */
++
++    stampList = 0;
++    if (ff7_path(STAMP_FILE, 0, path, sizeof path)) {
++        InitBlendLoadOptions(4, &options);
++        options.convertsSource = 0;
++        stampList = REF(CreateSprite(1, 12, &options, (char *)STAMP_FILE, AT(SoftwareRenderer *, GetGraphicsState()->spriteKit)));
++    }
++    if (stampList) {
++        *(int *)(AT(char *, stampList) + 52) |= 2;
++        memset(&stampPicture, 0, sizeof stampPicture);
++        stampPicture.x = 32;
++        stampPicture.y = 288;
++        stampPicture.width = stampPicture.height = 160;
++        memcpy(&stampPicture.rightU, &end, 4);
++        memcpy(&stampPicture.bottomV, &end, 4);
++        stampPicture.listPointer = &stampList;
++    }
++}
  
  /* WHAT IT DOES: Reads the buttons for the snowboard game.
   * HOW: Goes over a table of fourteen buttons; each has the bit it is asked for with and the bit
-@@ -589,10 +591,11 @@
+@@ -106,6 +146,7 @@
+     if (!scoreResultList) {
+         return 0;
+     }
++    LoadStampForAll();
+     this->MeasurePanelScale();
+     return 1;
+ }
+@@ -134,6 +175,10 @@
+     FreeSprite(AT(DrawingList *, ((int *)this)[15]));
+     FreeSprite(timeResultList);
+     FreeSprite(scoreResultList);
++    if (stampList) {
++        FreeSprite(AT(DrawingList *, stampList));
++        stampList = 0;
++    }
+ }
+ 
+ /* WHAT IT DOES: Makes a drawing list for the panel of the snowboard game, with a picture when a
+@@ -589,10 +634,11 @@
          }
          L.thisHorizon = -(L.tileX >> 2) - 64;
          if (snowboardInStory == 1) {
@@ -21,7 +78,7 @@
              while (1) {
                  L.oneTile->firstColour = 0x65000000;
                  L.oneTile->firstPlace = L.thisHorizon << 16 | *(int *)&L.tileX & 0xffff;
-@@ -600,7 +603,7 @@
+@@ -600,7 +646,7 @@
                  L.oneTile->secondPlace = 0x800040;
                  this->DrawMountainTile((MountainTile *)L.oneTile, L.theQuarter);
                  L.tileX += 64;
@@ -30,7 +87,7 @@
                      break;
                  }
                  L.textureX += 64;
-@@ -616,6 +619,20 @@
+@@ -616,6 +662,20 @@
          } else {
              L.bandCount = 2;
              L.band = (SkyBand *)storySkyBands;
@@ -51,7 +108,7 @@
          }
          for (; L.bandCount--; L.band++) {
              L.oneTile->secondColour = L.band->topColour;
-@@ -827,7 +844,7 @@
+@@ -827,7 +887,7 @@
  
      ReserveSpritePrimitives(1, ((SkyPanel *)this)->skyList);
      cornerA = ((SkyPanel *)this)->skyList->currentVertices;
@@ -60,7 +117,7 @@
      cornerA->y = (float)((band->topLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
      cornerA->z = 0x3f7fff58;
      cornerA->rhw = 0x3f800000;
-@@ -836,7 +853,7 @@
+@@ -836,7 +896,7 @@
      cornerA->u = 0;
      cornerA->v = 0;
      bottomLeft = ((SkyPanel *)this)->skyList->currentVertices + 1;
@@ -69,7 +126,7 @@
      bottomLeft->y = (float)((band->bottomLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
      bottomLeft->z = 0x3f7fff58;
      bottomLeft->rhw = 0x3f800000;
-@@ -845,7 +862,7 @@
+@@ -845,7 +905,7 @@
      bottomLeft->u = 0;
      bottomLeft->v = 0;
      theTopRight = ((SkyPanel *)this)->skyList->currentVertices + 2;
@@ -78,7 +135,7 @@
      theTopRight->y = (float)((band->topRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
      theTopRight->z = 0x3f7fff58;
      theTopRight->rhw = 0x3f800000;
-@@ -854,7 +871,7 @@
+@@ -854,7 +914,7 @@
      theTopRight->u = 0;
      theTopRight->v = 0;
      bottomRight = ((SkyPanel *)this)->skyList->currentVertices + 3;
@@ -87,3 +144,25 @@
      bottomRight->y = (float)((band->bottomRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
      bottomRight->z = 0x3f7fff58;
      bottomRight->rhw = 0x3f800000;
+@@ -900,6 +960,10 @@
+     ForgetSpriteBlocks(timeResultList);
+     DrawSpriteBlocks(scoreResultList, graphics);
+     ForgetSpriteBlocks(scoreResultList);
++    if (stampList) {
++        DrawSpriteBlocks(AT(DrawingList *, stampList), graphics);
++        ForgetSpriteBlocks(AT(DrawingList *, stampList));
++    }
+     DrawSpriteBlocks(((RaceListsPanel *)this)->titleList, graphics);
+     ForgetSpriteBlocks(((RaceListsPanel *)this)->titleList);
+     StartDrawPass(1, graphics);
+@@ -1146,8 +1210,8 @@
+     int white;
+ 
+     white = -1;
+-    if (snowboard->drawsFrame == 1 && pictureNumber < 12) {
+-        thisEntry = AT(ResultPicture *, (pictureNumber * 36 + REF(resultPictures)));
++    if (snowboard->drawsFrame == 1 && (pictureNumber < 12 || pictureNumber == 12 && stampList)) {
++        thisEntry = pictureNumber == 12 ? &stampPicture : AT(ResultPicture *, (pictureNumber * 36 + REF(resultPictures)));
+         ReserveSpritePrimitives(1, AT(DrawingList *, *thisEntry->listPointer));
+         cornerA = AT(ScreenVertex *, *(int *)(AT(char *, *thisEntry->listPointer) + 112));
+         cornerA->x = (float)(thisEntry->x / panelDivisorX) + (float)panelLeft;

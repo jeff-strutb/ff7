@@ -1,6 +1,6 @@
 --- a/src/field/model_draw.cpp
 +++ b/src/field/model_draw.cpp
-@@ -1,4 +1,184 @@
+@@ -1,4 +1,197 @@
  #include "game.h"
 +/* what the window shows, and where the field's picture ends: platform/include/gfx.h */
 +extern "C" void gfx_field(float x0, float y0, float x1, float y1);
@@ -109,8 +109,21 @@
 +}
 +
 +/* Draws a model as it stands between two frames of its animation: these are for 30 steps a second or fewer. */
++#include "model_touch.h"
 +enum { POSE_BONES = 64 };
++static void draw_pose(int model, ModelScene *scene);
 +void DrawFieldModelPose(int model, ModelScene *scene)
++{
++    int effect = fieldModels[model].effect;
++    if ((effect == TOUCH_MIX || effect == TOUCH_CUT) && fieldModelStates[model].effectState == 1 &&
++        fieldModelStates[model].effectArgs->value0 == 1) {
++        BeginModelTouch(model, effect, (const float *)fieldViewMatrix);
++    }
++    draw_pose(model, scene);
++    EndModelTouch();
++}
++
++static void draw_pose(int model, ModelScene *scene)
 +{
 +    static float pose[POSE_BONES + 1][16], next[POSE_BONES + 1][16];
 +    SkeletonAnimation *animation = scene->animation;
@@ -185,7 +198,7 @@
  
  /* WHAT IT DOES: Sets the graphics record that the whole program uses.
   * HOW: Hands the call on to SetGraphicsState. Nothing calls it.
-@@ -746,6 +926,9 @@
+@@ -746,6 +939,9 @@
                      if (L.thisScene && L.thisScene->isShown) {
                          L.thisScene->isPaused = 1;
                          L.thisScene->frame = fieldModelStates[L.index].animFrame >> 4;
@@ -195,7 +208,7 @@
                          fieldModels[L.index].isDrawn = 1;
                          L.thisScene->holdsLastFrame = 1;
                      }
-@@ -779,6 +962,9 @@
+@@ -779,6 +975,9 @@
              if (fieldModelStates[L.curModel].effectState != 1) {
                  continue;
              }
@@ -205,7 +218,7 @@
              L.myPlace[0] = fieldModelStates[L.curModel].x >> 12;
              L.myPlace[1] = fieldModelStates[L.curModel].y >> 12;
              L.height = (fieldModelStates[L.curModel].z >> 12) - 10;
-@@ -798,6 +984,9 @@
+@@ -798,6 +997,9 @@
              }
          }
          for (L.curModel = 0; L.curModel < fieldModelCount; L.curModel++) {
@@ -215,7 +228,7 @@
              if (*(s8 *)&fieldModelStates[L.curModel].blinkOff == 1) {
                  continue;
              }
-@@ -1203,6 +1392,7 @@
+@@ -1203,6 +1405,7 @@
              return 1;
          }
          BeginScene(0, graphics);
@@ -223,7 +236,7 @@
          if (!IsMovieStopped()) {
              DrawMovieFrame(GetScreenSurface(1));
          }
-@@ -1221,7 +1411,7 @@
+@@ -1221,7 +1424,7 @@
                  L.modelNumber = L.i;
                  L.theScene = fieldModels[L.modelNumber].scene;
                  if (L.theScene->isShown) {
@@ -232,7 +245,7 @@
                  }
              }
              if (!moviePlaying || (moviesLocked == 1 || fieldShownUnderMovie == 1)) {
-@@ -1245,22 +1435,29 @@
+@@ -1245,22 +1448,29 @@
                      L.theScene = fieldModels[L.modelNumber].scene;
                      MakeModelSeeThrough(REF(L.theScene->skeleton), REF(graphics));
                      if (L.theScene->isShown) {

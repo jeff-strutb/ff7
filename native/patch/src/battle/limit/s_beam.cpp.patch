@@ -1,0 +1,22 @@
+--- a/src/battle/limit/s_beam.cpp
++++ b/src/battle/limit/s_beam.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this limit break: 9 models and sprites from the folder
+  *      LIMIT/S_BEAM.
+@@ -104,12 +105,7 @@
+     EffectTask *task;
+ 
+     task = &effectTasks[currentEffectTask];
+-    satelliteBeamTintX = battleViewX;
+-    satelliteBeamTintY = battleViewY;
+-    satelliteBeamTintWidth = battleViewWidth;
+-    satelliteBeamTintHeight = battleViewHeight;
+-    SetPrimitiveDepth(0.0f, 1.0f);
+-    DrawPsxPrimitive((PsxPacket *)satelliteBeamTintPacket);
++    DarkenStage(0, 128, 255);                    /* only red light is left on it */
+     if (battlePaused) {
+     } else {
+         if (satelliteBeamTargetMask >= 1 << task->state && !(task->frame % 5)) {

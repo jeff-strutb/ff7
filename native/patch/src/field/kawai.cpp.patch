@@ -1,12 +1,13 @@
 --- a/src/field/kawai.cpp
 +++ b/src/field/kawai.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "model_touch.h"
 +extern void DrawFieldModelPose(int model, ModelScene *scene);     /* model_draw.cpp */
  
  /* WHAT IT DOES: Runs the effect that a field script has set on a model for one frame.
   * HOW: Makes a list of the model's parts first. A shine that is running goes on even when
-@@ -132,7 +133,7 @@
+@@ -132,7 +134,7 @@
          *AT(int *, modelLights[modelNumber]) &= ~0x1;
          L.bones->isActive = (int)(long long)(0.0f);
          *(int *)((char *)L.bones + 12) |= 0x400;
@@ -15,3 +16,17 @@
          L.bones->isActive = 1;
          L.splashModes = modelEffectModes;
          if (!values->value0) {
+@@ -215,6 +217,13 @@
+         effect = -1;
+         *effectLeft = effect;
+         return 1;
++    case 11:                                     /* the port: these two were lost on the way to the PC */
++    case 12:
++        *effectLeft = effect;
++        if (!values->value0) {
++            KeepModelTouch(modelNumber, effect, (const unsigned char *)values);
++        }
++        return values->value0 != 1;              /* then it goes on until another effect comes */
+     case 5:
+         L.thisLightValues = (ModelEffectBytes *)modelEffectBytes;
+         *AT(int *, modelLights[modelNumber]) &= ~0x1;

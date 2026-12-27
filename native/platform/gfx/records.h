@@ -285,6 +285,8 @@ AT_OFFSET(Sorted, v, 112);
 
 /* ---- driver.cpp ---- */
 extern Mat4 dev_world, dev_view, dev_proj;     /* as the game set them last */
+int  touches_models(void);                     /* model_touch.cpp */
+void touch_vertices(const Vertex *v, int n, int textured, float (*seen)[3], uint32_t *argb, unsigned char *pressed);
 void dev_vertices(uint64_t object, int prim, int vtype, int verts, int nverts,
                   const unsigned short *index, int nindex, int flags, int item);
 void dev_part(uint64_t object, DrawPart *p, int verts);

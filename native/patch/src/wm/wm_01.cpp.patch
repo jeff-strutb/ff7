@@ -1,0 +1,16 @@
+--- a/src/wm/wm_01.cpp
++++ b/src/wm/wm_01.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void ForgetStillLights(void);        /* light.cpp */
+ 
+ /* WHAT IT DOES: Makes the light that falls on the models.
+  * HOW: The directions are turned back by the matrix that turns the axes of a model into those
+@@ -184,6 +185,7 @@
+ /* @implements 0x00754CA6 ff7 FreeWorldModelLight */
+ void FreeWorldModelLight(void)
+ {
++    ForgetStillLights();
+     if (worldModelLight) {
+         FreeLightSet(1, worldModelLight);
+         worldModelLight = 0;

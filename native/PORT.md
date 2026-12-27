@@ -85,12 +85,17 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 |---|---|
 | Game, script, pictures, models | PC, with its corrections of the PlayStation's text |
 | Music, sound effects, films | PlayStation (USA), as they are on the discs |
+| Eyes, mouths, the swirl, darkening and more that the PC release lost | PlayStation: `ORIGINAL_BUGS.md`, Lost between the releases |
+| The stamp for 100 points on the snowboard | PlayStation (Japan) |
 | What the PC release censored | put back: `config/script/uncensored.txt` lists every changed message and its source |
 
 - `tools/psxsound.py` and `tools/psxmovies.py` copy sound and films off the discs byte for byte, to
   `build/native/data/psx`. Nothing is converted: the program plays the disc's data itself.
 - `tools/uncensor.py` writes the PC's `flevel.lgp` and `world_us.lgp` with the messages put back, to
-  `build/native/data`. It also gives two fields the darkening tiles back that the PC release lost.
+  `build/native/data`. It also gives two fields the darkening tiles back that the PC release lost,
+  and five fields Vincent's own moves.
+- `tools/psxpictures.py` takes the pictures of eyes and mouths off the disc and lists which model has which, and takes
+  the stamp from a Japanese disc in the same folder. Without that disc the snowboard shows what the USA release shows.
 - **The files in that folder take the place of the ones in the game's data folder** (`FF7_MADE` names
   another folder). `package_app.sh` puts both in the program.
 

@@ -1,6 +1,28 @@
 --- a/src/battle/yasui/deadsef.cpp
 +++ b/src/battle/yasui/deadsef.cpp
-@@ -775,6 +775,7 @@
+@@ -695,6 +695,21 @@
+         }
+     }
+ }
++
++/* WHAT IT DOES: Draws a face of the boss's eyes or mouth.
++ * HOW: These faces lie on the skin, in one plane with it. The PlayStation draws them after the skin by its order
++ *      table; by depth alone the skin wins, so they are brought a little nearer. Their place on the screen stays.
++ * Entry: the packet; the corners have been transformed.
++ * Exit: nothing. */
++static void DrawDeadSephirothFeature(PsxPacket *packet)
++{
++    ((float *)&gteClipX0)[2] -= 0.5f;
++    ((float *)gteClip1)[2] -= 0.5f;
++    ((float *)gteClip2)[2] -= 0.5f;
++    ((float *)gteClip3)[2] -= 0.5f;
++    DrawPsxPrimitive(packet);
++}
++
+ 
+ /* WHAT IT DOES: Draws the loose faces of one body part of the boss.
+  * HOW: Goes through the four lists of the mesh: textured triangles, textured quads, shaded
+@@ -775,12 +790,13 @@
                      L.packet->colour = L.shadeHere[0];
                  }
              } else {
@@ -8,3 +30,19 @@
                  L.packet->colour = L.shadeHere[0] << 16 | 0x24000000 | L.shadeHere[0] * 256 | L.shadeHere[0];
              }
              if (request->flags & 8) {
+                 *(u8 *)((char *)L.packet + 7) |= 2;
+             }
+-            DrawPsxPrimitive((PsxPacket *)L.packet);
++            DrawDeadSephirothFeature((PsxPacket *)L.packet);
+         }
+         L.oneFade++;
+         *(int *)&L.myFace += 16;
+@@ -830,7 +846,7 @@
+             if (request->flags & 8) {
+                 *(u8 *)((char *)L.myQuadPacket + 7) |= 2;
+             }
+-            DrawPsxPrimitive((PsxPacket *)L.myQuadPacket);
++            DrawDeadSephirothFeature((PsxPacket *)L.myQuadPacket);
+         }
+         L.theCorners++;
+         L.curMiddle++;

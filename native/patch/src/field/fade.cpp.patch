@@ -1,6 +1,186 @@
 --- a/src/field/fade.cpp
 +++ b/src/field/fade.cpp
-@@ -285,6 +285,9 @@
+@@ -8,11 +8,7 @@
+ /* @implements 0x0063AA10 ff7 SetFadeBlendMode */
+ void SetFadeBlendMode(int wantedMode)
+ {
+-    if (wantedMode == 1) {
+-        fadeBlendMode = wantedMode;
+-    } else {
+-        fadeBlendMode = 0;
+-    }
++    fadeBlendMode = wantedMode;                  /* the port: 2 stays 2 and takes the colour away */
+ }
+ 
+ /* WHAT IT DOES: Sets the part of the screen that the field's fade covers.
+@@ -101,13 +97,32 @@
+     fadeColourRed = 0;
+     fadeColourGreen = 0;
+     fadeColourBlue = 0;
+-    *(u8 *)L.colour = 0;
+-    *(u8 *)((char *)L.colour + 1) = 0;
+-    *(u8 *)((char *)L.colour + 2) = 0;
+-    *(u8 *)((char *)L.colour + 3) = opacity;
++    /* the port: this much is taken away from the picture, as on the PlayStation */
++    *(u8 *)L.colour = opacity;
++    *(u8 *)((char *)L.colour + 1) = opacity;
++    *(u8 *)((char *)L.colour + 2) = opacity;
++    *(u8 *)((char *)L.colour + 3) = 255;
+     lastFadeColour = L.colour[0];
+     SetFieldWindowFade(1, opacity);
+     AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, L.colour[0], 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
++    fadeSpritesUsed[fadeBlendMode] = 1;
++}
++
++/* The port: lays a colour over the field, which is added to it or taken away from it. A colour that is added
++ * is kept at its full strength for the screen between two fields. */
++static void lay_colour(int red, int green, int blue, int fullRed, int fullGreen, int fullBlue)
++{
++    u8 colour[4];
++
++    colour[0] = blue > 255 ? 255 : blue;
++    colour[1] = green > 255 ? 255 : green;
++    colour[2] = red > 255 ? 255 : red;
++    colour[3] = fadeBlendMode == 1 ? 128 : 255;
++    fadeColourRed = fadeBlendMode == 1 ? fullRed : 0;
++    fadeColourGreen = fadeBlendMode == 1 ? fullGreen : 0;
++    fadeColourBlue = fadeBlendMode == 1 ? fullBlue : 0;
++    lastFadeColour = *(int *)colour;
++    AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+     fadeSpritesUsed[fadeBlendMode] = 1;
+ }
+ 
+@@ -123,67 +138,11 @@
+ /* @implements 0x0063AC56 ff7 AddScaledFieldFade */
+ void AddScaledFieldFade(s16 red, s16 green, s16 blue)
+ {
+-    FRAME {
+-        SLOT u8 colour[8];
+-    } L;
+-
+-    if (red == 256 && (green == 256 && blue == 256)) {
+-        fadeTintsField = 0;
+-    }
+-    if (fadeFromBlackOnEntry) {
+-        L.colour[0] = 0;
+-        L.colour[1] = 0;
+-        L.colour[2] = 0;
+-        L.colour[3] = fadeOpacityTable[fadeAmount];
+-        lastFadeColour = *(int *)L.colour;
+-        AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-        fadeSpritesUsed[0] = 1;
+-    } else if (!fadeTintsField) {
+-        fadeColourRed = red;
+-        fadeColourGreen = green;
+-        fadeColourBlue = blue;
+-        if (!fadeBlendMode) {
+-            L.colour[0] = blue;
+-            L.colour[1] = green;
+-            L.colour[2] = red;
+-            L.colour[3] = fadeAmount > 255 ? 255 : fadeAmount;
+-            SetFieldWindowFade(1, fadeAmount);
+-            lastFadeColour = *(int *)L.colour;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        } else {
+-            L.colour[0] = fadeAmount * blue / 256;
+-            L.colour[1] = fadeAmount * green / 256;
+-            L.colour[2] = fadeAmount * red / 256;
+-            L.colour[3] = 128;
+-            lastFadeColour = *(int *)L.colour;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        }
+-    } else {
+-        if (fadeBlendMode != 1) {
+-            blue = 256 - blue;
+-            green = 256 - green;
+-            red = 256 - red;
+-            L.colour[0] = (256 - fadeAmount + 16) * blue / 256;
+-            L.colour[1] = (256 - fadeAmount + 16) * green / 256;
+-            L.colour[2] = (256 - fadeAmount / 2) * red / 256;
+-            if (fieldDriverKind) {
+-                return;
+-            }
+-            fieldTintColour = L.colour[2] << 16 | ~0x7fffffff | L.colour[1] * 256 | L.colour[0];
+-        } else {
+-            fadeColourRed = red;
+-            fadeColourGreen = green;
+-            fadeColourBlue = blue;
+-            L.colour[0] = fadeAmount * blue / 256;
+-            L.colour[1] = fadeAmount * green / 256;
+-            L.colour[2] = fadeAmount * red / 256;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        }
+-        lastFadeColour = *(int *)L.colour;
+-    }
++    /* The port: a colour is taken away or added, as on the PlayStation, and the field is never tinted. */
++    if (fadeBlendMode != 1 && !fadeFromBlackOnEntry && red == 256 && green == 256 && blue == 256) {
++        SetFieldWindowFade(1, fadeAmount > 255 ? 255 : fadeAmount);
++    }
++    lay_colour(fadeAmount * red / 256, fadeAmount * green / 256, fadeAmount * blue / 256, red, green, blue);
+ }
+ 
+ /* WHAT IT DOES: Makes this frame's fade out of a colour that is used at its full strength.
+@@ -196,53 +155,9 @@
+ /* @implements 0x0063B04F ff7 AddPlainFieldFade */
+ void AddPlainFieldFade(int red_in, int green_in, int blue_in)
+ {
+-    FRAME {
+-        SLOT u8 colour[8];
+-    } L;
+-    u8 red = (u8)red_in;
+-    u8 green = (u8)green_in;
+-    u8 blue = (u8)blue_in;
+-
+-    if (!fadeTintsFieldKeep) {
+-        fadeColourRed = red;
+-        fadeColourGreen = green;
+-        fadeColourBlue = blue;
+-        if (!fadeBlendMode) {
+-            SetFieldWindowFade(1, fadeAmount);
+-            L.colour[0] = blue;
+-            L.colour[1] = green;
+-            L.colour[2] = red;
+-            L.colour[3] = fadeAmount;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        } else {
+-            L.colour[0] = blue;
+-            L.colour[1] = green;
+-            L.colour[2] = red;
+-            L.colour[3] = 128;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        }
+-        lastFadeColour = *(int *)L.colour;
+-    } else {
+-        L.colour[0] = blue;
+-        L.colour[1] = green;
+-        L.colour[2] = red;
+-        L.colour[3] = 128;
+-        if (fadeBlendMode != 1) {
+-            if (fieldDriverKind) {
+-                return;
+-            }
+-            fieldTintColour = 256 - L.colour[2] << 16 | ~0x7fffffff | (256 - L.colour[1]) * 256 | 256 - L.colour[0];
+-        } else {
+-            fadeColourRed = red;
+-            fadeColourGreen = green;
+-            fadeColourBlue = blue;
+-            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-            fadeSpritesUsed[fadeBlendMode] = 1;
+-        }
+-        lastFadeColour = *(int *)L.colour;
+-    }
++    u8 red = (u8)red_in, green = (u8)green_in, blue = (u8)blue_in;
++
++    lay_colour(red, green, blue, red, green, blue);
+ }
+ 
+ /* WHAT IT DOES: Moves a fade that clears the picture on by one frame.
+@@ -285,6 +200,9 @@
  {
      s16 difference;
  
@@ -10,10 +190,41 @@
      difference = goal - start;
      start += difference * step / steps;
      return start;
-@@ -366,6 +369,38 @@
-     }
- }
- 
+@@ -333,12 +251,10 @@
+  * Entry: nothing.
+  * Exit: nothing; fadeAmount, the three colours and their starts hold the state of the fade. */
+ /* @implements 0x0063B482 ff7 RunTintBetweenColours */
++static KEPT int fieldFadedBlack;
++
+ void RunTintBetweenColours(void)
+ {
+-    FRAME {
+-        SLOT u8 colour[4];
+-    } L;
+-
+     fieldPictureHidden = 0;
+     fadeAmount++;
+     if (fadeAmount >= fadeSpeed) {
+@@ -350,20 +266,41 @@
+     fadeRed = GetFadeStepValue(fadeStartRed, fadeGoalRed, fadeAmount, fadeSpeed);
+     fadeGreen = GetFadeStepValue(fadeStartGreen, fadeGoalGreen, fadeAmount, fadeSpeed);
+     fadeBlue = GetFadeStepValue(fadeStartBlue, fadeGoalBlue, fadeAmount, fadeSpeed);
+-    L.colour[0] = fadeBlue;
+-    L.colour[1] = fadeGreen;
+-    L.colour[2] = fadeRed;
+-    L.colour[3] = 255;
+-    if (fieldDriverKind) {
+-        L.colour[0] = 0;
+-        L.colour[1] = 0;
+-        L.colour[2] = 0;
+-        L.colour[3] = fadeRed;
+-        AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)L.colour, 0, 0x358637bd, AT(DrawingList *, fadeSprites[fadeBlendMode]));
+-        fadeSpritesUsed[fadeBlendMode] = 1;
++    /* the port: the colour is taken away; the field keeps that it is black for good (UpdateFieldFade) */
++    lay_colour(fadeRed, fadeGreen, fadeBlue, 0, 0, 0);
++    fieldFadedBlack = fadeRed == 255 && fadeGreen == 255 && fadeBlue == 255;
++}
++
 +/* The port: a fade counts its frames on the second tick and is shown half way on the beat. The two that cover
 + * the picture before the field is left start on any tick, and count their two ticks from there. */
 +extern int fieldBeat;                         /* field_loop.cpp */
@@ -31,7 +242,9 @@
 +    if (mode == 11 || mode == 12) {           /* from colour to colour: twice the steps */
 +        fadeAmount = amount * 2;
 +        fadeSpeed = speed * 2;
-+    } else {
+     } else {
+-        fieldTintColour = 255 - L.colour[2] << 16 | ~0xffffff | (255 - L.colour[1]) * 256 | 255 - L.colour[0];
+-    }
 +        fadeSpeed = speed / 2;
 +    }
 +    run_fade();
@@ -44,12 +257,10 @@
 +    fadeRed = red;
 +    fadeGreen = green;
 +    fadeBlue = blue;
-+}
-+
+ }
+ 
  /* WHAT IT DOES: Runs the fade of the field for one frame, whatever kind of fade it is.
-  * HOW: Kind 0 is no fade: the tint is taken away, unless the field is being left and already
-  *      black, which only tells that it is dark. 1 and 5 clear the picture, 2 and 6 cover it, 7
-@@ -378,6 +413,23 @@
+@@ -378,15 +315,35 @@
  /* @implements 0x0063B63B ff7 UpdateFieldFade */
  void UpdateFieldFade(void)
  {
@@ -73,3 +284,16 @@
      switch (fadeMode) {
      case 0:
          fadeFromBlackOnEntry = 0;
+-        if (fieldRequest == 1 && fieldTintColour == -0x1000000) {
++        if (fieldRequest == 1 && fieldFadedBlack) {
++            SetFadeBlendMode(2);
++            CoverFieldWithBlack(255);
+             fieldLeaveState = 3;
+             break;
+         }
+         fadeTintsField = 0;
+         fadeTintsFieldKeep = 0;
++        fieldFadedBlack = 0;
+         fieldTintColour = -0x7f000001;
+         lastFadeRed = 255;
+         fieldPictureHidden = 0;

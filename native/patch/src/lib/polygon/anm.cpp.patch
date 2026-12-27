@@ -1,6 +1,14 @@
 --- a/src/lib/polygon/anm.cpp
 +++ b/src/lib/polygon/anm.cpp
-@@ -501,10 +501,10 @@
+@@ -1,4 +1,7 @@
+ #include "game.h"
++extern int still_light_noting;                                                  /* light.cpp */
++extern void NoteStillLight(int part, SceneLights *lights, Matrix4 *bone);
++extern void LightOnPart(int part, int lights);
+ 
+ /* WHAT IT DOES: Gives the default flags for building skeleton matrices.
+  * HOW: Stores 0x807B: angles on, x and z of the angles turned round, positions on with x and y
+@@ -501,10 +504,10 @@
          L.root = L.firstTop;
          if (skeleton->poseEffect && *skeleton->poseEffect) {
              L.curBuildRoot = REF(BuildRootMatrixWithEffect);
@@ -13,7 +21,7 @@
          }
          (AT(int (*)(int, int, int, int), L.curBuildRoot))(REF(L.root), REF(L.myFrame), REF(animation), REF(skeleton));
          if (*(int *)((char *)skeleton + 12) & 0x400) {
-@@ -580,7 +580,7 @@
+@@ -580,7 +583,7 @@
                      PushStackSlot(L.oneStack);
                      L.theNewTop = PeekPointerStack(L.oneStack);
                      L.curMatrixOfBone = L.theNewTop;
@@ -22,3 +30,24 @@
                          L.anglesUsed = L.myFrame->boneAngles + L.boneIndex * 12;
                      } else {
                          L.anglesUsed = REF(drawnZeroAngles);
+@@ -620,7 +623,9 @@
+                                     SetTransformMatrix(0, REF(L.matrixToDraw), REF(L.polygon_set_now->matrixSet), graphics);
+                                     if (*(int *)((char *)skeleton + 12) & 0x2000000) {
+                                         L.partLights = L.polygon_set_now->lights;
+-                                        if (L.partLights) {
++                                        if (L.partLights && still_light_noting) {
++                                            NoteStillLight(REF(L.polygon_set_now), L.partLights, L.curMatrixOfBone);
++                                        } else if (L.partLights) {
+                                             L.partLights->fogMatrix = REF(GetMatrixOfKind(0, L.polygon_set_now->matrixSet));
+                                             if (L.partLights->hasOwnMatrix) {
+                                                 MultiplyRotation(REF(L.curMatrixOfBone), REF(L.partLights) + 316, REF(L.theLightTurn));
+@@ -628,7 +633,9 @@
+                                             } else {
+                                                 PrepareLightMatrix(L.curMatrixOfBone, REF(L.partLights));
+                                             }
++                                            LightOnPart(REF(L.polygon_set_now), REF(L.partLights));
+                                             LightPolygonSet(L.polygon_set_now, L.partLights);
++                                            LightOnPart(0, 0);
+                                         }
+                                     }
+                                     if (*(int *)((char *)skeleton + 4) && *(int *)((char *)skeleton + 12) & 0x100000) {

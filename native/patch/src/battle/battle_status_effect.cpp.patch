@@ -1,6 +1,63 @@
 --- a/src/battle/battle_status_effect.cpp
 +++ b/src/battle/battle_status_effect.cpp
-@@ -1550,7 +1550,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Draws the marks of an actor's statuses, its countdowns and the mark that shows
+  *      whose command is chosen.
+@@ -1398,22 +1399,13 @@
+         packet->code = packet->code & ~0x2;
+         codeCopyKept[3] = packet->code;
+     }
+-    SetPrimitiveBlendMode(0);
++    SetPrimitiveBlendMode(BLEND_DARKEN);
+     UseExtraPrimitiveSprites(1);
+     shade = bandShade;
+-    SetPrimitiveCornerAlphas(shade->upperStrength, shade->upperStrength, shade->lowerStrength, shade->lowerStrength);
+-    packet->red0 = 0;
+-    packet->green0 = 0;
+-    packet->blue0 = 0;
+-    packet->red1 = 0;
+-    packet->green1 = 0;
+-    packet->blue1 = 0;
+-    packet->red2 = 0;
+-    packet->green2 = 0;
+-    packet->blue2 = 0;
+-    packet->red3 = 0;
+-    packet->green3 = 0;
+-    packet->blue3 = 0;
++    packet->red0 = packet->green0 = packet->blue0 = shade->upperStrength;
++    packet->red1 = packet->green1 = packet->blue1 = shade->upperStrength;
++    packet->red2 = packet->green2 = packet->blue2 = shade->lowerStrength;
++    packet->red3 = packet->green3 = packet->blue3 = shade->lowerStrength;
+     packet->x0 = x;
+     packet->y0 = y;
+     packet->x1 = x + width;
+@@ -1475,17 +1467,12 @@
+         codeCopy[3] = curPacket->code;
+     }
+     if (coverKind == 2) {
+-        SetPrimitiveBlendMode(0);
++        SetPrimitiveBlendMode(BLEND_DARKEN);
+         UseExtraPrimitiveSprites(1);
+-        SetPrimitiveAlpha(redArg);
+-        curPacket->red = 0;
+-        curPacket->green = 0;
+-        curPacket->blue = 0;
+-    } else {
+-        curPacket->red = redArg;
+-        curPacket->green = greenArg;
+-        curPacket->blue = blueArg;
+-    }
++    }
++    curPacket->red = redArg;
++    curPacket->green = greenArg;
++    curPacket->blue = blueArg;
+     curPacket->x0 = battleViewX;
+     curPacket->y0 = battleViewY;
+     curPacket->x1 = battleViewRight + 1;
+@@ -1550,7 +1537,7 @@
          RunActorScript(actor, AT(ref<u8> *, (REF(header) + 104)), 0, 0);
      } else {
          LoadEnemyActorData(actor);
@@ -9,7 +66,7 @@
      }
  }
  
-@@ -1838,12 +1838,21 @@
+@@ -1838,12 +1825,21 @@
      }
  }
  
@@ -32,7 +89,7 @@
   * Entry: nothing.
   * Exit: nothing; the queue and the flag for a message on the screen are changed. */
  /* @implements 0x005BDFC2 ff7 RunBattleMessages */
-@@ -1860,6 +1869,9 @@
+@@ -1860,6 +1856,9 @@
                  battleMessages[0].withSound = 0;
              }
              if (!battleMessages[0].stayFrames) {
@@ -42,7 +99,7 @@
                  battleMessages[0].text = 0xffff;
                  for (round = 0; round < 64; round++) {
                      if (battleMessages[0].text == -1) {
-@@ -1877,14 +1889,16 @@
+@@ -1877,14 +1876,16 @@
              if (IsPrimitiveDrawingOn()) {
                  ShowBattleMessage(battleMessages[0].text);
              }

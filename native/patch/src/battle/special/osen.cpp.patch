@@ -1,0 +1,19 @@
+--- a/src/battle/special/osen.cpp
++++ b/src/battle/special/osen.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the model and the pictures of the enemy attack that spits out polluted
+  *      slime.
+@@ -387,8 +388,9 @@
+             L.myPacket->palette = L.onePaletteWord;
+             L.drawing = GetSpriteOfSet(6, pollutionSet);
+             if (L.drawing) {
+-                SetPrimitiveSprite(11, 1, REF(L.drawing));
++                SetPrimitiveSprite(11, BLEND_DARKEN, REF(L.drawing));
+             }
++            SetPrimitiveBlendMode(BLEND_DARKEN);
+             DrawPsxPrimitive((PsxPacket *)L.myPacket);
+         }
+     }

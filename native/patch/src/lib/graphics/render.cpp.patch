@@ -1,0 +1,77 @@
+--- a/src/lib/graphics/render.cpp
++++ b/src/lib/graphics/render.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* A colour that is copied as a record. */
+ struct ColorWord {
+@@ -108,6 +109,7 @@
+         SLOT int failed;
+         SLOT ref<DrawingSet> drawingSetPointer;
+     } L;
++    int blend;
+ 
+     L.failed = 1;
+     L.drawingSetPointer = (DrawingSet *)AllocateClearedMemory(1, 36, "C:\\lib\\src\\graphics\\render.cpp", 85);
+@@ -157,7 +159,8 @@
+                     *(int *)((char *)L.loadOptions + 88) |= 2;
+                 }
+                 L.loadOptions->scale = (float)L.request->scale;
+-                SetLoadBlendMode(L.request->flags & 7, L.loadOptions);
++                blend = DrawingBlend(requests, L.i, L.request->flags);
++                SetLoadBlendMode(blend, L.loadOptions);
+                 if (L.request->flags & 8) {
+                     L.loadOptions->optionBits |= 1;
+                 }
+@@ -225,10 +228,12 @@
+                         }
+                     }
+                 }
+-                switch (L.request->flags & 7) {
++                switch (blend) {
++                case BLEND_DARKEN:
++                    *(int *)L.curEntry += KIND_DARKEN;
++                    break;
+                 case 0:
+                 case 1:
+-                case 2:
+                 case 3:
+                     *(int *)L.curEntry += 4;
+                 }
+@@ -319,6 +324,8 @@
+     int theEntryNumber;
+     u16 *request;
+     int answer;
++    int kind;
++    int passNow;
+     DrawingEntry *thisEntry;
+ 
+     answer = 0;
+@@ -347,9 +354,15 @@
+             thisEntry = drawingSet->entries;
+             for (theEntryNumber = 0; theEntryNumber < drawingSet->entryCount; theEntryNumber++) {
+                 requestFlags = *request;
+-                switch (pass) {
++                kind = thisEntry->kind;
++                passNow = pass;
++                if (kind >= KIND_DARKEN) {       /* these go before the other blended ones */
++                    kind -= KIND_DARKEN - 4;
++                    passNow = pass == PASS_DARKEN ? 1 : -1;
++                }
++                switch (passNow) {
+                 case 0:
+-                    switch (thisEntry->kind) {
++                    switch (kind) {
+                     case 0:
+                         if (requestFlags & 0x4000) {
+                             SetRenderFeature(14, 1, graphics);
+@@ -379,7 +392,7 @@
+                     }
+                     break;
+                 case 1:
+-                    switch (thisEntry->kind) {
++                    switch (kind) {
+                     case 0:
+                         break;
+                     case 4:

@@ -3,10 +3,27 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 72. Resolved: 66. Open: 6.** Open and harmless: 6.
+**Listed: 86. Resolved: 80. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
+
+## Lost between the releases
+
+What the PlayStation shows and the PC release does not. The last one was lost already between Japan and the USA.
+
+| Bug | Original | Now | Where | Status |
+|---|---|---|---|---|
+| Battles without darkening | The PC release leaves out all that takes light away: shadows, scorched ground, dark rings, black lightning, dimmed stages | It is taken away from the picture | `platform/gfx/darken.cpp`, `patch/src/lib/graphics/render`, `psxgraph`, `dx_sfx`, `patch/src/battle/b3ddata`, `battle3d/bdata`, `battle_draw`, `battle_status_effect` and the effects that ask for it | Resolved |
+| Fades that only tint | A field that fades by taking colours away gets a see-through tint over it | The colours are taken away | `patch/src/field/fade.cpp.patch`, `opcode.cpp.patch` | Resolved |
+| Swirl without its light | The picture before a battle turns and fades | Each step is laid over the one before, turned and grown, and every fifth is brighter: it blooms, then goes dark | `patch/src/main/swirl.cpp.patch`, `platform/gfx/swirl_feed.cpp` | Resolved |
+| No stars after the end | The program closes after the last film | Stars fly past, with their music, until a button is pressed | `patch/src/credits/credits.cpp.patch`, `platform/gfx/ending_stars.cpp` | Resolved |
+| Light and water on the legs | Effect 11, colours by depth, does nothing: `crater_2`, `las2_2`, `las2_3` | It does | `patch/src/field/kawai`, `model_draw`, `platform/gfx/model_touch.cpp` | Resolved |
+| Models cut off at a plane | Effect 12 does nothing: `jtmpin1`, `kuro_1`, `kuro_9` | It does | the same | Resolved |
+| Mouths that stay shut | An open mouth is not drawn: Tifa in `hill`, Cid in `bwhlin` and `bwhlin2` | It is, with the disc's picture | `patch/src/field/blink`, `kawai_model`, `opcode`, `tools/psxpictures.py` | Resolved |
+| Eyes open or shut, nothing else | Other looks are passed over: Aerith in `slfrst_1`, Barret in `mtcrl_3`, `tin_1` | All of them are there | the same | Resolved |
+| Blinking with someone else's eyes | All but the main cast blink with Cloud's shut eyes, on the first two parts with a picture: for Jessie one of them is the mouth | Everyone has their own | the same | Resolved |
+| 100 points on the snowboard | Japan has a red stamp for a perfect run of the third course. The USA and PC releases show COOL | The stamp, when the Japanese disc is there | `patch/src/snobo/snobo_draw`, `snobo_loop`, `tools/psxpictures.py` | Resolved |
 
 ## Fields
 
@@ -24,6 +41,8 @@ speed of the machine is in `PORT.md` under Time.
 | Subtraction with a floor | Command 0x79 gives -32768 for nearly every result. No field uses it | It is held at -32768 only below that | `patch/src/field/opcode.cpp.patch` | Resolved |
 | Window numbers above 32767 | The lower half of a number spoils the upper half | Both halves are kept | `patch/src/field/opcode.cpp.patch` | Resolved |
 | Fourth layer in direct colours | Its tiles take their column from a counter that is always 0 | From the count of the tiles placed | `patch/src/field/ad_data.cpp.patch` | Resolved |
+| Light from below | The three lights of a field's models and of the world map's leader and chocobo point the other way and turn with the camera | They stand still and come from where the PlayStation has them, worked out once in the model's first pose | `patch/src/lib/graphics/light`, `graphics_03`, `patch/src/lib/polygon/anm`, `patch/src/field/ad_obj`, `kawai_model`, `patch/src/wm/wmfile`, `wm_01` | Resolved |
+| Vincent moves as Cloud | Five fields (ancnt1, the water altar, ancnt4, sea, sininb32, sky) name Cloud's standing, walking and running for him, and his arms and cape twist | His own three moves, as in all other fields | `tools/uncensor.py` | Resolved |
 | Colours of shining models | The store of a model's colours holds 300 points and nothing checks that | No model of the game has more | `src/field/field_13.cpp` | Open: harmless |
 
 ## World map
@@ -78,6 +97,8 @@ speed of the machine is in `PORT.md` under Time.
 | Passing landscape | The ninth part of a moving stage never gets its place | It stands behind the eighth | `patch/src/battle/battle_draw.cpp.patch` | Resolved |
 | Frog on an enemy, two fades, Tifa's trail | Unset values handed on, a task looked up in the wrong list, lists without a limit | Set, looked up and limited | `patch/src/battle/battle_status_effect.cpp.patch`, `patch/src/battle/effect_aura.cpp.patch`, `patch/src/battle/limit2/tifa1.cpp.patch` | Resolved |
 | Demi3 | A pointer for four-cornered faces is never set. The shape has none | As it was | `src/battle/magic/grav5.cpp` | Open: harmless |
+| Phoenix off-centre | For fifteen frames the camera hangs on a part of the bird whose place was never fetched | The place is fetched first | `patch/src/battle/summon/fenic.cpp.patch` | Resolved |
+| Dying Sephiroth without eyes and mouth | They lie in one plane with the skin, and the skin wins by depth | They are drawn a little nearer | `patch/src/battle/yasui/deadsef.cpp.patch` | Resolved |
 
 ## Battles: attacks that go wrong from the second use on
 

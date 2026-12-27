@@ -20,6 +20,7 @@
 #include "os_int.h"
 #include "quick.h"
 #include "quick_io.h"
+#include "swirl_feed.h"
 
 extern "C" int  pause_in_round(void);            /* the pause menu runs at the top of a round */
 extern "C" void quick_loaded(void);              /* input.cpp: the player's keys, timer and settings again */
@@ -265,6 +266,8 @@ static void whole(quick_io *q)
     os_mem_quick(q);
     os_clock_quick(q);
     os_files_quick(q);
+    if (q->saving)
+        KeepSwirlFeed();
     gfx_textures_quick(q);
     gfx_pieces_quick(q);
     gfx_driver_quick(q);

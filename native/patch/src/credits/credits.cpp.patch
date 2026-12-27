@@ -1,13 +1,14 @@
 --- a/src/credits/credits.cpp
 +++ b/src/credits/credits.cpp
-@@ -1,4 +1,6 @@
+@@ -1,4 +1,7 @@
  #include "game.h"
++#include "ending_stars.h"
 +
 +extern float creditsLineRest;  /* credits_quad.cpp */
  
  /* WHAT IT DOES: Sets how long the present step of the opening waits.
   * HOW: Turns the time into ticks of the clock.
-@@ -212,7 +214,7 @@
+@@ -212,7 +215,7 @@
      } else {
          creditsHoldFrames++;
          if (!creditsHasPaused && creditsNameFades) {
@@ -16,7 +17,7 @@
              creditsHasPaused = 1;
          }
          L.shadowParts[0] = *shadowColour;
-@@ -643,7 +645,7 @@
+@@ -643,7 +646,7 @@
          break;
      case 1:
          RunSoundCommand(16, 95, 0, 0, 0, 0, 0, 0, 0);
@@ -25,7 +26,7 @@
          SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
          UncoverCredits(10);
          creditsStep = 2;
-@@ -678,7 +680,7 @@
+@@ -678,7 +681,7 @@
              creditsMoviePlays = 0;
              creditsStep = 4;
              ReadClockCounter(REF(creditsWaitStart));
@@ -34,7 +35,7 @@
          }
          break;
      case 4:
-@@ -693,7 +695,7 @@
+@@ -693,7 +696,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -43,7 +44,7 @@
              }
          } else {
              DrawSmallCreditsLogo(255);
-@@ -703,7 +705,7 @@
+@@ -703,7 +706,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -52,7 +53,7 @@
              }
          }
          break;
-@@ -771,12 +773,16 @@
+@@ -771,12 +774,16 @@
      int letterDrawer;
      int firstFont;
  
@@ -70,7 +71,33 @@
          nextY += *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
          if (!index) {
              creditsFirstLineHeight = *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
-@@ -1006,7 +1012,9 @@
+@@ -827,7 +834,24 @@
+         if (IsMovieFinished()) {
+             CloseMovie();
+             creditsMoviePlays = 0;
+-            creditsIsOver = 1;
++            creditsRollStep = 4;
++            creditsRollPlace = 0;
++        }
++        break;
++    case 4:                                      /* the port: dark for five seconds, then the PlayStation's stars */
++        if (++creditsRollPlace > 5 * 60) {
++            RunSoundCommand(16, 96, 0, 0, 0, 0, 0, 0, 0);
++            StartEndingStars();
++            creditsRollStep = 5;
++        }
++        break;
++    case 5:                                      /* they fly for good there; here a button ends them */
++        DrawEndingStars();
++        if (AreButtonsPressed(-1) && creditsIsLeaving != 1) {
++            SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
++            CoverCredits(4);
++            creditsIsLeaving = 1;
++            RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
+         }
+     }
+ }
+@@ -1006,7 +1030,9 @@
      L.backgroundRed = 0;
      L.clearAlpha = 0x3f800000;
      SetBackgroundColour(REF(&L.backgroundRed), graphics);
@@ -81,7 +108,7 @@
      if (BeginScene(0, graphics)) {
          RunCreditsPart();
          if (creditsMoviePlays) {
-@@ -1029,9 +1037,12 @@
+@@ -1029,9 +1055,12 @@
              RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
          }
      } else if (creditsLinesRoll) {

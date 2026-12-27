@@ -1,0 +1,28 @@
+--- a/src/wm/wmfile.cpp
++++ b/src/wm/wmfile.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void NoteModelLight(Skeleton *skeleton, SkeletonAnimation *animation, GraphicsState *graphics);     /* light.cpp */
+ 
+ /* WHAT IT DOES: Tells whether a texture of the overworld is one of the 22 that change with
+  *      time.
+@@ -202,6 +203,9 @@
+                         ((int (*)(int, int))ScaleAnimation)(*(int *)((char *)worldModelSlotParts + L.i * 184 + 52), REF(L.animationPointer));
+                     }
+                 }
++            }
++            if (L.theLights && worldModelTable[L.i].animationCount > 0) {
++                NoteModelLight(L.skeleton, AT(SkeletonAnimation *, *AT(int *, worldModelSlotParts[L.i].animations)), L.graphics);
+             }
+         }
+     }
+@@ -291,6 +295,9 @@
+                     }
+                 }
+             }
++            if (L.theLights && worldPlayerModelTable[L.i].animationCount > 0) {
++                NoteModelLight(L.skeleton, AT(SkeletonAnimation *, *AT(int *, playerModelSlotParts[L.i].animations)), L.graphics);
++            }
+         }
+     }
+ }

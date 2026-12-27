@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Puts back into the PC release's fields what it censored in their script (native/config/script/uncensored.txt),
-and the darkening background tiles that two fields lost.
+the darkening background tiles that two fields lost, and Vincent's own moves where he was given Cloud's.
 
     uncensor.py --pc DATA --psx DISC1 --out DIR [--check]
 
@@ -22,6 +22,10 @@ SIZES = [1,3,3,3,3,3,3,2,2,15,6,6,1,1,2,0,2,3,2,3,6,7,8,9,8,9,1,1,1,1,1,1, 11,2,
          3,5,6,2,1,5,1,5,7,4,2,2,1,5,1,5,10,6,4,2,2,3,7,7,5,5,5,7,8,10,8,1, 10,2,5,6,6,1,9,1,9,2,7,9,1,4,3,6,4,2,3,4,4,8,4,5,4,5,3,3,3,3,2,3,
          4,5,4,4,4,4,5,4,5,4,5,4,5,4,5,4,5,4,5,4,5,3,3,3,3,3,4,5,6,7,7,11, 2,2,3,3,2,11,9,9,6,6,2,4,1,6,3,3,5,5,4,3,6,6,2,4,5,4,3,5,5,4,1,2,
          11,8,15,12,1,3,3,2,2,2,4,3,3,3,2,2,13,2,2,16,10,10,4,4,3,1,15,2,4,1,1,11, 4,4,3,3,3,5,5,5,7,10,10,5,5,8,8,11,2,5,14,2,2,2,2,4,2,1,3,2,2,6,3,1]
+# The PC's model list names Cloud's standing, walking and running for Vincent in these fields; every other field, and
+# the PlayStation's VINCENT.BCX in all of them, has his own. Cloud's skeleton has other bones, so his arms and cape twist.
+VINCENT_FIELDS = 'ancnt1', 'ancnt4', 'sea', 'sininb32', 'sky'
+VINCENT_MOVES = (b'ACFE', b'AFDF'), (b'AAFF', b'AFEA'), (b'AAGA', b'AFEB')
 SPECIAL_OPS = {0xF5: 1, 0xF6: 1, 0xF7: 2, 0xF8: 2, 0xFB: 1, 0xFC: 1, 0xFD: 2}
 
 
@@ -330,6 +334,24 @@ def with_dark_tiles(d, disc, name):
     return bytes(d)
 
 
+def with_vincents_moves(d, name):
+    """the field with Vincent's own first three moves: the names are as long as Cloud's, so nothing shifts"""
+    d = bytearray(d)
+    m = struct.unpack_from('<I', d, 14)[0] + 4
+    q = m + 6
+    for _ in range(struct.unpack_from('<H', d, m + 2)[0]):
+        n = struct.unpack_from('<H', d, q)[0]
+        his, q = d[q + 2:q + 2 + n].endswith(b'main_vincent.char'), q + 4 + n
+        moves, q = struct.unpack_from('<H', d, q + 12)[0], q + 44
+        for i in range(moves):
+            if his and i < 3:
+                if d[q + 2:q + 6].upper() != VINCENT_MOVES[i][0]:
+                    die('Vincent in %s does not have the moves of Cloud' % name)
+                d[q + 2:q + 6] = VINCENT_MOVES[i][1]
+            q += 4 + struct.unpack_from('<H', d, q)[0]
+    return bytes(d)
+
+
 def rows():
     space = lambda x: re.sub('^_|_$', ' ', x)
     for l in open(LIST, encoding='utf-8'):
@@ -392,10 +414,14 @@ def main():
         data = b[o + 24:o + 24 + size]
         if name in DARK_TILES and name not in todo and not a.check:
             data = pool.submit(packed, with_dark_tiles(unpack(data), disc, name))
+        if name in VINCENT_FIELDS and name not in todo and not a.check:
+            data = pool.submit(packed, with_vincents_moves(unpack(data), name))
         if name in todo:
             d = unpack(data)
             if name in DARK_TILES:
                 d = with_dark_tiles(d, disc, name)
+            if name in VINCENT_FIELDS:
+                d = with_vincents_moves(d, name)
             sec = list(struct.unpack_from('<9I', d, 6))
             n = struct.unpack_from('<I', d, sec[0])[0]
             s = d[sec[0] + 4:sec[0] + 4 + n]

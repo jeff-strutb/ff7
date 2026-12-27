@@ -1,0 +1,18 @@
+--- a/src/battle/blue/sflea.cpp
++++ b/src/battle/blue/sflea.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill Shadow Flare, unless they are loaded
+  *      already.
+@@ -372,7 +373,8 @@
+     PsxSetRotMatrix((PsxTurnMatrix *)L.theMatrix);
+     PsxSetTransMatrix((PsxMatrixNode *)L.theMatrix);
+     L.theQuad = (PsxQuadShorts *)GetPrimitiveBuffer();
+-    SetPrimitiveSprite(11, 1, REF(GetSpriteOfSet(0, shadowFlareDrawings)));
++    SetPrimitiveBlendMode(BLEND_DARKEN);
++    SetPrimitiveSprite(11, BLEND_DARKEN, REF(GetSpriteOfSet(0, shadowFlareDrawings)));
+     L.cornerOne[0] = 0xfee0;
+     L.cornerOne[1] = 0xfee0;
+     L.corner0Z = 0;

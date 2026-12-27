@@ -1,0 +1,20 @@
+--- a/src/battle/battle3d/bdata.cpp
++++ b/src/battle/battle3d/bdata.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Sets the options for loading a battle model to their defaults.
+  * HOW: Clears the record of 68 bytes. The height of the root is to change its sign, and
+@@ -286,9 +287,8 @@
+     if (ownState->driverKind == 1) {
+         singleColour = 1;
+     }
+-    model = LoadSinglePartModel(singleColour, withMatrix, 0, fileName, 0);
+-    if (model) {
+-        ForEachVertex(REF(ColourShadowVertex), *(int *)(AT(char *, model) + 4));
++    model = LoadSinglePartModel(singleColour, withMatrix, BLEND_DARKEN, fileName, 0);
++    if (model) {                                 /* the file has the colours: dark in the middle, soft at the edge */
+         if (singleColour) {
+             drawFlags = 0x4000;
+             SetModelDrawFlags(drawFlags, model);

@@ -1,0 +1,16 @@
+--- a/src/battle/blue/lv4jibak.cpp
++++ b/src/battle/blue/lv4jibak.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of the enemy skill L4 Suicide, unless they are loaded
+  *      already.
+@@ -373,6 +374,7 @@
+             quad->colour0 = colour;
+             quad->tag = quad->tag & 0xffffff | 0x5000000;
+             *(u8 *)((char *)quad + 7) = 42;
++            SetPrimitiveBlendMode(BLEND_DARKEN);
+             SetPrimitiveCornerDepths(*(int *)((char *)work + corner * 4 + 252), *(int *)((char *)work + corner * 4 + 268), *(int *)((char *)work + nextCorner * 4 + 252), *(int *)((char *)work + nextCorner * 4 + 268), *(int *)((char *)work + corner * 4 + 284), *(int *)((char *)work + corner * 4 + 300), *(int *)((char *)work + nextCorner * 4 + 284), *(int *)((char *)work + nextCorner * 4 + 300));
+             DrawPsxPrimitive((PsxPacket *)quad);
+         }

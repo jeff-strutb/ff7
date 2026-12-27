@@ -1,6 +1,20 @@
 --- a/src/main/swirl.cpp
 +++ b/src/main/swirl.cpp
-@@ -253,7 +253,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "swirl_feed.h"
+ 
+ /* The work memory of the swirl: a grid of 10 by 8 textured quads and its 11 by 9 corners. */
+ #pragma pack(push, 1)
+@@ -204,6 +205,7 @@
+ void LeaveSwirl(void)
+ {
+     LogText("Entering FRAME_QUIT SWIRL\n");
++    EndSwirlFeed();
+     if (leftSwirlShot >= 0) {
+         FreeSwirlShot(leftSwirlShot);
+         leftSwirlShot = -1;
+@@ -253,7 +255,7 @@
      }
      MakeSwirlShots();
      if (BeginScene(0, graphics)) {
@@ -9,7 +23,7 @@
              LogText("Swirl sound_effect1\n");
              PlaySwirlSound(43);
              LogText("End of Swirl sound_effect1\n");
-@@ -280,7 +280,7 @@
+@@ -280,7 +282,7 @@
          DrawDepthSortedDrawings(graphics);
          DrawSwirlShots(1);
          swirlFrameCount++;
@@ -18,7 +32,15 @@
              swirlIsMoving = 1;
          }
          EndScene(graphics);
-@@ -373,6 +373,8 @@
+@@ -308,6 +310,7 @@
+ {
+     PictureCopyRequest *request;
+ 
++    BeginSwirlFeed();
+     request = RequestSwirlShot(graphics);
+     if (request) {
+         request->source = 0;
+@@ -373,6 +376,8 @@
   *      of the picture is drawn with its own texture.
   * Entry: the application record, whether to make a step.
   * Exit: the mark that the swirl is done is 1 at the end. */
@@ -27,19 +49,22 @@
  /* @implements 0x004026D4 ff7 StepSwirl */
  void StepSwirl(GraphicsState *graphics, int makesStep)
  {
-@@ -402,9 +404,9 @@
+@@ -402,11 +407,9 @@
      if (makesStep) {
          swirlState->stepCount++;
      }
 -    if (swirlState->stepCount > 46) {
-+    if (swirlState->stepCount > 46 * 2) {
-         if (swirlState->brightness >= 0) {
+-        if (swirlState->brightness >= 0) {
 -            swirlState->brightness -= 4;
-+            swirlState->brightness -= 4 / 2;
-         } else {
-             swirlState->brightness = 0;
+-        } else {
+-            swirlState->brightness = 0;
++    if (swirlState->stepCount > 46 * 2) {
++        if (swirlState->brightness > 0 && !(swirlState->stepCount & 1)) {
++            swirlState->brightness--;
          }
-@@ -417,7 +419,7 @@
+         L.curColourAndCode[3] = L.work->quad[0][0].code;
+         L.curColourAndCode[0] = swirlState->brightness;
+@@ -417,7 +420,7 @@
                  *(int *)&L.work->quad[L.columnHeld][L.row].r = *(int *)L.curColourAndCode;
              }
          }
@@ -48,24 +73,30 @@
              L.oneEnterRoutine = REF(EnterMainMode);
              L.ownFrameRoutine = REF(RunMainMode);
              L.onLeave = REF(LeaveMainMode);
-@@ -430,9 +432,13 @@
+@@ -430,11 +433,17 @@
      PsxRotMatrix(AT(EffectScratchVector *, (REF(swirlState) + 0x112c)), (PsxTurnMatrix *)swirlMatrix);
      PsxScaleMatrix((PsxMatrix *)swirlMatrix, AT(ScaleWork *, (REF(swirlState) + 0x1134)));
      if (makesStep) {
 -        L.curGrowth = swirlState->growth;
 -        swirlState->turnAngle -= (int)(int)(long long)(((float)swirlState->stepCount * 0.75 + 5.0));
 -        swirlState->growth += (s16)(int)(int)(long long)(((float)swirlState->stepCount * 0.1 + 8.0));
+-        swirlState->scaleX += L.curGrowth;
+-        swirlState->scaleY += L.curGrowth;
++        /* the PlayStation's numbers, and its way: each picture is made of the last one */
 +        int isSecond = !(swirlState->stepCount & 1), step = swirlState->stepCount + 1 >> 1;
 +
-+        L.curGrowth = swirlState->growth + isSecond >> 1;
-+        swirlState->turnAngle -= (int)((float)step * 0.75 + 5.0) + isSecond >> 1;
++        DrawSwirlFeed(swirlState->turnAngle, swirlState->scaleX / 2, swirlState->brightness, step < 47 && step % 5 == 0);
 +        if (isSecond) {
-+            swirlState->growth += (s16)(int)((float)step * 0.1 + 8.0);
++            swirlState->turnAngle -= 3;
++            swirlState->scaleX += (swirlState->growth >> 4) * 2;
++            swirlState->scaleY += (swirlState->growth >> 4) * 2;
++            swirlState->growth += 10;
 +        }
-         swirlState->scaleX += L.curGrowth;
-         swirlState->scaleY += L.curGrowth;
++        return;
      }
-@@ -494,7 +500,7 @@
+     for (L.row = 0; L.row < 9; L.row++) {
+         for (L.columnHeld = 0; L.columnHeld < 11; L.columnHeld++) {
+@@ -494,7 +503,7 @@
          SLOT int transparency;
      } L;
  

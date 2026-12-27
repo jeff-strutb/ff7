@@ -1,0 +1,125 @@
+--- a/src/lib/graphics/light.cpp
++++ b/src/lib/graphics/light.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "kept.h"
+ 
+ /* WHAT IT DOES: Turns a colour of four bytes into four floats from 0 to 255.
+  * HOW: Each byte becomes a float.
+@@ -198,6 +199,116 @@
+         *(int *)((char *)matrix + 8) = thirdLight->red;
+         *(int *)((char *)matrix + 24) = thirdLight->green;
+         *(int *)((char *)matrix + 40) = thirdLight->blue;
++    }
++}
++
++/* The three lights of a model, as the PlayStation lets them fall on it: for good, when the model is loaded, on the
++ * first picture of its first animation, before the model is turned to where it looks. The PC release has the same
++ * lights but turns them round, and keeps them with the camera. For each part of a model this holds where the lights
++ * come from, as the part sees them. */
++enum { STILL_LIGHTS = 2048 };
++typedef struct { int part, lights; float from[3][3]; } StillLight;
++static KEPT StillLight still_lights[STILL_LIGHTS];
++static KEPT int still_light_count, still_light_last;
++static StillLight *light_on_part;
++int still_light_noting;             /* 1 while DrawSkeletonFrame runs only to note the parts */
++
++void ForgetStillLights(void)
++{
++    still_light_count = 0;
++    light_on_part = 0;
++}
++
++/* Notes a part under the matrix of its bone. The directions of the set are the model's own, turned round and with
++ * the axes of the field. */
++void NoteStillLight(int part, SceneLights *lights, Matrix4 *bone)
++{
++    ref<LightSource> *light = &lights->firstLight;
++    float *turn = (float *)bone, to[3], *way;
++    StillLight *still;
++    int k, i;
++
++    for (i = 0; i < still_light_count && (still_lights[i].part != part || still_lights[i].lights != REF(lights)); i++) {
++    }
++    if (i == STILL_LIGHTS) {
++        return;
++    }
++    still = &still_lights[i];
++    if (i == still_light_count) {
++        still_light_count++;
++    }
++    still->part = part;
++    still->lights = REF(lights);
++    for (k = 0; k < 3; k++) {
++        way = (float *)&light[k]->directionX;
++        to[0] = -way[0];
++        to[1] = way[2];
++        to[2] = -way[1];
++        for (i = 0; i < 3; i++) {
++            still->from[k][i] = to[0] * turn[i * 4] + to[1] * turn[i * 4 + 1] + to[2] * turn[i * 4 + 2];
++        }
++    }
++}
++
++/* Notes all parts of a model that was just loaded, neither placed nor turned. */
++void NoteModelLight(Skeleton *skeleton, SkeletonAnimation *animation, GraphicsState *graphics)
++{
++    static ModelStance plain;
++    int active;
++
++    if (!skeleton || !animation) {
++        return;
++    }
++    active = skeleton->isActive;
++    plain.scaleX = plain.scaleY = plain.scaleZ = plain.scale = 1;
++    MakeIdentityMatrix((Matrix4 *)((char *)&plain + 44));
++    skeleton->isActive = 0;
++    still_light_noting = 1;
++    DrawSkeletonFrame(0, animation, &plain, skeleton, graphics);
++    still_light_noting = 0;
++    skeleton->isActive = active;
++}
++
++/* The part that is lit next; 0 when it is done. Parts come in the order in which they were noted. */
++void LightOnPart(int part, int lights)
++{
++    int i, at;
++
++    light_on_part = 0;
++    for (i = 0; part && i < still_light_count; i++) {
++        at = (still_light_last + 1 + i) % still_light_count;
++        if (still_lights[at].part == part && still_lights[at].lights == lights) {
++            still_light_last = at;
++            light_on_part = &still_lights[at];
++            return;
++        }
++    }
++}
++
++/* The light on a normal, red, green and blue. As on the PlayStation a light behind it takes nothing away. */
++void LightOnNormal(int matrix, int normal, float *result)
++{
++    SceneLights *lights;
++    ref<LightSource> *light;
++    float *n = AT(float *, normal), falls;
++    int k;
++
++    if (!light_on_part) {
++        MultiplyByRows(matrix, normal, REF(result));
++        return;
++    }
++    lights = AT(SceneLights *, light_on_part->lights);
++    light = &lights->firstLight;
++    result[0] = AT(float (*)[4], matrix)[0][3];
++    result[1] = AT(float (*)[4], matrix)[1][3];
++    result[2] = AT(float (*)[4], matrix)[2][3];
++    for (k = 0; k < 3; k++) {
++        falls = light_on_part->from[k][0] * n[0] + light_on_part->from[k][1] * n[1] + light_on_part->from[k][2] * n[2];
++        if (falls > 0) {
++            result[0] += falls * *(float *)&light[k]->red;
++            result[1] += falls * *(float *)&light[k]->green;
++            result[2] += falls * *(float *)&light[k]->blue;
++        }
+     }
+ }
+ 

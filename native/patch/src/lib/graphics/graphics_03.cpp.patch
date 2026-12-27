@@ -1,0 +1,44 @@
+--- a/src/lib/graphics/graphics_03.cpp
++++ b/src/lib/graphics/graphics_03.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++extern void LightOnNormal(int matrix, int normal, float *result);     /* light.cpp */
+ 
+ /* The part of the light record that holds the fog. */
+ struct FogState {
+@@ -188,7 +189,7 @@
+         SLOT float lit;
+     } L;
+ 
+-    MultiplyByRows(lights, normal, REF(L.light));
++    LightOnNormal(lights, normal, L.light);
+     for (L.i = 2; L.i >= 0; L.i--) {
+         L.lit = L.light[2 - L.i];
+         if (L.lit < 0.0f) {
+@@ -239,7 +240,7 @@
+     A.unused = unused_in;
+     A.result = result_in;
+ 
+-    MultiplyByRows(A.lights, A.normal, REF(L.light));
++    LightOnNormal(A.lights, A.normal, L.light);
+     for (L.i = 2; L.i >= 0; L.i--) {
+         L.lit = L.light[2 - L.i];
+         if (L.lit < 0.0f) {
+@@ -275,7 +276,7 @@
+         SLOT float lit;
+     } L;
+ 
+-    MultiplyByRows(lights, normal, REF(L.light));
++    LightOnNormal(lights, normal, L.light);
+     for (L.i = 2; L.i >= 0; L.i--) {
+         L.lit = L.light[2 - L.i];
+         L.ambient = (AT(float (*)[4], lights))[2 - L.i][3];
+@@ -331,7 +332,7 @@
+     A.unused = unused_in;
+     A.result = result_in;
+ 
+-    MultiplyByRows(A.lights, A.normal, REF(L.light));
++    LightOnNormal(A.lights, A.normal, L.light);
+     for (L.i = 2; L.i >= 0; L.i--) {
+         L.lit = L.light[2 - L.i];
+         L.ambient = (AT(float (*)[4], A.lights))[2 - L.i][3];

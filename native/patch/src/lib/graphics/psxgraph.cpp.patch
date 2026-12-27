@@ -1,0 +1,44 @@
+--- a/src/lib/graphics/psxgraph.cpp
++++ b/src/lib/graphics/psxgraph.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Chooses whether the next PSX primitive is taken as already projected.
+  * HOW: Stores the switch. Nothing calls it.
+@@ -2548,6 +2549,11 @@
+             case 3:
+                 L.spriteSetAt = AT(PrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 4));
+                 L.alpha = 64;
++                break;
++            case BLEND_DARKEN:                   /* the extra ones cover the finished picture */
++                L.spriteSetAt = AT(PrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + (primitiveUsesExtra ? 12 : 8)));
++                L.alpha = 255;
++                SetPrimitiveCornerAlphas(255, 255, 255, 255);
+             }
+         } else {
+             if (primitiveUsesNoDepth) {
+@@ -2922,8 +2928,10 @@
+             case 1:
+                 *(int *)(AT(char *, primitiveSpriteSets) + i * 4) = REF(CreatePrimitiveSpriteSet(i, frameCounter, AT(SoftwareRenderer *, kit)));
+                 break;
++            case BLEND_DARKEN:
++            case 3:
+             case 4:
+-                *(int *)(AT(char *, primitiveSpriteSets) + i * 4) = REF(CreatePrimitiveSpriteSet(i, frameCounter, AT(SoftwareRenderer *, kit)));
++                *(int *)(AT(char *, primitiveSpriteSets) + i * 4) = REF(CreatePrimitiveSpriteSet(i == 3 ? BLEND_DARKEN : i, frameCounter, AT(SoftwareRenderer *, kit)));
+             }
+         }
+         *(int *)(AT(char *, primitiveSpriteSets) + 20) = REF(CreatePrimitiveSpriteSet(0, frameCounter, AT(SoftwareRenderer *, kit)));
+@@ -2980,7 +2988,11 @@
+             DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *AT(int *, primitiveSpriteSets)));
+             DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 4)));
+             break;
++        case PASS_DARKEN:
++            DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 8)));
++            break;
+         case 2:
++            DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 12)));
+             DrawPrimitiveSpriteSet(AT(DrawnPrimitiveSpriteSet *, *(int *)(AT(char *, primitiveSpriteSets) + 20)));
+             break;
+         case 3:

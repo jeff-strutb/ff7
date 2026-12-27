@@ -923,12 +923,12 @@ void touch_menus(void)
 }
 
 /* The films, the names and the pictures before the title go on by any button. Nothing does so in the roll at the
- * end. */
+ * end, but one does end the stars after it. */
 void touch_title(void)
 {
     GraphicsState *g = GetGraphicsState();
     live(NO_SCREEN, 1);
-    if (g->runMode == REF(RunCredits) && creditsPart)
+    if (g->runMode == REF(RunCredits) && creditsPart && creditsRollStep != 5)
         return;
     if (tap())
         touch_press(ACT_OK);

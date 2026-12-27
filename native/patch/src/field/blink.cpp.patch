@@ -1,0 +1,138 @@
+--- a/src/field/blink.cpp
++++ b/src/field/blink.cpp
+@@ -1,4 +1,125 @@
+ #include "game.h"
++#include "kept.h"
++#include "os.h"
++#include <stdio.h>
++#include <string.h>
++
++/* the port: every look the PlayStation's models have for their eyes and their mouth, not only open and shut eyes.
++ * tools/psxpictures.py takes the pictures off the disc and lists which part of a model's head is what. Without
++ * them, or for a model that is not in the list, the game does what the PC release does. A picture is loaded when it
++ * is first asked for. */
++enum { NO_EYES, OPEN_EYES, EYE_LOOKS = 7, OPEN_MOUTH = 2, MOUTH_LOOKS = 3 };
++struct ModelFace {
++    int isKnown;
++    int palette;                                                /* the model's palette on the PlayStation, for the names */
++    int parts[3];                                               /* first eye, second eye, mouth; -1: it has none */
++    int states[EYE_LOOKS + MOUTH_LOOKS];                        /* the render states of the looks, 0: not loaded yet */
++};
++static KEPT ModelFace modelFaces[32];
++
++static ModelFace *FaceOfModel(int model)
++{
++    unsigned number = (unsigned)(model - REF(fieldModels)) / 400;
++    return fieldModels && number < 32 ? &modelFaces[number] : 0;
++}
++
++/* finds the model in the list of the faces; name is its skeleton's file */
++void FindModelFace(int model, const char *name)
++{
++    ModelFace *face = FaceOfModel(model);
++    char path[1024], line[64], own[16];
++    const char *last = strrchr(name, '\\');
++    FILE *list;
++
++    if (!face) {
++        return;
++    }
++    memset(face, 0, sizeof *face);
++    snprintf(own, sizeof own, "%s", last ? last + 1 : name);
++    if (strchr(own, '.')) {
++        *strchr(own, '.') = 0;
++    }
++    if (!own[0] || !ff7_path("C:\\FF7\\DATA\\psx\\faces\\faces.tab", 0, path, sizeof path) || !(list = fopen(path, "rb"))) {
++        return;
++    }
++    while (!face->isKnown && fgets(line, sizeof line, list)) {
++        char listed[16];
++        if (sscanf(line, "%15s %d %d %d %d", listed, &face->palette, &face->parts[0], &face->parts[1], &face->parts[2]) == 5 && !ff7__strcmpi(REF(own), REF(listed))) {
++            face->isKnown = 1;
++        }
++    }
++    fclose(list);
++}
++
++void FreeModelFace(int model)
++{
++    ModelFace *face = FaceOfModel(model);
++    int i;
++
++    if (face) {
++        for (i = 0; i < EYE_LOOKS + MOUTH_LOOKS; i++) {
++            if (face->states[i]) {
++                FreeTexturedRenderState(face->states[i]);
++            }
++        }
++        memset(face, 0, sizeof *face);
++    }
++}
++
++/* the render state with the picture of a look; one that the disc has no picture for is empty there too */
++static int FaceLook(ModelFace *face, int isMouth, int look)
++{
++    int *state = &face->states[isMouth ? EYE_LOOKS + look : look];
++    char name[64], path[1024];
++    GraphicsLoadOptions options;
++
++    if (!*state) {
++        snprintf(name, sizeof name, "C:\\FF7\\DATA\\psx\\faces\\%02d_%c%d.tex", face->palette, isMouth ? 'm' : 'e', look);
++        if (!ff7_path(name, 0, path, sizeof path)) {
++            snprintf(name, sizeof name, "C:\\FF7\\DATA\\psx\\faces\\none.tex");
++        }
++        InitLoadOptions(&options);
++        options.convertsSource = 0;
++        *state = LoadTexturedRenderState(0, 0, REF(name), &options, GetGraphicsState());
++    }
++    return *state;
++}
++
++/* Gives a model these looks. The PC's models have a shut mouth of their own where the PlayStation's have none until a
++ * script gives them one. It stays, but for an open one, and for a face without eyes, which is to be empty.
++ * Returns 0 when the model's face is not known. */
++int SetModelLooks(EyeModel *model, int firstEye, int secondEye, int mouth)
++{
++    ModelFace *face = FaceOfModel(REF(model));
++    int looks[3] = { firstEye, secondEye, mouth }, bone, part, i, textured = 0;
++    EyeSkeleton *skeleton;
++    PolygonSetStates *head;
++
++    if (!face || !face->isKnown || firstEye >= EYE_LOOKS || secondEye >= EYE_LOOKS || mouth >= MOUTH_LOOKS || !model->scene || !(skeleton = model->scene->skeleton)) {
++        return 0;
++    }
++    for (bone = 0; bone < skeleton->boneCount && ff7__strcmpi(skeleton->bones[bone].name, REF("head")); bone++) {
++    }
++    if (bone == skeleton->boneCount) {
++        return 0;
++    }
++    head = skeleton->bones[bone].shape->model->polygonSet;
++    ResetPartRenderStates(head);
++    head->useStateList = 1;
++    for (part = 0; part < head->numParts; part++) {
++        if (!AT(EyePartState *, head->ownStates)[part].texture) {
++            continue;
++        }
++        for (i = 0; i < 3; i++) {
++            int isOwn = i < 2 ? looks[i] == OPEN_EYES : mouth != OPEN_MOUTH && (firstEye != NO_EYES || secondEye != NO_EYES);
++            if (face->parts[i] == textured && !isOwn) {
++                SetPartRenderState(part, FaceLook(face, i == 2, looks[i]), head);
++            }
++        }
++        textured++;
++    }
++    return 1;
++}
+ 
+ /* WHAT IT DOES: Puts the wanted eye pictures on the face of a model, so that it blinks.
+  * HOW: Looks for the bone called "head" and takes the first part of it that has a texture as
+@@ -27,6 +148,9 @@
+         if (model->faceKind >= 33) {
+             return 1;
+         }
++        if (SetModelLooks(model, command->firstEye, command->secondEye, 0)) {
++            return 1;
++        }
+         while (theBoneIndex < skeleton->boneCount && ff7__strcmpi(ownBone->name, REF("head"))) {
+             theBoneIndex++;
+             ownBone++;

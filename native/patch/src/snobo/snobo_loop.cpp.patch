@@ -23,3 +23,20 @@
              L.colour = SwapColour(*(int *)((char *)&L.evenColourVar + (L.square & 1) * 4));
              (AT(Object *, snowboard->slopeDrawer))->DrawSlopeQuad(AT(SlopeFirstCorner *, (REF(work) + L.first * 16 + 236)), AT(SlopeSecondCorner *, (REF(work) + L.cornerB * 16 + 236)), AT(SlopeThirdCorner *, (REF(work) + L.cornerC * 16 + 236)), AT(SlopeFourthCorner *, (REF(work) + L.fourth * 16 + 236)), L.colour);
          }
+@@ -3308,6 +3311,7 @@
+  * Entry: nothing.
+  * Exit: returns the number of the picture, 0 to 11. */
+ /* @implements 0x00720293 ff7 ChooseResultPicture */
++extern int HasStampForAll(void);                                        /* snobo_draw.cpp */
+ int ChooseResultPicture(void)
+ {
+     int index;
+@@ -3316,7 +3320,7 @@
+     if (!snowboard->isTimeAttack) {
+         result = snowboard->totalScore;
+         if (result >= 100) {
+-            return 11;
++            return snowboard->courseNumber == 3 && HasStampForAll() ? 12 : 11;
+         }
+         if (result >= 70) {
+             return 10;

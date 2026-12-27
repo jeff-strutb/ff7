@@ -1,6 +1,12 @@
 --- a/src/battle/summon/tupon.cpp
 +++ b/src/battle/summon/tupon.cpp
-@@ -1787,6 +1787,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the drawings of this summon: 25 drawings (eyes, sky, wind, smoke and the
+  *      pictures of the funnel) from the folder SUMMON/tupon.
+@@ -1787,6 +1788,7 @@
                          L.texturedTriangle->colour = L.theGrey[0];
                      }
                  } else {
@@ -8,3 +14,11 @@
                      L.texturedTriangle->colour = L.theGrey[0] << 16 | 0x24000000 | L.theGrey[0] * 256 | L.theGrey[0];
                  }
                  if (request->flags & 8) {
+@@ -2445,6 +2447,7 @@
+         PsxSetFarColour(255, 255, 255);
+         PsxDpqColour((ColourBytes *)typhonBackdropFirstColour, curProgress, AT(ColourBytes *, (packetSet * 16 + REF(typhonBackdropColour))));
+         SetPrimitiveDepth(0.9999f, 1.0f);
++        SetPrimitiveBlendMode(BLEND_DARKEN);
+         DrawPsxPrimitive(AT(PsxPacket *, (packetSet * 16 + REF(typhonBackdropPackets))));
+     } else {
+         stageHideFlags |= 4;

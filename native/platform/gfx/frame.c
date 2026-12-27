@@ -264,6 +264,7 @@ static tint to_rdr(rdr_state *r, const gfx_state *g, int own_alpha)
             t.opaque = 0;
         } else if (g->src == GFX_INV_SRC && g->dst == GFX_ONE) {
             r->blend = RDR_BLEND_SUBTRACT;
+            t.premul = 1;                        /* a faded one takes less away */
         } else if (g->dst == GFX_ONE) {
             r->blend = RDR_BLEND_ADD;
             t.premul = g->src == GFX_SRC_ALPHA;
@@ -496,7 +497,7 @@ void gfx_draw(const gfx_call *c)
     int own = 0, i, any = 0, premul;
     uint32_t id = 0;
     if (g.texture) {
-        premul = g.blend && g.src == GFX_SRC_ALPHA && g.dst == GFX_ONE;
+        premul = g.blend && (g.src == GFX_SRC_ALPHA || g.src == GFX_INV_SRC) && g.dst == GFX_ONE;
         id = gfx_texture_use(g.texture, g.key, 0, premul, &own);
     }
     record(c, &g, id, own, 0);
@@ -1311,6 +1312,25 @@ static float part_at(const layer *l, double t)
     return a < 0 ? 0 : a > 0.999f ? 1 : a;
 }
 
+/* The step before, whole, as the first thing of a frame: it becomes a texture that the present step draws. */
+static uint32_t s_feed;
+
+void gfx_feed(uint32_t t) { s_feed = t; }
+
+static void feed(const shape *s)
+{
+    uint32_t *slot = gfx_texture_slot(s_feed);
+    layer was = s_under;
+    s_feed = 0;
+    if (!slot || !was.s[was.before].nop)         /* after a quick load: it has the picture */
+        return;
+    was.last = was.before;
+    was.part = 1;
+    rdr_clear(black, 1, 1, NULL);
+    replay(&was, 0, s);
+    *slot = rdr_grab(*slot);
+}
+
 /* one frame of the display */
 static void show(void)
 {
@@ -1321,6 +1341,8 @@ static void show(void)
     if (host_window_visible()) {
         shape s = measure();
         rdr_begin();
+        if (s_feed)
+            feed(&s);
         rdr_clear(black, 1, 1, NULL);            /* the first step after a quick load has nothing under it */
         replay_all(&s);
         touch_draw(s.w, s.h);
@@ -1373,7 +1395,7 @@ void gfx_present(void)
         s_under.end = start + s_under_len;
         s_under_len = 0;
     }
-    if (s_time >= end && s_skipped < 2) {        /* a little late: this step is not shown */
+    if (s_time >= end && s_skipped < 2 && !s_feed) {        /* a little late: this step is not shown */
         s_skipped++;
         gfx_events();
     } else {

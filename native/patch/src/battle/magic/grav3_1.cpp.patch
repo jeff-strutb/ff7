@@ -1,0 +1,24 @@
+--- a/src/battle/magic/grav3_1.cpp
++++ b/src/battle/magic/grav3_1.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Loads the sprites for the spell Demi3 on one target.
+  * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+@@ -535,10 +536,11 @@
+     L.averageDepth = PsxRotAverage3ToScreenAgain(L.thisCorners, AT(TracedPoint *, (REF(L.thisCorners) + 8)), AT(TracedPoint *, (REF(L.thisCorners) + 8)), AT(int *, (REF(L.quad) + 16)), AT(int *, (REF(L.quad) + 24)), AT(int *, (REF(L.quad) + 24)), REF(&L.depthCue), &L.flags);
+     if (!(L.flags & 0x60000)) {
+         L.quad->tag = 0x8000000;
+-        L.quad->colour2 = 0;
+-        L.quad->colour3 = 0x38111111;
+-        L.quad->colour1 = 0x38111111;
+-        L.quad->colour0 = 0x38111111;
++        L.quad->colour2 = 0x3a606060;
++        L.quad->colour3 = 0x3a000000;
++        L.quad->colour1 = 0x3a000000;
++        L.quad->colour0 = 0x3a000000;
++        SetPrimitiveBlendMode(BLEND_DARKEN);
+         L.quad->x0 = L.quad->x2 + bolt->sideAX;
+         L.quad->y0 = L.quad->y2 + bolt->sideAY;
+         L.quad->x3 = L.quad->x2 + bolt->sideBX;

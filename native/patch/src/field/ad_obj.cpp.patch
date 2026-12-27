@@ -1,0 +1,25 @@
+--- a/src/field/ad_obj.cpp
++++ b/src/field/ad_obj.cpp
+@@ -1,4 +1,6 @@
+ #include "game.h"
++extern void ForgetStillLights(void);        /* light.cpp */
++extern void NoteModelLight(Skeleton *skeleton, SkeletonAnimation *animation, GraphicsState *graphics);
+ 
+ #pragma pack(push, 1)
+ /* one model of the field's list; only the names of its animations are used by name */
+@@ -420,6 +422,7 @@
+     u16 anim;
+     u16 model;
+ 
++    ForgetStillLights();
+     for (model = 0; model < 20; model++) {
+         if (modelLights[model]) {
+             FreeLightSet(1, AT(SceneLights *, modelLights[model]));
+@@ -611,6 +614,7 @@
+                 return 0;
+             }
+             L.thisSlot->scene->isPlaying = 1;
++            NoteModelLight(((ModelScene *)L.thisSlot->scene)->skeleton, AT(SkeletonAnimation *, *L.thisSlot->anims), graphicsState);
+             if (L.thisSlot->faceKind == 9) {
+                 LoadModelEyeTextures((EyeTextureNames *)characterFacePictures, L.thisSlot);
+             } else {

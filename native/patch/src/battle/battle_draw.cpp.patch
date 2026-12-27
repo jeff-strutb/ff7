@@ -1,6 +1,12 @@
 --- a/src/battle/battle_draw.cpp
 +++ b/src/battle/battle_draw.cpp
-@@ -706,7 +706,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Brings the first battle onto the screen, one step in each frame.
+  * HOW: First it restores the tables of the party's places from their copies, makes the 3D
+@@ -706,7 +707,7 @@
          stageNode6Z = 0xd8f0;
          stageNode7Z = 0xb1e0;
          stageNode8Z = 0x8ad0;
@@ -9,17 +15,25 @@
          break;
      case 4:
          SetMatrixParent(REF(battleCameraMatrix), (PsxMatrixNode *)stageNode6Matrix);
-@@ -1621,9 +1621,6 @@
-     if (!emptyCallMade) {
+@@ -1622,9 +1623,6 @@
          PsxEmptyCallB(1);
          emptyCallMade = 1;
--    }
+     }
 -    if (battleModeFlags & 2) {
 -        DrawBattleTimer(battleOrderingTable + 0x40e4, 16, 16, countdownTime);
-     }
+-    }
      frameMarkSpare = 0;
      CheckEffectThread();
-@@ -2680,6 +2677,8 @@
+     if (IsPrimitiveDrawingOn()) {
+@@ -1677,6 +1675,7 @@
+ void RunBattleScene(void)
+ {
+     DrawBattleStage();
++    DrawStageDarkening();
+     if (entranceFramesLeft) {
+         entranceFramesLeft--;
+     }
+@@ -2680,6 +2679,8 @@
              }
              L.centrePartHere = battleActorStates[actor].centerPart;
              L.thePartPlace = REF(&battleActorStates[0].partPositions) + actor * 0x1aec + L.centrePartHere * 12;
@@ -28,3 +42,19 @@
              if (ProjectPointToScreen(AT(Matrix4 *, (actor * 0x1aec + REF(actorViewMatrices))), L.thePartPlace, (ClipPoint *)L.theClipPoint, (ScreenPoint *)&L.seenX)) {
                  actorScreenPlaces[actor].markX = (int)(int)(long long)(L.seenX);
                  actorScreenPlaces[actor].markY = (int)(int)(long long)(L.screenY);
+@@ -2736,14 +2737,11 @@
+                 MultiplyMatrix(REF(&L.theShadowM00), actor * 0x1aec + REF(actorViewMatrices), REF(L.oneShadowView));
+                 L.shadowModel = *(int *)((char *)battleResources + 4);
+                 L.myShadowPolygons = AT(DrawnPolygonSet *, *(int *)(AT(char *, L.shadowModel) + 4));
+-                InitVertexEffect(16, L.look);
+-                L.look->drawHookOn = 1;
+                 L.shadowColour = PsxGetFarColour();
++                InitVertexEffect(L.shadowColour == -0x1000000 ? 10 : 9, L.look);        /* as DrawEffectModel */
+                 L.look->colour = L.shadowColour;
+                 L.opacityHeld = FadeToAlpha(battleActorStates[actor].transparency);
+                 *(u8 *)((char *)L.look + 11) = L.opacityHeld;
+-                L.look->drawHook = REF(BeginShadowCorners);
+-                L.look->vertexHook = REF(ShadeShadowCorner);
+                 L.myShadowPolygons->effectOn = 1;
+                 L.myShadowPolygons->effect = L.look;
+                 SetModelMatrix(REF(L.oneShadowView), AT(int *, L.shadowModel), L.oneGraphicsState);
