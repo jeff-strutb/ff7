@@ -1,7 +1,8 @@
 --- a/src/chocobo/ch_draw.cpp
 +++ b/src/chocobo/ch_draw.cpp
-@@ -1,4 +1,61 @@
+@@ -1,4 +1,62 @@
  #include "game.h"
++#include "darken.h"
 +
 +/* A step of the original's race is two of our ticks. Everything that moves does so in every tick (see
 + * ch_race.cpp and chocobo_05.cpp); the first tick is the one in which the racers think and roll, and in
@@ -62,7 +63,22 @@
  
  /* WHAT IT DOES: Sets the graphics record that the program uses.
   * HOW: Hands the record on.
-@@ -709,7 +766,7 @@
+@@ -634,13 +692,7 @@
+         SLOT u8 colour[4];
+     } L;
+ 
+-    L.colour[0] = 0;
+-    L.colour[1] = 0;
+-    L.colour[2] = 0;
+-    if (picture->darkness > 255) {
+-        picture->darkness = 255;
+-    }
+-    L.colour[3] = picture->darkness;
++    *(int *)L.colour = CoverColour(AT(DrawingList *, raceSprites[picture->sprite].drawings), picture->darkness);
+     AddPlainRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, *(int *)L.colour, 0, picture->depth, AT(DrawingList *, raceSprites[picture->sprite].drawings));
+     raceSprites[picture->sprite].used = 1;
+     raceSprites[picture->sprite].holdsRects = 1;
+@@ -709,7 +761,7 @@
          SetRenderFeature(2, 1, L.graphics);
          for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
              if (raceModels[L.indexNow].shown && !raceModels[L.indexNow].blended) {
@@ -71,7 +87,7 @@
              }
          }
          StartDrawPass(1, L.graphics);
-@@ -736,7 +793,7 @@
+@@ -736,7 +788,7 @@
          SetRenderFeature(2, 1, L.graphics);
          for (L.indexNow = 0; L.indexNow < raceModelCount; L.indexNow++) {
              if (raceModels[L.indexNow].shown && raceModels[L.indexNow].blended) {
@@ -80,7 +96,7 @@
              }
          }
          EndScene(L.graphics);
-@@ -1327,6 +1384,7 @@
+@@ -1327,6 +1379,7 @@
      while (!L.frameDoneCur) {
          switch (raceStage) {
          case 0:
@@ -88,7 +104,7 @@
              if (!raceSkipsBetting) {
                  StartBettingScreen();
                  raceStage = 1;
-@@ -1342,6 +1400,7 @@
+@@ -1342,6 +1395,7 @@
              break;
          case 2:
              L.frameDoneCur = 0;
@@ -96,7 +112,7 @@
              ResetRacerModelAngles();
              watchedRacer = 0;
              raceFadeLevel = 255;
-@@ -1364,7 +1423,7 @@
+@@ -1364,7 +1418,7 @@
              break;
          case 3:
              L.frameDoneCur = 1;
@@ -105,7 +121,7 @@
                  raceFadeStep = 16;
                  if (!raceMusicFades) {
                      raceSound->command = 193;
-@@ -1374,6 +1433,34 @@
+@@ -1374,6 +1428,34 @@
                      raceMusicFades = 1;
                  }
              }
@@ -140,7 +156,7 @@
              raceClearedDraw = 0;
              UpdateRaceCamera();
              watchedSegment = AT(CourseSegmentBackdrop *, (REF(courseSegments) + chocoboRacers[watchedRacer].segment * 24));
-@@ -1392,6 +1479,9 @@
+@@ -1392,6 +1474,9 @@
              MoveRacers();
              DrawCourseInView();
              DrawCourseModelsInView();
@@ -150,7 +166,7 @@
              for (L.racer = 0; L.racer < 6; L.racer++) {
                  if (racersInView[L.racer]) {
                      L.current = &chocoboRacers[L.racer];
-@@ -1407,10 +1497,14 @@
+@@ -1407,10 +1492,14 @@
                      L.rider->frame = L.animationFrameHeld;
                      PrepareRaceModel(L.theChocobo);
                      PrepareRaceModel(L.rider);
@@ -167,7 +183,7 @@
                  raceStarted = -1;
                  for (L.racer = 0; L.racer < 6; L.racer++) {
                      if (chocoboRacers[L.racer].quickStart) {
-@@ -1420,41 +1514,15 @@
+@@ -1420,41 +1509,15 @@
                      }
                  }
              }
@@ -213,7 +229,7 @@
                  DrawRaceStandings();
                  FadeRaceScreen();
              }
-@@ -1496,6 +1564,7 @@
+@@ -1496,6 +1559,7 @@
              raceSound->command = 228;
              raceSound->value1 = 64;
              RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
@@ -221,7 +237,7 @@
              if (!raceSkipsBetting) {
                  StartResultScreen();
                  raceStage = 5;
-@@ -1513,6 +1582,7 @@
+@@ -1513,6 +1577,7 @@
              L.frameDoneCur = 1;
          }
      }
@@ -229,7 +245,7 @@
  }
  
  /* WHAT IT DOES: Draws the models that stand in the part of the course that is seen.
-@@ -1569,6 +1639,12 @@
+@@ -1569,6 +1634,12 @@
              drawn->angleZ = courseModel->angleZ;
              drawn->frame = courseModel->frame;
              PrepareRaceModel(drawn);

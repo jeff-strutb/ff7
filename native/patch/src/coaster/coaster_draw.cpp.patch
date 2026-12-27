@@ -1,0 +1,21 @@
+--- a/src/coaster/coaster_draw.cpp
++++ b/src/coaster/coaster_draw.cpp
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 */
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Makes the object that draws the coaster: its two matrices and all its sprites.
+  * HOW: Loads the digits, the board for the points, the frame of the power bar, the pause sign,
+@@ -1208,10 +1209,7 @@
+         SLOT int colourHere[1];
+     } L;
+ 
+-    *(u8 *)L.colourHere = 0;
+-    *(u8 *)((char *)L.colourHere + 1) = 0;
+-    *(u8 *)((char *)L.colourHere + 2) = 0;
+-    *(u8 *)((char *)L.colourHere + 3) = darkness;
++    L.colourHere[0] = CoverColour(((CoasterFadeDrawing *)this)->fade, darkness);
+     ReserveSpritePrimitives(1, ((CoasterFadeDrawing *)this)->fade);
+     L.upperLeft = ((CoasterFadeDrawing *)this)->fade->currentVertices;
+     L.upperLeft->x = (float)coasterViewLeft + 0.0f;

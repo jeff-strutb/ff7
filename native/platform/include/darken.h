@@ -11,5 +11,12 @@ int DrawingBlend(const void *requests, int entry, int flags);
 void RepaintDarkening(const char *picture, TextureImage *image);
 /* Takes a colour away from the stage behind the actors, in the next picture. */
 void DarkenStage(int red, int green, int blue);
+/* Sets how a list without a picture is laid over what is there: 0 mixed by its opacity, 1 added, 2 taken away.
+ * Answers the colour for that much of it, 0 to 255. */
+int CoverColour(DrawingList *list, int amount, int blend = BLEND_DARKEN);
+/* Draws a list of the ground of the world map as bright as the PlayStation does. Both have the same pictures and the
+ * same light, but there 128 is a picture's full colour and here 255: so it is laid over itself once more. */
+void DrawBright(DrawingList *list, GraphicsState *graphics);
+extern int reelShades;                           /* the list of the shades over the slot reels (menu/menu_graphics.cpp) */
 void DrawStageDarkening(void);                   /* when the stage has been drawn */
 #endif

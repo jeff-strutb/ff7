@@ -1,6 +1,12 @@
 --- a/src/menu/font.cpp
 +++ b/src/menu/font.cpp
-@@ -2273,7 +2273,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Fills the colour of one window corner from red, green and blue.
+  * HOW: The upper byte, the transparency, is always set to 128.
+@@ -2273,7 +2274,7 @@
                  L.theViewWidth = 639;
              }
              if (L.viewHeight > 479) {
@@ -9,3 +15,15 @@
              }
              SetViewport(L.viewX, L.viewY, L.theViewWidth, L.viewHeight, GetGraphicsState());
              if (*(s8 *)&windows[L.index].cursorShown) {
+@@ -5564,10 +5565,7 @@
+     } L;
+ 
+     L.depth = 0;
+-    *(u8 *)L.colourHere = 0;
+-    *(u8 *)((char *)L.colourHere + 1) = L.colourHere[0];
+-    *(u8 *)((char *)L.colourHere + 2) = *(u8 *)((char *)L.colourHere + 1);
+-    *(u8 *)((char *)L.colourHere + 3) = windowFadeStrength;
++    L.colourHere[0] = CoverColour(fadeBoxes, windowFadeStrength);
+     L.boxWidth = width;
+     L.boxHeightNow = height;
+     if (ReserveSpritePrimitives(1, fadeBoxes)) {

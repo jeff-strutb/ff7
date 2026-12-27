@@ -1,6 +1,12 @@
 --- a/src/menu/menu.cpp
 +++ b/src/menu/menu.cpp
-@@ -274,7 +274,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Tells whether a short menu message is on the screen.
+  * HOW: Gives the state of the message, which is 0 when there is none.
+@@ -274,7 +275,7 @@
          theStrength = 0;
          break;
      case 3:
@@ -9,7 +15,7 @@
      }
      return theStrength;
  }
-@@ -1580,7 +1580,6 @@
+@@ -1580,7 +1581,6 @@
              RunSpoilsScreen();
              break;
          case 2:
@@ -17,7 +23,7 @@
          case 3:
              RunSpoilsScreen();
              break;
-@@ -1598,7 +1597,6 @@
+@@ -1598,7 +1598,6 @@
              RunSpoilsScreenLow();
              break;
          case 2:
@@ -25,7 +31,7 @@
          case 3:
              RunSpoilsScreenLow();
              break;
-@@ -1606,6 +1604,9 @@
+@@ -1606,6 +1605,9 @@
              DrawMenuCover(spoilsFade, 0x3dcccccd);
              battleResultStep = 5;
          }
@@ -35,7 +41,7 @@
      }
      battleResultFrames++;
      if (battleResultsShown && (battleResultStep == 5 && !screenChangeStep)) {
-@@ -1759,11 +1760,9 @@
+@@ -1759,11 +1761,9 @@
              menuTitleFade++;
          } else {
              menuTransition = 0;
@@ -50,7 +56,7 @@
          }
          menuTitleHeight = 51;
          DrawMenuText(508, 13, AT(char *, (currentMenuTitle * 20 + REF(menuTitleTexts))), 7, 0x3a83126f);
-@@ -1866,11 +1865,9 @@
+@@ -1866,11 +1866,9 @@
              menuTitleFade++;
          } else {
              menuTransition = 0;
@@ -65,7 +71,7 @@
          }
          menuTitleHeight = 26;
          DrawMenuTextLow(262, 7, AT(char *, (currentMenuTitle * 20 + REF(menuTitleTexts))), 7, 0x3a83126f);
-@@ -3085,7 +3082,7 @@
+@@ -3085,7 +3083,7 @@
              HealMemberHp(member, 3);
              if (memberStats[member].hp != memberStats[member].maxHp) {
                  memberStats[member].hp &= 0xfffe;
@@ -74,3 +80,15 @@
              }
          }
      }
+@@ -3613,10 +3611,7 @@
+ 
+     if (menuSkipsDrawing) {
+     } else {
+-        *(u8 *)L.oneCoverColour = 0;
+-        *(u8 *)((char *)L.oneCoverColour + 1) = L.oneCoverColour[0];
+-        *(u8 *)((char *)L.oneCoverColour + 2) = *(u8 *)((char *)L.oneCoverColour + 1);
+-        *(u8 *)((char *)L.oneCoverColour + 3) = strength;
++        L.oneCoverColour[0] = CoverColour(fadeBoxes, strength);
+         if (ReserveSpritePrimitives(1, fadeBoxes)) {
+             L.coverUpperLeft = fadeBoxes->currentVertices;
+             L.coverUpperLeft->x = (float)menuOriginX + 0.0f;

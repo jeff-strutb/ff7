@@ -8,6 +8,9 @@
  *   250 ask 1 65 0 0 0     the field asks for a module as a script would: 1 field, 2 battle, 9 menu, 12 minigame;
  *                          100 ACTOR COMMAND NUMBER TARGETS has an actor of a battle act, 101 A B C FREE sets the party,
  *                          whom nothing kills; without FREE nobody acts by themselves
+ *                          on the world map 102 MODEL puts a vehicle where the player is, 103 NUMBER runs one of
+ *                          the map's own scripts, 104 OUT SPEED KIND one of its fades
+ *                          in a field 105 ENTITY SCRIPT runs one of its scripts, 106 PLACE VALUE sets a byte they keep
  *   260 wait 3000          until the asked action has been shown, at most so long; later lines are later by that
  *   270 quicksave          the quick save, at the top of the game's next round; quickload loads it
  *   280 key pause          the pause menu; the lines after it go on while it is open

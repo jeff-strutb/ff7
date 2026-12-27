@@ -1,12 +1,13 @@
 --- a/src/wm/world.cpp
 +++ b/src/wm/world.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "world_tick.h"
++#include "darken.h"
  
  /* WHAT IT DOES: Does nothing.
   * HOW: It stands where a part of the game has the routine for its start.
-@@ -50,6 +51,7 @@
+@@ -50,6 +52,7 @@
      GraphicsState * graphics = (GraphicsState *)graphics_in;
  
      LogText(worldStartLogText);
@@ -14,7 +15,7 @@
      if (!worldMenuOpen) {
          L.sizeMode = ReadScreenSizeMode();
          L.flags = 0x4051;
-@@ -81,7 +83,7 @@
+@@ -81,7 +84,7 @@
              worldScreenHeight = 240;
          }
          PsxSetColumnOrder(1);
@@ -23,7 +24,30 @@
          SetInputRepeat(200, 50);
          AllocWorldMemory();
          isWorldMapStarted = 0;
-@@ -402,11 +404,15 @@
+@@ -281,11 +284,11 @@
+     } else {
+         StartDrawPass(0, graphics);
+         for (i = 0; i < 22; i++) {
+-            DrawSpriteBlocks(AT(DrawingList *, worldTextures[texturesNotLoaded[i]]), graphics);
++            DrawBright(AT(DrawingList *, worldTextures[texturesNotLoaded[i]]), graphics);
+         }
+         for (i = 0; i < worldTextureCount; i++) {
+             if (!IsMovingTextureNumber(i)) {
+-                DrawSpriteBlocks(AT(DrawingList *, worldTextures[i]), graphics);
++                DrawBright(AT(DrawingList *, worldTextures[i]), graphics);
+             }
+         }
+         DrawSpriteBlocks(worldSkyList, graphics);
+@@ -374,7 +377,7 @@
+     } else {
+         StartDrawPass(0, graphics);
+         for (i = 0; i < worldTextureCount; i++) {
+-            DrawSpriteBlocks(AT(DrawingList *, worldTextures[i]), graphics);
++            DrawBright(AT(DrawingList *, worldTextures[i]), graphics);
+         }
+         StartDrawPass(0, graphics);
+         DrawWorldModels(graphics);
+@@ -402,11 +405,15 @@
  {
      int i;
      int count;
@@ -40,7 +64,7 @@
          }
          count = GetWorldModelCount();
          for (i = 0; i < count; i++) {
-@@ -414,7 +420,9 @@
+@@ -414,7 +421,9 @@
                  if (worldModelSlotParts[i].isBlended) {
                      StartDrawPass(1, graphics);
                  }

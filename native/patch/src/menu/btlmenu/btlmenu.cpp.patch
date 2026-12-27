@@ -1,6 +1,12 @@
 --- a/src/menu/btlmenu/btlmenu.cpp
 +++ b/src/menu/btlmenu/btlmenu.cpp
-@@ -2495,12 +2495,26 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Does nothing. Nobody calls it.
+  * HOW: Empty.
+@@ -2495,12 +2496,26 @@
              }
          }
      }
@@ -28,3 +34,35 @@
      }
      if (optionFlags & 0x4000) {
          battleTopText = (GameText *)emptyBattleHelp;
+@@ -4974,6 +4989,7 @@
+     DrawSpriteBlocks(blendedBoxes, graphics);
+     DrawSpriteBlocks(glowBoxes, graphics);
+     DrawSpriteBlocks(blendedShapes, graphics);
++    DrawSpriteBlocks(AT(DrawingList *, reelShades), graphics);
+     DrawSpriteBlocks(glowShapes, graphics);
+     DrawSpriteBlocks(windowTextureAHalf, graphics);
+     DrawSpriteBlocks(fadeBoxes, graphics);
+@@ -4988,6 +5004,7 @@
+     ForgetSpriteBlocks(blendedBoxes);
+     ForgetSpriteBlocks(glowBoxes);
+     ForgetSpriteBlocks(blendedShapes);
++    ForgetSpriteBlocks(AT(DrawingList *, reelShades));
+     ForgetSpriteBlocks(glowShapes);
+     ForgetSpriteBlocks(AT(DrawingList *, windowTextureA));
+     ForgetSpriteBlocks(windowTextureB);
+@@ -5028,6 +5045,7 @@
+     DrawSpriteBlocks(blendedBoxes, graphics);
+     DrawSpriteBlocks(glowBoxes, graphics);
+     DrawSpriteBlocks(blendedShapes, graphics);
++    DrawSpriteBlocks(AT(DrawingList *, reelShades), graphics);
+     DrawSpriteBlocks(glowShapes, graphics);
+     DrawSpriteBlocks(windowTextureLowHalf, graphics);
+     DrawSpriteBlocks(fadeBoxes, graphics);
+@@ -5038,6 +5056,7 @@
+     ForgetSpriteBlocks(blendedBoxes);
+     ForgetSpriteBlocks(glowBoxes);
+     ForgetSpriteBlocks(blendedShapes);
++    ForgetSpriteBlocks(AT(DrawingList *, reelShades));
+     ForgetSpriteBlocks(glowShapes);
+     ForgetSpriteBlocks(windowTextureLow);
+     ForgetSpriteBlocks(windowTextureLowHalf);

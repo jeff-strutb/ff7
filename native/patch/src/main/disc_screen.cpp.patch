@@ -1,0 +1,20 @@
+--- a/src/main/disc_screen.cpp
++++ b/src/main/disc_screen.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Sets the black sheet that fades the game over screen in and out.
+  * HOW: Fills one shape over the whole picture with black of the given strength.
+@@ -17,10 +18,7 @@
+     } L;
+     u8 blackness = (u8)blackness_in;
+ 
+-    *(u8 *)L.thisColourBytes = 0;
+-    *(u8 *)((char *)L.thisColourBytes + 1) = L.thisColourBytes[0];
+-    *(u8 *)((char *)L.thisColourBytes + 2) = *(u8 *)((char *)L.thisColourBytes + 1);
+-    *(u8 *)((char *)L.thisColourBytes + 3) = blackness;
++    L.thisColourBytes[0] = CoverColour(gameOverFadeSheet, blackness);
+     L.depth = 0;
+     if (ReserveSpritePrimitives(1, gameOverFadeSheet)) {
+         L.upperLeft = gameOverFadeSheet->currentVertices;

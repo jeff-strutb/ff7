@@ -86,6 +86,32 @@ void RepaintDarkening(const char *picture, TextureImage *image)
     }
 }
 
+/* ---- covers ----
+ * The PC game fades to black, and to white, by mixing. The PlayStation takes a grey away, or adds one:
+ * what is dark goes black at once, and what is bright holds out to the end. */
+int CoverColour(DrawingList *list, int amount, int blend)
+{
+    DrawnSpriteSet *set = list ? AT(DrawnSpriteSet *, *(int *)((char *)list + 20)) : 0;
+
+    if (set && set->renderState)
+        SetStateBlendMode(1, blend, AT(RenderStateForm *, REF(set->renderState)));
+    amount = amount < 0 ? 0 : amount > 255 ? 255 : amount;
+    return (int)(blend ? 0xff000000u | (unsigned)amount * 0x10101u : (unsigned)amount << 24);
+}
+
+void DrawBright(DrawingList *list, GraphicsState *graphics)
+{
+    enum { ADDED = 1, SOLID = 4 };
+
+    if (!list || list->lastFrame != *AT(int *, list->frameNumber))
+        return;                                  /* nothing of it is in sight */
+    DrawSpriteBlocks(list, graphics);
+    CoverColour(list, 0, ADDED);
+    DrawSpriteBlocks(list, graphics);
+    CoverColour(list, 0, SOLID);
+    StartDrawPass(0, graphics);                  /* a solid list does not say so itself: it leaves the blend as it is */
+}
+
 /* ---- the stage alone ----
  * The effects run after the stage and the actors have been drawn, so it waits for the next picture. */
 static KEPT int s_stage;                         /* 0xRRGGBB */

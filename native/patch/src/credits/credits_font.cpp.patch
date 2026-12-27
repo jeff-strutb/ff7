@@ -1,6 +1,21 @@
 --- a/src/credits/credits_font.cpp
 +++ b/src/credits/credits_font.cpp
-@@ -1374,7 +1374,7 @@
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Sets the area that is covered with black.
+  * HOW: Keeps the edges; right and lower edge are worked out from the size.
+@@ -78,6 +79,8 @@
+         } else {
+             *(u8 *)((char *)L.blackColour + 3) = creditsCoverStrength;
+         }
++        /* the port: the PlayStation takes the light away */
++        L.blackColour[0] = CoverColour(creditsCoverSprite, creditsCoverStrength);
+         if (ReserveSpritePrimitives(1, creditsCoverSprite)) {
+             L.upperLeft = creditsCoverSprite->currentVertices;
+             L.upperLeft->x = (float)creditsCoverLeft;
+@@ -1374,7 +1377,7 @@
  
      isSmall = ReadScreenSizeMode() != 2;
      for (strip = 0; strip < 76; strip++) {
@@ -9,7 +24,7 @@
          creditsStrips[strip].step = -(76 - strip + 4) >> 1;
          creditsStrips[strip].isShown = 1;
      }
-@@ -1417,7 +1417,7 @@
+@@ -1417,7 +1420,7 @@
                      continue;
                  }
                  L.theScreenX = L.theStrip * creditsStripWidth + creditsStripLeft;

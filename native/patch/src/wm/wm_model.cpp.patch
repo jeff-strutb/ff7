@@ -1,12 +1,13 @@
 --- a/src/wm/wm_model.cpp
 +++ b/src/wm/wm_model.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
 +#include "world_tick.h"
++#include "darken.h"
  
  /* WHAT IT DOES: Clears the effects of the world map before it starts.
   * HOW: Chains the 32 records into the free list and stops the two timers.
-@@ -487,6 +488,10 @@
+@@ -487,6 +489,10 @@
  {
      RunningWorldEffectTimer *timer;
  
@@ -17,18 +18,17 @@
      if (endedWorldEffects && lastEndedWorldEffect) {
          lastEndedWorldEffect->next = REF(freeWorldEffects);
          freeWorldEffects = endedWorldEffects;
-@@ -504,6 +509,44 @@
-                 timer->interval = 0;
+@@ -505,6 +511,42 @@
              }
          }
-+    }
+     }
 +}
 +
-+/* The effects move on the beat, for the next step. The first tick shows them half way from where they were. */
-+static void ShowEffectBetween(WorldEffect *effect, int hasEnded, int *x, int *y, int *z, WorldEffectPicture *picture)
++/* The effects move on the beat, for the next step. The first tick shows them half way from where they were.
++ * Answers how bright they are then. */
++static int ShowEffectBetween(WorldEffect *effect, int hasEnded, int *x, int *y, int *z, WorldEffectPicture *picture)
 +{
 +    int brighter = 0;
-+    u8 *colour = (u8 *)&effect->colour;
 +
 +    if (hasEnded) {                          /* it stands at the picture behind its last one */
 +        *picture = worldEffectPictures[effect->picture - 1];
@@ -49,7 +49,7 @@
 +        picture->width = picture->height;
 +        break;
 +    case 8:
-+        brighter = effect->stage ? 4 : 0;
++        brighter = effect->stage ? 4 : -4;
 +        break;
 +    case 16:
 +        brighter = 8;
@@ -57,21 +57,20 @@
 +    case 20:
 +        brighter = 4;
 +    }
-+    if (picture->flags != 2 && brighter && effect->brightness > 0) {
-+        colour[0] = colour[1] = colour[2] = effect->brightness + brighter;
-     }
++    return picture->flags != 2 && effect->brightness > 0 ? effect->brightness + brighter : effect->brightness;
  }
  
-@@ -532,6 +575,8 @@
+ /* WHAT IT DOES: Draws all effects that run.
+@@ -532,6 +574,8 @@
          SLOT int spareVar;
          SLOT ref<WorldEffect> effectNow;
      } L;
 +    WorldEffectPicture picture;
-+    int hasEnded = 0, x, y, z, colour;
++    int hasEnded = 0, x, y, z, colour, brightness;
  
      L.angles[0] = 0;
      L.angles[1] = -GetWorldViewAngle();
-@@ -540,10 +585,27 @@
+@@ -540,10 +584,32 @@
      L.angles[0] = -GetWorldViewPitch();
      PsxRotMatrixYXZ((EffectScratchVector *)L.angles, (PsxMatrix *)L.facingMatrix);
      GetWorldViewCentre(REF(L.centre));
@@ -93,17 +92,22 @@
 +        y = L.effectNow->y;
 +        z = L.effectNow->z;
 +        colour = L.effectNow->colour;
++        brightness = L.effectNow->brightness;
 +        picture = worldEffectPictures[L.effectNow->picture];
 +        if (worldPart == WORLD_HALF) {
-+            ShowEffectBetween(L.effectNow, hasEnded, &x, &y, &z, &picture);
++            brightness = ShowEffectBetween(L.effectNow, hasEnded, &x, &y, &z, &picture);
 +        }
++        /* the port: as bright as on the PlayStation, where 128 is a picture's full colour. The PC game took it for
++         * half, showed none of them while they grow brighter and three of those that take light away in black */
++        brightness = brightness > 127 ? 255 : brightness < 0 ? 0 : brightness * 2;
++        L.effectNow->colour = 0x80000000 | brightness * 0x10101;
 +        L.offsetX = x - L.centre[0];
 +        L.ownOffsetY = y - worldViewHeight;
 +        L.offsetZ = z - L.viewCentreZKept;
          if (L.offsetX > -0x7530 && (L.offsetX < 0x7530 && (L.offsetZ > -0x7530 && L.offsetZ < 0x7530))) {
              L.place[0] = L.offsetX;
              L.place[1] = L.ownOffsetY - GetHorizonDrop(L.offsetX, L.offsetZ);
-@@ -557,8 +619,9 @@
+@@ -557,8 +623,9 @@
              } else {
                  PsxSetRotMatrix((PsxTurnMatrix *)L.facingMatrix);
              }
@@ -115,3 +119,22 @@
      }
  }
  
+@@ -705,7 +772,7 @@
+         quad->list = worldEffectListAdded;
+         break;
+     case 2:
+-        quad->list = picture->palette == 20 ? (DrawingList *)worldEffectListTaken : (DrawingList *)worldEffectListMixed;
++        quad->list = worldEffectListTaken;       /* the port: all of them; the PC game mixed three */
+         break;
+     case 3:
+         quad->list = worldEffectListQuarter;
+@@ -1225,6 +1292,9 @@
+     shadow->brightnessC = size;
+     shadow->brightnessB = size;
+     shadow->brightnessA = size;
++    /* the port: this is what the shadow takes away, less of it the higher the entity is, as on the PlayStation;
++     * the PC game mixed in one dark grey. 128 is a picture's full colour there, 255 here */
++    shadow->colour = 0xff000000 | (size > 127 ? 255 : size * 2) * 0x10101;
+     size = 100 - (entity->y - entity->shadowHeight >> 6);
+     switch ((u32)entity->modelId) {
+     case 4:

@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 113. Resolved: 107. Open: 6.** Open and harmless: 6.
+**Listed: 119. Resolved: 113. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -16,6 +16,12 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 |---|---|---|---|---|
 | Battles without darkening | The PC release leaves out all that takes light away: shadows, scorched ground, dark rings, black lightning, dimmed stages | It is taken away from the picture | `platform/gfx/darken.cpp`, `patch/src/lib/graphics/render`, `psxgraph`, `dx_sfx`, `patch/src/battle/b3ddata`, `battle3d/bdata`, `battle_draw`, `battle_status_effect` and the effects that ask for it | Resolved |
 | Fades that only tint | A field that fades by taking colours away gets a see-through tint over it | The colours are taken away | `patch/src/field/fade.cpp.patch`, `opcode.cpp.patch` | Resolved |
+| Fades that mix in black | Everything goes grey and dim at the same time. The PlayStation takes the light away, so the dark parts go first: menus, shops, the opening, the game over and disc pictures, the world map, the chase, the roller coaster, the races, the snowboard, the shade in Fort Condor | It is taken away. White fades add their light | `platform/gfx/darken.cpp`, `patch/src/credits/credits_font`, `patch/src/menu/menu`, `font`, `patch/src/main/disc_screen`, `disc_change`, `patch/src/wm/wm_sky`, `highway`, `coaster`, `condor`, `chocobo`, `snobo` | Resolved |
+| The world map at half its light | Pictures and light are the PlayStation's, but 128 is full there and 255 here: the overworld and the snowfield are half as bright | As bright as there | `patch/src/wm/world.cpp.patch`, `platform/gfx/darken.cpp` | Resolved |
+| Dust, smoke and the snake on the world map | Half as bright too. Pictures that grow brighter are not seen while they do, and three that take light away are black | As on the PlayStation | `patch/src/wm/wm_model.cpp.patch`, `wm_sky.cpp.patch` | Resolved |
+| Shadows on the world map | One dark grey is mixed in, whatever the height | They take light away, less of it the higher the thing is | `patch/src/wm/wm_model.cpp.patch`, `wmfile.cpp.patch` | Resolved |
+| Flat slot reels | The shade at the upper and lower edge is mixed in | It takes the light away | `patch/src/menu/menu_draw`, `menu_graphics`, `btlmenu/btlmenu` | Resolved |
+| The chase begins at once | The motorcycle chase does not fade in | It does | `patch/src/highway/highway_05.cpp.patch` | Resolved |
 | Swirl without its light | The picture before a battle turns and fades | Each step is laid over the one before, turned and grown, and every fifth is brighter: it blooms, then goes dark | `patch/src/main/swirl.cpp.patch`, `platform/gfx/swirl_feed.cpp` | Resolved |
 | No stars after the end | The program closes after the last film | Stars fly past, with their music, until a button is pressed | `patch/src/credits/credits.cpp.patch`, `platform/gfx/ending_stars.cpp` | Resolved |
 | Light and water on the legs | Effect 11, colours by depth, does nothing: `crater_2`, `las2_2`, `las2_3` | It does | `patch/src/field/kawai`, `model_draw`, `platform/gfx/model_touch.cpp` | Resolved |

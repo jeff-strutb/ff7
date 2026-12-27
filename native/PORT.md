@@ -86,7 +86,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 |---|---|
 | Game, script, pictures, models | PC, with its corrections of the PlayStation's text |
 | Music, sound effects, films | PlayStation (USA), as they are on the discs |
-| Eyes, mouths, the swirl, darkening and more that the PC release lost | PlayStation: `ORIGINAL_BUGS.md`, Lost between the releases |
+| Eyes, mouths, the swirl, darkening, the light of the world map and more that the PC release lost | PlayStation: `ORIGINAL_BUGS.md`, Lost between the releases |
 | The stamp for 100 points on the snowboard | PlayStation (Japan) |
 | What the PC release censored | put back: `config/script/uncensored.txt` lists every changed message and its source |
 

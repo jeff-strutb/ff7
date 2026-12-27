@@ -49,6 +49,8 @@ static int ask_battle(const int *ask)
     if (ask[0] == 101) {
         for (i = 0; i < 3; i++) {
             partyMembers[i] = (u8)ask[1 + i];
+            if (currentGameMode == 1)
+                fieldParty[i] = (u8)ask[1 + i];
             if (ask[1 + i] == 6 || ask[1 + i] == 7) {      /* a new game has two others in their places */
                 u8 *c = (u8 *)&characterRecords[ask[1 + i]];
                 c[0] = (u8)ask[1 + i];
@@ -115,6 +117,22 @@ extern "C" int check_ask(const int *ask)
         SetActiveEntityModel(ask[1]);
         PlaceActiveEntity(&L.place);
         CallEntityScript(ask[1], 0);
+        return 1;
+    }
+    if (ask[0] == 103 && currentGameMode == 3) {       /* 103 NUMBER: a script of the world map itself */
+        if (!HasWorldPlayerControl())
+            return 0;
+        CallWorldSystemScript(ask[1]);
+        return 1;
+    }
+    if (ask[0] == 104 && currentGameMode == 3) {       /* 104 OUT SPEED KIND: its fade, of kind 1 to black, else to white */
+        (ask[1] ? StartWorldFadeOut : StartWorldFadeIn)(ask[2], ask[3]);
+        return 1;
+    }
+    if (ask[0] == 105 && currentGameMode == 1)         /* 105 ENTITY SCRIPT: a script of a field, as another script would ask for it */
+        return fieldState && fieldScript && RequestEntityScript((s16)ask[1], 5, (s16)ask[2]);
+    if (ask[0] == 106 && currentGameMode == 1) {       /* 106 PLACE VALUE: a byte that the scripts keep; 0 and 1 are the story's moment */
+        savedVars[ask[1]] = (u8)ask[2];
         return 1;
     }
     if (ask[0] >= 100)

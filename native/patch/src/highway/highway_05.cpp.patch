@@ -1,0 +1,38 @@
+--- a/src/highway/highway_05.cpp
++++ b/src/highway/highway_05.cpp
+@@ -1,5 +1,6 @@
+ /* @flags /Od /Ob1 /GX */
+ #include "game.h"
++#include "darken.h"
+ 
+ /* The pictures of the score display. */
+ struct HighwayDisplayPictures {
+@@ -90,7 +91,7 @@
+         this->PlaceHighwayBars();
+     }
+     ((ScoreDisplay *)this)->coverSprite = AT(void *, this->MakeHighwayFadeSprite());
+-    ((ScoreDisplay *)this)->coverOpacity = 0;
++    ((ScoreDisplay *)this)->coverOpacity = 252;  /* the port: the chase fades in, as on the PlayStation */
+     ((ScoreDisplay *)this)->fadesOut = 0;
+     return this;
+ }
+@@ -448,13 +449,12 @@
+     } L;
+ 
+     if (((HighwayFadeDisplay *)this)->fadesOut) {
+-        if (((HighwayFadeDisplay *)this)->coverOpacity <= 250) {
+-            ((HighwayFadeDisplay *)this)->coverOpacity += 5;
+-        }
+-        L.colour[0] = 0;
+-        L.colour[1] = 0;
+-        L.colour[2] = 0;
+-        L.colour[3] = ((HighwayFadeDisplay *)this)->coverOpacity;
++        ((HighwayFadeDisplay *)this)->coverOpacity = ((HighwayFadeDisplay *)this)->coverOpacity < 240 ? ((HighwayFadeDisplay *)this)->coverOpacity + 4 : 255;
++    } else if (((HighwayFadeDisplay *)this)->coverOpacity) {
++        ((HighwayFadeDisplay *)this)->coverOpacity -= 4;
++    }
++    if (((HighwayFadeDisplay *)this)->coverOpacity) {
++        *(int *)L.colour = CoverColour(AT(DrawingList *, REF(((HighwayFadeDisplay *)this)->coverSprite)), ((HighwayFadeDisplay *)this)->coverOpacity);
+         AddPlainRect(0, 0, 640, 480, *(int *)L.colour, 0, 0, ((HighwayFadeDisplay *)this)->coverSprite);
+         StartDrawPass(1, GetGraphicsState());
+         DrawSprite(REF(((HighwayFadeDisplay *)this)->coverSprite), GetGraphicsState());

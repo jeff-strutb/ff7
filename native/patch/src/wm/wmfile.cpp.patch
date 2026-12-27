@@ -1,12 +1,13 @@
 --- a/src/wm/wmfile.cpp
 +++ b/src/wm/wmfile.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "game.h"
++#include "darken.h"
 +extern void NoteModelLight(Skeleton *skeleton, SkeletonAnimation *animation, GraphicsState *graphics);     /* light.cpp */
  
  /* WHAT IT DOES: Tells whether a texture of the overworld is one of the 22 that change with
   *      time.
-@@ -202,6 +203,9 @@
+@@ -202,6 +204,9 @@
                          ((int (*)(int, int))ScaleAnimation)(*(int *)((char *)worldModelSlotParts + L.i * 184 + 52), REF(L.animationPointer));
                      }
                  }
@@ -16,7 +17,7 @@
              }
          }
      }
-@@ -291,6 +295,9 @@
+@@ -291,6 +296,9 @@
                      }
                  }
              }
@@ -26,3 +27,12 @@
          }
      }
  }
+@@ -586,7 +594,7 @@
+     radarViewCone = CreateSprite(1, 2, (GraphicsLoadOptions *)L.optionsKept, 0, AT(SoftwareRenderer *, L.oneGraphics->spriteKit));
+     if (mapKind != 2) {
+         L.name = REF("shadow.tim");
+-        SetLoadBlendMode(0, (GraphicsLoadOptions *)L.optionsKept);
++        SetLoadBlendMode(BLEND_DARKEN, (GraphicsLoadOptions *)L.optionsKept);
+         worldShadowPicture = CreateSprite(1, 12, (GraphicsLoadOptions *)L.optionsKept, AT(char *, L.name), AT(SoftwareRenderer *, L.oneGraphics->spriteKit));
+     }
+     L.name = REF("dfx.tim");

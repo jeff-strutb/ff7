@@ -1,0 +1,188 @@
+--- a/src/menu/menu_draw.cpp
++++ b/src/menu/menu_draw.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Does nothing with the number it is given; purpose not known.
+  * HOW: It is empty.
+@@ -1078,67 +1079,70 @@
+         SLOT int depth;
+     } L;
+ 
++    /* the port: on the PlayStation the shade takes the light away, all of it at the edge */
++    DrawingList *shades = AT(DrawingList *, reelShades);
++
+     if (!IsMenuDrawing()) {
+     } else {
+         L.depth = 0x3e99999a;
+         if (canShadeTransparency) {
+-            if (ReserveSpritePrimitives(2, blendedShapes)) {
+-                L.upperCornerA = blendedShapes->currentVertices;
++            if (ReserveSpritePrimitives(2, shades)) {
++                L.upperCornerA = shades->currentVertices;
+                 L.upperCornerA->x = (float)xArg;
+                 L.upperCornerA->y = (float)yArg;
+                 L.upperCornerA->z = L.depth;
+                 L.upperCornerA->rhw = 0x3f800000;
+-                L.upperCornerA->colour = -0x1000000;
++                L.upperCornerA->colour = -1;
+                 L.upperCornerA->specular = -0x1000000;
+-                L.upperCornerB = blendedShapes->currentVertices + 1;
++                L.upperCornerB = shades->currentVertices + 1;
+                 L.upperCornerB->x = (float)xArg;
+                 L.upperCornerB->y = (float)yArg + (float)(L.third = height / 3);
+                 L.upperCornerB->z = L.depth;
+                 L.upperCornerB->rhw = 0x3f800000;
+-                L.upperCornerB->colour = 0;
++                L.upperCornerB->colour = -0x1000000;
+                 L.upperCornerB->specular = -0x1000000;
+-                L.upperUpperRight = blendedShapes->currentVertices + 2;
++                L.upperUpperRight = shades->currentVertices + 2;
+                 L.upperUpperRight->x = (float)xArg + (float)width;
+                 L.upperUpperRight->y = (float)yArg;
+                 L.upperUpperRight->z = L.depth;
+                 L.upperUpperRight->rhw = 0x3f800000;
+-                L.upperUpperRight->colour = -0x1000000;
++                L.upperUpperRight->colour = -1;
+                 L.upperUpperRight->specular = -0x1000000;
+-                L.upperLowerRight = blendedShapes->currentVertices + 3;
++                L.upperLowerRight = shades->currentVertices + 3;
+                 L.upperLowerRight->x = (float)xArg + (float)width;
+                 L.upperLowerRight->y = (float)yArg + (float)(L.third_height_cur = height / 3);
+                 L.upperLowerRight->z = L.depth;
+                 L.upperLowerRight->rhw = 0x3f800000;
+-                L.upperLowerRight->colour = 0;
++                L.upperLowerRight->colour = -0x1000000;
+                 L.upperLowerRight->specular = -0x1000000;
+-                *(int *)((char *)blendedShapes + 112) += blendedShapes->vertexBytes;
+-                L.lowerUpperLeft = blendedShapes->currentVertices;
++                *(int *)((char *)shades + 112) += shades->vertexBytes;
++                L.lowerUpperLeft = shades->currentVertices;
+                 L.lowerUpperLeft->x = (float)xArg;
+                 L.lowerUpperLeft->y = (float)yArg + (float)height - (float)(L.theThirdKept = height / 3);
+                 L.lowerUpperLeft->z = L.depth;
+                 L.lowerUpperLeft->rhw = 0x3f800000;
+-                L.lowerUpperLeft->colour = 0;
++                L.lowerUpperLeft->colour = -0x1000000;
+                 L.lowerUpperLeft->specular = -0x1000000;
+-                L.lowerLowerLeft = blendedShapes->currentVertices + 1;
++                L.lowerLowerLeft = shades->currentVertices + 1;
+                 L.lowerLowerLeft->x = (float)xArg;
+                 L.lowerLowerLeft->y = (float)yArg + (float)height;
+                 L.lowerLowerLeft->z = L.depth;
+                 L.lowerLowerLeft->rhw = 0x3f800000;
+-                L.lowerLowerLeft->colour = -0x1000000;
++                L.lowerLowerLeft->colour = -1;
+                 L.lowerLowerLeft->specular = -0x1000000;
+-                L.lowerUpperRight = blendedShapes->currentVertices + 2;
++                L.lowerUpperRight = shades->currentVertices + 2;
+                 L.lowerUpperRight->x = (float)xArg + (float)width;
+                 L.lowerUpperRight->y = (float)yArg + (float)height - (float)(L.myThirdNow = height / 3);
+                 L.lowerUpperRight->z = L.depth;
+                 L.lowerUpperRight->rhw = 0x3f800000;
+-                L.lowerUpperRight->colour = 0;
++                L.lowerUpperRight->colour = -0x1000000;
+                 L.lowerUpperRight->specular = -0x1000000;
+-                L.lowerCornerD = blendedShapes->currentVertices + 3;
++                L.lowerCornerD = shades->currentVertices + 3;
+                 L.lowerCornerD->x = (float)xArg + (float)width;
+                 L.lowerCornerD->y = (float)yArg + (float)height;
+                 L.lowerCornerD->z = L.depth;
+                 L.lowerCornerD->rhw = 0x3f800000;
+-                L.lowerCornerD->colour = -0x1000000;
++                L.lowerCornerD->colour = -1;
+                 L.lowerCornerD->specular = -0x1000000;
+             }
+         } else {
+@@ -3250,69 +3254,72 @@
+         SLOT int depth;
+     } L;
+ 
++    /* the port: on the PlayStation the shade takes the light away, all of it at the edge */
++    DrawingList *shades = AT(DrawingList *, reelShades);
++
+     if (!IsMenuDrawing()) {
+     } else {
+         xArg += menuOriginX;
+         yArg += menuOriginY;
+         L.depth = 0x3e99999a;
+         if (canShadeTransparency) {
+-            if (ReserveSpritePrimitives(2, blendedShapes)) {
+-                L.upperCornerA = blendedShapes->currentVertices;
++            if (ReserveSpritePrimitives(2, shades)) {
++                L.upperCornerA = shades->currentVertices;
+                 L.upperCornerA->x = (float)xArg;
+                 L.upperCornerA->y = (float)yArg;
+                 L.upperCornerA->z = L.depth;
+                 L.upperCornerA->rhw = 0x3f800000;
+-                L.upperCornerA->colour = -0x1000000;
++                L.upperCornerA->colour = -1;
+                 L.upperCornerA->specular = -0x1000000;
+-                L.upperCornerB = blendedShapes->currentVertices + 1;
++                L.upperCornerB = shades->currentVertices + 1;
+                 L.upperCornerB->x = (float)xArg;
+                 L.upperCornerB->y = (float)yArg + (float)(L.third = height / 3);
+                 L.upperCornerB->z = L.depth;
+                 L.upperCornerB->rhw = 0x3f800000;
+-                L.upperCornerB->colour = 0;
++                L.upperCornerB->colour = -0x1000000;
+                 L.upperCornerB->specular = -0x1000000;
+-                L.upperUpperRight = blendedShapes->currentVertices + 2;
++                L.upperUpperRight = shades->currentVertices + 2;
+                 L.upperUpperRight->x = (float)xArg + (float)width;
+                 L.upperUpperRight->y = (float)yArg;
+                 L.upperUpperRight->z = L.depth;
+                 L.upperUpperRight->rhw = 0x3f800000;
+-                L.upperUpperRight->colour = -0x1000000;
++                L.upperUpperRight->colour = -1;
+                 L.upperUpperRight->specular = -0x1000000;
+-                L.upperLowerRight = blendedShapes->currentVertices + 3;
++                L.upperLowerRight = shades->currentVertices + 3;
+                 L.upperLowerRight->x = (float)xArg + (float)width;
+                 L.upperLowerRight->y = (float)yArg + (float)(L.third_height_cur = height / 3);
+                 L.upperLowerRight->z = L.depth;
+                 L.upperLowerRight->rhw = 0x3f800000;
+-                L.upperLowerRight->colour = 0;
++                L.upperLowerRight->colour = -0x1000000;
+                 L.upperLowerRight->specular = -0x1000000;
+-                *(int *)((char *)blendedShapes + 112) += blendedShapes->vertexBytes;
+-                L.lowerUpperLeft = blendedShapes->currentVertices;
++                *(int *)((char *)shades + 112) += shades->vertexBytes;
++                L.lowerUpperLeft = shades->currentVertices;
+                 L.lowerUpperLeft->x = (float)xArg;
+                 L.lowerUpperLeft->y = (float)yArg + (float)height - (float)(L.theThirdKept = height / 3);
+                 L.lowerUpperLeft->z = L.depth;
+                 L.lowerUpperLeft->rhw = 0x3f800000;
+-                L.lowerUpperLeft->colour = 0;
++                L.lowerUpperLeft->colour = -0x1000000;
+                 L.lowerUpperLeft->specular = -0x1000000;
+-                L.lowerLowerLeft = blendedShapes->currentVertices + 1;
++                L.lowerLowerLeft = shades->currentVertices + 1;
+                 L.lowerLowerLeft->x = (float)xArg;
+                 L.lowerLowerLeft->y = (float)yArg + (float)height;
+                 L.lowerLowerLeft->z = L.depth;
+                 L.lowerLowerLeft->rhw = 0x3f800000;
+-                L.lowerLowerLeft->colour = -0x1000000;
++                L.lowerLowerLeft->colour = -1;
+                 L.lowerLowerLeft->specular = -0x1000000;
+-                L.lowerUpperRight = blendedShapes->currentVertices + 2;
++                L.lowerUpperRight = shades->currentVertices + 2;
+                 L.lowerUpperRight->x = (float)xArg + (float)width;
+                 L.lowerUpperRight->y = (float)yArg + (float)height - (float)(L.myThirdNow = height / 3);
+                 L.lowerUpperRight->z = L.depth;
+                 L.lowerUpperRight->rhw = 0x3f800000;
+-                L.lowerUpperRight->colour = 0;
++                L.lowerUpperRight->colour = -0x1000000;
+                 L.lowerUpperRight->specular = -0x1000000;
+-                L.lowerCornerD = blendedShapes->currentVertices + 3;
++                L.lowerCornerD = shades->currentVertices + 3;
+                 L.lowerCornerD->x = (float)xArg + (float)width;
+                 L.lowerCornerD->y = (float)yArg + (float)height;
+                 L.lowerCornerD->z = L.depth;
+                 L.lowerCornerD->rhw = 0x3f800000;
+-                L.lowerCornerD->colour = -0x1000000;
++                L.lowerCornerD->colour = -1;
+                 L.lowerCornerD->specular = -0x1000000;
+             }
+         } else {

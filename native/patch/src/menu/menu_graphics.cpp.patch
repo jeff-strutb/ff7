@@ -1,0 +1,36 @@
+--- a/src/menu/menu_graphics.cpp
++++ b/src/menu/menu_graphics.cpp
+@@ -1,4 +1,8 @@
+ #include "game.h"
++#include "kept.h"
++#include "darken.h"
++
++KEPT int reelShades;
+ 
+ /* WHAT IT DOES: Loads the menu's pictures and creates the lists for its plain shapes.
+  * HOW: Loads the set of pictures for the game. Then three lists for shaded shapes and four for
+@@ -24,6 +28,8 @@
+     blendedShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit));
+     InitBlendLoadOptions(1, (GraphicsLoadOptions *)L.loadOptions);
+     glowShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit));
++    InitBlendLoadOptions(BLEND_DARKEN, (GraphicsLoadOptions *)L.loadOptions);
++    reelShades = REF(CreateSprite(1, 10, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit)));
+     InitBlendLoadOptions(1, (GraphicsLoadOptions *)L.loadOptions);
+     plainBoxes = REF(CreateSprite(1, 8, (GraphicsLoadOptions *)L.loadOptions, 0, AT(SoftwareRenderer *, L.graphicsState->spriteKit)));
+     InitBlendLoadOptions(0, (GraphicsLoadOptions *)L.loadOptions);
+@@ -112,6 +118,7 @@
+     FreeSpriteAt((int *)&windowFrameTexture);
+     FreeSpriteAt((int *)&opaqueShapes);
+     FreeSpriteAt((int *)&blendedShapes);
++    FreeSpriteAt(&reelShades);
+     FreeSpriteAt((int *)&glowShapes);
+     FreeSpriteAt(&plainBoxes);
+     FreeSpriteAt((int *)&blendedBoxes);
+@@ -395,6 +402,7 @@
+     windowFrameTexture = 0;
+     opaqueShapes = 0;
+     blendedShapes = 0;
++    reelShades = 0;
+     glowShapes = 0;
+     plainBoxes = 0;
+     blendedBoxes = 0;

@@ -1,14 +1,15 @@
 --- a/src/wm/wm_sky.cpp
 +++ b/src/wm/wm_sky.cpp
-@@ -1,4 +1,7 @@
+@@ -1,4 +1,8 @@
  #include "game.h"
 +#include "world_tick.h"
++#include "darken.h"
 +struct gfx_view_t { float x0, y0, x1, y1; };
 +extern "C" gfx_view_t gfx_view;             /* what the window shows of the 640 x 480: platform/include/gfx.h */
  
  /* WHAT IT DOES: Lights the whole picture up for a moment.
   * HOW: The layer that darkens the picture is drawn bright for two frames; it only shows while
-@@ -407,22 +410,23 @@
+@@ -407,22 +411,23 @@
      PsxTransMatrix((PsxMatrixNode *)L.matrix, (EffectScratchWork *)&L.turnedX);
      PsxSetTransMatrix((PsxMatrixNode *)L.matrix);
      L.myCornerOffsetZ = 0;
@@ -38,7 +39,7 @@
      L.offset[1] = 0;
      PsxRotTrans((EffectScratchVector *)L.offset, (EffectScratchWork *)&L.turnedX, &L.flag);
      L.polygon->cornerXd = L.turnedX * worldScreenScale;
-@@ -525,6 +529,42 @@
+@@ -525,6 +530,42 @@
          L.theFourthVertex->specular = -0x1000000;
          L.theFourthVertex->u = *(int *)&L.rightU;
          L.theFourthVertex->v = *(int *)&L.bottomV;
@@ -81,7 +82,7 @@
      }
  }
  
-@@ -613,7 +653,15 @@
+@@ -613,7 +654,15 @@
          SLOT int oneCloudStep;
          SLOT ref<WorldSkyQuad> quad;
      } L;
@@ -98,7 +99,7 @@
      L.bufferIndex = GetWorldBufferIndex();
      L.quad = (WorldSkyQuad *)worldCloudQuads;
      L.thisOrderEntry = GetWorldSkyOrderEntry();
-@@ -729,7 +777,8 @@
+@@ -729,7 +778,8 @@
          L.quad->textureUd = 255 - worldCloudPosition;
          L.quad->textureUb = L.quad->textureUd;
          DrawWorldSkyPicture(L.quad);
@@ -108,19 +109,21 @@
              L.curMeteorQuad = (WorldSkyQuad *)worldMeteorQuad;
              L.curMeteorQuad->screenXa = L.curScreenXi;
              L.curMeteorQuad->screenYa = L.oneScreenYi;
-@@ -1032,8 +1081,11 @@
+@@ -1032,8 +1082,13 @@
   * Entry: nothing.
   * Exit: nothing. */
  /* @implements 0x0074B647 ff7 ResetWorldFadeLayers */
 +static KEPT int fadeLevelsShown[3];
++static KEPT int fadeIsWhite;                     /* the fade is added to the picture, not taken away */
  void ResetWorldFadeLayers(void)
  {
++    fadeIsWhite = 0;
 +    fadeLevelsShown[0] = 255;
 +    fadeLevelsShown[1] = fadeLevelsShown[2] = 0;
      snowLayerSpeedB = 0;
      snowLayerSpeedA = snowLayerSpeedB;
      worldFadeSpeeds[0] = snowLayerSpeedA;
-@@ -1077,16 +1129,20 @@
+@@ -1077,16 +1132,20 @@
          SLOT int thisLeft;
          SLOT int thisTop;
      } L;
@@ -144,7 +147,7 @@
              worldFadeLevels[L.i] += L.i ? worldFadeSpeeds[L.i] : worldFadeSpeeds[L.i] * (worldFadeLevels[L.i] + 128) >> 8;
              if (worldFadeLevels[L.i] <= 0) {
                  worldFadeLevels[L.i] = 0;
-@@ -1099,14 +1155,15 @@
+@@ -1099,14 +1158,15 @@
          if (worldFadeLevels[L.i]) {
              if (L.i) {
                  if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[L.i])) && IsWorldDrawingOn()) {
@@ -166,7 +169,7 @@
                      L.ownFirstSnowVertex->z = 0;
                      L.ownFirstSnowVertex->rhw = 0x3f800000;
                      L.ownFirstSnowVertex->colour = L.ownColour[0];
-@@ -1114,8 +1171,8 @@
+@@ -1114,8 +1174,8 @@
                      L.ownFirstSnowVertex->u = *(int *)&L.leftUValue;
                      L.ownFirstSnowVertex->v = *(int *)&L.topVHere;
                      L.curSecondSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 32));
@@ -177,7 +180,7 @@
                      L.curSecondSnowVertex->z = 0;
                      L.curSecondSnowVertex->rhw = 0x3f800000;
                      L.curSecondSnowVertex->colour = L.ownColour[0];
-@@ -1123,8 +1180,8 @@
+@@ -1123,8 +1183,8 @@
                      L.curSecondSnowVertex->u = *(int *)&L.leftUValue;
                      *(float *)&L.curSecondSnowVertex->v = L.topVHere + L.sizeV;
                      L.thirdSnowVertex = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 64));
@@ -188,7 +191,7 @@
                      L.thirdSnowVertex->z = 0;
                      L.thirdSnowVertex->rhw = 0x3f800000;
                      L.thirdSnowVertex->colour = L.ownColour[0];
-@@ -1132,8 +1189,8 @@
+@@ -1132,8 +1192,8 @@
                      *(float *)&L.thirdSnowVertex->u = L.leftUValue + L.sizeU;
                      L.thirdSnowVertex->v = *(int *)&L.topVHere;
                      L.snowVertexD = AT(ScreenVertex *, (*(int *)(AT(char *, worldFadeLists[L.i]) + 112) + 96));
@@ -199,17 +202,33 @@
                      L.snowVertexD->z = 0;
                      L.snowVertexD->rhw = 0x3f800000;
                      L.snowVertexD->colour = L.ownColour[0];
-@@ -1148,7 +1205,8 @@
-                         *(u8 *)((char *)L.ownColour + 1) = L.ownColour[0];
-                         *(u8 *)((char *)L.ownColour + 2) = *(u8 *)((char *)L.ownColour + 1);
-                         *(u8 *)((char *)L.ownColour + 3) = 255;
+@@ -1143,21 +1203,16 @@
+                 }
+             } else {
+                 if (ReserveSpritePrimitives(1, AT(DrawingList *, worldFadeLists[0])) && IsWorldDrawingOn()) {
++                    /* the port: the PC game faded only to black and lit the picture up by a sound effect instead */
++                    L.ownColour[0] = CoverColour(AT(DrawingList *, worldFadeLists[0]), level, fadeIsWhite ? 1 : BLEND_DARKEN);
+                     if (isWorldFlashOn) {
+-                        *(u8 *)L.ownColour = worldFadeLevels[L.i];
+-                        *(u8 *)((char *)L.ownColour + 1) = L.ownColour[0];
+-                        *(u8 *)((char *)L.ownColour + 2) = *(u8 *)((char *)L.ownColour + 1);
+-                        *(u8 *)((char *)L.ownColour + 3) = 255;
 -                        if (!isWorldFlashSecondFrame) {
 +                        if (worldPart == WORLD_HALF) {
 +                        } else if (!isWorldFlashSecondFrame) {
                              isWorldFlashSecondFrame = 1;
                          } else {
                              isWorldFlashSecondFrame = 0;
-@@ -1190,7 +1248,7 @@
+                             isWorldFlashOn = 0;
+                         }
+-                    } else {
+-                        *(u8 *)L.ownColour = 0;
+-                        *(u8 *)((char *)L.ownColour + 1) = L.ownColour[0];
+-                        *(u8 *)((char *)L.ownColour + 2) = *(u8 *)((char *)L.ownColour + 1);
+                     }
+                     L.oneFadeVertexA = AT(ScreenVertex *, *(int *)(AT(char *, worldFadeLists[0]) + 112));
+                     L.oneFadeVertexA->x = (float)L.thisLeft;
+@@ -1190,7 +1245,7 @@
                  }
              }
          }
@@ -218,7 +237,7 @@
              fadeLayerHoldTimes[L.i]--;
              if (!fadeLayerHoldTimes[L.i]) {
                  StartFadeLayerOut(L.i);
-@@ -1198,9 +1256,10 @@
+@@ -1198,9 +1253,10 @@
          }
      }
      snowLayerLeftA = PsxSin(GetGameTimerTicks() * 16 & 0xfff) >> 3;
@@ -231,7 +250,38 @@
  }
  
  /* WHAT IT DOES: Starts to make the picture bright.
-@@ -1569,6 +1628,12 @@
+@@ -1210,9 +1266,8 @@
+ /* @implements 0x0074BD22 ff7 StartWorldFadeIn */
+ void StartWorldFadeIn(int speed, int unusedNumber)
+ {
+-    int unused;
+-
+     if (worldFadeLevels[0] > 0) {
++        fadeIsWhite = unusedNumber != 1;
+         worldFadeSpeeds[0] = -speed;
+     } else {
+         worldFadeSpeeds[0] = 0;
+@@ -1226,9 +1281,8 @@
+ /* @implements 0x0074BD49 ff7 StartWorldFadeOut */
+ void StartWorldFadeOut(int speed, int unusedNumber)
+ {
+-    int unused;
+-
+     if (worldFadeLevels[0] < worldFadeLimits[0]) {
++        fadeIsWhite = unusedNumber != 1;
+         worldFadeSpeeds[0] = speed;
+     } else {
+         worldFadeSpeeds[0] = 0;
+@@ -1421,7 +1475,7 @@
+ 
+     for (i = 0; i < 12; i++) {
+         quad = AT(MidgarZolomQuad *, (i * 48 + REF(midgarZolomQuads)));
+-        quad->colour = -0x7f7f7f80;
++        quad->colour = -1;                       /* the port: full, as on the PlayStation, where 128 is that; the PC game showed it half as bright */
+         quad->palette = i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3;
+         quad->textureUc = (i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3) * 16;
+         quad->textureUa = quad->textureUc;
+@@ -1569,6 +1623,12 @@
      } L;
  
      GetPlayerEntityPosition(REF(L.playerPlace));
@@ -244,7 +294,7 @@
      if (IsMidgarZolomActive()) {
          if (!hasMidgarZolomGround) {
              midgarZolomNow->x = midgarZolomNow->x * 63 + 0x2710 >> 6;
-@@ -1730,6 +1795,7 @@
+@@ -1730,6 +1790,7 @@
          SLOT int thisCentreZ;
          SLOT int unused;
      } L;
@@ -252,7 +302,7 @@
  
      L.bufferIndex = GetWorldBufferIndex();
      GetWorldViewCentre(REF(L.viewCentre));
-@@ -1742,18 +1808,29 @@
+@@ -1742,18 +1803,29 @@
          if ((u32)REF(L.trackPointPointer) >= REF(&chocoboWalkDistances[0])) {
              L.trackPointPointer -= 48;
          }
@@ -286,7 +336,7 @@
          }
      }
  }
-@@ -2012,6 +2089,10 @@
+@@ -2012,6 +2084,10 @@
  /* @implements 0x0074D58B ff7 UpdateChocoboPath */
  void UpdateChocoboPath(void)
  {
@@ -297,7 +347,7 @@
      RunChocoboPathSearch();
      if (isChocoboPathAwaited) {
          if (chocoboPathState == 3) {
-@@ -2424,7 +2505,8 @@
+@@ -2424,7 +2500,8 @@
              SelectEntityByModel(L.myModel);
              GetActiveEntityPosition(REF(L.place));
              if (chocoboWalkMarks[L.i] & 4) {
@@ -307,7 +357,7 @@
                      GetPathPointPlace(AT(ChocoboPathPoint *, chocoboWalkPoints[L.i]), (WorldProbe *)L.place);
                      PlaceActiveEntity((WorldPosition *)L.place);
                  } else {
-@@ -2446,6 +2528,11 @@
+@@ -2446,6 +2523,11 @@
                  L.stepRoom[1] = 0;
                  L.stepRoom[0] = L.stepRoom[1];
                  L.step_z_var = 120;
@@ -319,7 +369,7 @@
                  SetActiveEntityDirection(chocoboWalkAngles[L.i].angle);
                  RotateWorldOffset((EffectScratchVector *)L.stepRoom, chocoboWalkAngles[L.i].angle);
                  MoveActiveEntity(L.stepRoom[0], L.step_z_var);
-@@ -2578,8 +2665,16 @@
+@@ -2578,8 +2660,16 @@
          SLOT s16 offsetZHeld;
          SLOT s16 viewAngle;
      } L;
@@ -336,7 +386,7 @@
      if (snowStormCount == snowStormLength) {
          snowStormFacing = GetActiveEntityFacing() + L.viewAngle;
          ShowSnowLayer(1);
-@@ -2587,13 +2682,14 @@
+@@ -2587,13 +2677,14 @@
      } else if (snowStormCount < snowStormLength) {
          TurnActiveEntity(snowStormFacing - L.viewAngle);
      }
@@ -352,7 +402,7 @@
      if (snowStormCount >= snowStormLength && isMarking) {
          if (!SelectEntityByModel(nextSnowMarker + 21)) {
              AddWorldEntity();
-@@ -2610,6 +2706,9 @@
+@@ -2610,6 +2701,9 @@
          PlaceActiveEntity((WorldPosition *)L.place);
          FaceActiveEntity(-L.viewAngle);
          SelectPlayerEntity();
@@ -362,7 +412,7 @@
      }
      return snowStormCount < snowStormLength ? snowStormTurn : 0;
  }
-@@ -2689,8 +2788,8 @@
+@@ -2689,8 +2783,8 @@
  
      L.bridge = FindRopeBridge(column, row);
      if (L.bridge && L.bridge->height) {
@@ -373,7 +423,7 @@
          L.angles[0] = 0;
          L.angles[1] = L.bridge->z;
          L.roll = L.bridge->height * PsxSin(L.thisPhase) >> 17;
-@@ -2711,6 +2810,9 @@
+@@ -2711,6 +2805,9 @@
              L.oneVertex->y = (float)L.resultY;
              L.oneVertex->z = (float)L.curPlaceZ + L.oneVertex->z;
          }
@@ -383,7 +433,7 @@
          GetPlayerEntityPosition(REF(&L.placeXUsed));
          GetWorldMeshPlace((WorldProbe *)&L.placeXUsed, (EffectScratchVector *)L.myPoint, 0, 0);
          if (GetWorldBridgeHold()) {
-@@ -2802,7 +2904,7 @@
+@@ -2802,7 +2899,7 @@
          SLOT ref<PsxShortVector> bridge;
      } L;
  

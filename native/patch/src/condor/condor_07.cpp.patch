@@ -1,0 +1,18 @@
+--- a/src/condor/condor_07.cpp
++++ b/src/condor/condor_07.cpp
+@@ -1,4 +1,5 @@
+ #include "game.h"
++#include "darken.h"
+ 
+ /* WHAT IT DOES: Tells whether a unit is one that fights man against man.
+  * HOW: That is so for the roles 1, 2, 5, 6 and 7: fighters, archers, the healer, the worker and
+@@ -1623,7 +1624,8 @@
+     top = condorOriginY + (fortListY - drawnFortViewY) * condorScale;
+     screenWidth = (fortListWidth + 30) * condorScale;
+     screenHeight = (fortListHeight + 15) * condorScale;
+-    shade = AddPlainRect(screenXUsed, top, screenWidth, screenHeight, -0x60000000, 0, 0x3f73b646, AT(DrawingList *, fortListShade));
++    /* the port: a grey of 64 is taken away, as on the PlayStation; the PC game mixed in black */
++    shade = AddPlainRect(screenXUsed, top, screenWidth, screenHeight, CoverColour(AT(DrawingList *, fortListShade), 64), 0, 0x3f73b646, AT(DrawingList *, fortListShade));
+     fortListShadeUsed = 1;
+ }
+ 
