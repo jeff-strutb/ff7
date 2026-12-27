@@ -1,6 +1,14 @@
 --- a/src/main/main.cpp
 +++ b/src/main/main.cpp
-@@ -377,7 +377,8 @@
+@@ -46,6 +46,7 @@
+ void LoadPositionFromSavemap(void)
+ {
+     savedVarsLoaded = 1;
++    musicLocked = 0;                          /* the port: a lock lasts from field to field, but not into another game */
+     worldMapExit = savedWorldMapExit;
+     currentGameMode = savedGameMode;
+     if (!currentGameMode) {
+@@ -377,18 +378,19 @@
          L.curStatus = 0;
          ClearMenuGraphics();
          StartInput(graphics);
@@ -10,7 +18,20 @@
          SetInputRepeat(200, 50);
          SetNewGamePosition();
          if (isSoundOn) {
-@@ -530,6 +531,8 @@
+-            if (!StartSoundSystem(soundPath, musicPath, graphics->window)) {
++            if (!StartSoundSystem(0, 0, graphics->window)) {
+                 currentGameMode = 19;
+                 return 0;
+             }
+             LoadSoundEffect(43, 0);
+         }
+         if (isMidiOn) {
+-            StartMidi(midiPath, graphics->window);
++            StartMidi(0, graphics->window);
+         }
+         ff7_strcpy((char *)L.path, (const char *)dataPath);
+         ff7_strcat((char *)L.path, (const char *)"menu/menu_us.lgp");
+@@ -530,6 +532,8 @@
      if (fieldRequest == 26) {
          fieldRequest = 0;
          currentGameMode = 26;

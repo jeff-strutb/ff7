@@ -68,6 +68,15 @@
          heldKeysBefore = 0;
          heldKeys = 0;
          newKeys = 0;
+@@ -161,7 +210,7 @@
+         ClearPaletteChange();
+         FieldBackgroundStub();
+         battlesLocked = 0;
+-        musicLocked = 0;
++        /* musicLocked stays, as on the PlayStation: a script that locks the music means the fields after it too */
+         moviesLocked = 0;
+         ClearFieldKeys();
+         playerModelSlot = playerModel;
 @@ -217,6 +266,7 @@
          SLOT ref<GraphicsState> oneGraphics;
      } L;

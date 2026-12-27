@@ -3,7 +3,7 @@
 What is wrong in the original PC release, and what the port does about it. `src/` keeps every one of
 them; the port's changes are in `native/patch`, the platform layer and `native/tools`.
 
-**Listed: 127. Resolved: 121. Open: 6.** Open and harmless: 6.
+**Listed: 128. Resolved: 122. Open: 6.** Open and harmless: 6.
 
 What the PC release censored is not listed here: see `config/script/uncensored.txt`. What hung on the
 speed of the machine is in `PORT.md` under Time.
@@ -44,6 +44,7 @@ What the PlayStation shows and the PC release does not. The last one was lost al
 | Animation with too few bones | In field 95 a model of 23 bones plays an animation of 21: the last two take their angles from whatever lies behind it | They keep an angle of 0 | `patch/src/lib/polygon/anm.cpp.patch` | Resolved |
 | Fields that hurt bring back the dead | In the Ancient Forest, the Gi cave and others the script takes all HP and then gives 1 back, to the dead too | Who was dead before the hurt stays dead; real healing works as before | `patch/src/field/opcode.cpp.patch` | Resolved |
 | The view on the cargo ship | `ship_1` holds the view on a slanting line, and one factor of its length has the wrong sign: the view lags behind the player and stops 77 points before its end | The view follows him all the way | `patch/src/field/ad_bk.cpp.patch` | Resolved |
+| Music that starts over at a door | A script can lock the music so that it plays on through the next fields. The PC release forgets the lock in every new field: after the opening the bombing mission's song begins again in the second one | The lock lasts until a script takes it off, as on the PlayStation, and ends with a new or loaded game | `patch/src/field/field_loop.cpp.patch`, `opcode.cpp.patch`, `patch/src/main/main.cpp.patch` | Resolved |
 | Shake that goes wild | The place in the table of random numbers is a signed byte: after 127 swings of the screen it reads in front of the table | It goes round the 256 numbers | `patch/src/field/ad_bk.cpp.patch` | Resolved |
 | A line looked at straight on | A line compares the player's place with itself, so one who stands on it but beside its nearest point counts as facing it | It compares him with the nearest point | `patch/src/field/ad_human.cpp.patch` | Resolved |
 | Division by zero | A colour fade, scroll or movement of 0 steps divides by zero and ends the program | It is over at once | `patch/src/field/ad_bk.cpp.patch`, `patch/src/field/fade.cpp.patch` | Resolved |

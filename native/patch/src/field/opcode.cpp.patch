@@ -22,6 +22,15 @@
      if (keys & wantedKeys) {
          scriptPlace[currentEntity] += 4;
      } else {
+@@ -1779,7 +1782,7 @@
+         fieldState->fieldMusic = song;
+         currentFieldMusic = fieldState->fieldMusic;
+     } else {
+-        fieldState->fieldMusic = 0;
++        fieldState->fieldMusic = 0x157c0;     /* none of its own: 0 is the song of silence here, on the PlayStation no song */
+     }
+     scriptPlace[currentEntity] += 2;
+     return 0;
 @@ -3275,6 +3278,7 @@
  int SetMapNameOpcode(void)
  {
@@ -142,6 +151,15 @@
                  TakeMemberHp(place, ReadFieldArgumentWord(2, 3));
              }
          }
+@@ -6477,7 +6501,7 @@
+ {
+     u8 busy;
+ 
+-    if (IsWaveMusicPlaying() || IsMidiPlaying()) {
++    if (IsMidiPlaying()) {
+         busy = 1;
+     } else {
+         busy = 0;
 @@ -6517,6 +6541,7 @@
      fieldWindows[window].extraKind = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 2);
      fieldWindows[window].extraX = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity] + 3);

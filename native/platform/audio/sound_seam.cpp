@@ -9,7 +9,8 @@
  *            PlayStation plays where the PC stops the music.
  *   effects  the numbers are the same. The PC's 740 to 743, for its long Supernova, are its own.
  *
- * Fades, channels, pitches and what may play beside what are the driver's. */
+ * Fades, channels, pitches and what may play beside what are the driver's. Functions here that are named for
+ * MIDI or wave files keep the names the game calls them by; none of the PC's music is there or read. */
 #undef _FORTIFY_SOURCE
 #define _FORTIFY_SOURCE 0
 #include <string.h>
@@ -281,11 +282,6 @@ void SetMidiVolume(u32 volume) { music(MUSIC_VOLUME, (int)volume); }
 void SetMidiTempo(s8 change) { music(MUSIC_TEMPO, change); }
 int IsMidiPlaying(void) { return snd_music_plays(); }
 
-/* No song is a wave file any more. The submarine halts its music with a command as well. */
-int IsWaveMusicPlaying(void) { return 0; }
-void PauseWaveMusic(void) {}
-void ResumeWaveMusic(void) {}
-
 /* ---- the options menu ---------------------------------------------------------------------- */
 int IsMidiVolumeSupported(void) { return 1; }
 
@@ -337,9 +333,6 @@ void ShutDownMidi(void)
         snd_close();
     music_on = 0;
 }
-
-/* the songs are in no archive of the game's */
-int GetMidiArchivePath(void) { return 0; }
 
 /* The driver keeps its own time. */
 void UpdateSound(void) {}

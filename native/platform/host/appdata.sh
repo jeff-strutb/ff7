@@ -30,7 +30,9 @@ data_put() {
     mkdir -p "$1"
     data_copy "$DATA" "$1"
     chmod -R u+w "$1"                    # (a disc's files are read-only)
-    rm -rf "$1/movies"                   # the PC's films and songs: the PlayStation's take their place
+    # the PC's films, songs and effects: the PlayStation's take their place, and nothing reads these
+    find "$1" -mindepth 1 -maxdepth 1 -type d \( -iname movies -o -iname midi -o -iname music -o -iname sound \) \
+        -exec rm -rf {} +
     mkdir -p "$1/psx"
     data_copy "$MADE/psx" "$1/psx"
     if [ -d "$MADE/ja" ]; then           # the Japanese texts, when there was a Japanese disc

@@ -25,9 +25,6 @@ void ReadGamePaths(void)
     discDrive = REF(path_new("D:/"));
     dataPath = path_new("C:/ff7/data/");
     installDataPath = path_new("C:/ff7/data/");       /* a full install: what else would be on the disc */
-    soundPath = path_new("C:/ff7/data/sound");
-    musicPath = path_new("C:/ff7/data/music");
-    midiPath = path_new("C:/ff7/data/midi");
     minigamePath = path_new("");                   /* the minigames' folder is put together in it */
     isFullInstall = 1;
     isSoundOn = ff7_setting("Sound", 1) != 0;
@@ -37,7 +34,7 @@ void ReadGamePaths(void)
 void FreeGamePaths(void)
 {
     ref<void> *all[] = {
-        &installPath, &moviePath, (ref<void> *)&discDrive, &dataPath, &soundPath, &musicPath, &midiPath, &minigamePath, &installDataPath
+        &installPath, &moviePath, (ref<void> *)&discDrive, &dataPath, &minigamePath, &installDataPath
     };
     for (auto *p : all) {
         FreeMemory(REF(*p), "initpath", 0);
@@ -47,8 +44,6 @@ void FreeGamePaths(void)
 
 void *GetDataPath(void) { return dataPath; }
 void *GetInstallDataPath(void) { return installDataPath; }
-void *GetMidiFolder(void) { return midiPath; }
-void *GetSoundFolder(void) { return soundPath; }
 
 static void *minigame(void)
 {
@@ -75,11 +70,6 @@ int GetArchivePath(int arg0)
         { 14, "cd/moviecam.lgp" },      { 15, "cd/cr_us.lgp" },          { 16, "cd/disc_us.lgp" },
         { 17, "minigame/sub.lgp" },
     };
-    if (arg0 == 11) {                            /* the music's, which the sound code knows */
-        int name = GetMidiArchivePath();
-        if (name)
-            strcpy(archivePath, AT(char *, name));
-    }
     for (auto &a : archive)
         if (a.number == arg0) {
             strcpy(archivePath, (char *)dataPath);
@@ -106,27 +96,6 @@ int ApplyGraphicsSettings(GraphicsState *arg0)
     arg0->driverKind = 0;                              /* Direct3D, not the software driver */
     arg0->debugOutput = arg0->logEnabled = 0;                 /* no message boxes for the developers */
     arg0->lockDuringScene = 1;
-    return 1;
-}
-
-int ReadSoundDeviceId(u8 *) { return 0; }            /* no sound card of the player's choosing: the system's */
-int ReadMidiDeviceNumber(int) { return 0; }             /* nor a MIDI one */
-
-int ReadSoundOptions(int arg0)                      /* bit 0: left and right are the other way round */
-{
-    *AT(int *, arg0) = ff7_setting("SwapSpeakers", 0) & 1;
-    return 1;
-}
-
-int ReadMidiOptions(int arg0)
-{
-    *AT(int *, arg0) = 0;
-    return 1;
-}
-
-int ReadMidiDataType(int arg0)                      /* the music made for the disc's own SoundFont */
-{
-    strcpy(AT(char *, arg0), "SOUNDFONT_MIDI");
     return 1;
 }
 
