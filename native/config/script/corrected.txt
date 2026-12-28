@@ -1,0 +1,555 @@
+# Slips of spelling and grammar in the PC release's English script, and what tools/uncensor.py makes of them, for both
+# English scripts of the game: "Restored" and "English" (native/LANGUAGE.md). It is done before uncensored.txt.
+#
+#   in the PC's text | instead | messages, as field#number (world: the world map's own)
+#
+# Only what is plainly a slip: a wrong or missing letter, word, mark or capital, or a name spelled two ways. What people
+# say in their own way (Barret, Cid, Corel, the slums), the translation itself, the names of enemies and the developers'
+# leftovers that no player sees stay as they are.
+# A space at an end is written _, and a byte that is no letter {in hex}: {E7} a new line, {E1} four spaces, {E2} a comma
+# and a space, {EA} to {F2} the names of the party, {FEDx} a colour.
+What else | what else | ancnt1#50 ancnt2#50 ancnt3#50 ancnt4#50 bonevil#50 colne_b1#50 mtnvl3#50 mtnvl4#50 rckt3#50 rckt32#50 sea#50 sky#50 whitein#50
+it's asleep{E2}gets | it's asleep gets | ancnt1#55 ancnt2#55 ancnt3#55 ancnt4#55 bonevil#55 colne_b1#55 colne_b3#55 mtnvl3#55 mtnvl4#55 rckt3#55 rckt32#55 sea#55 sky#55 whitein#55
+It's mouth | Its mouth | ancnt1#63 ancnt2#63 ancnt3#63 ancnt4#63 bonevil#63 colne_b1#63 colne_b3#63 mtnvl3#63 mtnvl4#63 rckt3#63 rckt32#63 sea#63 sky#63 whitein#63
+It's lid's | Its lid's | ancnt1#63 ancnt2#63 ancnt3#63 ancnt4#63 bonevil#63 mtnvl3#63 mtnvl4#63 rckt3#63 rckt32#63 sea#63 sky#63 whitein#63
+turn in to | turn into | ancnt1#65 ancnt2#65 ancnt3#65 ancnt4#65 bonevil#65 colne_b1#65 colne_b3#65 mtnvl3#65 mtnvl4#65 rckt3#65 rckt32#65 sea#65 sky#65 whitein#65
+While a go{E2}a man | A while ago{E2}a man | ancnt2#72 ancnt3#72 ancnt4#72 bonevil#72 colne_b1#72 colne_b3#72
+While ago{E2}a man | A while ago{E2}a man | ancnt1#72 mtnvl3#72 mtnvl4#72 rckt3#72 rckt32#72 sea#72 sky#72 whitein#72
+take it OK | take it, OK | ancnt2#153 ancnt3#153 ancnt4#153
+nevermind | never mind | ancnt1#168 ancnt2#168 ancnt3#168 ancnt4#168 bonevil#168 colne_b1#168 colne_b3#168 mtnvl3#168 mtnvl4#168 rckt3#168 rckt32#168 sea#168 sky#168 whitein#168 colne_2#10
+Godammit | Goddammit | ancnt1#196 ancnt2#196 ancnt3#196 ancnt4#196
+““% | “% | ancnt2#198 ancnt3#198
+staff member will | staff members will | anfrst_1#30 anfrst_2#30 anfrst_3#30 anfrst_4#30 anfrst_5#30 junair#30 junone22#30 md8_52#30 sinin1_2#30 sinin2_2#30 sininb32#30 sininb52#30
+staff's line | staff's lines | anfrst_1#30 anfrst_2#30 anfrst_3#30 anfrst_4#30 anfrst_5#30 junair#30 junone22#30 md8_52#30 sinin1_2#30 sinin2_2#30 sininb32#30 sininb52#30 bonevil2#30
+of vision meets | of vision meet | anfrst_1#30 anfrst_2#30 anfrst_3#30 anfrst_4#30 anfrst_5#30 junair#30 junone22#30 md8_52#30 sinin1_2#30 sinin2_2#30 sininb32#30 sininb52#30 bonevil2#30
+not everyday you | not every day you | anfrst_1#34 anfrst_2#34 anfrst_3#34 anfrst_4#34 anfrst_5#34 bonevil2#34 junair#34 junone22#34 md8_52#34 sinin1_2#34 sinin2_2#34 sininb32#34 sininb52#34
+a game to him | a game to him, | anfrst_1#36 anfrst_2#36 anfrst_3#36 anfrst_4#36 anfrst_5#36 bonevil2#36 junair#36 junone22#36 md8_52#36
+WH00A | WHOOA | anfrst_1#60 anfrst_2#60 anfrst_3#60 anfrst_4#60 anfrst_5#60 bonevil2#60 junair#60 junone22#60 md8_52#60
+Doesn't it feel | doesn't it feel | anfrst_3#59 junair#59 junone22#59 md8_52#59 sinin1_2#59 sinin2_2#59 sininb32#59 sininb52#59
+on my own will | of my own will | ancnt2#120 ancnt1#120 mtnvl3#120 mtnvl4#120 rckt3#120 rckt32#120 sea#120 sky#120 whitein#120
+But…I have | “But…I have | ancnt1#129 bonevil#129 colne_b1#129 colne_b3#129 mtnvl3#129 mtnvl4#129 rckt3#129 rckt32#129 sea#129 sky#129 whitein#129
+over night | overnight | anfrst_5#32
+Event square | Event Square | astage_a#15
+talk to? | talk to?” | astage_b#11
+Is the only | is the only | astage_b#18
+story ends | story end | astage_b#63
+Oh man | Oh man, | bigwheel#12
+is 3 GP. | is 3 GP.” | bigwheel#18
+“heh heh | “Heh heh | blinst_2#9
+daddy wanted | Daddy wanted | blinst_2#28
+What're ya ignorant | What're ya, ignorant | blinst_2#40
+mean that” | mean that.” | blinst_2#40
+sick{E4} | sick…” | blackbgh#53 blackbgi#53 canon_1#53 canon_2#53 md8_32#53 md8_6#53 md8_b1#53 md8_b2#53 md8brdg2#53 mtcrl_2#53 sbwy4_22#53 semkin_1#53 semkin_2#53 semkin_3#53 semkin_4#53 semkin_5#53 semkin_6#53 semkin_7#53 semkin_8#53 spgate#53 spipe_1#53 spipe_2#53 tunnel_4#53 tunnel_5#53 tunnel_6#53 zcoal_1#53 zcoal_2#53 zcoal_3#53
+1f. lobby | 1f. Lobby | blin1#0
+Hurry{E2}Hurry | Hurry{E2}hurry | blin1#24
+What is it Reeve | What is it, Reeve | blin66_6#25
+big wigs | bigwigs | blin61#6
+higher ups | higher-ups | blin61#12
+Bldg{E2}70f | Bldg. 70f | blue_1#6 blue_2#6 junair2#6 junone7#6 loslake2#6 sininb1#6 sininb2#6
+Canon | Cannon | blue_1#10 blue_2#10 eleout#15 junair2#10 junbin1#15 junbin12#15 junbin21#15 junbin22#15 junbin3#15 junbin4#15 junbin5#15 junin2#15 junone2#15 junone3#15 junone4#15 junone5#15 junone6#15 junone7#10 loslake2#10 sandun_1#15 sandun_2#15 sango1#15 sininb1#10 sininb2#10
+the nightmare” | the nightmare.” | blue_1#11 blue_2#11 junair2#11 junone7#11 loslake2#11 sininb1#11 sininb2#11
+outta be | oughta be | blue_1#17 blue_2#17 junair2#17 junone7#17 loslake2#17 sininb1#17 sininb2#17
+Get out. | Get out.” | blue_1#28 blue_2#28 junair2#28 junone7#28 loslake2#28
+stories{E2} | stories_ | blue_1#70 blue_2#70 junair2#70 junone7#70 sininb1#70 sininb2#70
+to me now{E2} | to me now_ | blue_1#70 blue_2#70 junair2#70 junone7#70 sininb1#70 sininb2#70
+hold on sleepy | hold on, sleepy | blue_1#134 blue_2#134 junair2#134 junone7#134 loslake2#134 sininb1#134 sininb2#134
+Oh great just | Oh great, just | blue_1#135 blue_2#135 junair2#135 junone7#135 sininb1#135 sininb2#135
+Pay back | Payback | blue_1#146 blue_2#146 junair2#146 junone7#146 loslake2#146 sininb1#146 sininb2#146
+ha ! | ha! | blue_1#157 blue_2#157 junbin1#91 junbin12#91 junbin21#91 junbin22#91 junbin3#91 junbin4#91 junbin5#91 junin2#91 junone2#91 junone3#91 junone4#91 junone5#91 junone6#91 junone7#157 sandun_1#91 sandun_2#91 sango1#91 sininb1#157 sininb2#157 eleout#91 junair2#157 loslake2#157 eleout#112 junbin1#112 junbin12#112 junbin21#112 junbin22#112 junbin3#112 junbin4#112 junbin5#112 junin2#112 junone2#112 junone3#112 junone4#112 junone5#112 junone6#112 sandun_1#112 sandun_2#112 sango1#112 junbin1#140 junbin12#140 junbin21#140 junbin22#140 junbin3#140 junbin4#140 junbin5#140 junin2#140 junone2#140 junone3#140 junone4#140 junone5#140 junone6#140 sandun_1#140 sandun_2#140 sango1#140 mtnvl6#153 mtnvl6b#153 nvdun1#153 nvdun2#153 nvdun3#153 nvdun31#153 nvdun4#153 nvmkin21#153 nvmkin22#153 nvmkin31#153 nvmkin32#153 sinin1_1#153 sinin2_1#153 sininb31#153 sininb41#153 sininb42#153 sininb51#153 ship_1#10
+blame him, | blame him. | blin62_1#22
+want help. | want help, | blin62_1#24
+you{E2}didn't I | you{E2}haven't I | blin62_1#39
+key card | keycard | blin62_1#39
+anymore trouble | any more trouble | blin62_1#40
+broken?' | broken? | blin64#16
+Enter command | Enter command" | blin63_1#4
+You can begin | you can begin | blin63_1#9
+Four Slot" | Four Slots" | blin63_1#13
+Coupon " | Coupon" | blin63_1#17 blin63_1#18 blin63_1#19
+on more materia | on more Materia | blin63_1#22
+some materia | some Materia | blin63_1#22
+of heart” | of heart.” | blue_2#132
+the register” | the register.” | blin2_i#8
+Mr. President” | Mr. President,” | blin70_4#6
+“It was | “it was | blin70_4#6
+excuse me sir | excuse me, sir | blin69_1#21 blin70_1#21 blin70_2#21 blin70_3#21 mds5_5#21 mtnvl2#21 mtnvl5#21 nvmkin1#21 roadend#21 sinin3#21 whitebg3#21
+go somewhere. | go somewhere? | blin69_1#22 blin70_1#22 blin70_2#22 blin70_3#22 mds5_5#22 mtnvl2#22 mtnvl5#22 nvmkin1#22 roadend#22 sinin3#22 whitebg3#22
+operation care | operation, care | blin70_1#23 blin70_2#23 blin70_3#23
+that girl, | that girl | blin70_3#30
+good bye | goodbye | blin69_1#113 blin70_2#113 blin70_3#113
+money making | money-making | blin69_1#35 blin70_1#35 mds5_5#35
+Did mama | Did Mama | blin69_1#156 blin70_1#156
+Materials from | materials from | blin62_2#2
+Nanaki. ” | Nanaki.” | bugin2#2
+a child you see | a child, you see | bugin2#3
+No Nanaki | No, Nanaki | bugin2#9
+But I'm | but I'm | bugin2#32
+new born chocobo's | newborn chocobos | bugin2#37
+teach you more, | teach you more | bugin2#37
+this perhaps{E2} | this, perhaps,_ | bugin1a#7
+“What did | What did | bugin1a#10
+that is{E2}must | that is must | bugin1a#16
+Shinra Materia, | Shinra Materia | bugin1a#52
+in the universe{E2}are | in the universe are | bugin1c#20
+to the Planet, | to the Planet | bugin1c#21
+Spirit energy | Spirit Energy | bugin1c#25
+forcefully extracted, | forcefully extracted | bugin1c#31
+Everyday Mako | Every day Mako | bugin1c#33
+Huge Materia… | “Huge Materia…” | bugin1b#23
+I know{E2}I know…what I mean is… | “I know, I know…what I mean is…” | bwhlin#36
+shot! ” | shot!” | cargoin#18
+mention it. | mention it.” | cargoin#27
+you…!" | you…!” | canon_2#44
+Let's go!" | Let's go!” | canon_2#82
+Enemy lure | Enemy Lure | coloin1#46 coloin1#47 coloin1#49 coloin1#59
+guy's eyes. | guy's eyes? | chrin_1b#74
+controlin' | controllin' | chorace#22 chorace2#22
+Of course,we'll | Of course, we'll | chorace2#53
+it's you're ways of living | it's your way of living. | chorace#31
+don't get paid | don't get paid. | chorace#31
+the way it is now | the way they are now | chorace#32
+listen to this. | listen to this? | chorace#39
+go on as we did. | go on as we did? | chorace#52
+We can get into | we can get into | clsin2_2#32
+We can get in to the | we can get into the | clsin2_2#33
+It makes you | it makes you | coloin1#9
+all your points | all your points. | coloin1#10
+exchange them? | exchange them?” | coloin1#15
+a formerly of | formerly of | colne_b1#112 colne_b3#112
+Life'“? | Life'?” | cos_btm#40
+for me{E2}right? | for me{E2}right?” | cos_btm#45
+Everyday{E2}he | Every day{E2}he | colne_4#31
+"I wonder what | “I wonder what | colne_4#52
+like I got a | like I got | colne_4#59
+nothings'{E3} | nothings'.” | colne_4#67
+here are replicas | here is a replica | cosin1#1
+five years ago | Five years ago | cos_btm2#8
+my Mother | my mother | cos_btm2#27
+and want to | and wants to | colne_6#30
+can not take | cannot take | cosmin7#8 datiao_1#249 datiao_2#249 datiao_3#249 datiao_4#249 datiao_5#249 datiao_6#249 datiao_7#249 datiao_8#249 tower5#249
+what will do now | what will we do now | colne_b3#204
+But{E2}we're | but we're | convil_2#11 convil_2#12
+It's not the end | “It's not the end | convil_2#12
+to set-up | to set up | convil_2#18
+work good against | work well against | convil_2#72
+balanced-attack | balanced attack | convil_2#83
+on their way | on its way | convil_2#84
+That moment when | that moment when | cosin1_1#4
+old wives tales | old wives' tales | cosin1_1#5
+Shindra | Shildra | cosin3#2
+like to stay? | like to stay?” | cosin3#2
+Shildra Inn'” | Shildra Inn'. | cosin3#3 cosin3#5 cosin3#4
+100 Gil a night{E2} | 100 Gil a night._ | cosin3#3
+stars whispers | stars' whispers | cosin3#9
+back to Shinra | back to Shinra. | cosin3#15
+'Cosmo Candle' | 'Cosmo Candle'. | cosin3#18
+“I wonder what's | I wonder what's | cosin3#20
+anymore Materia | any more Materia | convil_4#2 elm#18 elm_i#18 elm_wa#18 gninn#10 gnmk#10 gnmkf#10 gomin#10 gon_i#10 gon_wa1#10 gon_wa2#10 gongaga#10 gonjun1#10 gonjun2#10 goson#10 losin2#4 losinn#4 move_d#67 move_f#67 move_i#67 move_r#67 move_s#67 move_u#67 psdun_1#5 psdun_2#5 psdun_3#5 psdun_4#5 qa#5 qb#5 qc#5 qd#5 sango2#4 trnad_4#28
+Anyway{E2}are | anyway{E2}are | cosmin3#8
+mummble | mumble | cosmin3#10
+” | .” | convil_1#23 games#16
+Condor's egg | Condor's egg. | convil_1#56
+You're going after | “You're going after | crater_2#7
+Let's see | Let's see… | crcin_2#26
+Push | push | crcin_1#98 crcin_2#30
+up to 3 tickets | up to 3 tickets. | crcin_1#5
+But Chocobo's are | But Chocobos are | crcin_1#19
+Welcome | Welcome. | crcin_1#24
+I'm sorry | I'm sorry. | crcin_1#69
+It's little lonely | It's a little lonely | crcin_1#72
+to Slow Down | _to Slow Down | crcin_1#98
+“ You damn | “You damn | datiao_1#38 datiao_2#38 datiao_3#38 datiao_4#38 datiao_5#38 datiao_6#38 datiao_7#38 datiao_8#38 tower5#38
+ask for you to leave | ask you to leave | datiao_1#104 datiao_2#104 datiao_3#104 datiao_4#104 datiao_5#104 datiao_6#104 datiao_7#104 datiao_8#104 tower5#104
+do on next one | do on the next one | datiao_1#113 datiao_2#113 datiao_3#113 datiao_4#113 datiao_5#113 datiao_6#113 datiao_7#113 datiao_8#113 tower5#113
+since I felt pain… | since I felt pain…” | datiao_1#135 datiao_2#135 datiao_3#135 datiao_4#135 datiao_5#135 datiao_6#135 datiao_7#135 datiao_8#135
+a immature | an immature | datiao_3#145 datiao_4#145 datiao_5#145 datiao_6#145 datiao_7#145 datiao_8#145 tower5#145 datiao_1#145 datiao_2#145
+D,…Dad | D…Dad | datiao_1#164 datiao_2#164 datiao_3#164 datiao_4#164 datiao_5#164 datiao_6#164 datiao_7#164 datiao_8#164 tower5#164
+You too{E2}dad! | You too{E2}Dad! | datiao_3#193 datiao_4#193 datiao_5#193 datiao_6#193 datiao_7#193 datiao_8#193
+to show-off? | to show off? | datiao_1#206 datiao_2#206 datiao_3#206 datiao_4#206 datiao_5#206 datiao_6#206 datiao_7#206 datiao_8#206 tower5#206
+my strength now, | my strength now | datiao_1#208 datiao_2#208 datiao_3#208 datiao_4#208 datiao_5#208 datiao_6#208 datiao_7#208 datiao_8#208 tower5#208
+get if from | get it from | datiao_1#232 datiao_2#232 datiao_3#232 datiao_4#232 datiao_5#232 datiao_6#232 datiao_7#232 datiao_8#232 tower5#232
+You too{E2}dad… | You too{E2}Dad… | datiao_1#193 datiao_2#193
+want to … | want to… | datiao_2#216 tower5#216
+world renown resort | world-renowned resort | del2#7
+tail of mine{E2}moves | tail of mine moves | del2#17
+one word answers | one-word answers | del1#32 del12#32
+You're allowed | you're allowed | del1#37
+Ride the Shinra ship? | Ride the Shinra ship?” | del1#49 del12#49
+And I was | and I was | del1#50 del12#50
+tougher than it looks | tougher than it looks. | del1#50 del12#50
+for quite awhile | for quite a while | del1#55 del12#55
+to stowaway | to stow away | del1#58 del12#58 del1#59
+for awhile, | for a while, | del1#62
+and haven't heard | and I haven't heard | del1#62 del12#62
+save your game. | to save your game. | delinn#39
+You're the one, | You're the one | del12#7
+Only one more | only one more | del12#37
+birds wings | birds' wings | del12#39
+What'll we do? | What'll we do?” | del12#57
+wanna stowaway | wanna stow away | del12#59
+who're you?. | who're you? | del12#64
+Meteor strikes, | Meteor strikes. | del12#65
+over there{E2}Hojo? | over there Hojo? | del3#4
+Too bad. | too bad. | del3#14
+'Ancient'? ” | 'Ancient'?” | del3#38
+heh heh… | Heh heh… | del3#63
+It feels so great | It feels so great. | delmin1#2
+why's? | whys? | dyne#13
+for awhile… | for a while… | dyne#26
+far away place | faraway place | ealin_12#43
+upstairs asleep{E2} | upstairs asleep._ | ealin_1#80
+I can rest here. | I can rest here.” | ealin_2#16
+eliminate anyone, | eliminate anyone | elm#43 elm_i#43 elm_wa#43 elmin1_1#43 elmin1_2#43 elmin2_1#43 elmin2_2#43 elmin3_1#43 elmin3_2#43 elmin4_1#43 elmin4_2#43 elminn_1#43 elminn_2#43 elmtow#43
+secret weapons{E2}was | secret weapons was | elm#62 elm_i#62 elm_wa#62 elmin1_1#62 elmin1_2#62 elmin2_1#62 elmin2_2#62 elmin3_1#62 elmin3_2#62 elmin4_1#62 elmin4_2#62 elminn_1#62 elminn_2#62 elmpb#62 elmtow#62
+That'd be the end | that'd be the end | elm#63 elm_i#63 elm_wa#63 elmin1_1#63 elmin1_2#63 elmin2_2#63 elmin3_1#63 elmin3_2#63 elmin4_1#63 elmin4_2#63 elminn_1#63 elminn_2#63 elmpb#63 elmtow#63
+{FED9}” | {FED9}.” | elm#72 elm_i#72 elm_wa#72 elmin1_1#72 elmin1_2#72 elmin2_1#72 elmin2_2#72 elmin3_1#72 elmin3_2#72 elmin4_1#72 elmin4_2#72 elminn_1#72 elminn_2#72 elmpb#72 elmtow#72
+awhile back | a while back | elm#72 elm_i#72 elm_wa#72 elmin1_1#72 elmin1_2#72 elmin2_1#72 elmin2_2#72 elmin3_1#72 elmin3_2#72 elmin4_1#72 elmin4_2#72 elminn_1#72 elminn_2#72 elmpb#72 elmtow#72
+taking it's | taking its | elm#89 elm_i#89 elm_wa#89 elmin1_1#89 elmin1_2#89 elmin2_1#89 elmin2_2#89 elmin3_1#89 elmin3_2#89 elmin4_1#89 elmin4_2#89 elminn_1#89 elminn_2#89 elmpb#89 elmtow#89
+tail spin | tailspin | elm#95 elm_i#95 elm_wa#95 elmin1_1#95 elmin1_2#95 elmin2_1#95 elmin2_2#95 elmin3_1#95 elmin3_2#95 elmin4_1#95 elmin4_2#95 elminn_1#95 elminn_2#95 elmpb#95 elmtow#95
+One{E2}is to | One is to | elm#116 elm_i#116 elm_wa#116 elmin1_1#116 elmin1_2#116 elmin2_1#116 elmin2_2#116 elmin3_1#116 elmin3_2#116 elmin4_1#116 elmin4_2#116 elminn_1#116 elminn_2#116 elmpb#116 elmtow#116
+it's Underwater | It's Underwater | elm#220 elm_i#220 elm_wa#220 elmin1_1#220 elmin1_2#220 elmin2_1#220 elmin2_2#220 elmin3_1#220 elmin3_2#220 elmin4_1#220 elminn_1#220 elminn_2#220 elmpb#220 elmtow#220
+Stuck up | Stuck-up | eleout#97 junbin1#97 junbin12#97 junbin21#97 junbin22#97 junbin3#97 junbin4#97 junbin5#97 junin2#97 junone2#97 junone3#97 junone4#97 junone5#97 junone6#97 sandun_1#97 sandun_2#97 sango1#97
+ha !! | ha!! | eleout#140 mrkt3#32
+may have a word | may I have a word | eleout#146
+fire power | firepower | eleout#169 junbin1#169 junbin12#169 junbin21#169 junbin22#169 junbin3#169 junbin4#169 junbin5#169 junin2#169 junone2#169 junone3#169 junone4#169 junone5#169 junone6#169 sandun_1#169 sandun_2#169 sango1#169
+everyday | every day | elevtr1#53 junmin1#5
+life blood | lifeblood | elevtr1#54
+any of us easy. | any of us easily. | elm#189 elm_i#189 elm_wa#189
+stary my | start my | elm#210 elm_i#210 elm_wa#210
+it increases{E2} | it increases_ | frmin#10
+an Inn? | an Inn?” | frmin#14
+is that?” | is that? | frmin#21
+“Chocobo's | “A Chocobo's | frmin#33
+somethin'” | somethin'.” | fr_e#59 hekiga#59 loslake1#59 loslake3#59 md8_5#59 nvmkin23#59 sango3#59 slfrst_1#59 slfrst_2#59 white1#59 white2#59
+She said{E2}she | She said she | fr_e#92 hekiga#92 md8_5#92 nvmkin23#92 sango3#92 slfrst_1#92 slfrst_2#92 white1#92 white2#92
+That's why{E2}she | That's why she | fr_e#92 md8_5#92 nvmkin23#92 sango3#92 slfrst_1#92 slfrst_2#92 white1#92 white2#92 hekiga#92
+Chocobo's will | Chocobos will | frcyo#16
+Stables'” | Stables'.” | frcyo#39
+There doesn't seem | There don't seem | frcyo#105
+River-Chocobo | River Chocobo | frcyo#121
+Feed the | feed the | frcyo#122
+Mountain Chocobo“ | Mountain Chocobo” | frcyo#124
+River Chocobo“ | River Chocobo” | frcyo#124
+You'll get | you'll get | frcyo#124
+speech were kinda | speech was kinda | fship_23#20
+Congrats' on | Congrats on | fship_23#70
+from you” | from you.” | fship_23#100
+What a minute | Wait a minute | fship_25#3
+Wanna Go? | Wanna go? | fship_25#4
+the other's plan | the others' plan | fship_25#15
+optimistic ! | optimistic! | fship_25#21
+Geez | “Geez | fship_25#116
+I stuck in there | “I stuck in there | fship_25#117
+Thanks{E2} | “Thanks,_ | fship_25#118
+Ain't no one | “Ain't no one | fship_25#119
+So{E2}what's next. | “So, what's next? | fship_25#120
+This is our last | “This is our last | fship_25#121
+Let's do it. | “Let's do it. | fship_25#122
+all together” | all together.” | fship_25#136
+will I be an adult? | I will be an adult. | fship_25#162
+strange isn't it | strange, isn't it | fship_25#163
+living for | Living for | fship_25#168
+presents of | presents from | fship_25#170
+was cried | cried | fship_25#181
+What the hell's | “What the hell's | fship_25#207
+can not | cannot | gaiin_1#3
+Give into | Give in to | games#8
+bug me. | bug me.” | games#25
+games here{E4} | games here…” | games_1#29
+in relationships | in relationships. | games_2#13
+the Southeast | the Southeast. | games_2#19
+the North | the North. | games_2#20
+{E7}Directional button | {E7}[Directional button | games_2#25
+Caldron | Cauldron | games_2#41
+If I did | if I did | gaiafoot#3
+The Ghost | the Ghost | ghotin_1#1
+The Cetras | The Cetra | ghotin_4#12
+for a bit. | for a bit? | ghotin_2#19
+because of | Because of | gidun_3#4
+“ A certain | “A certain | gidun_1#2
+Are we | are we | gldst#10
+change gil” | change gil | gldst#28
+100 gils | 100 gil.” | gldst#28
+thanks | thanks. | gldst#33
+for awhile | for a while | gldst#42
+Ha ha ha…” | Ha ha ha… | gldinfo#7
+explosion. | explosion | gninn#68 gnmk#68 gnmkf#68 gomin#68 gon_i#68 gon_wa1#68 gongaga#68 gonjun1#68 gonjun2#68 goson#68
+Come on? | Come on! | gninn#102 gnmk#102 gnmkf#102 gomin#102 gon_i#102 gon_wa1#102 gon_wa2#102 gongaga#102 gonjun1#102 gonjun2#102 goson#102
+easy on them | easy on them, | gninn#114 gnmk#114 gnmkf#114 gomin#114 gon_i#114 gon_wa1#114 gon_wa2#114 gongaga#114 gonjun1#114 goson#114
+even the girls | not even the girls | gninn#114 gnmk#114 gnmkf#114 gomin#114 gon_i#114 gon_wa1#114 gon_wa2#114 gongaga#114 gonjun1#114 goson#114
+Like they knew | like they knew | gninn#121 gnmk#121 gnmkf#121 gomin#121 gon_i#121 gon_wa1#121 gon_wa2#121 gongaga#121 gonjun1#121 gonjun2#121 goson#121
+coming here. | coming here? | gninn#122 gnmk#122 gnmkf#122 gomin#122 gon_i#122 gon_wa1#122 gon_wa2#122 gongaga#122 gonjun1#122 gonjun2#122 goson#122
+The one's with | The ones with | gninn#142 gnmk#142 gnmkf#142 gomin#142 gon_i#142 gon_wa1#142 gon_wa2#142 gongaga#142 gonjun1#142 gonjun2#142 goson#142
+man{E3} | man.” | gninn#143 gnmk#143 gnmkf#143 gomin#143 gon_i#143 gon_wa1#143 gon_wa2#143 gongaga#143 gonjun1#143 gonjun2#143 goson#143
+…No I haven't | …No, I haven't | gninn#147 gnmk#147 gnmkf#147 gomin#147 gon_i#147 gon_wa1#147 gon_wa2#147 gongaga#147 gonjun1#147 gonjun2#147 goson#147
+the Weapon Development's | Weapon Development's | gninn#150 gnmkf#150 gomin#150 gon_i#150 gon_wa1#150 gon_wa2#150 gongaga#150 gonjun1#150 gonjun2#150 goson#150
+godammit | goddammit | gnmk#176 gnmkf#176 gomin#176 gon_i#176 gon_wa1#176 gon_wa2#176 gongaga#176 gonjun1#176 gonjun2#176 goson#176 gninn#176
+give him | Give him | gninn#185 gnmk#185 gnmkf#185 gomin#185 gon_i#185 gon_wa1#185 gon_wa2#185 gongaga#185 gonjun1#185 gonjun2#185 goson#185
+had the White | _had the White | hekiga#48
+greek | Greek | hekiga#66
+at | at_ | hekiga#85
+left us | _left us | hekiga#92
+20 Years | 20 years | holu_1#3
+check your route | check your route. | holu_2#5
+a hot springs | a hot spring | hyou1#55 hyou11#55 hyou12#55 hyou13_1#55 hyou13_2#55 hyou2#55 hyou3#55 hyou4#55 hyou5_1#55 hyou5_2#55 hyou5_3#55 hyou5_4#55 hyou6#55 hyou7#55 hyou8_1#55 hyou8_2#55 hyou9#55 hyoumap#55 icedun_1#55 icedun_2#55
+“Received | Received | hyou1#66 hyou10#66 hyou11#66 hyou12#66 hyou13_1#66 hyou13_2#66 hyou2#66 hyou3#66 hyou4#66 hyou5_1#66 hyou5_2#66 hyou5_3#66 hyou5_4#66 hyou6#66 hyou7#66 hyou8_1#66 hyou8_2#66 hyou9#66 hyoumap#66 icedun_1#66 icedun_2#66 move_d#66 move_f#66 move_i#66 move_r#66 move_s#66 move_u#66
+Use | Use_ | hyou5_3#48
+to see it | _to see it | hyou10#48
+hee. Welcome | hee. Welcome. | itown1b#7
+Mimmet | Mimett | itown1b#15 itown1b#16 itown_i#14 itown_m#9 itown_m#14 itown_w#55 itown_w#60 itown_w#56 itown_i#15 itown_m#10 itown_m#15 itown_w#61
+peewee | peewee. | itown1b#17
+anymore | any more | itown1b#29 itown_i#28 itown_m#28 itown_w#74
+us the truth | us the truth. | itown12#5
+about him | about him, | itown12#20
+He'll pull | he'll pull | itown12#20
+any day! | _any day!” | ithos#38
+hee hee | Hee hee | itown_i#13 itown_m#13 itown_w#59
+too much Materia | too much Materia, | itown_i#28 itown_m#28 itown_w#74
+lost didn't | lost, didn't | itown1a#7
+inside and | inside and… | itown1a#35
+woudda | woulda | itown2#4
+Mr.Coates | Mr. Coates | jailin4#1 jailin4#2 jailin4#3 jailin4#4 jailin4#5 jailin4#6 jailin4#7 jailin4#9 jailin4#12 jailin4#13 jailin4#14 jailin4#15 jailin4#16 jailin4#18 jailin4#20 jailin4#21 jailin4#22 jailin4#23 jailin4#25 jailin4#26 jailin4#35 jailin4#36 jailin4#38 jailin4#40 jailin4#41 jailin4#44
+with the boss | from the boss | jail2#9
+you the truth. | you the truth.” | jail2#23
+name's Dio. | name's Dio.” | jet#22
+Speed square | Speed Square | jet#37
+enough GP | enough GP. | jetin1#5
+Received | received | jetin1#19 jetin1#20 jetin1#21 jetin1#22
+Materia!" | Materia"! | jtemplb#8 jtemplc#8
+heh …this | heh…this | jtemplc#5
+tell me{E2} | Tell me,_ | jtemplc#38
+when.? | when? | jtemplc#59
+reminds me | reminds me. | jumin#17
+5 Years | 5 years | jumin#21
+Everyday there's | Every day there's | jundoc1b#1
+'hazing?' | 'hazing'? | junmin1#3
+My future | my future | junmin1#4
+Black-caped | black-caped | junonl2#2
+be on the | be in the | junmin3#7
+embarassing | embarrassing | junmin5#1
+busy{E2}is | busy is | junin1#12
+Sephiroth's dead | before Sephiroth's dead | junin1#15
+as our special | our special | junin1a#65
+let's you | lets you | junpb_2#28
+here goes the | here are the | junpb_2#29
+subject,… | subject… | junpb_2#29
+That's why{E2}the | That's why the | junpb_2#32
+each limit techniques | each limit technique | junpb_2#35
+is different{E2}that's | are different{E2}that's | junpb_2#35
+It's you're fault | It's your fault | junonr1#4
+"Ether" | "Ether"! | junonr4#21
+from here{E4} | from here…” | kuro_7#11
+I'm so exited | I'm so excited | kuro_12#13
+the same 'ol me | the same ol' me. | kuro_12#13
+Black Materia | Black Materia. | kuro_8#41
+Then{E2}we got trouble{E3} | “Then, we got trouble.” | kuro_82#25
+Good bye{E2}then | Goodbye{E2}then | kuro_9#54
+And that of the Planet… | And that of the Planet…” | lastmap#37
+W-magic | W-Magic | las0_6#13 las0_7#13 las0_8#13 mogu_1#13
+hard everyday | hard every day | las0_6#89 las0_7#89 las0_8#89 las2_1#89 las2_2#89 las2_3#89 las2_4#89
+He still can't | he still can't | las0_6#89 las0_7#89 las0_8#89 las2_1#89 las2_2#89 las2_3#89 las2_4#89
+are going good with | are going well with | las0_6#106 las0_7#106 las0_8#106 las2_1#106 las2_2#106 las2_3#106 las2_4#106
+the planet | the Planet | las4_4#0
+die on me | die on me. | las0_8#61
+beyond here?' | beyond here? | las4_0#2
+MegaAll | Mega All | las4_0#32 las3_3#4
+W Magic | W-Magic | las4_0#46
+and feeding | _and feeding | las0_7#90
+anywhere to rest. | anywhere to rest? | losin1#79 losin2#79 losin3#79 losinn#79 lost1#79 lost2#79 lost3#79
+"But I am | “But I am | losin1#107 losin2#107 losin3#107 losinn#107 lost1#107 lost2#107 lost3#107
+Why you're blowing | Why're you blowing | loslake1#12 loslake3#12 md8_5#12
+She said{E2}she was | She said she was | loslake1#92 loslake3#92
+That's why{E2}she had | That's why she had | loslake1#92 loslake3#92
+your stories{E2} | your stories_ | loslake2#70
+That's …kinda | That's…kinda | loslake2#111
+former Turks{E2} | former Turk,_ | loslake2#136
+even have a clue, | even have a clue | losin2#24 losinn#24
+heh{E2}there's | Heh{E2}there's | losin2#27
+a little but, | a little, but | mds7_w2#25
+partial list | partial list, | mds7_w2#42
+strong{E2}too ! | strong{E2}too! | mds7_w2#52
+And other things | and other things | mds7st33#28
+…Interesting | …Interesting. | mds5_5#135
+gun fire | gunfire | mds7plr1#5
+warm hearted | warm-hearted | mds7_w1#6
+chinsey | chintzy | mds7_w1#12
+“uh{E2} | “Uh,_ | mds7st3#7
+a long vacation. | a long vacation? | mds7st3#11
+I don't know… | I don't know…” | mds7st3#11
+station everyday | station every day | mds7st3#21
+wheez | wheeze | mds7st3#42
+was a lot of painful | were a lot of painful | mds7st3#45
+this station, | this station | mds7st3#50
+(keep it down | (Keep it down | mds7pb_1#58
+Good Luck. | Good luck. | mds7pb_1#62
+rolly-polly | roly-poly | mds7pb_1#75
+Where? | Where?” | mds7pb_1#82
+you now what | you know what | mds7pb_1#107
+happen everyday | happen every day | mds7_im#2
+Forget it. | Forget it.” | mds7_im#4
+Oh Man! | Oh man! | mds7#52
+gun powder | gunpowder | mds7#58
+me everyday | me every day | mds7#66
+like an angel | is like an angel | mds7#68
+Goin' faraway | Goin' far away | mds7#69
+Not everyday ya | Not every day ya | md1_1#31
+"Sephiroth…?" | “Sephiroth…?” | mds6_1#7
+Tell me about sector 5 | Tell me about Sector 5 | mds5_2#3
+Tell me about sector 6 | Tell me about Sector 6 | mds5_2#3
+the sector 7 | the Sector 7 | mds5_2#12
+for sometime now | for some time now | mds5_1#14
+on anymore Materia | on any more Materia | midgal#0 nivgate4#0 sinin1_2#0 sinin2_2#0 sininb32#0 sininb34#0 sininb35#0 sininb36#0 sininb52#0 yufy1#21
+you outta at least | you oughta at least | min71#9
+really outta go | really oughta go | min71#12
+When he was | when he was | min71#13
+our plans fizzled. | our plans fizzled.” | min51_1#7
+piece of mind | peace of mind | min51_1#11
+Turtle Paradise News | Turtle's Paradise News | min51_2#14
+So{E2}you want | so{E2}you want | mkt_mens#29
+squats”. | squats.” | mkt_mens#31
+“Sorry | “Sorry. | mkt_mens#34
+“Hey{E2}Bro | “Hey{E2}Bro. | mkt_mens#46
+“Big Bro | “Big Bro, | mkt_mens#50
+I'm so mad | I'm so mad, | mkt_mens#50
+so so. | so-so. | mkt_mens#57
+How's it? | How is it? | mkt_mens#59
+“Hah{E2}Just | “Hah{E2}just | move_d#63 move_f#63 move_i#63 move_r#63 move_s#63 move_u#63
+hard everyday, | hard every day, | mogu_1#89
+he'll continue be | he'll continue to be | mogu_1#96
+to your level.” | to your level. | mrkt3#26
+it's a barrack | it's a barracks | mrkt3#30
+a 2000 year old | a 2000-year-old | mtnvl6#92 mtnvl6b#92 nvdun1#92 nvdun2#92 nvdun3#92 nvdun31#92 nvdun4#92 nvmkin21#92 nvmkin22#92 nvmkin31#92 nvmkin32#92 sinin1_1#92 sinin2_1#92 sininb31#92 sininb41#92 sininb42#92 sininb51#92
+that organism{E2}Jenova | that organism Jenova | mtnvl6#93 mtnvl6b#93 nvdun1#93 nvdun2#93 nvdun3#93 nvdun31#93 nvdun4#93 nvmkin21#93 nvmkin22#93 nvmkin31#93 nvmkin32#93 sinin1_1#93 sinin2_1#93 sininb31#93 sininb41#93 sininb42#93 sininb51#93
+1 approved for use… | 1 approved… | mtnvl6#95 mtnvl6b#95 nvdun1#95 nvdun2#95 nvdun3#95 nvdun31#95 nvdun4#95 nvmkin21#95 nvmkin22#95 nvmkin31#95 nvmkin32#95 sinin1_1#95 sinin2_1#95 sininb31#95 sininb41#95 sininb42#95 sininb51#95
+and not once{E2}did | and not once did | mtnvl6#101 mtnvl6b#101 nvdun1#101 nvdun2#101 nvdun3#101 nvdun31#101 nvdun4#101 nvmkin21#101 nvmkin22#101 nvmkin31#101 nvmkin32#101 sinin1_1#101 sinin2_1#101 sininb31#101 sininb41#101 sininb42#101 sininb51#101
+was a itinerant | was an itinerant | mtnvl6#106 mtnvl6b#106 nvdun1#106 nvdun2#106 nvdun3#106 nvdun31#106 nvdun4#106 nvmkin21#106 nvmkin22#106 nvmkin31#106 nvmkin32#106 sinin1_1#106 sinin2_1#106 sininb31#106 sininb41#106 sininb42#106
+a 2000 year-old | a 2000-year-old | mtnvl6#116 mtnvl6b#116 nvdun1#116 nvdun2#116 nvdun3#116 nvdun31#116 nvdun4#116 nvmkin21#116 nvmkin22#116 nvmkin31#116 nvmkin32#116 sinin1_1#116 sinin2_1#116 sininb31#116 sininb41#116 sininb42#116 sininb51#116
+These worthless ones, | These worthless ones | mtnvl6#133 mtnvl6b#133 nvdun1#133 nvdun2#133 nvdun3#133 nvdun31#133 nvdun4#133 nvmkin21#133 nvmkin22#133 nvmkin31#133 nvmkin32#133 sinin1_1#133 sinin2_1#133 sininb31#133 sininb41#133 sininb42#133 sininb51#133
+I don't how | I don't know how | mtnvl3#138 mtnvl4#138 rckt3#138 rckt32#138 sea#138 sky#138 whitein#138
+Isn't is too | Isn't it too | ncorel#46
+' 1' | '1' | ncorel2#1
+' 0' | '0' | ncorel2#1
+The train's crashing in | “The train's crashing in! | ncorel2#4
+coming to …? | coming to…? | ncorel2#6
+the Golden Saucer | the Gold Saucer | ncorel2#7
+Underwater reactor | Underwater Reactor | ncorel2#13 ncorel2#29 ncorel2#32
+guys fighting' | guys fightin' | ncorel3#4
+to us its home | to us it's home | ncorel3#5
+and move to | and move to the | ncoin1#3
+hold anymore. | hold any more. | ncoin2#9
+number'12' | number '12' | niv_w#15
+Received"Elixir" | Received "Elixir" | niv_w#16
+shop everyday? | shop every day? | niv_ti2#17
+the 'CLONES 'seem | the 'CLONES' seem | niv_ti2#42
+{EC}” | {EC}.” | niv_ti3#15
+Five Years ago | Five years ago | nivgate2#35
+affect me{E3} | affect me.” | nivl_b2#16
+for the Mt. Nibel | for Mt. Nibel | nivl_b2#50
+!!"” | !!” | nivl_b2#63
+of nobodys. | of nobodies. | nivl#24
+really{E2}somethin' | really somethin' | nivinn_1#4
+Will we be | “Will we be | nivinn_1#21
+of Mako{E2}than you | of Mako than you | nvdun4#48
+gave your orders | gave you orders | psdun_1#33 psdun_2#33 psdun_3#33 psdun_4#33
+Everyday{E2}it | Every day{E2}it | rcktin1#24 rcktin2#24 rcktin3#24 rcktin4#24 rcktin5#24 rcktin6#24 rcktin7#24 rcktin8#24
+"Shera{E2}bein | “Shera{E2}bein | rcktin1#31 rcktin2#31 rcktin3#31 rcktin4#31 rcktin5#31 rcktin6#31 rcktin7#31 rcktin8#31
+We must start | we must start | rcktin1#49 rcktin2#49 rcktin3#49 rcktin4#49 rcktin5#49 rcktin6#49 rcktin7#49 rcktin8#49
+No.26 | No. 26 | rcktin1#151 rcktin2#151 rcktin3#151 rcktin4#151 rcktin5#151 rcktin6#151 rcktin7#151 rcktin8#151
+Everytime it | Every time it | rcktin2#160 rcktin3#160 rcktin5#160 rcktin6#160 rcktin7#160 rcktin8#160 rcktin1#160 rcktin4#160
+[OR] | or | rcktin2#160 rcktin3#160 rcktin5#160 rcktin6#160 rcktin7#160 rcktin8#160
+. | .” | rcktin2#160 rcktin3#160 rcktin5#160 rcktin6#160 rcktin7#160 rcktin8#160 rcktin1#160 rcktin4#160
+alone..! | alone…! | rcktin1#207 rcktin2#207 rcktin3#207 rcktin4#207 rcktin5#207 rcktin6#207 rcktin7#207 rcktin8#207
+take a 100 years | take 100 years | rcktin1#92 rcktin2#92 rcktin3#92 rcktin4#92 rcktin6#92 rcktin7#92 rcktin8#92
+anywhere!" | anywhere! | rckt#68 rckt2#68 rcktbas1#68 rcktbas2#68 rkt_i#68 rkt_w#68 rktinn1#68 rktinn2#68 rktmin1#68 rktmin2#68 rktsid#68
+everytime you | every time you | rckt#98 rckt2#98 rcktbas1#98 rcktbas2#98 rkt_i#98 rkt_w#98 rktinn1#98 rktinn2#98 rktmin1#98 rktmin2#98 rktsid#98
+old times sake | old times' sake | rckt#120 rckt2#120 rcktbas1#120 rcktbas2#120 rkt_i#120 rkt_w#120 rktinn1#120 rktinn2#120 rktmin1#120 rktmin2#120 rktsid#120
+Sorry{E2}'bout | Sorry 'bout | rckt#125 rckt2#125 rcktbas1#125 rcktbas2#125 rkt_i#125 rkt_w#125 rktinn1#125 rktinn2#125 rktmin1#125 rktmin2#125 rktsid#125
+Unless it's | unless it's | sango2#87
+But I am | “But I am | sango2#107
+Seto{E2}continued | Seto continued | seto1#7
+he{E2}alone risked | he alone risked | seto1#9
+{EA}? | {EA}?” | ship_1#2
+feelin'! | feelin'? | ship_1#7
+it!“ | it!” | ship_1#11
+Anyway you | Any way you | ship_1#16
+run down | rundown | shpin_3#41
+differ depending | depending | sinin1_2#62 sinin2_2#62
+Heh{E2}heh{E2}heh | Heh{E2}heh{E2}heh. | snmayor#59
+understand don't | understand, don't | snmayor#64 snmayor#71
+Ha{E2}ha{E2}ha | Ha{E2}ha{E2}ha. | snmayor#70
+gil {E2} | gil,_ | sninn_1#2
+wait! | wait!” | snow#5
+grade{E2}past | grade past | snow#25
+VERMIN{E2}for | VERMIN for | southmk1#17
+Hurry! | , hurry! | southmk1#43
+seat{E4} | seat… | subin_1b#16
+Looks likes | Looks like | subin_1b#21
+No. 2” | No. 2.” | subin_1b#61
+Expected time arrival | Expected time of arrival | tin_3#1
+sector 7 | Sector 7 | tin_2#1
+pretty harsh. | pretty harsh, | tin_1#30
+sumthin' ? | sumthin'? | tin_1#49
+fake ID's | fake IDs | tin_1#70
+don't know even why | don't even know why | tin_1#82
+pagoda,but | pagoda, but | tower5#153
+“You turned | “you turned | tower5#193
+bore him, | bore him | trnad_52#16
+old wives tale | old wives' tale | trnad_51#5
+Just as Sephiroth | just as Sephiroth | trnad_51#54
+sickness, | sickness. | trackin2#15
+The war was | the war was | trackin2#25
+hey,! | hey! | trnad_4#12
+Mr.Dolphin | Mr. Dolphin | ujunon2#18 ujunon2#21
+Breath deeply | Breathe deeply | ujunon4#21
+These guy's | These guys | utmin2#4
+Turtle Paradise | Turtle's Paradise | utapb#0
+she is must still | she must still | uutai1#32
+Flyer's will | Flyers will | uutai1#34
+_to jump” | _to jump.” | wcrimb_1#5
+I see, | I see. | woa_3#1
+my hand on her | my hands on her | yougan#77 yougan3#77
+like that everyday | like that every day | yougan2#26
+another around | another round | yougan2#42
+MP Absorption | MP Absorb | yufy1#22
+could recall up | could call up | zmind3#6
+Mercenaries. | Mercenaries, | ztruck#39 ztruck#40
+In a place | in a place | zz3#38
+What I was | what I was | zz3#39
+think his name | Think his name | zz2#12
+Destruction Magic | Destruction Magic. | zz2#13
+Buggy's can | Buggies can | world#57
+Memmet | Mimett | coloin1#45 coloin1#47 coloin1#57
+Regan | Reagan | coloin1#49 coloin1#68
+Gizzard | Gysahl | frcyo#76 frcyo#59
+Karaka | Krakka | frcyo#76
+Pasana | Pahsana | frcyo#76
+Kurie | Curiel | frcyo#76
+Memit | Mimett | frcyo#76
+Pipio | Pepio | frcyo#86
+Ruchin | Luchile | frcyo#86
+Param | Pram | frcyo#86
+Porofu | Porov | frcyo#86
+"I'll make | “I'll make | tin_4#17
+next time{E3} | next time.” | tin_4#17
+"I'll head | “I'll head | tin_4#17
+Paradise“! | Paradise”! | utapb#38
+time!“ | time!” | yougan2#33
+hurry!” | hurry! | yougan2#59
+“How can I | How can I | zz3#44
+Great! I know | “Great! I know | zz3#45
+…{E7}“{ED} | …{E7}{E1}{ED} | eleout#44 junbin1#44 junbin12#44 junbin21#44 junbin22#44 junbin3#44 junbin4#44 junbin5#44 junin2#44 junone2#44 junone3#44 junone4#44 junone5#44 junone6#44 sandun_1#44 sandun_2#44 sango1#44 fr_e#148 hekiga#148 md8_5#148 nvmkin23#148 sango3#148 slfrst_1#148 slfrst_2#148 white1#148 white2#148 loslake1#148 loslake3#148
+…{E7}“{EA} | …{E7}{E1}{EA} | jtemplc#39 jtemplc#41 lastmap#13 las4_0#16
+!{E7}“{EA} | !{E7}{E1}{EA} | kuro_8#42 psdun_1#9 psdun_2#9 psdun_3#9 psdun_4#9
+ASSIST]{FED9}, | ASSIST]{FED9}. | mds5_5#134 mtnvl2#134 roadend#134 sinin3#134 whitebg3#134 mtnvl5#134
+Lifestream… | Lifestream…” | ujunon1#16
+?“ | ?” | zz1#2
+'Carob Nuts'? | 'Carob Nuts'?” | zz3#35
+.“ | .” | zz2#5
+words{E2} | words | nivl_b2#43
+words{E2} | words_ | nivl_b22#43
+from battle menu {E7}{E1}by pushing the Directional button to the right | from the battle{E7}{E1}menu by pushing the Directional button{E7}{E1}to the right | junpb_2#7
+We have to hurry that much | We don't have to hurry so much | ncorel#50
+and stronger the monsters will become | and the stronger the monsters become | coloin1#30
+though rocket's gone | with the rocket gone | rckt#104 rckt2#104 rcktbas1#104 rcktbas2#104 rkt_i#104 rkt_w#104 rktinn1#104 rktinn2#104 rktmin1#104 rktmin2#104 rktsid#104
+seem be{E7}{E1}her | seem to{E7}{E1}be her | yougan2#22
+tryin'to | tryin' to | world#60

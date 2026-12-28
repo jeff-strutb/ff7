@@ -1,4 +1,4 @@
-/* uncensor.c: what the PC release censored or lost in its fields' files, put back: native/tools/uncensor.py. */
+/* uncensor.c: the two English scripts, and what else the PC release lost in its fields' files: native/tools/uncensor.py. */
 #include <stdlib.h>
 #include "tables.h"
 
@@ -37,12 +37,58 @@ static Texts usa_texts(Fc *fc, Disc *usa, const char *field)
     return texts_of(fc, s, fc_u16(fc, s, 4));
 }
 
-/* the new texts of a field: .p NULL for one that stays. Returns whether there are any */
-static int changed(Fc *fc, const char *field, Texts was, Disc *usa, Bytes *now)
+/* ---- the script "English": the corrected messages without what was put back ---- */
+
+enum { WORLD = 0xFFFF, ROOM = 1 << 18 };                /* the game has room for no more (native/platform/text/language.cpp) */
+typedef struct Plain { unsigned field, message; Bytes text; } Plain;
+struct English { Plain *m; int n; uint8_t *room; size_t used; };
+
+English *fc_english(Fc *fc)
 {
-    int any = 0;
-    for (int r = 0; r < kUncensoredCount; r++) {
-        const Uncensored *u = &kUncensored[r];
+    English *e = fc_new(fc, sizeof *e);
+    e->m = fc_new(fc, (size_t)kUncensoredCount * sizeof *e->m);
+    e->room = fc_new(fc, ROOM);                         /* (what a field needed is freed after it) */
+    return e;
+}
+
+static void keep(Fc *fc, English *e, unsigned field, int message, Bytes text)
+{
+    if (e->used + text.n + 1 > ROOM)
+        fc_die(fc, "the script has too much text");
+    memcpy(e->room + e->used, text.p, text.n);
+    e->room[e->used + text.n] = 0xFF;
+    e->m[e->n++] = (Plain){ field, (unsigned)message, bytes(e->room + e->used, text.n + 1) };
+    e->used += text.n + 1;
+}
+
+static int by_message(const void *a, const void *b)
+{
+    const Plain *x = a, *y = b;
+    return x->field != y->field ? (x->field > y->field) - (x->field < y->field) : (x->message > y->message) - (x->message < y->message);
+}
+
+Bytes fc_english_file(Fc *fc, English *e)
+{
+    Pool *texts = fc_pool(fc, 8 + 8 * (uint32_t)e->n);
+    Grow g = { fc };
+    qsort(e->m, (size_t)e->n, sizeof *e->m, by_message);
+    put(&g, "ENG1", 4);
+    put32(&g, (uint32_t)e->n);
+    for (int i = 0; i < e->n; i++) {
+        put16(&g, e->m[i].field);
+        put16(&g, e->m[i].message);
+        put32(&g, fc_pooled(texts, e->m[i].text));
+    }
+    put_bytes(&g, grown(&texts->body));
+    if (g.n > ROOM)
+        fc_die(fc, "the script has too much text");
+    return grown(&g);
+}
+
+/* one list's changes to the texts of a field; now[]: .p NULL for one that is still as it was */
+static void change(Fc *fc, const char *field, Texts was, Disc *usa, const Changed *list, int count, Bytes *now)
+{
+    for (const Changed *u = list; u < list + count; u++) {
         Bytes t;
         Grow g = { fc };
         size_t at = 0;
@@ -50,7 +96,6 @@ static int changed(Fc *fc, const char *field, Texts was, Disc *usa, Bytes *now)
             continue;
         if (u->message >= was.n)
             fc_die(fc, "%s has no message %d", field, u->message);
-        any = 1;
         if (!u->was.n) {
             Texts other = usa_texts(fc, usa, field);
             if (u->message >= other.n)
@@ -72,7 +117,22 @@ static int changed(Fc *fc, const char *field, Texts was, Disc *usa, Bytes *now)
         put(&g, t.p + at, t.n - at);
         now[u->message] = grown(&g);
     }
-    return any;
+}
+
+/* the new texts of a field, .p NULL for one that stays; e gets those that "English" says otherwise */
+static Bytes *changed(Fc *fc, const char *field, unsigned number, Texts was, Disc *usa, English *e)
+{
+    size_t size = (size_t)was.n * sizeof(Bytes);
+    Bytes *now = fc_new(fc, size + sizeof *now), *plain = fc_new(fc, size + sizeof *plain);
+    change(fc, field, was, usa, kCorrected, kCorrectedCount, now);
+    memcpy(plain, now, size);
+    change(fc, field, was, usa, kUncensored, kUncensoredCount, now);
+    for (int i = 0; i < was.n; i++) {
+        Bytes t = plain[i].p ? plain[i] : was.text[i];
+        if (now[i].p && !fc_same(now[i], t))
+            keep(fc, e, number, i, t);
+    }
+    return now;
 }
 
 /* a field's script section with some messages changed */
@@ -308,17 +368,49 @@ static int listed(const char *const *list, int n, const char *name)
     return 0;
 }
 
-/* a field's file as it will be; .p NULL when nothing in it changes */
-static Bytes one_field(Fc *fc, const char *name, Bytes packed, Disc *usa)
+static int in_list(const Changed *list, int n, const char *field)
 {
-    int dark = listed(kDarkFields, kDarkFieldsCount, name), vincent = listed(kVincentFields, kVincentFieldsCount, name), words = 0;
-    Bytes d, s, now, *text;
+    while (n--)
+        if (!strcmp(list[n].field, field))
+            return 1;
+    return 0;
+}
+
+static void all_there(Fc *fc, const Changed *list, int count, const Entry *e, size_t n)
+{
+    for (int u = 0; u < count; u++) {
+        size_t i;
+        for (i = 0; i < n && strcmp(e[i].name, list[u].field); i++)
+            ;
+        if (i == n && strcmp(list[u].field, "world"))
+            fc_die(fc, "there is no field %s", list[u].field);
+    }
+}
+
+/* a field's number in the game: its place in the list "maplist"; WORLD: none, as the archive has other files too */
+static unsigned field_number(Fc *fc, Bytes maps, const char *name)
+{
+    for (unsigned i = 0, n = fc_u16(fc, maps, 0); i < n; i++) {
+        Bytes m = fc_part(fc, maps, 2 + 32 * (size_t)i, 32);
+        size_t k = 0;
+        while (k < 32 && m.p[k] && (m.p[k] >= 'A' && m.p[k] <= 'Z' ? m.p[k] + 32 : m.p[k]) == (uint8_t)name[k])
+            k++;
+        if (k < 32 && !m.p[k] && !name[k])
+            return i;
+    }
+    return WORLD;
+}
+
+/* a field's file as it will be; .p NULL when nothing in it changes */
+static Bytes one_field(Fc *fc, const char *name, unsigned number, Bytes packed, Disc *usa, English *e)
+{
+    int dark = listed(kDarkFields, kDarkFieldsCount, name), vincent = listed(kVincentFields, kVincentFieldsCount, name);
+    int words = in_list(kCorrected, kCorrectedCount, name) || in_list(kUncensored, kUncensoredCount, name);
+    Bytes d, s, now;
     Texts was;
     size_t at, n;
     long move;
     Grow g = { fc };
-    for (int i = 0; i < kUncensoredCount && !words; i++)
-        words = !strcmp(kUncensored[i].field, name);
     if (!dark && !vincent && !words)
         return (Bytes){ 0 };
     d = fc_lzs_file(fc, packed);
@@ -332,9 +424,7 @@ static Bytes one_field(Fc *fc, const char *name, Bytes packed, Disc *usa)
     n = fc_u32(fc, d, at);
     s = fc_part(fc, d, at + 4, n);
     was = texts_of(fc, s, fc_u16(fc, s, 4));
-    text = fc_new(fc, ((size_t)was.n + 1) * sizeof *text);
-    changed(fc, name, was, usa, text);
-    now = with_texts(fc, s, text);
+    now = with_texts(fc, s, changed(fc, name, number, was, usa, e));
     move = (long)now.n - (long)n;
     put(&g, d.p, at);
     for (size_t i = 1; i < 9; i++)                      /* the sections behind it move */
@@ -345,11 +435,12 @@ static Bytes one_field(Fc *fc, const char *name, Bytes packed, Disc *usa)
     return fc_lzs_pack(fc, grown(&g));
 }
 
-Bytes fc_uncensor_fields(Fc *fc, Bytes b, Disc *usa)
+Bytes fc_uncensor_fields(Fc *fc, Bytes b, Disc *usa, English *english)
 {
     size_t n = fc_u32(fc, b, 12), at = 0;
     Entry *e = fc_new(fc, n * sizeof *e);
     Grow out = { fc };
+    Bytes maps = { 0 };
     out.cap = b.n + (8 << 20);
     out.p = fc_new(fc, out.cap);
     for (size_t i = 0; i < n; i++) {
@@ -362,20 +453,18 @@ Bytes fc_uncensor_fields(Fc *fc, Bytes b, Disc *usa)
         e[i].at = fc_u32(fc, b, head + 20);
     }
     qsort(e, n, sizeof *e, by_place);
-    for (int u = 0; u < kUncensoredCount; u++) {
-        size_t i;
-        for (i = 0; i < n && strcmp(e[i].name, kUncensored[u].field); i++)
-            ;
-        if (i == n && strcmp(kUncensored[u].field, "world"))
-            fc_die(fc, "there is no field %s", kUncensored[u].field);
-    }
+    all_there(fc, kCorrected, kCorrectedCount, e, n);
+    all_there(fc, kUncensored, kUncensoredCount, e, n);
+    for (size_t i = 0; i < n; i++)
+        if (!strcmp(e[i].name, "maplist"))
+            maps = fc_part(fc, b, e[i].at + 24, fc_u32(fc, b, e[i].at + 20));
     for (size_t i = 0; i < n; i++) {
         size_t o = e[i].at, size = fc_u32(fc, b, o + 20);
         Bytes data = fc_part(fc, b, o + 24, size), now;
         int mark = fc_mark(fc);
         if (o < at)
             fc_die(fc, "the archive of the fields is not as expected");
-        now = one_field(fc, e[i].name, data, usa);
+        now = one_field(fc, e[i].name, field_number(fc, maps, e[i].name), data, usa, english);
         if (now.p) {
             put(&out, b.p + at, o - at);
             fc_set32(out.p + e[i].head, (uint32_t)out.n);
@@ -395,14 +484,14 @@ Bytes fc_uncensor_fields(Fc *fc, Bytes b, Disc *usa)
     return grown(&out);
 }
 
-/* the world map's messages: one file of the archive, whose place in it stays */
-Bytes fc_uncensor_world(Fc *fc, Bytes b)
+/* the world map's messages: one file of the archive, which stays as long as it is */
+Bytes fc_uncensor_world(Fc *fc, Bytes b, English *e)
 {
     uint8_t *d = fc_new(fc, b.n);
     Bytes world = bytes(d, b.n);
     memcpy(d, b.p, b.n);
     for (size_t i = 0, n = fc_u32(fc, world, 12); i < n; i++) {
-        size_t head = 16 + 27 * i, o, size;
+        size_t head = 16 + 27 * i, o, size, free = 0;
         Bytes m, *now;
         Texts was;
         if (strcmp((const char *)fc_part(fc, world, head, 20).p, "mes"))
@@ -411,10 +500,13 @@ Bytes fc_uncensor_world(Fc *fc, Bytes b)
         size = fc_u32(fc, world, o + 20);
         m = fc_part(fc, b, o + 24, size);
         was = texts_of(fc, m, 0);
-        now = fc_new(fc, ((size_t)was.n + 1) * sizeof *now);
-        changed(fc, "world", was, NULL, now);
+        now = changed(fc, "world", WORLD, was, NULL, e);
         for (int k = 0; k < was.n; k++) {
-            size_t at = fc_u16(fc, m, 2 + 2 * (size_t)k), next = size;
+            size_t end = fc_u16(fc, m, 2 + 2 * (size_t)k) + was.text[k].n + 1;
+            free = end > free ? end : free;
+        }
+        for (int k = 0; k < was.n; k++) {
+            size_t at = fc_u16(fc, m, 2 + 2 * (size_t)k), next = free;
             if (!now[k].p)
                 continue;
             for (int j = 0; j < was.n; j++) {
@@ -422,8 +514,13 @@ Bytes fc_uncensor_world(Fc *fc, Bytes b)
                 if (a > at && a < next)
                     next = a;
             }
-            if (now[k].n + 1 > next - at)               /* a message may not grow past the next */
-                fc_die(fc, "message %d of the world map is too long", k);
+            if (now[k].n + 1 > next - at) {             /* it would grow past the next: behind the last there is room */
+                at = free;
+                free += now[k].n + 1;
+                if (free > size)
+                    fc_die(fc, "message %d of the world map has no room", k);
+                fc_set16(d + o + 24 + 2 + 2 * k, (unsigned)at);
+            }
             memcpy(d + o + 24 + at, now[k].p, now[k].n);
             d[o + 24 + at + now[k].n] = 0xFF;
         }

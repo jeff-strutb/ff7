@@ -25,7 +25,7 @@
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
 #            and, for the Japanese texts, one of Final Fantasy VII International (Japan)
-#   FF7_DATA your PC game's data folder; the uncensored fields and the list of the faces are made from it
+#   FF7_DATA your PC game's data folder; the fields with the English scripts and the list of the faces are made from it
 #   TOOLCHAINS   what a build for another system needs: linux/{sysroot,sdl3}, windows/sdl3, and for Linux on ARM
 #            linux/{sysroot-arm64,sdl3-arm64}
 #            default: ../brally/tools/toolchains
@@ -134,9 +134,9 @@ if [ "${GEN:-1}" = 1 ]; then
     fi
     DISC1=$(find "$DISCS" -name '*USA*Disc 1*.bin' 2>/dev/null | head -1)
     S=$B/uncensor.stamp
-    [ -f $B/data/field/flevel.lgp ] && [ -f $B/data/wm/world_us.lgp ] || rm -f $S
+    [ -f $B/data/field/flevel.lgp ] && [ -f $B/data/field/english.bin ] && [ -f $B/data/wm/world_us.lgp ] || rm -f $S
     if [ -n "$FF7_DATA" ] && [ -n "$DISC1" ] && changed $S native/tools/uncensor.py native/config/script; then
-        echo "build: the uncensored script and fields"
+        echo "build: the English scripts and the fields"
         python3 native/tools/uncensor.py --pc "$FF7_DATA" --psx "$DISC1" --out $B/data || die "tools/uncensor.py failed"
         done_with $S
     fi
@@ -147,7 +147,7 @@ if [ "${GEN:-1}" = 1 ]; then
         python3 native/tools/psxpictures.py --pc "$FF7_DATA" --discs "$DISCS" --out $B/data/psx || die "tools/psxpictures.py failed"
         done_with $S
     fi
-    # after the uncensored fields: the texts are found by places in their scripts
+    # after the fields: the texts are found by places in their scripts
     S=$B/japanese_fields.stamp
     [ -f $B/data/ja/field.bin ] && [ -f $B/data/ja/world.bin ] || rm -f $S
     if [ -n "$FF7_DATA" ] && [ -n "$(find "$DISCS" -name '*Japan*.bin' 2>/dev/null | head -1)" ] &&

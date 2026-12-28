@@ -223,7 +223,7 @@ void check_frame(void)
             ja_note_windows(l.name);
             break;
         case LANGUAGE:
-            language_want(l.scan);
+            language_choose(l.scan);
             break;
         case TYPE:                       /* as a keyboard gives it, in UTF-8 */
             for (const unsigned char *t = (const unsigned char *)l.name; *t >= 32;) {

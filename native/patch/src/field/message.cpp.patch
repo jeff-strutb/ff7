@@ -34,7 +34,7 @@
      windowTextPlace[window] = REF(fieldTexts);
      windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
      windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
-+    windowTextPlace[window] = ja_open(window, windowTextPlace[window]);    /* platform/text/ja_field.cpp */
++    windowTextPlace[window] = ja_open(window, windowTextPlace[window], textNumber);    /* platform/text/ja_field.cpp */
      windowWriteSpeed[window] = 1;
      windowLetterBudget[window] = 0;
      windowScrolledLines[window] = 0;

@@ -1,13 +1,36 @@
-# English and Japanese
+# Restored, English and Japanese
 
-The pause menu's Settings have a line for the language, `English` or `にほんご`. It is there when the program was made
-with a disc of Final Fantasy VII International (Japan) among the player's discs; without one the game is English and says
-nothing of it. The choice is kept in the settings and turns the game **at once**: an open message, a menu, a battle's
-commands, a picture with words. Nothing is loaded again and nothing starts over.
+The pause menu's Settings have a line for the language:
 
-The game itself stays the PC's in both. Scripts, balance, enemies and places are the same; only what is read changes.
+| | |
+|---|---|
+| `Restored` | the default: the PC release's English, with the words back that it had censored |
+| `English` | the same translation as the PC release of 1998 had it, signs in place of the strong words and all |
+| `にほんご` | Japanese. It is there when the program was made with a disc of Final Fantasy VII International (Japan) among the player's discs |
 
-## What turns
+The choice is kept in the settings and turns the game **at once**: an open message, a menu, a battle's commands, a
+picture with words. Nothing is loaded again and nothing starts over.
+
+The game itself stays the PC's in all of them. Scripts, balance, enemies and places are the same; only what is read
+changes.
+
+## The two English ones
+
+Both have the PC release's slips of spelling and grammar corrected. Only messages of the fields and the world map differ
+between them: 608, most of them the same line in several fields.
+
+| | |
+|---|---|
+| `config/script/corrected.txt` | the slips, and what stands there instead: for both |
+| `config/script/uncensored.txt` | what the PC release censored, and the words put back: for `Restored` alone. It is done after the other |
+| `tools/uncensor.py` | makes both. The restored script is in the game's own files, `field/flevel.lgp` and `wm/world_us.lgp`; `field/english.bin` has the messages that `English` says otherwise |
+
+A correction is only for what is plainly a slip. How people talk, the translation itself and the names of enemies stay.
+The few slips outside the messages (help lines, two attacks, the warning at the first boss) are put right by `correct_words`,
+`correct_kernel`, `correct_attacks` and `correct_line` in `platform/text/language.cpp`. A phrase in `platform/touch/words.cpp`
+has to be as the corrected message has it.
+
+## What turns to Japanese
 
 | What | Where from |
 |---|---|
@@ -54,7 +77,7 @@ The number pad goes on working the game, as in the original.
 | | |
 |---|---|
 | `include/language.h`, `platform/text/language.cpp` | the state, the files, and the turning of everything but messages |
-| `include/ja_field.h`, `platform/text/ja_field.cpp` | messages and windows of the fields and the world map, the lessons |
+| `include/ja_field.h`, `platform/text/ja_field.cpp` | messages and windows of the fields and the world map, in all three; the lessons |
 | `platform/text/say.cpp` | the port's own words |
 | `include/typing.h`, `platform/text/typing.cpp` | typing a name |
 | `platform/touch/words_ja.cpp` | messages that name buttons, for touch |
@@ -62,11 +85,12 @@ The number pad goes on working the game, as in the original.
 | `tools/japanese_fields.py` | the disc's messages. `--check` tells which lines are wider than their windows |
 | `config/japanese/words.csv` | which word of the PC program is which on the disc: places, and a few words of our own |
 
-**When it turns.** `language_want` notes the wish. `language_round` runs at the top of the main loop, where nothing of the
+**When it turns.** `language_choose` notes the wish. `language_round` runs at the top of the main loop, where nothing of the
 game is half done.
 
 **The files lie in the program.** The game keeps pointers in 32 bits, so a text it is given has to be in reach (`PORT.md`,
 Memory model). `language_file` reads each into one place there, always in the same order, since a quick save may point
 into one.
 
-**A check** turns the language with `language 1` and types with `type TEXT`. `FF7_JA=1` begins in Japanese.
+**A check** turns the language with `language 1` to Japanese, `language 2` to English and `language 0` to the restored
+script, and types with `type TEXT`. `FF7_LANGUAGE` with one of these numbers begins in it.

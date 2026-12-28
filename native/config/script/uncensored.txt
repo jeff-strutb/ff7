@@ -1,10 +1,11 @@
-# What the PC release censored in the script, and what tools/uncensor.py puts back.
+# What the PC release censored in the script, and what tools/uncensor.py puts back for the script "Restored"
+# (native/LANGUAGE.md); "English" keeps the PC's words. It is done after corrected.txt.
 #
 #   in the PC's text | instead | messages, as field#number (world: the world map's own)
 #
 # Where the USA PlayStation release prints the word, it is that word. Where both English releases print
 # signs in its place, the Japanese says how strong it is and the word is one of that strength. Everything
-# else in a message, the PC's corrections and its button names too, stays as the PC has it.
+# else in a message, our corrections, the PC's own and its button names too, stays as the PC has it.
 # "usa" alone takes the whole message from the USA PlayStation release.
 # A space at an end is written _.
 ^%$@#&$# | Bastard | sbwy4_22#19 blackbgh#19 blackbgi#19 canon_1#19 canon_2#19 md8_32#19 md8_6#19 md8_b1#19 md8_b2#19 md8brdg2#19 mtcrl_2#19 semkin_1#19 semkin_2#19 semkin_3#19 semkin_4#19 semkin_5#19 semkin_6#19 semkin_7#19 semkin_8#19 spgate#19 spipe_1#19 spipe_2#19 tunnel_4#19 tunnel_5#19 tunnel_6#19 zcoal_1#19 zcoal_2#19 zcoal_3#19
@@ -19,8 +20,7 @@ $#%@&T$*^%$_ | bastard | tower5#64 datiao_1#64 datiao_2#64 datiao_3#64 datiao_4#
 #^%@ | ass | ancnt1#90 ancnt2#90 ancnt3#90 ancnt4#90 bonevil#90 colne_b1#90 colne_b3#90 mtnvl3#90 mtnvl4#90 rckt3#90 rckt32#90 sea#90 sky#90 whitein#90
 $#&% | Shit | ancnt1#203 ancnt2#203 ancnt3#203 ancnt4#203 bonevil#203 colne_b1#203 colne_b3#203 mtnvl3#198 mtnvl3#203 mtnvl4#198 mtnvl4#203 rckt3#198 rckt3#203 rckt32#198 rckt32#203 sea#198 sea#203 sky#198 sky#203 whitein#198 whitein#203
 %#^@ | Shit | ancnt1#198
-“%^@& | Shit | ancnt2#198 ancnt3#198
-%^@& | Shit | ancnt4#198
+%^@& | Shit | ancnt2#198 ancnt3#198 ancnt4#198
 #%^@ | Shit | bonevil#198
 *%$# | Shit | colne_b1#198
 %^$# | Shit | colne_b3#198
@@ -45,7 +45,7 @@ $#% | Shi | junbin1#128 junbin12#128 junbin21#128 junbin22#128 junbin3#128 junbi
 &^$#%^ | shithead | fr_e#97 hekiga#97 loslake1#97 loslake3#97 md8_5#97 nvmkin23#97 sango3#97 slfrst_1#97 slfrst_2#97 white1#97 white2#97
 #&$* | screw | fship_25#147
 *&$*&%$ | bastard | fship_25#153
-What the hell's | “Shit! What the hell's | fship_25#207
+What the hell's | Shit! What the hell's | fship_25#207
 all you want | all you damn want | gldgate#11
 &%$^%$ | goddamn | itown2#0 itown2#1
 &$^%$ | bastard | itown2#2

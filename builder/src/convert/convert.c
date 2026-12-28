@@ -102,6 +102,7 @@ static void all(Fc *fc, const char *const *path)
     const DiscFile **file;
     int files, mark, japan = path[FC_JAPAN] && path[FC_JAPAN][0];
     Bytes flevel;
+    English *english;
 
     for (int i = 0; i < (japan ? FC_FILES : FC_JAPAN); i++)
         if (!(disc[i] = fc_disc(fc, path[i])))
@@ -121,10 +122,12 @@ static void all(Fc *fc, const char *const *path)
     }
     fc_release(fc, mark);
 
-    step(fc, 0.30, "Putting back what was censored");
-    fc_put_file(fc, "wm/world_us.lgp", fc_uncensor_world(fc, fc_disc_read(pc, "data/wm/world_us.lgp")));
-    flevel = fc_uncensor_fields(fc, fc_disc_read(pc, "data/field/flevel.lgp"), disc[FC_USA1]);
+    step(fc, 0.30, "Making the two English scripts");
+    english = fc_english(fc);
+    fc_put_file(fc, "wm/world_us.lgp", fc_uncensor_world(fc, fc_disc_read(pc, "data/wm/world_us.lgp"), english));
+    flevel = fc_uncensor_fields(fc, fc_disc_read(pc, "data/field/flevel.lgp"), disc[FC_USA1], english);
     fc_put_file(fc, "field/flevel.lgp", flevel);
+    fc_put_file(fc, "field/english.bin", fc_english_file(fc, english));
     fc_release_but(fc, mark, (void *)(uintptr_t)flevel.p);
     mark = fc_mark(fc);
 

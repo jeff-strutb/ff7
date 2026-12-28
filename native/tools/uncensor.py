@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
-"""Puts back into the PC release's fields what it censored in their script (native/config/script/uncensored.txt),
-the darkening background tiles that two fields lost, and Vincent's own moves where he was given Cloud's.
+"""Makes the two English scripts of the PC release's fields and world map. Both have its slips of spelling and grammar
+corrected (native/config/script/corrected.txt); "Restored", the one in the fields themselves, also has back what the
+release censored (native/config/script/uncensored.txt), and "English" is what the same messages say without that.
+Puts back too the darkening background tiles that two fields lost, and Vincent's own moves where he was given Cloud's.
 
     uncensor.py --pc DATA --psx DISC1 --out DIR [--check]
 
 DATA   the PC game's data folder (field/flevel.lgp, wm/world_us.lgp)
 DISC1  the USA PlayStation disc 1 (.bin, 2352 bytes a sector), for messages taken over whole
-DIR    gets field/flevel.lgp and wm/world_us.lgp: the PC's files with those messages changed
+DIR    gets field/flevel.lgp and wm/world_us.lgp: the PC's files with those messages changed; and field/english.bin:
+       "ENG1", the number of messages, for each its field (its place in the archive's maplist; FFFF the world map), its
+       number there and the place of its text in the file (2, 2 and 4 bytes, in this order); the texts, each up to FF
 
-Fails if a row of the list no longer fits, or a changed line is wider than the window it is shown in.
+Fails if a row of a list no longer fits, or a changed line is wider than the window it is shown in.
 --check changes nothing and lists the messages before and after."""
 import argparse, os, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LIST = os.path.join(HERE, 'config/script/uncensored.txt')
+LISTS = [os.path.join(HERE, 'config/script', f) for f in ('corrected.txt', 'uncensored.txt')]      # in this order
+WORLD = 0xFFFF
 MARGIN = 10             # what the game's own messages leave at least beside a line
 SPECIAL = {'…': 0xA9, '“': 0xB2, '”': 0xB3}
 # bytes of each field script instruction (its own byte included)
@@ -34,8 +39,11 @@ def die(s):
 
 
 def code(s):
-    """text in the game's letters"""
-    return bytes(SPECIAL[c] if c in SPECIAL else ord(c) - 0x20 for c in s)
+    """text in the game's letters; {in hex} what is no letter"""
+    out = b''
+    for i, part in enumerate(re.split(r'\{([0-9A-F]+)\}', s)):
+        out += bytes.fromhex(part) if i & 1 else bytes(SPECIAL[c] if c in SPECIAL else ord(c) - 0x20 for c in part)
+    return out
 
 
 def find(folder, *path):
@@ -352,14 +360,70 @@ def with_vincents_moves(d, name):
     return bytes(d)
 
 
-def rows():
+def rows(path):
     space = lambda x: re.sub('^_|_$', ' ', x)
-    for l in open(LIST, encoding='utf-8'):
+    for l in open(path, encoding='utf-8'):
         if l.strip() and not l.startswith('# ') and l.strip() != '#':
             a, b, where = l.rstrip('\n').split(' | ') if ' | | ' not in l else (l.split(' | | ')[0], '', l.rstrip('\n').split(' | | ')[1])
             for m in where.split():
                 f, i = m.split('#')
                 yield space(a), space(b), f, int(i)
+
+
+def change(f, texts, lists, room, w, disc):
+    """a field's messages by the two lists: {number: restored}, {number: English, where it differs}, what is too wide"""
+    new, english, wide = {}, {}, []
+    for k, todo in enumerate(lists):
+        for x, y, _, i in todo:
+            t = new.get(i, texts[i])
+            if k:
+                english.setdefault(i, t)
+            if x == 'usa':
+                t = usa_texts(disc, f)[i]
+            elif code(x) not in t:
+                die('%s#%d has no "%s"' % (f, i, x))
+            else:
+                t = t.replace(code(x), code(y))
+            new[i] = t
+    english = {i: t for i, t in english.items() if t != new[i]}
+    for i, t in [*new.items(), *english.items()]:
+        old = max(l[0] for l in lines_of(texts[i], w))
+        for x, l in lines_of(t, w):
+            if x > room.get(i, 999) - MARGIN and x > old:
+                wide.append('%s#%d: a line of %d in a window of %d: %s' % (f, i, x, room[i], readable(l)))
+    return new, english, wide
+
+
+def field(name, data, lists, w, psx, check):
+    """a field's file as it will be, and what change() says of its messages with their old texts"""
+    d, disc, said = unpack(data), Disc(psx), None
+    if name in DARK_TILES:
+        d = with_dark_tiles(d, disc, name)
+    if name in VINCENT_FIELDS:
+        d = with_vincents_moves(d, name)
+    if any(lists):
+        sec = list(struct.unpack_from('<9I', d, 6))
+        n = struct.unpack_from('<I', d, sec[0])[0]
+        s = d[sec[0] + 4:sec[0] + 4 + n]
+        texts = texts_of(s, struct.unpack_from('<H', s, 4)[0])
+        said = change(name, texts, lists, windows(s), w, disc) + (texts,)
+        new = with_texts(s, said[0])
+        move = len(new) - n
+        d = d[:6] + struct.pack('<9I', sec[0], *[x + move for x in sec[1:]]) + d[42:sec[0]] + \
+            struct.pack('<I', len(new)) + new + d[sec[0] + 4 + n:]
+    return data if check else packed(d), said
+
+
+def english_file(messages):
+    """[(field, message, text)] as the game reads them"""
+    messages = sorted(messages)
+    out, place = bytearray(b'ENG1' + struct.pack('<I', len(messages)) + bytes(8 * len(messages))), {}
+    for k, (f, i, t) in enumerate(messages):
+        if t not in place:
+            place[t] = len(out)
+            out += t + b'\xff'
+        struct.pack_into('<HHI', out, 8 + 8 * k, f, i, place[t])
+    return bytes(out)
 
 
 def main():
@@ -371,32 +435,24 @@ def main():
     a = ap.parse_args()
     if not a.check and not a.out:
         die('--out or --check')
-    todo, disc, w, wide, changed = {}, Disc(a.psx), widths(a.pc), 0, 0
-    for r in rows():
-        todo.setdefault(r[2], []).append(r)
+    todo, w, wide, changed, english = {}, widths(a.pc), 0, 0, []
+    for k, path in enumerate(LISTS):
+        for r in rows(path):
+            todo.setdefault(r[2], ([], []))[k].append(r)
 
-    def change(f, texts, room):
+    def note(f, number, said):
         nonlocal wide, changed
-        new = {}
-        for x, y, _, i in todo.pop(f):
-            t = new.get(i, texts[i])
-            if x == 'usa':
-                t = usa_texts(disc, f)[i]
-            elif code(x) not in t:
-                die('%s#%d has no "%s"' % (f, i, x))
-            else:
-                t = t.replace(code(x), code(y))
-            new[i] = t
-        for i, t in new.items():
-            changed += 1
-            old = max(l[0] for l in lines_of(texts[i], w))
-            for x, l in lines_of(t, w):
-                if x > room.get(i, 999) - MARGIN and x > old:
-                    wide += 1
-                    print('uncensor: %s#%d: a line of %d in a window of %d: %s' % (f, i, x, room[i], readable(l)))
-            if a.check:
+        new, plain, lines, texts = said
+        changed += len(new)
+        wide += len(lines)
+        for l in lines:
+            print('uncensor: ' + l)
+        english.extend((number, i, t) for i, t in plain.items())
+        if a.check:
+            for i, t in new.items():
                 print('%s#%d\n    %s\n    %s' % (f, i, readable(texts[i]), readable(t)))
-        return new
+                if i in plain:
+                    print('    ' + readable(plain[i]))
 
     # the field archive: the changed ones are packed anew, and what follows them moves
     src = find(a.pc, 'field', 'flevel.lgp')
@@ -406,35 +462,23 @@ def main():
     for i in range(count):
         e = 16 + 27 * i
         toc.append([b[e:e + 20].split(b'\0')[0].decode('latin1').lower(), e, struct.unpack_from('<I', b, e + 20)[0]])
+    maps = next(o for n, _, o in toc if n == 'maplist') + 24
+    maps = [b[maps + 2 + 32 * i:maps + 34 + 32 * i].split(b'\0')[0].decode('latin1').lower()
+            for i in range(struct.unpack_from('<H', b, maps)[0])]
     out, at = bytearray(), 0
     head = bytearray(b)
     parts, entry, pool = [], {o: e + 20 for _, e, o in toc}, ProcessPoolExecutor(min(6, os.cpu_count() or 1))
     for name, e, o in sorted(toc, key=lambda t: t[2]):
         size = struct.unpack_from('<I', b, o + 20)[0]
         data = b[o + 24:o + 24 + size]
-        if name in DARK_TILES and name not in todo and not a.check:
-            data = pool.submit(packed, with_dark_tiles(unpack(data), disc, name))
-        if name in VINCENT_FIELDS and name not in todo and not a.check:
-            data = pool.submit(packed, with_vincents_moves(unpack(data), name))
-        if name in todo:
-            d = unpack(data)
-            if name in DARK_TILES:
-                d = with_dark_tiles(d, disc, name)
-            if name in VINCENT_FIELDS:
-                d = with_vincents_moves(d, name)
-            sec = list(struct.unpack_from('<9I', d, 6))
-            n = struct.unpack_from('<I', d, sec[0])[0]
-            s = d[sec[0] + 4:sec[0] + 4 + n]
-            new = with_texts(s, change(name, texts_of(s, struct.unpack_from('<H', s, 4)[0]), windows(s)))
-            if not a.check:
-                move = len(new) - n
-                d = d[:6] + struct.pack('<9I', sec[0], *[x + move for x in sec[1:]]) + d[42:sec[0]] + \
-                    struct.pack('<I', len(new)) + new + d[sec[0] + 4 + n:]
-                data = pool.submit(packed, d)
-        parts.append((o, data, size))
-    for o, data, size in parts:
+        if name in todo or name in DARK_TILES + VINCENT_FIELDS:
+            data = pool.submit(field, name, data, todo.pop(name, ()), w, a.psx, a.check)
+        parts.append((name, o, data, size))
+    for name, o, data, size in parts:
         if not isinstance(data, bytes):
-            data = data.result()
+            data, said = data.result()
+            if said:
+                note(name, maps.index(name), said)
         out += b[at:o]
         struct.pack_into('<I', head, entry[o], len(out))
         out += b[o:o + 20] + struct.pack('<I', len(data)) + data
@@ -443,7 +487,7 @@ def main():
     first = min(t[2] for t in toc)
     out[:first] = head[:first]
 
-    # the world map's messages: one file of the archive, whose places in it stay (it only gets longer)
+    # the world map's messages: one file of the archive, which stays as long as it is
     src = find(a.pc, 'wm', 'world_us.lgp')
     world = bytearray(open(src, 'rb').read())
     for i in range(struct.unpack_from('<I', world, 12)[0]):
@@ -453,25 +497,30 @@ def main():
             size = struct.unpack_from('<I', world, o + 20)[0]
             m = bytes(world[o + 24:o + 24 + size])
             t = texts_of(m, 0)
-            new = change('world', t, {})
-            # in place: a message may not grow past the next
+            said = change('world', t, todo.pop('world'), {}, w, None)
+            note('world', WORLD, said + (t,))
+            # a message in its place, or behind the last when it would grow past the next: the file has room there
             offs = struct.unpack_from('<%dH' % len(t), m, 2)
-            for i, x in new.items():
-                room = min([q for q in offs if q > offs[i]] or [size]) - offs[i]
-                if len(x) + 1 > room:
-                    die('world#%d is too long' % i)
-                world[o + 24 + offs[i]:o + 24 + offs[i] + len(x) + 1] = x + b'\xff'
+            free = max(q + len(x) + 1 for q, x in zip(offs, t))
+            for i, x in sorted(said[0].items()):
+                to = offs[i]
+                if len(x) + 1 > min([q for q in offs if q > to] or [free]) - to:
+                    to, free = free, free + len(x) + 1
+                    if free > size:
+                        die('world#%d has no room' % i)
+                    struct.pack_into('<H', world, o + 24 + 2 + 2 * i, to)
+                world[o + 24 + to:o + 24 + to + len(x) + 1] = x + b'\xff'
     if todo:
         die('no such field: ' + ' '.join(todo))
     if wide:
         die('%d lines are too wide' % wide)
     if not a.check:
-        for p, d in (('field/flevel.lgp', out), ('wm/world_us.lgp', world)):
+        for p, d in (('field/flevel.lgp', out), ('wm/world_us.lgp', world), ('field/english.bin', english_file(english))):
             p = os.path.join(a.out, p)
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, 'wb') as f:
                 f.write(d)
-    print('uncensor: %d messages' % changed)
+    print('uncensor: %d messages, %d of them otherwise in English' % (changed, len(english)))
 
 
 if __name__ == '__main__':

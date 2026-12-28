@@ -228,8 +228,8 @@ struct WindowPlace { s16 x, y, width, height; u8 extraX, extraY; };
 static KEPT WindowPlace s_place[2][4];           /* where the script has put each window, in English and in Japanese */
 enum { NONE, FIELD, WORLD };
 struct OpenMessage {
-    int english;                                 /* its English text */
-    int at;                                      /* of the field: the instruction that shows it; of the world: its number */
+    int english;                                 /* its text in the field's file */
+    int at, number;                              /* of the field: the instruction that shows it; its number */
     s16 side, field;
 };
 static KEPT OpenMessage s_open[4];
@@ -326,9 +326,11 @@ static int text_of(int window)
     const u8 *t;
     u8 *to = s_text[window];
     int n = 0;
-    if (!language_japanese)
-        return touch_text(window, o->english, o->side == WORLD ? 1 : o->field);
-    t = o->side == WORLD ? ja_world_message(o->at, 0) : ja_field_text(o->field, o->at);
+    if (!language_japanese) {
+        t = language_english ? language_script(o->side == WORLD ? -1 : o->field, o->number) : 0;
+        return touch_text(window, t ? REF(t) : o->english, o->side == WORLD ? 1 : o->field);
+    }
+    t = o->side == WORLD ? ja_world_message(o->number, 0) : ja_field_text(o->field, o->at);
     if (!t) {                                    /* not on the disc: the English one in letters of that font */
         ja_letters(AT(u8 *, o->english), to, sizeof s_text[0]);
         return REF(to);
@@ -340,13 +342,14 @@ static int text_of(int window)
     return touch_text(window, REF(to), o->side == WORLD ? 1 : o->field);
 }
 
-int ja_open(int window, int text)
+int ja_open(int window, int text, int number)
 {
     OpenMessage *o = &s_open[window & 3];
     o->english = text;
     o->side = FIELD;
     o->field = currentFieldId;
     o->at = scriptPlace[currentEntity];
+    o->number = number;
     return text_of(window & 3);
 }
 
@@ -398,7 +401,7 @@ int ja_world_open(int window, int text, int number)
     o->english = text;
     o->side = WORLD;
     o->field = 0;
-    o->at = number;
+    o->at = o->number = number;
     return text_of(window & 3);
 }
 
@@ -728,12 +731,23 @@ extern "C" void ja_field_turn(void)
     turn_lesson();
 }
 
+/* from the restored script to the English of 1998 or back: only what is open and differs begins again */
+extern "C" void ja_script_turn(void)
+{
+    for (int i = 0; i < 4; i++) {
+        const OpenMessage *o = &s_open[i];
+        int state = fieldWindows[i].state;
+        if (state && state != 5 && state != 7 && o->side != NONE && language_script(o->side == WORLD ? -1 : o->field, o->number))
+            begin_again(i);
+    }
+}
+
 extern "C" void ja_note_windows(const char *file)
 {
     FILE *f = fopen(file, "a");
     if (!f)
         return;
-    fprintf(f, "%s field %d mode %d place", language_japanese ? "ja" : "en", currentFieldId, currentGameMode);
+    fprintf(f, "%s field %d mode %d place", language_japanese ? "ja" : language_english ? "en" : "restored", currentFieldId, currentGameMode);
     for (int i = 0; i < 24 && mapName[i] != END; i++)
         fprintf(f, " %02x", mapName[i]);
     fprintf(f, "\n");

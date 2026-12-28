@@ -146,7 +146,7 @@ static void lay_menu(void)
             int item = list[i].item[k];
             if (item == NOTHING || (item == IT_QUALITY && cinematic_quality() < 0)
                 || (title && (item == IT_SAVE || item == IT_TITLE)) || (item == IT_LOAD && !m.quick)
-                || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && !language_there()))
+                || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && language_choices() < 2))
                 continue;
             there[i][count[i]++] = item;
         }
@@ -289,7 +289,7 @@ static const char *value_of(int item)
     case IT_QUALITY:
         return cinematic_quality() == 160 ? "High" : cinematic_quality() == 96 ? "Medium" : "Original";
     case IT_LANGUAGE:
-        return language_wanted() ? "にほんご" : "English";
+        return language_wanted() ? "にほんご" : language_choice() == LANGUAGE_ENGLISH ? "English" : "Restored";
     case IT_CONTROLS:
         return "...";
     case IT_STICK:
@@ -503,7 +503,7 @@ static void choose(int item)
     }
 #endif
     case IT_LANGUAGE:
-        language_want(!language_wanted());
+        language_next();
         break;
     case IT_CONTROLS:
         m.page = PAGE_CONTROLS;

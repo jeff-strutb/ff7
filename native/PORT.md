@@ -46,7 +46,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/audio/` | the PlayStation's sound: its driver and sound chip written anew, music, effects, a film's track | `include/snd.h` |
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
-| `platform/text/` | the two languages, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
+| `platform/text/` | the two English scripts and Japanese, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
 | `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematic quality, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
@@ -138,17 +138,17 @@ Set `FF7_RUNAHEAD=0` before launch to disable it.
 
 | Part | Release |
 |---|---|
-| Game, script, pictures, models | PC, with its corrections of the PlayStation's text |
+| Game, script, pictures, models | PC, with its corrections of the PlayStation's text, and its own slips corrected: `config/script/corrected.txt` |
 | Music, sound effects, films | PlayStation (USA), as they are on the discs |
 | Eyes, mouths, the swirl, darkening, the light of the world map and more that the PC release lost | PlayStation: `ORIGINAL_BUGS.md`, Lost between the releases |
 | The stamp for 100 points on the snowboard | PlayStation (Japan) |
 | Japanese text | PlayStation: Final Fantasy VII International (Japan) |
-| What the PC release censored | put back: `config/script/uncensored.txt` lists every changed message and its source |
+| What the PC release censored | put back in the script `Restored`, the default; `English` in the pause menu leaves it as it was: `LANGUAGE.md`. `config/script/uncensored.txt` lists every such message and its source |
 
 - `tools/psxsound.py` and `tools/psxmovies.py` copy sound and films off the discs byte for byte, to
   `build/native/data/psx`. Nothing is converted: the program plays the disc's data itself.
-- `tools/uncensor.py` writes the PC's `flevel.lgp` and `world_us.lgp` with the messages put back, to
-  `build/native/data`. It also gives two fields the darkening tiles back that the PC release lost,
+- `tools/uncensor.py` writes the PC's `flevel.lgp` and `world_us.lgp` with the messages corrected and put back, and
+  `english.bin` with those that are only corrected, to `build/native/data`. It also gives two fields the darkening tiles back that the PC release lost,
   and five fields Vincent's own moves.
 - `tools/psxpictures.py` takes the pictures of eyes and mouths off the disc and lists which model has which, and takes
   the stamp from a Japanese disc in the same folder. Without that disc the snowboard shows what the USA release shows.

@@ -59,8 +59,8 @@ static const struct rule { short first, last; const char *from, *to; } rules[] =
     { 335, 335, "not to press [CANCEL]", "not to touch <Get off>" },
     { 345, 345, "Use the Directional button left or right and [OK].", "Use the stick\nleft or right and <OK>." },
     /* Fort Condor */
-    { 356, 356, "Move the cursor wherever the x mark does not appear, then press [OK] to set-up.",
-      "Touch the ground wherever the x mark\ndoes not appear,\nthen <Hire> to set-up." },
+    { 356, 356, "Move the cursor wherever the x mark does not appear, then press [OK] to set up.",
+      "Touch the ground wherever the x mark\ndoes not appear,\nthen <Hire> to set up." },
     { 356, 356, "press [CANCEL]. This starts", "touch <Start battle>.\nThis starts" },
     { 356, 356, "by pushing [ASSIST]. So if any commands are unclear, push it.", "by touching them.\nSo if any commands are unclear,\ntouch one." },
     { 356, 356, "Soldiers can report by pushing [OK]~", "Soldiers can report.\nTouch <Give orders>~" },
@@ -89,7 +89,7 @@ static const struct rule { short first, last; const char *from, *to; } rules[] =
     { 507, 507, "[Directional button Up] to speed up [Directional button Down] or [SWITCH] to slow down",
       "Stick up to speed up\nStick down or\n<Brake> to slow down" },
     { 507, 507, "[CANCEL] to Jump [Directional button Right/Left] to move", "<Jump> to Jump\nStick right/left to\nmove" },
-    { 507, 507, "[PAGEDOWN] + Directional button Right/Left] to edge", "<Hard turn> +\nstick right/left\nto edge" },
+    { 507, 507, "[PAGEDOWN] + [Directional button Right/Left] to edge", "<Hard turn> +\nstick right/left\nto edge" },
     { 507, 507, "\"Directional button Left\" for Left Turn \"Directional button Right\" for Right Turn "
                 "\"Directional button Up\" to Dive \"Directional button Down\" to Rise",
       "Stick left for Left Turn\nStick right for Right Turn\nStick up to Dive\nStick down to Rise" },
@@ -103,12 +103,10 @@ static const struct rule { short first, last; const char *from, *to; } rules[] =
     { 511, 511, "With [PAGEUP] and [PAGEDOWN],", "With <Previous> and <Next>," },
     { 511, 511, "selections, press [START] to", "selections, touch\n<Start race> to" },
     { 511, 513, "First use [ASSIST] to choose either AUTO or MANUAL.", "First use <Let it run>\nto choose either AUTO or MANUAL." },
-    { 511, 513, "use [SWITCH] to Speed Up and [CANCEL]to Slow Down.", "use <Faster> to Speed Up\nand <Slower> to Slow Down." },
     { 511, 513, "use [SWITCH] to Speed Up and [CANCEL] to Slow Down.", "use <Faster> to Speed Up\nand <Slower> to Slow Down." },
     { 511, 513, "Use the Directional button to", "Use the stick to" },
     { 511, 513, "Use the Directional buttons to", "Use the stick to" },
     { 511, 513, "se [OK] to get", "se <Sprint>\nto get" },
-    { 511, 513, "Push [START] to", "Touch <End race>\nto" },
     { 511, 513, "push [START] to", "touch <End race>\nto" },
     { 511, 513, "just push [ASSIST] and try", "just touch <Let it run>\nand try" },
     /* Rocket Town, the Temple */

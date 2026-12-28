@@ -14,7 +14,7 @@
  *                          110 ENTITY PLACE has a script of the field go on at that place
  *   260 wait 3000          until the asked action has been shown, at most so long; later lines are later by that
  *   270 quicksave          the quick save, at the top of the game's next round; quickload loads it
- *   275 language 1         the texts turn to Japanese, with 0 to English
+ *   275 language 1         the texts turn to Japanese, with 0 to the restored script, with 2 to English
  *   275 windows a.txt      the message windows as they are then, added to that file
  *   280 key pause          the pause menu; the lines after it go on while it is open
  *   290 padin 1            a controller is connected, of host.h's kind 1; padout pulls it out

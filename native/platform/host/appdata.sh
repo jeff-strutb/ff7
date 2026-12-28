@@ -3,7 +3,7 @@
 # folder they were called in), and
 #   DATA   the game's data folder, from the player's install or disc (battle, field, ...)
 #   MADE   what native/tools made from the player's discs: psx/ (psxsound.py, psxmovies.py), ja/ (japanese.py,
-#          japanese_fields.py), and field/ and wm/, the uncensored script (uncensor.py), which take the originals'
+#          japanese_fields.py), and field/ and wm/, the two English scripts (uncensor.py), which take the originals'
 #          places
 #   BARE   1: none of it goes in. The builder (builder/) puts in what it makes of the player's own discs
 full() { case $1 in /*) echo "$1" ;; *) echo "$CALLED/$1" ;; esac; }
@@ -20,8 +20,8 @@ data_check() {
     done
     [ -d "$MADE/psx/movies" ] || die "no films at $MADE/psx/movies (native/tools/psxmovies.py)"
     [ -f "$MADE/psx/INSTR.ALL" ] || die "no music and sound in $MADE/psx (native/tools/psxsound.py)"
-    [ -f "$MADE/field/flevel.lgp" ] && [ -f "$MADE/wm/world_us.lgp" ] ||
-        die "no uncensored script in $MADE (native/tools/uncensor.py)"
+    [ -f "$MADE/field/flevel.lgp" ] && [ -f "$MADE/field/english.bin" ] && [ -f "$MADE/wm/world_us.lgp" ] ||
+        die "no English scripts in $MADE (native/tools/uncensor.py)"
 }
 
 # -c: on one APFS disk the copy takes no room until one of the two changes
@@ -46,5 +46,6 @@ data_put() {
         old=$(find "$1/" -maxdepth 2 -ipath "*/$f" | head -1)
         cp "$MADE/$f" "$old"
     done
+    cp "$MADE/field/english.bin" "$(dirname "$(find "$1/" -maxdepth 2 -ipath "*/field/flevel.lgp" | head -1)")/english.bin"
     find "$1" -name .DS_Store -delete
 }

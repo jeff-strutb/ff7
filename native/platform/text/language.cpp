@@ -1,4 +1,4 @@
-/* language.cpp: the game's texts in one language or the other (include/language.h, native/LANGUAGE.md). */
+/* language.cpp: the game's texts in the language that is chosen (include/language.h, native/LANGUAGE.md). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +15,7 @@ extern "C" int os_threads(void);
 enum { END = 0xFF };
 
 extern "C" {
-KEPT int language_japanese;
+KEPT int language_japanese, language_english;
 }
 
 /* ---- the files ---------------------------------------------------------------------------------------- */
@@ -81,13 +81,142 @@ int language_there(void)
         for (auto &n : need) {
             uint32_t size;
             if (!language_file(n.name, &size) || size < n.least) {
-                ff7_log("language: there is no ja/%s, so English is all there is", n.name);
+                ff7_log("language: there is no ja/%s, so there is no Japanese", n.name);
                 there = 0;
                 break;
             }
         }
     }
     return there;
+}
+
+/* ---- the English of 1998 ------------------------------------------------------------------------------------ */
+/* field/english.bin: 'ENG1', how many, for each the field (0xFFFF: the world map) and the message, 16 bits each, and the
+ * place of its text in the file, in the order of field and message. In the program for the same reason. */
+static const uint8_t *english_file(void)
+{
+    static uint8_t file[256 << 10];
+    static int there = -1;
+    if (there < 0) {
+        char path[1200];
+        FILE *f = ff7_path("C:\\FF7\\DATA\\field\\english.bin", 0, path, sizeof path) ? fopen(path, "rb") : 0;
+        size_t n = f ? fread(file, 1, sizeof file, f) : 0;
+        if (f)
+            fclose(f);
+        there = n > 8 && n < sizeof file && !memcmp(file, "ENG1", 4) && 8 + 8 * (size_t)word(file + 4) < n && file[n - 1] == END;
+        if (!there)
+            ff7_log("language: there is no field/english.bin, so the restored script is the only English one");
+    }
+    return there ? file : 0;
+}
+
+const uint8_t *language_script(int field, int message)
+{
+    const uint8_t *d = english_file();
+    uint32_t low = 0, high = d ? word(d + 4) : 0, wanted = ((uint32_t)field & 0xFFFF) << 16 | ((uint32_t)message & 0xFFFF);
+    while (low < high) {
+        uint32_t i = (low + high) / 2;
+        const uint8_t *e = d + 8 + 8 * i;
+        uint32_t is = half(e) << 16 | half(e + 2);
+        if (is == wanted)
+            return d + word(e + 4);
+        if (is < wanted)
+            low = i + 1;
+        else
+            high = i;
+    }
+    return 0;
+}
+
+/* ---- what was misspelt outside the messages ------------------------------------------------------------------- */
+/* (config/script/corrected.txt has those of the fields and the world map) */
+static uint8_t *in_letters(const char *text, uint8_t *to)
+{
+    while (*text)
+        *to++ = (uint8_t)(*text++ - 32);
+    return to;
+}
+
+static void correct_words(void)
+{
+    static const struct { uint32_t at; const char *is; } words[] = {
+        { 0x9105A8, "Yesss! No handicap!" }, { 0x910A74, "Defense" }, { 0x910AB6, "Magic defense" },
+        { 0x9124E8, "Encounter Down" }, { 0x9124FC, "Encounter Up" }, { 0x9142F0, "Encounter Down" }, { 0x914304, "Encounter Up" },
+        { 0x917778, "Cannot allocate save file memory buffer!" },
+    };
+    for (auto &w : words)
+        *in_letters(w.is, (uint8_t *)ff7_data_at(w.at)) = END;
+}
+
+/* The new text goes behind the last section, for others point back into the old one. */
+static void correct_kernel(void)
+{
+    static const struct { int section, number; const char *was, *is; } texts[] = {
+        { 1, 143, "stop the", "stops the" }, { 1, 145, "guage", "gauge" }, { 1, 175, "Hellmask!", "Hellmasker!" },
+        { 5, 16, "put you", "puts you" }, { 6, 26, "Increases power", "increases power" },
+    };
+    enum { STORE = 0x6C00, MOST = 256 };
+    for (auto &t : texts) {
+        GameText *packed = FindKernelText(t.section, t.number, 0);
+        const uint8_t *from = (const uint8_t *)&*UnpackKernelText(packed, packed);
+        uint8_t was[32], now[MOST + 32], *to = now;
+        size_t n = (size_t)(in_letters(t.was, was) - was);
+        int done = 0;
+        for (int i = 0; i < MOST && *from != END; i++)
+            if (!done && !memcmp(from, was, n)) {
+                to = in_letters(t.is, to);
+                from += n;
+                done = 1;
+            } else
+                *to++ = *from++;
+        *to++ = END;
+        if (!done || kernelTextSize + (int)(to - now) > STORE)
+            continue;
+        ((u16 *)(kernelTextStore + kernelTextPlaces[t.section]))[t.number] = (u16)(kernelTextSize - kernelTextPlaces[t.section]);
+        memcpy(kernelTextStore + kernelTextSize, now, (size_t)(to - now));
+        kernelTextSize += (int)(to - now);
+    }
+}
+
+static void correct_attacks(u8 *names)
+{
+    static const char *const attacks[][2] = { { "Bizzarro Enegy", "Bizarro Energy" }, { "Muyddle Mallet", "Muddle Mallet" } };
+    enum { NAME = 32 };
+    for (int i = 0; i < 32; i++)
+        for (auto &a : attacks) {
+            uint8_t was[NAME];
+            size_t n = (size_t)(in_letters(a[0], was) - was);
+            u8 *name = names + i * NAME;
+            if (!memcmp(name, was, n) && name[n] == END) {
+                memset(name, END, NAME);
+                in_letters(a[1], name);
+            }
+        }
+}
+
+/* A line of an enemy's script: itself, or corrected in a place of its own. The first boss's two are one sentence, a
+ * warning: with "up!" it reads as if one were to attack then. */
+static u8 *correct_line(u8 *text)
+{
+    static const char *const lines[][2] = {
+        { "Attack while it's tail's up!", "Attack while its tail's up," },
+        { "It's gonna counterattack with its laser.", "it's gonna counterattack with its laser." },
+    };
+    static KEPT u8 corrected[sizeof lines / sizeof lines[0]][256];
+    for (size_t which = 0; which < sizeof lines / sizeof lines[0]; which++) {
+        u8 *line = corrected[which], was[64];
+        size_t n = (size_t)(in_letters(lines[which][0], was) - was), i, k;
+        for (i = 0; text[i] != END && i < sizeof corrected[0] - sizeof was; i += text[i] == 249 ? 2 : text[i] >= 234 && text[i] < 242 ? 3 : 1)
+            if (!memcmp(text + i, was, n)) {
+                memcpy(line, text, i);
+                uint8_t *to = in_letters(lines[which][1], line + i);
+                for (k = i + n; text[k] != END && to < line + sizeof corrected[0] - 1;)
+                    *to++ = text[k++];
+                *to = END;
+                return line;
+            }
+    }
+    return text;
 }
 
 /* ---- letters ------------------------------------------------------------------------------------------- */
@@ -457,6 +586,8 @@ void language_kernel(void)
     memcpy(s_widths, letterWidthTable, sizeof s_widths);
     if (language_japanese)
         japanese_kernel();
+    else
+        correct_kernel();
 }
 
 static void turn_kernel(int to)
@@ -472,6 +603,7 @@ static void turn_kernel(int to)
         int file = REF(ff7_strdup(path));        /* the game takes places in its own memory alone */
         LoadKernelTexts(AT(void *, file));
         ff7_free(AT(void *, file));
+        correct_kernel();
         memcpy(letterWidthTable, s_widths, sizeof s_widths);
     }
     signs = GetUnpackedBattleText(126);
@@ -642,6 +774,7 @@ static void turn_scene(int to)
 void language_scene(int scene)
 {
     s_scene = scene + 1;
+    correct_attacks((u8 *)sceneAttackNames);
     for (int i = 0; i < ENEMIES; i++)
         memcpy(s_scene_names + i * 32, sceneEnemies + i * ENEMY, 32);
     memcpy(s_scene_names + ENEMIES * 32, sceneAttackNames, SCENE - ENEMIES * 32);
@@ -657,7 +790,7 @@ static void *line_at(int place)
             if ((int)half(d + 4 + i * 8) == s_scene - 1 && (int)half(d + 6 + i * 8) == place)
                 return (void *)(d + word(d + 8 + i * 8));
     }
-    return enemyAiScripts + place;
+    return correct_line((u8 *)enemyAiScripts + place);
 }
 
 /* What was put together before the change is put together again when it is read. */
@@ -703,8 +836,10 @@ void *language_line(void *text)
 {
     static KEPT u8 line[256];
     long at = (long)((char *)text - enemyAiScripts);
-    if (!language_japanese || at < 0 || at >= SCRIPTS)
+    if (at < 0 || at >= SCRIPTS)
         return text;
+    if (!language_japanese)
+        return correct_line((u8 *)text);
     const u8 *ja = (const u8 *)line_at((int)at);
     int n = 0;
     while (n < 255 && ja[n] != END)
@@ -849,19 +984,41 @@ static void turn_typed(int to)
 }
 
 /* ---- from one to the other --------------------------------------------------------------------------------------------- */
-static int s_wanted;
+static int s_wanted;                             /* LANGUAGE_... */
 
-int language_wanted(void) { return s_wanted; }
+int language_choice(void) { return s_wanted; }
+int language_wanted(void) { return s_wanted == LANGUAGE_JAPANESE; }
+int language_choices(void) { return 1 + (english_file() != 0) + (language_there() != 0); }
 
-void language_want(int japanese)
+static int there_is(int language)
 {
-    s_wanted = japanese && language_there();
-    ff7_setting_put("Japanese", s_wanted);
+    return language == LANGUAGE_RESTORED || (language == LANGUAGE_JAPANESE && language_there()) || (language == LANGUAGE_ENGLISH && english_file());
+}
+
+void language_choose(int language)
+{
+    s_wanted = there_is(language) ? language : LANGUAGE_RESTORED;
+    ff7_setting_put("Language", s_wanted);
+}
+
+void language_next(void)
+{
+    static const int order[] = { LANGUAGE_RESTORED, LANGUAGE_ENGLISH, LANGUAGE_JAPANESE };
+    int i = 0;
+    while (order[i] != s_wanted)
+        i++;
+    do
+        i = (i + 1) % 3;
+    while (!there_is(order[i]));
+    language_choose(order[i]);
 }
 
 void language_start(void)
 {
-    const char *check = getenv("FF7_JA");
+    const char *check = getenv("FF7_LANGUAGE");
+    int wanted = check ? atoi(check) : ff7_setting("Language", ff7_setting("Japanese", 0) == 1 ? LANGUAGE_JAPANESE : LANGUAGE_RESTORED);
+    correct_words();
+    s_wanted = there_is(wanted) ? wanted : LANGUAGE_RESTORED;
     if (!language_there())
         return;
     keep_words();
@@ -875,7 +1032,6 @@ void language_start(void)
                 *to++ = *s;
         }
     }
-    s_wanted = check ? atoi(check) != 0 : ff7_setting("Japanese", 0) == 1;
 }
 
 static void turn(int to)
@@ -893,14 +1049,20 @@ static void turn(int to)
         for (int i = 0; i < 15; i++)
             CopySavePreview(0, i);
     ja_field_turn();
-    ff7_log("language: %s", to ? "Japanese" : "English");
 }
 
 void language_round(void)
 {
-    if (!language_there())
-        return;
-    if (s_wanted != language_japanese && !os_threads() && !menuMessageState)
-        turn(s_wanted);
-    watch_names();
+    int japanese = s_wanted == LANGUAGE_JAPANESE, english = s_wanted == LANGUAGE_ENGLISH;
+    if ((japanese != language_japanese || english != language_english) && !os_threads() && !menuMessageState) {
+        int only_script = japanese == language_japanese;
+        language_english = english;
+        if (only_script)
+            ja_script_turn();
+        else
+            turn(japanese);
+        ff7_log("language: %s", japanese ? "Japanese" : english ? "English" : "restored");
+    }
+    if (language_there())
+        watch_names();
 }

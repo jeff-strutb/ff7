@@ -35,8 +35,9 @@ def counted(kind, name, rows):
 
 assert len(uncensor.SIZES) == 256 and max(uncensor.SIZES) < 256 and fields.CARDS == {*range(6, 12), 19, 20, 21, *range(23, 32)}
 out.append('const uint8_t kSizes[256] = { %s };' % ', '.join(map(str, uncensor.SIZES)))
-counted('Uncensored', 'kUncensored', ('{ "%s", %d, %s, %s }' % (f, i, text(b'' if a == 'usa' else uncensor.code(a)), text(uncensor.code(b)))
-                                      for a, b, f, i in uncensor.rows()))
+for name, path in zip(('kCorrected', 'kUncensored'), uncensor.LISTS):
+    counted('Changed', name, ('{ "%s", %d, %s, %s }' % (f, i, text(b'' if a == 'usa' else uncensor.code(a)), text(uncensor.code(b)))
+                              for a, b, f, i in uncensor.rows(path)))
 counted('char *const', 'kDarkFields', ('"%s"' % n for n in uncensor.DARK_TILES))
 counted('char *const', 'kVincentFields', ('"%s"' % n for n in uncensor.VINCENT_FIELDS))
 out.append('const char kVincentMoves[3][2][5] = { %s };' % ', '.join('{ "%s", "%s" }' % (a.decode(), b.decode()) for a, b in uncensor.VINCENT_MOVES))

@@ -4,7 +4,7 @@
 #include "fc_int.h"
 
 typedef Bytes Text;                                     /* in the game's letters */
-typedef struct Uncensored { const char *field; int message; Text was, is; } Uncensored;     /* was empty: the USA disc's */
+typedef struct Changed { const char *field; int message; Text was, is; } Changed;           /* was empty: the USA disc's */
 typedef struct Letter { uint16_t unicode, code; } Letter;
 typedef struct Word { uint32_t pc; const char *file; uint32_t at; Text own; } Word;
 typedef struct Split { int own, other, scene, which[8]; } Split;
@@ -16,7 +16,7 @@ typedef struct Shop { int at, message, first, page; } Shop;
 typedef struct Sign { Text there, name; } Sign;
 typedef struct Shorter { const char *field; Text was, is; } Shorter;
 
-extern const Uncensored kUncensored[];
+extern const Changed kCorrected[], kUncensored[];
 extern const char *const kDarkFields[], *const kVincentFields[];
 extern const char kVincentMoves[3][2][5];
 extern const Letter kLetters[];
@@ -33,6 +33,6 @@ extern const Sign kSigns[];
 extern const uint8_t kOpened, kClosed, kQuoted[2];
 extern const Shorter kShorter[];
 extern const int16_t kWorldWindows[62][4];
-extern const int kUncensoredCount, kDarkFieldsCount, kVincentFieldsCount, kLettersCount, kWordsCount, kSplitsCount, kButtonsCount,
-    kRenamedCount, kShelvesCount, kDoorsCount, kOwnCount, kShopCount, kShopWindowsCount, kSignsCount, kShorterCount;
+extern const int kCorrectedCount, kUncensoredCount, kDarkFieldsCount, kVincentFieldsCount, kLettersCount, kWordsCount, kSplitsCount,
+    kButtonsCount, kRenamedCount, kShelvesCount, kDoorsCount, kOwnCount, kShopCount, kShopWindowsCount, kSignsCount, kShorterCount;
 #endif

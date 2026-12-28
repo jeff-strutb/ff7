@@ -1,5 +1,7 @@
-/* language.h: the game in English or in Japanese (native/LANGUAGE.md).
+/* language.h: the game's script restored, in the English of 1998, or in Japanese (native/LANGUAGE.md).
  *
+ * The fields' files have the restored script. What English says in another way is in field/english.bin of the made
+ * data (tools/uncensor.py), and only messages of the fields and the world map differ.
  * tools/japanese.py and japanese_fields.py take the Japanese texts, letters and pictures from the player's own
  * disc into the made data's folder ja. The words of the program change in their own places in the game's data, so
  * whoever draws them does not know of it. What is read from files is read from the other one. The game's thread only. */
@@ -11,9 +13,13 @@ extern "C" {
 #endif
 
 /* ---- the player's choice ---- */
+enum { LANGUAGE_RESTORED, LANGUAGE_JAPANESE, LANGUAGE_ENGLISH };       /* as ff7.cfg has them */
 int  language_there(void);                       /* the Japanese data is there */
-int  language_wanted(void);                      /* 1 Japanese; kept in ff7.cfg */
-void language_want(int japanese);
+int  language_choices(void);                     /* how many there are */
+int  language_choice(void);                      /* the one that is wanted */
+void language_choose(int language);              /* one that is not there: the restored script */
+void language_next(void);                        /* from Restored to English to Japanese */
+int  language_wanted(void);                      /* 1: it is Japanese */
 void language_start(void);                       /* before anything of the game runs, when its data is in place */
 /* The top of a round of the main loop, where nothing of the game is half done: the texts become those of the
  * language that is wanted, as soon as nobody reads what was put together in the other one. */
@@ -21,6 +27,9 @@ void language_round(void);
 
 /* ---- for the game ---- */
 extern int language_japanese;                    /* 1 while the game's texts are Japanese; part of its state */
+extern int language_english;                     /* 1 while the script is the English of 1998; the same */
+/* what English says for a message of a field, or of the world map (field -1), where that is not the restored text; or NULL */
+const uint8_t *language_script(int field, int message);
 /* a file of the made data's folder ja, read once and kept; NULL: it is not there */
 const uint8_t *language_file(const char *name, uint32_t *size);
 

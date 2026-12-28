@@ -37,9 +37,9 @@ Final Fantasy VII Builder makes a native build of Final Fantasy VII from your ow
 - **Wide screens filled**, on computers, phones and tablets.
 - **Nothing pops in**: the world map's land shows up to the horizon, and the races, the snowboard, the submarine and the motorcycle chase show their ways far ahead.
 - **The PlayStation's music, sound effects and films**, as they are on the discs, played by the game itself; nothing is converted a second time.
-- **Uncensored**: what the PC release changed in the script is put back.
+- **Two English scripts**: Restored, with back what the PC release had censored, and English, as it was in 1998. Spelling and grammar are corrected in both, and the pause menu switches between them at any time.
 - **What the PC release had lost is back**, eyes and mouths among it, and [bugs of the original are put right](${REPO}/blob/$REV/native/ORIGINAL_BUGS.md).
-- **English and Japanese in one game**, if you have disc 1 of Final Fantasy VII International: the pause menu switches between them at any time.
+- **Japanese in the same game**, if you have disc 1 of Final Fantasy VII International: one more choice in the pause menu.
 - **A pause menu** with a quick save that can be made anywhere, and with every key and button to be changed. Names can be typed.
 - **Touch controls** on phones and tablets, which are held on their side.
 

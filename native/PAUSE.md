@@ -17,7 +17,7 @@ controller's menu button is Start (`LANGUAGE.md`, Typing a name).
 | | Quit game | Not on systems where programs do not end themselves. |
 | Settings | Full screen | Not on phones. |
 | | Music volume, Sound volume | The same two as in the game's Config. |
-| | Language | English or にほんご, at once. Only where the program has the Japanese texts: `LANGUAGE.md`. |
+| | Language | Restored, English or にほんご, at once: `LANGUAGE.md`. Japanese only where the program has its texts. |
 | | Cinematic quality | High, Medium or Original, on every system. The first launch measures which the machine keeps up with. A change holds from the next film on and is kept. A machine whose graphics card cannot do it stays on Original: `PORT.md`, Cinematic quality. |
 | | Controls | A page of its own. On a phone it is there while a controller is connected. |
 

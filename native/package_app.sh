@@ -9,7 +9,7 @@
 #                  FF7_DATA does as well.
 #   --made DIR     what native/tools made from the player's discs (default: build/native/data):
 #                  psx/ the PlayStation's music, sound and films (psxsound.py, psxmovies.py),
-#                  field/ and wm/ the uncensored script (uncensor.py), which take the originals' places
+#                  field/ and wm/ the two English scripts (uncensor.py), which take the originals' places
 #   FILM_MODELS    root of trained c96/library.bin and c160/library.bin for Metal
 #   --bare         without any of the game's data and for both processors, not signed: what the builder (builder/)
 #                  puts the player's data in. Goes to build/native/macos-metal-bare

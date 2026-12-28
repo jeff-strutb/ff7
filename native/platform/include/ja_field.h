@@ -12,6 +12,7 @@ extern "C" {
 /* Once, right after language_japanese has changed and the characters have their names in the new language: an open message
  * begins again in its new window, a choice keeps its answer, a lesson goes on where it was, the place's name changes. */
 void ja_field_turn(void);
+void ja_script_turn(void);                       /* the same for language_english: only open messages change */
 /* The name of the same place in the other language, for one that was saved: 1 when there is one. The names are the
  * game's: in letters of their own language, up to 255. */
 int ja_map_name(const uint8_t *from, int to_japanese, uint8_t *to, int size);
@@ -30,7 +31,7 @@ void ja_note_windows(const char *file);
 }
 
 /* ---- where the game asks (native/patch) ------------------------------------------------------------------------- */
-int ja_open(int window, int text);               /* a message of the field opens: the text it is written from */
+int ja_open(int window, int text, int number);   /* a message of the field opens: the text it is written from */
 int ja_world_open(int window, int text, int number);
 void ja_world_window(int window, int number);    /* before that: the window it opens in */
 void ja_world_placed(int window);                /* the script has placed the window */

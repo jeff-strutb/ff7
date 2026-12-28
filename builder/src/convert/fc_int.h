@@ -91,8 +91,11 @@ void fc_sound(Fc *fc, Disc *usa[3]);
 void fc_movies(Fc *fc, Disc *usa[3]);
 void fc_faces(Fc *fc, Disc *usa1, const Lgp *chars);
 void fc_stamp(Fc *fc, Disc *japan);
-Bytes fc_uncensor_fields(Fc *fc, Bytes flevel, Disc *usa1);
-Bytes fc_uncensor_world(Fc *fc, Bytes world);
+typedef struct English English;                     /* what the script "English" says otherwise than "Restored" */
+English *fc_english(Fc *fc);
+Bytes fc_uncensor_fields(Fc *fc, Bytes flevel, Disc *usa1, English *e);
+Bytes fc_uncensor_world(Fc *fc, Bytes world, English *e);
+Bytes fc_english_file(Fc *fc, English *e);          /* after both */
 void fc_japanese(Fc *fc, Disc *japan, Bytes scene, Bytes kernel, const Lgp *menu, const Lgp *condor);
 void fc_japanese_pictures(Fc *fc, Disc *japan, const Lgp *condor, const uint8_t *font, const uint8_t *widths);
 void fc_japanese_fields(Fc *fc, Disc *japan, const Lgp *fields, const Lgp *world);
