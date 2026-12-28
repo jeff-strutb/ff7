@@ -26,7 +26,7 @@
 
 gfx_state gfx_st;
 gfx_view_t gfx_view = { 0, 0, 640, 480 };
-int gfx_space = -1, gfx_boxed, gfx_floor;
+int gfx_space = -1, gfx_boxed, gfx_floor, gfx_letters;
 
 enum { OP_CLEAR, OP_DRAW, OP_GAP };
 typedef struct op {
@@ -582,6 +582,15 @@ static void record(const gfx_call *c, const gfx_state *g, uint32_t rdr_id, int o
         new_thing(s, mix(mix(c->object, o->nv), (uint64_t)specular), o->v0, o->nv, 1, g->texture != 0);
 }
 
+/* how many of the window's pixels a pixel of the game is wide, rounded up. More than four look no better. */
+static int letters_times(void)
+{
+    int w = 0, h = 0, n;
+    rdr_target(&w, &h);
+    n = (int)ceilf((float)w / (gfx_view.x1 - gfx_view.x0) - 0.05f);
+    return n < 1 ? 1 : n > 4 ? 4 : n;
+}
+
 void gfx_draw(const gfx_call *c)
 {
     gfx_state g = gfx_st;
@@ -589,7 +598,10 @@ void gfx_draw(const gfx_call *c)
     uint32_t id = 0;
     if (g.texture) {
         premul = g.blend && (g.src == GFX_SRC_ALPHA || g.src == GFX_INV_SRC) && g.dst == GFX_ONE;
-        id = gfx_texture_use(g.texture, g.key, 0, premul, &own);
+        if (gfx_letters && (id = gfx_texture_letters(g.texture, letters_times())) != 0)
+            g.linear = g.clamp = 1;              /* own stays 0: the shadows keep the strength they are given */
+        else
+            id = gfx_texture_use(g.texture, g.key, 0, premul, &own);
     }
     record(c, &g, id, own, 0);
 

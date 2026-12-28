@@ -49,6 +49,8 @@ enum {
 };
 /* the space of what follows; OPEN and BOX by gfx_boxed when nothing else is said */
 extern int gfx_space;
+/* 1: what follows is lettering in shades of grey (letters.h). It is drawn from a sheet that is enlarged with smooth edges */
+extern int gfx_letters;
 /* 1 while the mode that runs draws flat pictures only (menus): what it parks outside stays hidden */
 extern int gfx_boxed;
 
@@ -84,6 +86,8 @@ void gfx_draw(const gfx_call *c);
 void gfx_line(float x0, float y0, float x1, float y1, uint32_t argb);
 /* a picture that rdr.h holds, opaque */
 void gfx_picture(uint32_t rdr_id, float x0, float y0, float x1, float y1, float u, float v);
+/* one that gfx_picture has drawn goes once no step shows it any more */
+void gfx_picture_free(uint32_t rdr_id);
 /* a film's picture of w x h, with a square of grain below it in the texture: rdr.h's film_w, film and film_at */
 void gfx_film(uint32_t rdr_id, int w, int h, float x0, float y0, float x1, float y1, float strength, const float at[4]);
 /* ends the step: shows it for as long as it lasts, then returns */
@@ -115,6 +119,7 @@ enum { GFX_EDGE_L = 1, GFX_EDGE_R = 2, GFX_EDGE_T = 4, GFX_EDGE_B = 8,
        GFX_LATE = 16,                            /* not shown before its step's own picture */
        GFX_PLACE = 32 };                         /* its pair is another face's corner: the place only, not the colour */
 uint32_t gfx_texture_use(uint32_t t, int key, int white, int premul, int *own_alpha);
+uint32_t gfx_texture_letters(uint32_t t, int times);            /* the picture enlarged as lettering; 0: it cannot be */
 uint8_t *gfx_read_texture(uint32_t rdr_id, int *w, int *h);     /* its picture, of the window's size; free it */
 uint32_t *gfx_texture_slot(uint32_t t);          /* the rdr texture behind a screen texture */
 void     gfx_textures_step(uint32_t step);       /* frees what no recorded step can still draw */

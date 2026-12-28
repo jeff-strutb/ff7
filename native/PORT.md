@@ -145,6 +145,12 @@ did and took, and `FF7_SHOWN=FILE` writes a number for every picture shown, to c
   shape, until they cover the window. In a window of the original's shape a field looks as it did.
 - Fort Condor shows more of its map (`platform/gfx/fort_map.cpp`), and the chocobo race has no strips above and below. The backdrop of its betting and the picture behind the names of the opening are
   drawn larger until they cover the window; the names come in from the window's edges and arrive on the same frame.
+- **The names of the opening** are sheets of 256 pixels across in shades of grey. They are enlarged to the window's own pixels
+  with smooth edges (`platform/gfx/letters.c`), names and shadows alike. The picture behind them is the same one 3.6 times as sharp,
+  2304 x 1728 (`platform/gfx/opening.c`). It lies in the repository and in every build locked, 2.4 MB of noise
+  (`native/pictures/opening.ff7p`), and the key is the game's own picture, its six parts in `cd/cr_us.lgp`: only the player's
+  own copy opens it (`platform/gfx/sealed.c`), in the dark before it is shown. With any other, the six parts are drawn.
+  `tools/seal_opening.py` locks a new one; the picture itself stays out of git.
 - Menus, the title, the game over and films outside of a field are whole at 4:3, on black.
 
 ## Time

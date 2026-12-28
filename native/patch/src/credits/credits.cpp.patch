@@ -1,15 +1,16 @@
 --- a/src/credits/credits.cpp
 +++ b/src/credits/credits.cpp
-@@ -1,4 +1,8 @@
+@@ -1,4 +1,9 @@
  #include "game.h"
 +#include "ending_stars.h"
++#include "opening.h"
 +#include "../../platform/gfx/dev.h"
 +
 +extern float creditsLineRest;  /* credits_quad.cpp */
  
  /* WHAT IT DOES: Sets how long the present step of the opening waits.
   * HOW: Turns the time into ticks of the clock.
-@@ -212,7 +216,7 @@
+@@ -212,7 +217,7 @@
      } else {
          creditsHoldFrames++;
          if (!creditsHasPaused && creditsNameFades) {
@@ -18,7 +19,7 @@
              creditsHasPaused = 1;
          }
          L.shadowParts[0] = *shadowColour;
-@@ -237,6 +241,16 @@
+@@ -237,6 +242,16 @@
              creditsHoldFrames = creditsHasPaused;
          }
      }
@@ -35,7 +36,7 @@
  }
  
  /* WHAT IT DOES: Draws the present picture with names and moves its pieces on.
-@@ -285,8 +299,8 @@
+@@ -285,8 +300,8 @@
          *(int *)&L.myHeightV = creditsPieces[L.pieceHeld].textureHeight;
          L.pieceHeight = creditsPieces[L.pieceHeld].height;
          if (ReserveSpritePrimitives(1, AT(DrawingList *, creditsShadowSprites[L.shadowSheetHere]))) {
@@ -46,7 +47,7 @@
              L.corner1Kept = AT(ScreenVertex *, *(int *)(AT(char *, creditsShadowSprites[L.shadowSheetHere]) + 112));
              L.corner1Kept->x = (float)L.myScreenX;
              L.corner1Kept->y = (float)L.screenY;
-@@ -327,8 +341,8 @@
+@@ -327,8 +342,8 @@
          L.nameSheet = creditsPieces[L.pieceHeld].nameSheet;
          L.depth = 0;
          if (ReserveSpritePrimitives(1, AT(DrawingList *, creditsNameSprites[L.nameSheet]))) {
@@ -57,16 +58,36 @@
              L.upperLeftOfNamePointer = AT(ScreenVertex *, *(int *)(AT(char *, creditsNameSprites[L.nameSheet]) + 112));
              L.upperLeftOfNamePointer->x = (float)L.myScreenX;
              L.upperLeftOfNamePointer->y = (float)L.screenY;
-@@ -643,7 +657,7 @@
+@@ -609,7 +624,9 @@
+ void DrawCreditsBackground(void)
+ {
+     if (creditsIsSmall != 1) {
+-        DrawCreditsBackdrop();
++        if (!opening_due()) {  /* the port: a sharper one, drawn with the sprites */
++            DrawCreditsBackdrop();
++        }
+     } else {
+         DrawSmallCreditsBackdrop();
+     }
+@@ -643,7 +660,8 @@
          break;
      case 1:
          RunSoundCommand(16, 95, 0, 0, 0, 0, 0, 0, 0);
 -        ((int (*)(int, int))WaitInCredits)(0, 0x40a77000);
++        opening_load();
 +        WaitInCredits(3000.0, 0);
          SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
          UncoverCredits(10);
          creditsStep = 2;
-@@ -678,7 +692,7 @@
+@@ -655,6 +673,7 @@
+             creditsStep = 3;
+             creditsClearsPicture = 1;
+             FreeCreditsNames();
++            opening_free();
+             LoadCreditsLogo();
+         } else {
+             DrawCreditsBackground();
+@@ -678,7 +697,7 @@
              creditsMoviePlays = 0;
              creditsStep = 4;
              ReadClockCounter(REF(creditsWaitStart));
@@ -75,7 +96,7 @@
          }
          break;
      case 4:
-@@ -693,7 +707,7 @@
+@@ -693,7 +712,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -84,7 +105,7 @@
              }
          } else {
              DrawSmallCreditsLogo(255);
-@@ -703,7 +717,7 @@
+@@ -703,7 +722,7 @@
                  UncoverCredits(4);
                  creditsStep = 5;
                  ReadClockCounter(REF(creditsWaitStart));
@@ -93,7 +114,7 @@
              }
          }
          break;
-@@ -771,12 +785,16 @@
+@@ -771,12 +790,16 @@
      int letterDrawer;
      int firstFont;
  
@@ -111,7 +132,7 @@
          nextY += *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
          if (!index) {
              creditsFirstLineHeight = *(int *)(AT(char *, creditsLines) + (index + creditsFirstLine) * 64 + 60);
-@@ -827,7 +845,24 @@
+@@ -827,7 +850,24 @@
          if (IsMovieFinished()) {
              CloseMovie();
              creditsMoviePlays = 0;
@@ -137,7 +158,15 @@
          }
      }
  }
-@@ -1006,7 +1041,9 @@
+@@ -937,6 +977,7 @@
+     CloseMovie();
+     if (!creditsPart) {
+         FreeCreditsOpening();
++        opening_free();
+         previousModule = 27;
+         currentGameMode = 20;
+     } else {
+@@ -1006,7 +1047,9 @@
      L.backgroundRed = 0;
      L.clearAlpha = 0x3f800000;
      SetBackgroundColour(REF(&L.backgroundRed), graphics);
@@ -148,7 +177,7 @@
      if (BeginScene(0, graphics)) {
          RunCreditsPart();
          if (creditsMoviePlays) {
-@@ -1029,9 +1066,12 @@
+@@ -1029,9 +1072,12 @@
              RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
          }
      } else if (creditsLinesRoll) {
@@ -164,15 +193,30 @@
              if (creditsFirstLine != 528) {
                  creditsFirstLine++;
              } else {
-@@ -1080,6 +1120,7 @@
+@@ -1080,7 +1126,9 @@
  
      StartDrawPass(0, graphics);
      SetRenderFeature(2, 0, graphics);
 +    gfx_space = creditsPart ? -1 : GFX_SPACE_OPEN;  /* the port: the picture behind the names fills a wide window */
      if (!creditsPart) {
++        opening_draw();
          if (creditsIsSmall != 1) {
              for (sheet = 0; sheet < 6; sheet++) {
-@@ -1116,6 +1157,7 @@
+                 DrawSpriteBlocks(AT(DrawingList *, creditsBackSprites[sheet]), graphics);
+@@ -1093,10 +1141,12 @@
+         StartDrawPass(1, graphics);
+         SetRenderFeature(2, 0, graphics);
+         if (creditsIsSmall != 1) {
++            gfx_letters = 1;  /* the port: the names have smooth edges in a large window */
+             for (sheet = 0; sheet < 16; sheet++) {
+                 DrawSpriteBlocks(AT(DrawingList *, creditsShadowSprites[sheet]), graphics);
+                 DrawSpriteBlocks(AT(DrawingList *, creditsNameSprites[sheet]), graphics);
+             }
++            gfx_letters = 0;
+             for (sheet = 0; sheet < 4; sheet++) {
+                 DrawSpriteBlocks(AT(DrawingList *, creditsLogoSprites[sheet]), graphics);
+             }
+@@ -1116,6 +1166,7 @@
      }
      SetRenderFeature(9, 1, graphics);
      DrawSpriteBlocks(creditsCoverSprite, graphics);

@@ -3,3 +3,6 @@
 /gen/
 /src/
 /include/game/
+# The opening's picture lies here locked only (tools/seal_opening.py)
+/pictures/*.jp*g
+/pictures/*.png

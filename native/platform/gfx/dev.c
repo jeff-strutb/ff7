@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "dev.h"
+#include "letters.h"
 #include "os.h"
 #include "../os/quick_io.h"
 #include "ahead.h"
@@ -66,6 +67,8 @@ static void doom(uint32_t rdr, uint32_t used)
     s_doomed[s_ndoomed].rdr = rdr;
     s_doomed[s_ndoomed++].step = used;
 }
+
+void gfx_picture_free(uint32_t rdr_id) { doom(rdr_id, gfx_step_no); }
 
 void gfx_textures_step(uint32_t step)
 {
@@ -265,11 +268,77 @@ static uint32_t upload(const texture *x, int key, int white, int premul)
     }
 }
 
+/* Where the picture with this hash is, or is to be made (then its rdr is 0). */
+static variant *find(texture *x, uint64_t h)
+{
+    int i, old = 0;
+    for (i = 0; i < x->nvar; i++) {
+        if (x->var[i].hash == h) {
+            x->var[i].used = gfx_step_no;
+            return &x->var[i];
+        }
+        if (x->var[i].used < x->var[old].used)
+            old = i;
+    }
+    if (x->nvar < VARIANTS)
+        i = x->nvar++;
+    else {
+        i = old;
+        doom(x->var[i].rdr, x->var[i].used);
+    }
+    x->var[i].hash = h;
+    x->var[i].used = gfx_step_no;
+    x->var[i].rdr = 0;
+    return &x->var[i];
+}
+
+uint32_t gfx_texture_letters(uint32_t t, int times)
+{
+    texture *x = get(t);
+    variant *v;
+    uint8_t shade[256] = { 0 }, *cover, *larger;
+    int i, most = 1, n;
+    if (!x || x->kind != 1 || times < 1)
+        return 0;
+    if (x->dirty) {
+        x->hash = palette_hash(x);
+        x->dirty = 0;
+    }
+    if (times > LETTERS_MOST)
+        times = LETTERS_MOST;
+    v = find(x, (x->hash + (uint64_t)times) * 8 + 4);        /* 4: no other picture with a palette has it */
+    if (v->rdr)
+        return v->rdr;
+    n = x->w * x->h;
+    for (i = 1; i < x->colours; i++)             /* index 0 is not drawn */
+        shade[i] = (uint8_t)(x->pal[i] >> 8);
+    for (i = 0; i < n; i++)
+        if (shade[x->index[i]] > most)
+            most = shade[x->index[i]];
+    cover = need(NULL, (size_t)n);
+    larger = need(NULL, (size_t)n * (size_t)(times * times) * 5);       /* the shades, and behind them the picture */
+    for (i = 0; i < n; i++)
+        cover[i] = (uint8_t)(shade[x->index[i]] * 255 / most);
+    if (letters_larger(larger, cover, x->w, x->h, times)) {
+        const int all = n * times * times;
+        uint8_t *d = larger + all;
+        for (i = 0; i < all; i++, d += 4) {
+            d[0] = d[1] = d[2] = (uint8_t)(larger[i] * most / 255);
+            d[3] = larger[i];
+        }
+        v->rdr = rdr_texture(0, larger + all, x->w * times, x->h * times);
+        check_texture(v->rdr, larger + all, x->w * times, x->h * times);
+    }
+    free(cover);
+    free(larger);
+    return v->rdr;
+}
+
 uint32_t gfx_texture_use(uint32_t t, int key, int white, int premul, int *own_alpha)
 {
     texture *x = get(t);
+    variant *v;
     uint64_t h;
-    int i, old = 0;
     *own_alpha = 0;
     if (!x)
         return 0;
@@ -291,24 +360,10 @@ uint32_t gfx_texture_use(uint32_t t, int key, int white, int premul, int *own_al
         h = white ? 0 : x->hash;
     }
     h = h * 8 + (uint64_t)(!!key + 2 * !!white + 4 * !!premul);
-    for (i = 0; i < x->nvar; i++) {
-        if (x->var[i].hash == h) {
-            x->var[i].used = gfx_step_no;
-            return x->var[i].rdr;
-        }
-        if (x->var[i].used < x->var[old].used)
-            old = i;
-    }
-    if (x->nvar < VARIANTS)
-        i = x->nvar++;
-    else {
-        i = old;
-        doom(x->var[i].rdr, x->var[i].used);
-    }
-    x->var[i].hash = h;
-    x->var[i].used = gfx_step_no;
-    x->var[i].rdr = upload(x, key, white, premul);
-    return x->var[i].rdr;
+    v = find(x, h);
+    if (!v->rdr)
+        v->rdr = upload(x, key, white, premul);
+    return v->rdr;
 }
 
 /* frame.c fills it */
