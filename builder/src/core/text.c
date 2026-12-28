@@ -52,7 +52,9 @@ const char *rb_saves_kept(int target)
 {
     return target == RB_IOS || rb_is_android(target)
         ? "Your saved games are on the device, not in this file."
-        : "Your saved games are kept: they are not in it.";
+        : target == RB_MACOS
+        ? "Your saved games are kept: they are beside it, in the folder " RB_GAME " Saves."
+        : "Your saved games in it are kept: they go over into the new one.";
 }
 
 void rb_ready_text(int target, int is_signed, char *out, size_t n)
@@ -63,21 +65,21 @@ void rb_ready_text(int target, int is_signed, char *out, size_t n)
     char key[2048];
     switch (target) {
     case RB_MACOS:
-        snprintf(out, n, "%s\n\nYour saved games are kept in your own Library, in Application Support/" RB_GAME ", and building again "
-                         "leaves them alone. Control-Command-F switches to full screen and back.", keys);
+        snprintf(out, n, "%s\n\nYour saved games are kept in the folder " RB_GAME " Saves beside the game: move the two together. "
+                         "Building again leaves them alone. Control-Command-F switches to full screen and back.", keys);
         break;
     case RB_WINDOWS:
-        snprintf(out, n, "%s\n\nYour saved games are kept in %%APPDATA%%\\" RB_GAME ", and building again leaves them alone. F11 "
+        snprintf(out, n, "%s\n\nYour saved games are kept in the game's folder, in save, and building again leaves them alone. F11 "
                          "switches to full screen and back.", keys);
         break;
     case RB_LINUX: case RB_LINUX_ARM:
         if (!rb_runs_here(target)) {
             snprintf(out, n, "It is for another processor than this computer's. Copy the whole folder to the computer it is for, "
                              "and start ff7 in it; install.sh puts the game in the desktop's menu there.\n\n%s\n\nYour saved games "
-                             "are kept in ~/.local/share/" RB_GAME ". F11 switches to full screen and back.", keys);
+                             "are kept in the game's folder, in save. F11 switches to full screen and back.", keys);
             break;
         }
-        snprintf(out, n, "%s\n\nYour saved games are kept in ~/.local/share/" RB_GAME ", and building again leaves them alone. F11 "
+        snprintf(out, n, "%s\n\nYour saved games are kept in the game's folder, in save, and building again leaves them alone. F11 "
                          "switches to full screen and back. Add to Applications puts the game in your desktop's menu, where "
                          "Steam's Add a Non-Steam Game finds it (on a Steam Deck, it then plays in Game Mode).", keys);
         break;

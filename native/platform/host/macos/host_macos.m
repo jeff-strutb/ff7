@@ -7,7 +7,8 @@
  * may ask of the window (its size, whether it can be seen) is kept in host_common.c, for AppKit
  * answers the main thread only.
  *
- * Saves and settings: ~/Library/Application Support/Final Fantasy VII (FF7_SAVE). */
+ * Saves and settings: the folder "Final Fantasy VII Saves" beside the app, or save beside a program without an
+ * app around it; where that cannot be written, ~/Library/Application Support/Final Fantasy VII (FF7_SAVE). */
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 #import <Metal/Metal.h>
@@ -94,13 +95,19 @@ void host_init(int argc, char **argv)
         e = getenv("FF7_SAVE");
         if (e && e[0]) {
             snprintf(s_save, sizeof s_save, "%s", e);
+            [[NSFileManager defaultManager] createDirectoryAtPath:[NSString stringWithUTF8String:s_save]
+                                      withIntermediateDirectories:YES attributes:nil error:nil];
         } else {
             NSString *base = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
                                                                  NSUserDomainMask, YES) firstObject];
-            snprintf(s_save, sizeof s_save, "%s/" HOST_APP_NAME, base ? [base fileSystemRepresentation] : ".");
+            char old[1024];
+            if ([[b bundlePath] hasSuffix:@".app"])
+                snprintf(s_save, sizeof s_save, "%s/" HOST_APP_NAME " Saves", [p fileSystemRepresentation]);
+            else
+                snprintf(s_save, sizeof s_save, "%s/save", [[b bundlePath] fileSystemRepresentation]);
+            snprintf(old, sizeof old, "%s/" HOST_APP_NAME, base ? [base fileSystemRepresentation] : ".");
+            hostc_make_saves(s_save, sizeof s_save, old);
         }
-        [[NSFileManager defaultManager] createDirectoryAtPath:[NSString stringWithUTF8String:s_save]
-                                  withIntermediateDirectories:YES attributes:nil error:nil];
         /* a game played with a controller must not let the display sleep, nor be napped */
         s_awake = [[NSProcessInfo processInfo]
             beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical |

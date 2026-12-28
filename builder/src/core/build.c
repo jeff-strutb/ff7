@@ -14,8 +14,8 @@
  * always the same bytes, so their sum is known (data_md5.h, by build.sh) and nothing else is ever put in place.
  *
  * The build is made in a hidden folder at its destination and moved into place when it is whole; an earlier build
- * is replaced only when it carries this builder's marker. The game's saves are in the player's own folders, never
- * in what is replaced. */
+ * is replaced only when it carries this builder's marker. The player's saves are in the folder save of a Windows or
+ * a Linux build, and go over into the new one; a Mac's are beside the app, which is all that is replaced there. */
 #include <stdlib.h>
 #include <string.h>
 #include "rb_int.h"
@@ -33,6 +33,7 @@ extern char **environ;
 #define APK_MARKER "assets/final-fantasy-vii-builder"       /* (Android's tools leave names with a dot out) */
 #define IOS_APP "Payload/" RB_GAME ".app"
 #define PROGRAM "ff7"
+#define SAVES "save"                    /* (native/platform/host) */
 #define PC_CONTENT_MD5 "4b62796e70af16b15b3897c9630f457d"   /* fc_pc_md5 of the PC's install disc */
 
 #if defined(__APPLE__)
@@ -329,6 +330,39 @@ static void step(Build *b, double from, double to, const char *status)
 
 #define FAIL(b, ...) (rb_err((b)->run.err, (b)->run.errlen, __VA_ARGS__), 0)
 
+static int has_saves(int t) { return t == RB_WINDOWS || is_linux(t); }
+
+/* the saves of the earlier build, which has stepped aside into the hidden folder, into the one in its place */
+static int saves_over(Build *b)
+{
+    char out[2048], from[2048], to[2048];
+    if (!has_saves(b->job->target))
+        return 1;
+    rb_output_path(b->job, out, sizeof out);
+    rb_join(from, sizeof from, b->root, "earlier/" SAVES);
+    rb_join(to, sizeof to, out, SAVES);
+    return !rb_exists(from) || (!rb_exists(to) && rb_rename(from, to));
+}
+
+/* the hidden folder goes, but never with saves in it */
+static int clear(Build *b)
+{
+    char saves[2048];
+    rb_join(saves, sizeof saves, b->root, "earlier/" SAVES);
+    return !(has_saves(b->job->target) && rb_exists(saves)) && rb_rmtree(b->root);
+}
+
+/* a builder that was stopped while it put a build in place: the earlier build, or its saves, back where they were */
+static int put_back(Build *b)
+{
+    char out[2048], old[2048];
+    rb_output_path(b->job, out, sizeof out);
+    rb_join(old, sizeof old, b->root, "earlier");
+    if (rb_exists(old) && !rb_exists(out))
+        return rb_rename(old, out);
+    return saves_over(b);
+}
+
 /* the hidden folder, and the game without its data in it */
 static int stage(Build *b)
 {
@@ -339,8 +373,8 @@ static int stage(Build *b)
     rb_abspath(dest, sizeof dest, b->job->dest_dir);
     snprintf(name, sizeof name, ".%s.building", rb_output_name(t));
     rb_join(b->root, sizeof b->root, dest, name);
-    if (rb_exists(b->root) && !rb_rmtree(b->root))      /* a build that was stopped partway */
-        return FAIL(b, "cannot clear %s", b->root);
+    if (rb_exists(b->root) && !(put_back(b) && clear(b)))       /* a build that was stopped partway */
+        return FAIL(b, "cannot clear %s; if there is a folder earlier/" SAVES " in it, those are your saved games", b->root);
     have = rb_free_space(dest);
     if (have && have < need)
         return FAIL(b, "there is not enough room in %s: the build needs %.1f GB, and %.1f GB are free", dest,
@@ -537,6 +571,11 @@ static int put_in_place(Build *b)
             rb_rename(old, out);
         return FAIL(b, "cannot move the build into place at %s", out);
     }
+    if (had && !saves_over(b)) {
+        if (rb_rename(out, b->made))
+            rb_rename(old, out);
+        return FAIL(b, "cannot move your saved games into the new build at %s: is the game running?", out);
+    }
     return 1;
 }
 
@@ -570,7 +609,7 @@ int rb_build(const rb_job *job, rb_progress cb, void *ctx, volatile int *cancel,
     ok = ok && finish(b) && !rb_cancelled(&b->run) && put_in_place(b);
     rb_zip_drop(b->zip);
     if (b->root[0])
-        rb_rmtree(b->root);
+        clear(b);
     if (ok) {
         step(b, 0, 1, NULL);
         rb_say(&b->run, 1, "Done");

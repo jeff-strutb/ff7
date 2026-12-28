@@ -21,7 +21,7 @@
  *
  * The environment, for checks and odd set-ups:
  *   FF7_DATA        the game's data folder
- *   FF7_SAVE        saves and settings
+ *   FF7_SAVE        the folder for saves and settings, in place of the game's own
  *   FF7_RESDIR      the program's own files
  *   FF7_WINDOW      WxH: the window's drawing area when it opens, in pixels
  *   FF7_FULLSCREEN  1: start with the whole screen
@@ -38,7 +38,7 @@
 extern "C" {
 #endif
 
-#define HOST_APP_NAME "Final Fantasy VII"     /* the window, the menus and the save folder */
+#define HOST_APP_NAME "Final Fantasy VII"     /* the window, the menus and the app */
 
 /* A phone or a tablet. The app comes and goes there: while the player is elsewhere the game's thread
  * stays in host_poll_event, once it has had what was queued (HOST_EV_FOCUS 0 among it), the sound is
@@ -91,7 +91,10 @@ int         host_rename(const char *from, const char *to);
  * then data beside the program or in the app's Resources, then build/native/data.
  * "" when there is none. */
 const char *host_game_dir(void);
-/* the player's saves and settings; made when it is not there */
+/* the player's saves and settings, in the game's own folder: save beside the program on Windows and Linux,
+ * "Final Fantasy VII Saves" beside the app on macOS (in the app it would break the signature, and go when a newer
+ * app takes its place), a phone's app its own storage. Where the game may not write there, the system's folder:
+ * %APPDATA%, ~/.local/share, ~/Library/Application Support. Made when it is not there */
 const char *host_save_dir(void);
 /* where the program's own files are: a macOS app's Resources, else the program's folder */
 const char *host_resource_dir(void);

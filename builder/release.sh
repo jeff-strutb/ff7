@@ -68,7 +68,7 @@ The game's data is copyrighted, so the Builder does not include it: you provide 
 A build takes about 1.5 GB.
 
 ### Your saved games
-They are with your own files, not in the game's folder, so building again leaves them alone.
+They are in the game's own folder: \`save\` in it on Windows and Linux, \`Final Fantasy VII Saves\` beside the app on the Mac. Move them with the game. Building again into the same place leaves them alone, and saves from version 1.3 or older are copied over at the first start. Where the game may not write in its folder, they are in the system's: AppData on Windows, ~/.local/share on Linux, Application Support on the Mac.
 
 ### Installing on a phone or tablet
 - **iPhone and iPad** (iOS 15 or later): where your Mac has Xcode signing, the .ipa is signed with it, ready to install from Xcode (Devices and Simulators) or Apple Configurator. Otherwise it is unsigned, for you to sign and install with a tool such as AltStore or Sideloadly.

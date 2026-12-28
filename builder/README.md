@@ -33,14 +33,19 @@ The finished game needs none of the discs, nor the Builder. What it has of which
 
 ## Saved games
 
-They are not in what the Builder makes, so building again leaves them alone.
+They are in the game's own folder, so they go where the game goes. Building again into the
+same place leaves them alone: the Builder takes the folder `save` over into the new build.
 
 | The game on | keeps them, and its settings, in |
 |---|---|
-| macOS | `~/Library/Application Support/Final Fantasy VII` |
-| Windows | `%APPDATA%\Final Fantasy VII` |
-| Linux | `~/.local/share/Final Fantasy VII`, or that folder of `$XDG_DATA_HOME` |
+| macOS | `Final Fantasy VII Saves` beside the app: in it they would break its signature, and go when a newer app takes its place |
+| Windows, Linux | `save` beside the program |
 | a phone or tablet | the app's own storage |
+
+Where the game may not write there (a disk image, `Program Files`), they are in the system's folder instead:
+`~/Library/Application Support/Final Fantasy VII`, `%APPDATA%\Final Fantasy VII`, or `~/.local/share/Final Fantasy VII` (that
+folder of `$XDG_DATA_HOME`). Versions up to 1.3 always kept them there: a newer one copies them to the game's folder when it
+makes that, and leaves the old ones as they are.
 
 The pause menu's quick save is there too, but only the version of the game that made it can load it.
 

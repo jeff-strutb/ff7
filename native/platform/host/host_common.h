@@ -48,4 +48,10 @@ int  hostc_env_on(const char *name);  /* 1 when it is set to 1 */
 /* finds the data folder for host_game_dir; the folders are looked in for one named data */
 void hostc_find_data(const char *const *beside, int n);
 
+/* makes the save folder, save, the game's own. A new one gets a copy of what is in old, the system's folder for
+ * the player's files, where versions up to 1.3 kept the saves; old stays as it is. Where the game may not write in
+ * its own folder, save (n bytes) becomes old. */
+void hostc_make_saves(char *save, size_t n, const char *old);
+void hostc_mkdirs(const char *path);  /* every folder of it made, as mkdir -p */
+
 #endif

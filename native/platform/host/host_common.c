@@ -329,3 +329,87 @@ void hostc_find_data(const char *const *beside, int n)
     if (is_data("build/native/data"))
         snprintf(s_data, sizeof s_data, "build/native/data");
 }
+
+/* ---- the player's saves ------------------------------------------------------------- */
+static int copy_file(const char *from, const char *to)
+{
+    static char part[65536];
+    FILE *in = fopen(from, "rb"), *out = in ? fopen(to, "wb") : NULL;
+    size_t n;
+    int ok = out != NULL;
+    while (ok && (n = fread(part, 1, sizeof part, in)) > 0)
+        ok = fwrite(part, 1, n, out) == n;
+    ok = ok && !ferror(in);
+    if (out && fclose(out) != 0)
+        ok = 0;
+    if (in)
+        fclose(in);
+    return ok;
+}
+
+static int copy_dir(const char *from, const char *to)
+{
+    host_dir *d;
+    const char *name;
+    int ok = host_mkdir(to), dir;
+    if (!ok || !(d = host_dir_open(from)))
+        return 0;
+    while (ok && (name = host_dir_next(d, &dir, NULL)) != NULL) {
+        char a[2048], b[2048];
+        if (!strcmp(name, ".") || !strcmp(name, ".."))
+            continue;
+        ok = snprintf(a, sizeof a, "%s/%s", from, name) < (int)sizeof a &&
+             snprintf(b, sizeof b, "%s/%s", to, name) < (int)sizeof b &&
+             (dir ? copy_dir(a, b) : copy_file(a, b));
+    }
+    host_dir_close(d);
+    return ok;
+}
+
+void hostc_mkdirs(const char *path)
+{
+    char b[1100];
+    char *s;
+    snprintf(b, sizeof b, "%s", path);
+    for (s = b + 1; b[0] && *s; s++)
+        if (*s == '/' || *s == '\\') {
+            char c = *s;
+            *s = 0;
+            host_mkdir(b);
+            *s = c;
+        }
+    host_mkdir(b);
+}
+
+static int can_write(const char *dir)
+{
+    char path[1100];
+    FILE *f;
+    snprintf(path, sizeof path, "%s/write.tmp", dir);
+    if (!(f = fopen(path, "wb")))
+        return 0;
+    fclose(f);
+    remove(path);
+    return 1;
+}
+
+void hostc_make_saves(char *save, size_t n, const char *old)
+{
+    struct stat st;
+    char part[1100];
+    if (stat(save, &st) != 0) {
+        if (!old[0] || stat(old, &st) != 0) {
+            host_mkdir(save);
+        } else {
+            /* under another name until all of it is there: a copy cut short is made again at the next start */
+            snprintf(part, sizeof part, "%s.new", save);
+            if (copy_dir(old, part) && host_rename(part, save))
+                fprintf(stderr, "host: the saves of %s are now in %s\n", old, save);
+        }
+    }
+    if (can_write(save) || !old[0])
+        return;
+    fprintf(stderr, "host: cannot write in %s, so the saves are in %s\n", save, old);
+    snprintf(save, n, "%s", old);
+    hostc_mkdirs(save);
+}

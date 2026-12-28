@@ -124,6 +124,22 @@ static int data_there(void)
     return !missing;
 }
 
+/* A player whose saves can go neither to the game's folder nor to the system's is told before playing */
+static void saves_there(void)
+{
+    char path[2048], text[4096];
+    FILE *f;
+    snprintf(path, sizeof path, "%s/write.tmp", host_save_dir());
+    if ((f = fopen(path, "wb")) != NULL) {
+        fclose(f);
+        remove(path);
+        return;
+    }
+    snprintf(text, sizeof text, "The game cannot save: it may write neither in its own folder nor in this one:\n\n%.2000s\n\n"
+             "Quit, move the game to a folder of your own, and start it there.", host_save_dir());
+    host_message_box(text, HOST_APP_NAME);
+}
+
 #if HOST_PHONE                         /* (host/ios and host/android have the system's) */
 int ff7_program(int argc, char **argv);
 int ff7_program(int argc, char **argv)
@@ -138,6 +154,7 @@ int main(int argc, char **argv)
         host_shutdown();
         return 1;
     }
+    saves_there();
     if (!host_window_open(HOST_APP_NAME)) {
         host_message_box("The window could not be opened.", HOST_APP_NAME);
         host_shutdown();

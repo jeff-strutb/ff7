@@ -18,7 +18,8 @@
 #   Contents/Resources/data/        the data, the PlayStation's under data/psx
 #   Contents/Resources/FF7.icns     the icon, native/icon
 #
-# Saves and settings go to ~/Library/Application Support/Final Fantasy VII.
+# Saves and settings go to the folder "Final Fantasy VII Saves" beside the app, which stays when the app is made again
+# (where that cannot be written, ~/Library/Application Support/Final Fantasy VII).
 set -e
 CALLED=$(pwd)
 cd "$(dirname "$0")/.."

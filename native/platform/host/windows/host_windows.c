@@ -13,7 +13,8 @@
  *             alone, read on a thread of its own)
  *   Alt+Enter, F11: full screen, the window without its frame over its monitor
  *
- * Saves and settings: %APPDATA%\Final Fantasy VII (FF7_SAVE). */
+ * Saves and settings: the folder save beside the program; where that cannot be written, %APPDATA%\Final Fantasy VII
+ * (FF7_SAVE). */
 #define WIN32_LEAN_AND_MEAN
 #define COBJMACROS
 #define CINTERFACE
@@ -111,14 +112,16 @@ void host_init(int argc, char **argv)
     e = getenv("FF7_SAVE");
     if (e && e[0]) {
         snprintf(s_save, sizeof s_save, "%s", e);
-    } else if (SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, w) == S_OK) {
-        char app[sizeof s_save - 32];
-        utf8(w, app, sizeof app);
-        snprintf(s_save, sizeof s_save, "%s\\" HOST_APP_NAME, app);
+        host_mkdir(s_save);
     } else {
+        char app[MAX_PATH * 3], old[sizeof app + 32] = "";
+        if (SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, w) == S_OK) {
+            utf8(w, app, sizeof app);
+            snprintf(old, sizeof old, "%s\\" HOST_APP_NAME, app);
+        }
         snprintf(s_save, sizeof s_save, "%.700s\\save", s_here);
+        hostc_make_saves(s_save, sizeof s_save, old);
     }
-    host_mkdir(s_save);
     log_open();
     CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     /* a game played with a controller must not let the display sleep */

@@ -18,13 +18,13 @@
  *
  * -DHOST_LINUX_VULKAN (build.sh, RENDER=vulkan) makes it a window that Vulkan can draw into.
  *
- * Saves and settings: $XDG_DATA_HOME/Final Fantasy VII, else ~/.local/share/... (FF7_SAVE). */
+ * Saves and settings: the folder save beside the program; where that cannot be written,
+ * $XDG_DATA_HOME/Final Fantasy VII, else ~/.local/share/... (FF7_SAVE). */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "host_common.h"
@@ -33,21 +33,6 @@
 static char s_save[1024], s_here[1024];
 
 /* ---- process -------------------------------------------------------------------- */
-/* every folder of p made, as mkdir -p */
-static void mkdirs(const char *p)
-{
-    char b[1024];
-    char *s;
-    snprintf(b, sizeof b, "%s", p);
-    for (s = b + 1; *s; s++)
-        if (*s == '/') {
-            *s = 0;
-            mkdir(b, 0755);
-            *s = '/';
-        }
-    mkdir(b, 0755);
-}
-
 static void exe_dir(char *out, size_t n)
 {
     ssize_t k = readlink("/proc/self/exe", out, n - 1);
@@ -75,15 +60,18 @@ void host_init(int argc, char **argv)
     hostc_find_data(beside, 2);
 
     e = getenv("FF7_SAVE");
-    if (e && e[0])
+    if (e && e[0]) {
         snprintf(s_save, sizeof s_save, "%s", e);
-    else if ((e = getenv("XDG_DATA_HOME")) && e[0] == '/')
-        snprintf(s_save, sizeof s_save, "%s/" HOST_APP_NAME, e);
-    else if ((e = getenv("HOME")) && e[0])
-        snprintf(s_save, sizeof s_save, "%s/.local/share/" HOST_APP_NAME, e);
-    else
+        hostc_mkdirs(s_save);
+    } else {
+        char old[1024] = "";
+        if ((e = getenv("XDG_DATA_HOME")) && e[0] == '/')
+            snprintf(old, sizeof old, "%s/" HOST_APP_NAME, e);
+        else if ((e = getenv("HOME")) && e[0])
+            snprintf(old, sizeof old, "%s/.local/share/" HOST_APP_NAME, e);
         snprintf(s_save, sizeof s_save, "%.1000s/save", s_here);
-    mkdirs(s_save);
+        hostc_make_saves(s_save, sizeof s_save, old);
+    }
 
     /* the name, and the window's class, which a .desktop file's StartupWMClass gives */
     SDL_SetAppMetadata(HOST_APP_NAME, NULL, "final-fantasy-vii");
