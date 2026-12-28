@@ -42,6 +42,8 @@ void  ff7_die(const char *fmt, ...);
  * then ends, as the application record says in f00.
  * Whoever else calls host_poll_event gives each event to ff7_event, or the game never sees it. */
 int   ff7_pump(void);
+int   ff7_late_input(void);
+void  ff7_input_presented(void);
 struct host_event;
 void  ff7_event(const struct host_event *e);
 /* the game's 60 Hz timer (gameTimerTicks, the play clock and the countdown) brought up to now */

@@ -1285,6 +1285,7 @@ static void replay_all(const shape *s)
 
 static int s_quit;
 static int s_len = 1, s_owed, s_presented, s_skipped;
+static double s_lead;                           /* ticks borrowed for a late input */
 static double s_time, s_due;                     /* ticks shown; when the present step ends */
 static uint32_t s_ticks;
 static uint64_t s_shown_ns;                      /* when the last frame was given to the display */
@@ -1465,11 +1466,8 @@ static void feed(const shape *s)
 }
 
 /* one frame of the display */
-static void show(void)
+static void show(double frame, int locked)
 {
-    int locked;
-    double frame = frame_ticks(&locked);
-    gfx_events();
     pause_shown();
     if (host_window_visible()) {
         shape s = measure();
@@ -1521,8 +1519,10 @@ void gfx_present(void)
         start = s_time;                          /* it was loading: no catching up */
     end = start + s_len;
     s_due = end;
-    top->start = start;
-    top->end = end;
+    /* Show the response early, then hold the end pose until the usual deadline. */
+    top->start = start - s_lead;
+    top->end = end - s_lead;
+    s_lead = 0;
     if (s_under_len) {
         s_under.start = start;
         s_under.end = start + s_under_len;
@@ -1535,11 +1535,18 @@ void gfx_present(void)
         s_skipped = 0;
         do {
             frame = frame_ticks(&locked);
+            gfx_events();
+            if (s_len == 1 && !s_feed && !s_quit && !check_on() && host_window_visible() &&
+                s_time >= start && s_time < end && ff7_late_input()) {
+                s_lead = end - s_time;
+                break;
+            }
             s_under.part = part_at(&s_under, s_time + frame);
             s_over.part = part_at(&s_over, s_time + frame);
-            show();
+            show(frame, locked);
         } while (s_time + frame <= end + 1e-3);
     }
+    ff7_input_presented();
     s_len = 1;
     s = measure();
     look(&s);
@@ -1547,11 +1554,14 @@ void gfx_present(void)
 
 void gfx_wait(int ticks)
 {
-    double end = s_time + ticks;
+    double frame, end = s_time + ticks;
     int locked;
     s_under.part = s_over.part = 1;
-    while (s_time + frame_ticks(&locked) <= end + 1e-3)
-        show();
+    while (s_time + (frame = frame_ticks(&locked)) <= end + 1e-3) {
+        gfx_events();
+        show(frame, locked);
+    }
+    s_lead = 0;
     s_due = s_time;
 }
 
@@ -1669,6 +1679,7 @@ void gfx_frame_quick(quick_io *q)
     s_under_len = 0;
     s_len = 1;
     s_owed = 0;
+    s_lead = 0;
     s_due = s_time;
     gfx_dev_open();                              /* the view follows this window, not the one of then */
 }

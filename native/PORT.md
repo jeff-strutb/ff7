@@ -50,6 +50,15 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size, and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
+## Input runahead
+
+On the field and world map, a button change after the game reads input can
+start the next update up to one tick early (16.7 ms). The renderer skips
+the remaining pictures of the old step and holds the new pose until its
+normal deadline. This can briefly make motion less even. Each game update
+runs once. Films, the pause menu and scripted checks keep their usual pacing.
+Set `FF7_RUNAHEAD=0` before launch to disable it.
+
 ## The picture
 
 - Drawn at the drawable's own pixels, whatever the window's size and shape. There is no internal

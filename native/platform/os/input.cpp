@@ -27,6 +27,7 @@ extern "C" void film_hold(int on);        /* movie/movie_seam.cpp */
 extern "C" void quick_round(void);        /* quick.cpp: a load that waits for the top of a round */
 
 /* ---- the game's sixteen buttons ------------------------------------------------------------------- */
+static int s_changed, s_sampled;
 static unsigned s_by[BY_SOURCES];
 static unsigned s_brief;                  /* pressed since the game looked last, and perhaps over again */
 
@@ -34,6 +35,8 @@ void pad_press(int source, unsigned actions)
 {
     if (pause_is_open())
         actions = 0;
+    if (actions != s_by[source])
+        s_changed = 1;
     s_brief |= actions & ~s_by[source];
     s_by[source] = actions;
 }
@@ -122,6 +125,7 @@ static void game_key(const host_event *e, int again)
     s_vk[e->vk & 0xff] = e->down != 0;
     if (!bind_key_name(key) || again)     /* DirectInput does not repeat a key that stays down */
         return;
+    s_changed = 1;
     if (e->down)
         s_tapped[key] = 1;
     if (s_count == QUEUE) {
@@ -171,11 +175,31 @@ u8 *ReadKeyboardState(void)
     held = s_brief;
     for (i = 0; i < BY_SOURCES; i++)
         held |= s_by[i];
+    s_changed = 0;
+    s_sampled = 1;
     s_brief = 0;
     show_bindings(plain);
     for (i = 0; i < BINDS; i++)
         out[told_by[i]] = held & bind_action(i) ? 0x80 : 0;
     return out;
+}
+
+/* Only run ahead when the game read controls this step and a newer edge is
+ * waiting. Leave the tap buffers intact for the next real device read. */
+extern "C" int ff7_late_input(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *v = getenv("FF7_RUNAHEAD");
+        enabled = !v || strcmp(v, "0") != 0;
+    }
+    return enabled && s_sampled && s_changed && !pause_is_open() && !naming() &&
+           !moviePlaying && (currentGameMode == 1 || currentGameMode == 3);
+}
+
+extern "C" void ff7_input_presented(void)
+{
+    s_sampled = 0;
 }
 
 /* the next key that went down or up, or 0 */
@@ -435,6 +459,7 @@ void StopGameTimer(void) { gameTimer = 0; }
 extern "C" void quick_loaded(void)
 {
     let_go_first();
+    s_sampled = s_changed = 0;
     s_from = ff7_game_ns();
     s_ticks = 0;
     if (gameTimer)
