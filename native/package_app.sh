@@ -10,6 +10,7 @@
 #   --made DIR     what native/tools made from the player's discs (default: build/native/data):
 #                  psx/ the PlayStation's music, sound and films (psxsound.py, psxmovies.py),
 #                  field/ and wm/ the uncensored script (uncensor.py), which take the originals' places
+#   FILM_MODELS    root of trained c96/library.bin and c160/library.bin for Metal
 #   --bare         without any of the game's data and for both processors, not signed: what the builder (builder/)
 #                  puts the player's data in. Goes to build/native/macos-metal-bare
 #
@@ -42,6 +43,7 @@ data_check
 
 OUT=build/native/macos-metal
 [ $BARE = 0 ] || OUT=$OUT-bare
+[ $BARE = 1 ] || OUT=$OUT${TAG:+-$TAG}
 APP="$OUT/Final Fantasy VII.app"
 if [ $BARE = 1 ]; then
     ARCHS='arm64 x86_64'
@@ -65,6 +67,12 @@ mkdir -p "$APP/Contents/MacOS" "$RES"
 lipo -create $PARTS -output "$APP/Contents/MacOS/ff7"
 strip -S "$APP/Contents/MacOS/ff7"
 data_put "$RES/data"
+if [ "$BARE" = 0 ] && [ -n "$FILM_MODELS" ]; then
+    for width in 96 160; do
+        mkdir -p "$RES/film-models/c$width"
+        cp "$FILM_MODELS/c$width/library.bin" "$RES/film-models/c$width/"
+    done
+fi
 
 cp native/icon/macos.icns "$RES/FF7.icns"
 

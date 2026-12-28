@@ -20,6 +20,7 @@
 #   CFLAGS, LDFLAGS   added at the end of each command
 #   VERSION  the Windows build's version      default: 1.0
 #   GEN=0    leave native/src, native/gen and build/native/data as they are
+#   FILM_NETS=1  the null host gets the films' large nets too (every other has them)
 #   LOCK=0   with GEN=0: beside other builds, each of another kind (builder/build.sh makes all of them at once)
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
@@ -304,6 +305,14 @@ esac
 # optimiser falls over (highway_11.cpp). The game also reads variables it never set.
 CXXBASE="-std=c++14 -fms-extensions -fno-exceptions -fno-rtti -Xclang -no-enable-noundef-analysis"
 GAME="-Inative/include/game $INC -Inative/gen"
+# The films' large nets, on the GPU. The checks' null host has them only with FILM_NETS=1.
+FILMS=$([ "$RENDER" != null ] && { [ "$HOST" != null ] || [ "${FILM_NETS:-0}" = 1 ]; } && echo 1 || echo 0)
+if [ $FILMS = 1 ]; then
+    PLATFLAGS="$PLATFLAGS -DFF7_FILM_COMPUTE -DFF7_FILM_EMBED"
+fi
+if [ $FILMS = 1 ] && [ "$RENDER" = metal ]; then
+    LIBS="$LIBS -framework Metal -framework MetalPerformanceShadersGraph -framework MetalPerformanceShaders"
+fi
 PWARN="-Wall -Wno-unused-function"
 C_CMD="$CC $TARGET $TARGET_C $OPT -std=gnu11 $PWARN $INC $PLATFLAGS"
 HC_CMD="$C_CMD -I$P/host/sdl $HOSTFLAGS"
@@ -343,6 +352,10 @@ case $SYS in macos|ios) named='win|linux' ;; linux|android) named='mac|win' ;; *
         find $P/render/$RENDER -type f
     } | grep -vE "/(tests?|tools|shaders${others})/|_($named)\.[a-z]+\$" | LC_ALL=C sort |
         sed -n -e 's/^.*\.cpp$/cxx &/p' -e 's/^.*\.m$/objc &/p' -e 's/^.*\.c$/c &/p'
+    if [ $FILMS = 1 ]; then
+        echo "asm native/models/films.S"
+        [ "$RENDER" != metal ] || echo "objc $P/host/apple/film_gpu.m"
+    fi
     echo "hostc $P/host/host_common.c"
     case $SYS in windows) echo "hostc $P/host/win32/host_win32.c" ;; *) echo "hostc $P/host/posix/host_posix.c" ;; esac
     case $HOST in
@@ -390,7 +403,7 @@ if command -v ninja >/dev/null 2>&1; then
         printf 'rule rc\n  command = %s $out %s\n  description = rc $out\n' "$RC" "$ICO"
         printf 'rule link\n  command = %s -o $out @%s %s %s\n  description = link $out\n' "$LINK" "$OUT/objects.txt" "$LIBS" "$LDFLAGS"
         # (the data's bytes come into the assembler's file by .incbin, which no dependency file tells)
-        awk -v pch="$PCH" '{ print "build " $3 ": " $1 " " $2 ($1 == "core" ? " | " pch : $1 == "asm" ? " | native/gen/data.bin" : "") }' "$OUT/sources.txt"
+        awk -v pch="$PCH" '{ print "build " $3 ": " $1 " " $2 ($1 == "core" ? " | " pch : $2 == "native/models/films.S" ? " | native/models/c96.ff7y native/models/c160.ff7y" : $1 == "asm" ? " | native/gen/data.bin" : "") }' "$OUT/sources.txt"
         [ -z "$RES" ] || echo "build $RES: rc | $RCDEPS"
         echo "build $BIN: link $(tr '\n' ' ' < "$OUT/objects.txt") | $OUT/objects.txt"
         echo "default $BIN"
@@ -408,7 +421,7 @@ else
         [ -z "$RES" ] || printf '%s: %s\n\t@%s $@ %s\n' "$RES" "$RCDEPS" "$RC" "$ICO"
         printf '%s: native/include/game/game.h %s\n\t@echo pch $<\n\t@%s %s -MMD -MP -MF $@.d -x c++-header $< -o $@\n' "$PCH" "$F" "$PCH_CMD" "$CFLAGS"
         awk -v mk="$F" -v pch="$PCH" '{
-            also = $1 == "core" ? pch : $1 == "asm" ? "native/gen/data.bin" : ""
+            also = $1 == "core" ? pch : $2 == "native/models/films.S" ? "native/models/c96.ff7y native/models/c160.ff7y" : $1 == "asm" ? "native/gen/data.bin" : ""
             printf "%s: %s %s %s\n\t@echo %s %s\n\t@$(CMD_%s) -MMD -MP -MF $@.d -c %s -o $@\n", $3, $2, mk, also, $1, $2, $1, $2 }' "$OUT/sources.txt"
         echo "-include \$(wildcard $OUT/obj/*.d $OUT/*.d)"
     } > "$F.new"

@@ -143,6 +143,13 @@ void *host_window_handle(void);
  * Each take is followed by a give, one of NULL too */
 void *host_window_take(void);
 void  host_window_give(void);
+#if HOST_PHONE
+/* A thread that gives the graphics card work of its own, not for a picture of the window (movie/): around each piece.
+ * While the app is off the screen the take waits, for iOS takes no such work then. 0, with nothing to give back: the
+ * app is ending */
+int   host_gpu_take(void);
+void  host_gpu_give(void);
+#endif
 /* the window's drawing area in its true pixels, whatever the display's scale. On macOS the layer's
  * drawable is made that size here, so the thread that draws should be the one to call it.
  * 0 x 0 without a window; a minimised one keeps its last size. */

@@ -13,6 +13,7 @@ void phone_init(void);                    /* before any other, on the system's m
  * go of it: 0 when it has not */
 void phone_window_come(void *w);
 int  phone_window_go(uint32_t ms);
+void phone_end(void);                     /* the window will not come again: who waits for it goes on */
 /* the app is in front, or not: the game hears of it, and stands still when it is not */
 void phone_front(int on);
 int  phone_in_front(void);

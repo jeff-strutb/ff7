@@ -489,20 +489,17 @@ void MoveFieldRows(int cut)
 
 static KEPT float s_share;                    /* how much of its full size it has been brought to */
 
-/* From a film to the field: the film's last picture goes away over the field, the black opens a little behind, and the
- * view goes from the one's to the other's. From the field to a film it is the same backwards: the black closes while the
- * field still goes on, and FILM_BEGINS ticks later the film begins and comes through the field's last picture. What the
- * black has not reached yet beside the film stays as it was, so that the black is seen to come.
+/* Cut directly between field and film. The view and the solid black borders still move.
+ * Finish closing on the field. Never composite the field around a running film.
  * Most films end where the scripts go to another field, and before most the field is dark for a moment: the last picture
  * stays meanwhile, but not for long. In ticks; NEW in beats, AWAY in pictures. */
-enum { PICTURE_GOES = 60, BLACK_WAITS = 10, CHANGE = 90, FILM_BEGINS = CHANGE - PICTURE_GOES, HELD = 45, AWAY = 10, NEW = 10 };
+enum { BAR_TICKS = 80, BAR_END = 1 + BAR_TICKS, HELD = 45, AWAY = 10, NEW = 10 };
 enum { NOTHING, FIELD, FILM };
 static KEPT int s_shows;                      /* the picture before this one was: a field to be seen, a film, or neither */
 static KEPT int s_change;                     /* the tick of the change, from 1; 0: none */
 static KEPT float s_open, s_open_first;       /* how far the black is away: 0 round a film, 1 at the window's edges */
 static KEPT int s_opens;                      /* it goes there */
 static KEPT int s_ahead;                      /* the black closes already, the film has not begun */
-static KEPT int s_from;                       /* the tick of the change at which s_last was taken */
 static KEPT int s_held;                       /* so long the last picture has stayed as it was; -1: it does not wait */
 static KEPT int s_before;                     /* so long the field's last picture has waited for a film; 0: it does not */
 static KEPT int s_lit;                        /* the picture before this one was not dark */
@@ -523,7 +520,7 @@ static void forget_picture(void)
 static void end_change(void)
 {
     forget_picture();
-    s_change = s_before = s_ahead = s_from = 0;
+    s_change = s_before = s_ahead = 0;
     s_open = s_opens = s_shows != FILM;
 }
 
@@ -533,9 +530,7 @@ static int has_black(void) { return gfx_view.x1 - gfx_view.x0 > 641 || gfx_view.
 /* pictures since the last one here. (Not ticks: a moment in which the program stood still is no battle.) */
 static int pictures_since(void) { return s_at == s_here ? (int)(gfx_step_no - s_number) : 1; }
 
-/* the last picture: none; the one there is; taken at once, or while the next one is drawn; or then, but the field alone
- * and all there is of it, for the view goes on to where more of it is seen */
-enum { NO_PICTURE, THE_SAME, NOW, WITH_THE_NEXT, THE_FIELD };
+enum { NOW, WITH_THE_NEXT, THE_FIELD };
 
 /* what is seen of the field's space when a film is there */
 static gfx_view_t film_view(void)
@@ -544,30 +539,25 @@ static gfx_view_t film_view(void)
     return v;
 }
 
-static void begin_change(int opens, int take)
+static void begin_change(int take)
 {
-    if (take != THE_SAME) {
-        const uint32_t picture = take ? gfx_texture_screen() : 0;
-        if (take == NOW)
-            gfx_snapshot(picture);            /* it may show the last one still, on its way out */
-        else if (take == WITH_THE_NEXT)
-            gfx_feed(picture);
-        else if (take)
-            gfx_feed_room(picture);
-        forget_picture();
-        s_last = picture;
-        s_last_seen = take == THE_FIELD ? film_view() : gfx_seen;
-        s_last_open = take == THE_FIELD ? 1 : s_open;
-    }
+    const uint32_t picture = gfx_texture_screen();
+    if (take == NOW)
+        gfx_snapshot(picture);
+    else if (take == WITH_THE_NEXT)
+        gfx_feed(picture);
+    else
+        gfx_feed_room(picture);
+    forget_picture();
+    s_last = picture;
+    s_last_seen = take == THE_FIELD ? film_view() : gfx_seen;
+    s_last_open = take == THE_FIELD ? 1 : s_open;
     s_seen_first = gfx_seen;
-    s_from = opens ? 0 : s_ahead ? s_change : has_black() ? 0 : FILM_BEGINS;
-    s_change = s_from ? s_from : 1;
-    s_ahead = 0;
+    s_change = s_opens = 1;
     s_open_first = s_open;
-    s_opens = opens;
+    s_ahead = s_before = 0;
     s_held = -1;
-    s_before = 0;
-    s_share = (float)opens;
+    s_share = 1;
 }
 
 /* The scripts go to another field; the picture before is still the one shown. 1: it stays. */
@@ -576,7 +566,7 @@ int LeaveFieldPicture(void)
     const int behind_film = (s_shows == FILM || (s_change && s_opens && !s_before)) && pictures_since() < AWAY;
     s_shows = NOTHING;
     if (behind_film) {
-        begin_change(1, NOW);
+        begin_change(NOW);
         s_held = 0;
     }
     return behind_film;
@@ -587,12 +577,12 @@ int LeaveFieldPicture(void)
 int FilmMayBegin(void)
 {
     if (s_ahead)
-        return s_change >= FILM_BEGINS;
+        return s_change >= BAR_END && s_open == 0;
     if (!has_black() || !(s_before || (s_shows == FIELD && !s_change)))
         return 1;                             /* out of the dark, or right behind another film: at once */
     s_ahead = s_change = 1;
     s_open_first = s_open;
-    s_opens = s_before = s_from = 0;
+    s_opens = s_before = 0;
     s_held = -1;
     return 0;
 }
@@ -617,13 +607,6 @@ static float eased(int tick, int from, int to)
     return a * a * a * (a * (6 * a - 15) + 10);
 }
 
-/* how far the black has come by this tick of the change; and how much of the last picture is left */
-static float way(int tick) { return s_opens ? eased(tick, BLACK_WAITS, CHANGE) : eased(tick, 0, CHANGE - BLACK_WAITS); }
-static float left_over(void)
-{
-    return s_ahead ? 1 : 1 - (s_opens ? eased(s_change, 0, PICTURE_GOES) : eased(s_change, FILM_BEGINS, CHANGE));
-}
-
 /* the scripts take this much light or more from the field */
 static int is_dark(int much)
 {
@@ -641,24 +624,25 @@ static void run_change(int film)
     s_number = gfx_step_no;
     s_lit = !is_dark(100);
     s_shows = film ? FILM : s_age < NEW || is_dark(200) ? NOTHING : FIELD;
+    if (film) {
+        // This also covers immediate starts, consecutive films and restored games.
+        if (was != FILM || s_change)
+            end_change();
+        s_share = 0;
+        return;
+    }
     if (pictures >= AWAY && s_held) {          /* a battle or the menu was there */
         end_change();
-    } else if (s_ahead && !film) {
-        s_change = s_change + passed < CHANGE ? s_change + passed : CHANGE - 1;
-        if (!film_waits() || moviePlaying)    /* or it plays and has no picture: after a quick load its file was not there */
+    } else if (s_ahead) {
+        s_change = s_change + passed < BAR_END ? s_change + passed : BAR_END;
+        if (!film_waits() || moviePlaying)
             end_change();
-    } else if (film && was != FILM) {
-        /* a film right behind another, or one out of the black, is there at once */
-        const int follows = s_change && s_opens && !s_before && s_change < PICTURE_GOES / 2;
-        if (was == FIELD || s_before || s_ahead || follows)
-            begin_change(0, follows ? NO_PICTURE : s_last && (s_before || s_ahead) ? THE_SAME : THE_FIELD);
-        else
-            end_change();
-    } else if (!film && was == FILM) {
-        begin_change(1, WITH_THE_NEXT);
-        s_held = 0;
+    } else if (was == FILM) {
+        begin_change(WITH_THE_NEXT);
+        if (s_age < 3 || is_dark(128))
+            s_held = 0;
     } else if (was == FIELD && was_lit && s_shows == NOTHING && !s_change) {
-        begin_change(1, THE_FIELD);           /* dark at once: the scripts do so before most films */
+        begin_change(THE_FIELD);           /* dark at once: the scripts do so before most films */
         s_before = 1;
     } else if (s_before) {
         s_before += passed;
@@ -670,14 +654,13 @@ static void run_change(int film)
     else if (s_change) {
         s_held = -1;
         s_change += passed;
-        if (s_change >= CHANGE)
+        if (s_change >= BAR_END)
             end_change();
     }
-    if (film && was != FILM)
-        s_share = 0;
     if (s_change) {
         const gfx_view_t of_film = film_view();
-        const float before = way(s_from), part = before < 1 ? (way(s_change) - before) / (1 - before) : 1;
+        // Keep the aperture fixed through any loading hold.
+        const float part = s_before || s_held >= 0 ? 0 : eased(s_change, 1, BAR_END);
         s_open = s_open_first + ((float)s_opens - s_open_first) * part;
         gfx_field_from(s_ahead ? &of_film : &s_seen_first, s_ahead ? 1 - part : part);
     }
@@ -758,11 +741,10 @@ static void flat(uint64_t object, const gfx_vtx *v, int count, uint32_t texture)
 }
 
 /* a part of the last picture, by places of the field's space, to where that is seen now */
-static void piece(gfx_vtx *v, float x0, float y0, float x1, float y1, float left_of_it)
+static void piece(gfx_vtx *v, float x0, float y0, float x1, float y1)
 {
     static const int corner[6] = { 0, 1, 2, 2, 1, 3 };
     const float larger = (gfx_view.x1 - gfx_view.x0) / (gfx_seen.x1 - gfx_seen.x0);
-    const uint32_t argb = (uint32_t)(255 * left_of_it + 0.5f) << 24 | 0xffffff;
     x1 = fmaxf(x0, x1);
     y1 = fmaxf(y0, y1);
     for (int i = 0; i < 6; i++) {
@@ -772,7 +754,7 @@ static void piece(gfx_vtx *v, float x0, float y0, float x1, float y1, float left
         v[i].w = 1;
         v[i].u = (x - s_last_seen.x0) / (s_last_seen.x1 - s_last_seen.x0);
         v[i].v = (y - s_last_seen.y0) / (s_last_seen.y1 - s_last_seen.y0);
-        v[i].argb = argb;
+        v[i].argb = 0xffffffffu;
     }
 }
 
@@ -782,9 +764,8 @@ void EndFieldPicture(void)
     static const int corner[6] = { 0, 1, 2, 2, 1, 3 };
     const uint64_t object = (uint64_t)(uintptr_t)&s_last;
     const float far = 10000, left = gfx_view.x0, top = gfx_view.y0 - 16, right = gfx_view.x1, bottom = gfx_view.y1 - 16;
-    const float over = left_over();
     float free[2][4];                         /* what the black leaves free: when the picture was taken, and now */
-    gfx_vtx v[30] = {};
+    gfx_vtx v[24] = {};
 
     measure_models();
     if (!s_change)
@@ -797,21 +778,12 @@ void EndFieldPicture(void)
         free[i][3] = 448 + (bottom - 448) * open;
     }
     gfx_field_windows();                      /* from here on in the window's own places */
-    if (s_last && s_change < CHANGE) {
+    if (s_last && (s_ahead || s_before || s_held >= 0)) {
         const float wide = (s_last_seen.x1 - s_last_seen.x0) / (right - left);
         const float x0 = s_last_seen.x0 + (free[0][0] - left) * wide, x1 = s_last_seen.x0 + (free[0][2] - left) * wide;
         const float y0 = s_last_seen.y0 + (free[0][1] - top) * wide, y1 = s_last_seen.y0 + (free[0][3] - top) * wide;
-        if (s_opens || s_ahead)
-            piece(v, x0, y0, x1, y1, over);
-        else {                                /* the film comes through where it is; beside it the field stays */
-            const float a0 = fmaxf(x0, 0), a1 = fminf(x1, 640), b0 = fmaxf(y0, 0), b1 = fminf(y1, 448);
-            piece(v, a0, b0, a1, b1, over);
-            piece(v + 6, x0, y0, a0, y1, 1);
-            piece(v + 12, a1, y0, x1, y1, 1);
-            piece(v + 18, a0, y0, a1, b0, 1);
-            piece(v + 24, a0, b1, a1, y1, 1);
-        }
-        flat(object, v, s_opens || s_ahead ? 6 : 30, s_last);
+        piece(v, x0, y0, x1, y1);
+        flat(object, v, 6, s_last);
     }
     for (int side = 0; side < 4; side++)      /* left, above, right, below */
         for (int i = 0; i < 6; i++) {

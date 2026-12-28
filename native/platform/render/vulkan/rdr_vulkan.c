@@ -93,7 +93,7 @@ _Static_assert(sizeof(rdr_vertex) == 32 && offsetof(rdr_vertex, u) == 16 && offs
     X(vkCmdBindPipeline) X(vkCmdBindDescriptorSets) X(vkCmdBindVertexBuffers) X(vkCmdBindIndexBuffer) \
     X(vkCmdPushConstants) X(vkCmdSetViewport) X(vkCmdSetScissor) X(vkCmdDraw) X(vkCmdDrawIndexed) \
     X(vkCmdClearAttachments) X(vkCmdPipelineBarrier) X(vkCmdCopyBufferToImage) X(vkCmdCopyImageToBuffer) \
-    X(vkCmdCopyImage) X(vkCmdBlitImage)
+    X(vkCmdCopyImage) X(vkCmdBlitImage) X(vkCmdDispatch) X(vkCreateComputePipelines)
 #define SWAP_FNS(X) \
     X(vkCreateSwapchainKHR) X(vkDestroySwapchainKHR) X(vkGetSwapchainImagesKHR) X(vkAcquireNextImageKHR) \
     X(vkQueuePresentKHR)
@@ -233,6 +233,39 @@ static void *grow(void *p, size_t size)
     }
     return p;
 }
+
+/* Serialize only queue operations with the movie worker. Waiting for the
+ * movie fence must never hold the queue lock. */
+#ifdef FF7_FILM_COMPUTE
+static host_mutex *s_queue_lock;
+static int s_can_compute;
+static VkQueue s_film_queue;                        /* s_queue where the device has no other for it */
+static uint32_t s_film_family;
+#define QUEUE_CALL(expr) do { if (s_queue_lock) host_mutex_lock(s_queue_lock); \
+    VkResult result = (expr); if (s_queue_lock) host_mutex_unlock(s_queue_lock); return result; } while (0)
+#else
+#define QUEUE_CALL(expr) return (expr)
+#endif
+static VkResult queue_submit(uint32_t count, const VkSubmitInfo *info, VkFence fence)
+{
+    QUEUE_CALL(vkQueueSubmit(s_queue,count,info,fence));
+}
+static VkResult queue_present(const VkPresentInfoKHR *info)
+{
+    QUEUE_CALL(vkQueuePresentKHR(s_queue,info));
+}
+static VkResult queue_idle(void)
+{
+    QUEUE_CALL(vkDeviceWaitIdle(s_dev));
+}
+#ifdef FF7_FILM_COMPUTE
+/* (locked though the queue may be its own: vkDeviceWaitIdle must not meet a submission to any) */
+static VkResult film_submit(const VkSubmitInfo *info, VkFence fence)
+{
+    QUEUE_CALL(vkQueueSubmit(s_film_queue,1,info,fence));
+}
+#endif
+#undef QUEUE_CALL
 
 /* ---- memory ------------------------------------------------------------------------------------ */
 static uint32_t mem_type(uint32_t bits, VkMemoryPropertyFlags want)
@@ -686,7 +719,7 @@ static void up_relieve(void)
     si.commandBufferCount = 1;
     si.pCommandBuffers = &s_fr->upcmd;
     vkResetFences(s_dev, 1, &s_fr->fence);
-    if (VK_OK(vkQueueSubmit(s_queue, 1, &si, s_fr->fence))) {
+    if (VK_OK(queue_submit(1, &si, s_fr->fence))) {
         s_fr->submitted = 1;
         fence_wait(s_fr);
         arena_reset(&s_fr->stage);
@@ -1096,7 +1129,7 @@ static void swap_destroy(void)
 {
     uint32_t i;
     if (s_swap || s_sem_done)
-        vkDeviceWaitIdle(s_dev);
+        queue_idle();
     for (i = 0; s_sem_done && i < s_nswap; i++)
         if (s_sem_done[i])
             vkDestroySemaphore(s_dev, s_sem_done[i], NULL);
@@ -1346,16 +1379,41 @@ static int queue_family(VkPhysicalDevice d)
 {
     VkQueueFamilyProperties qf[32];
     uint32_t nq = 32, j;
+    int graphics = -1;
     vkGetPhysicalDeviceQueueFamilyProperties(d, &nq, qf);
     for (j = 0; j < nq; j++) {
         VkBool32 pres = VK_TRUE;
         if (s_surface && vkGetPhysicalDeviceSurfaceSupportKHR(d, j, s_surface, &pres) != VK_SUCCESS)
             pres = VK_FALSE;
-        if ((qf[j].queueFlags & VK_QUEUE_GRAPHICS_BIT) && pres)
-            return (int)j;
+        if ((qf[j].queueFlags & VK_QUEUE_GRAPHICS_BIT) && pres) {
+            if (qf[j].queueFlags & VK_QUEUE_COMPUTE_BIT)
+                return (int)j;
+            if (graphics < 0)
+                graphics = (int)j;
+        }
     }
-    return -1;
+    return graphics;
 }
+
+#ifdef FF7_FILM_COMPUTE
+/* Where the films' net runs: a family that only computes, else a second queue of the renderer's family, else its
+ * only one. The number of the queue in its family; s_can_compute is 0 where nothing computes. */
+static uint32_t film_family(const VkPhysicalDeviceProperties *pr)
+{
+    VkQueueFamilyProperties qf[32];
+    uint32_t n = 32, i;
+    vkGetPhysicalDeviceQueueFamilyProperties(s_phys, &n, qf);
+    s_film_family = s_qfam;
+    s_can_compute = pr->deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU;
+    for (i = 0; i < n; i++)
+        if (i != s_qfam && qf[i].queueCount && (qf[i].queueFlags & (VK_QUEUE_COMPUTE_BIT | VK_QUEUE_GRAPHICS_BIT)) == VK_QUEUE_COMPUTE_BIT) {
+            s_film_family = i;
+            return 0;
+        }
+    s_can_compute = s_can_compute && s_qfam < n && (qf[s_qfam].queueFlags & VK_QUEUE_COMPUTE_BIT);
+    return s_can_compute && qf[s_qfam].queueCount > 1 ? 1 : 0;
+}
+#endif
 
 static int make_device(void)
 {
@@ -1363,9 +1421,9 @@ static int make_device(void)
     static VkExtensionProperties ext[512];
     VkPhysicalDevice devs[16];
     uint32_t nd = 16, ne, nw = 0, i;
-    float prio = 1.0f;
+    float prio[2] = { 1.0f, 0.5f };                 /* the game's pictures before the film's */
     int best = -1;
-    VkDeviceQueueCreateInfo qi = { VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO };
+    VkDeviceQueueCreateInfo qi[2] = { { VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO } };
     VkDeviceCreateInfo ci = { VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO };
     VkPhysicalDeviceFeatures have, on;
     VkPhysicalDeviceProperties pr;
@@ -1421,11 +1479,22 @@ static int make_device(void)
     s_wire = have.fillModeNonSolid != VK_FALSE;
     if (!s_wire)
         fprintf(stderr, "rdr_vulkan: %s has no wireframe: such draws are filled\n", pr.deviceName);
-    qi.queueFamilyIndex = s_qfam;
-    qi.queueCount = 1;
-    qi.pQueuePriorities = &prio;
+    qi[0].queueFamilyIndex = s_qfam;
+    qi[0].queueCount = 1;
+    qi[0].pQueuePriorities = prio;
     ci.queueCreateInfoCount = 1;
-    ci.pQueueCreateInfos = &qi;
+    ci.pQueueCreateInfos = qi;
+#ifdef FF7_FILM_COMPUTE
+    uint32_t film_index = film_family(&pr);
+    if (s_film_family != s_qfam) {
+        qi[1] = qi[0];
+        qi[1].queueFamilyIndex = s_film_family;
+        qi[1].pQueuePriorities = prio + 1;
+        ci.queueCreateInfoCount = 2;
+    } else {
+        qi[0].queueCount = film_index + 1;
+    }
+#endif
     ci.enabledExtensionCount = nw;
     ci.ppEnabledExtensionNames = want;
     ci.pEnabledFeatures = &on;
@@ -1440,6 +1509,12 @@ static int make_device(void)
     }
 #undef X
     vkGetDeviceQueue(s_dev, s_qfam, 0, &s_queue);
+#ifdef FF7_FILM_COMPUTE
+    vkGetDeviceQueue(s_dev, s_film_family, film_index, &s_film_queue);
+    s_queue_lock = host_mutex_new();
+    s_can_compute = s_can_compute && s_queue_lock;
+    fprintf(stderr, "rdr: films on %s queue\n", s_film_queue == s_queue ? "the renderer's" : "their own");
+#endif
     fprintf(stderr, "rdr: vulkan on %s\n", pr.deviceName);
     return 1;
 }
@@ -1574,7 +1649,7 @@ void rdr_close(void)
     int i;
     VkPipeline *p = &s_pipes[0][0][0][0][0][0][0];
     if (s_dev && s_pool) {                          /* (s_pool: the device's functions are there) */
-        vkDeviceWaitIdle(s_dev);
+        queue_idle();
         if (s_swap || s_sem_done)
             swap_destroy();
         for (i = 0; i < s_ntex; i++)
@@ -1624,6 +1699,12 @@ void rdr_close(void)
             vkDestroyDescriptorSetLayout(s_dev, s_lay_smp, NULL);
         vkDestroyRenderPass(s_dev, s_pass, NULL);
     }
+#ifdef FF7_FILM_COMPUTE
+    s_can_compute = 0;
+    if (s_queue_lock)
+        host_mutex_free(s_queue_lock);
+    s_queue_lock = NULL;
+#endif
     if (s_dev && vkDestroyDevice)
         vkDestroyDevice(s_dev, NULL);
     if (s_inst && s_surface && vkDestroySurfaceKHR)
@@ -1999,7 +2080,7 @@ void rdr_present(void)
     /* the drawing goes to the GPU before the wait for an image of the window */
     si.commandBufferCount = n;
     si.pCommandBuffers = cmds;
-    VK_OK(vkQueueSubmit(s_queue, 1, &si, VK_NULL_HANDLE));
+    VK_OK(queue_submit(1, &si, VK_NULL_HANDLE));
     window_follow(host_window_take());
     shown = !s_lost && swap_acquire(&img);
     if (shown) {
@@ -2015,7 +2096,7 @@ void rdr_present(void)
         si.pSignalSemaphores = &s_sem_done[img];
     }
     vkResetFences(s_dev, 1, &s_fr->fence);
-    if (VK_OK(vkQueueSubmit(s_queue, shown ? 1 : 0, shown ? &si : NULL, s_fr->fence)))
+    if (VK_OK(queue_submit(shown ? 1 : 0, shown ? &si : NULL, s_fr->fence)))
         s_fr->submitted = 1;
     else
         shown = 0;
@@ -2029,7 +2110,7 @@ void rdr_present(void)
         pr.swapchainCount = 1;
         pr.pSwapchains = &s_swap;
         pr.pImageIndices = &img;
-        r = vkQueuePresentKHR(s_queue, &pr);
+        r = queue_present(&pr);
         if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_ERROR_SURFACE_LOST_KHR)
             s_swap_stale = 1;                       /* (a lost surface is found by the next acquire) */
         else if (r != VK_SUBOPTIMAL_KHR)
@@ -2084,7 +2165,7 @@ int rdr_read(uint8_t *rgba, int w, int h)
         vkEndCommandBuffer(c);
         si.commandBufferCount = 1;
         si.pCommandBuffers = &c;
-        if (VK_OK(vkQueueSubmit(s_queue, 1, &si, fence)) &&
+        if (VK_OK(queue_submit(1, &si, fence)) &&
             VK_OK(vkWaitForFences(s_dev, 1, &fence, VK_TRUE, UINT64_MAX))) {
             memcpy(rgba, b.map, n);
             ok = 1;
@@ -2097,3 +2178,7 @@ int rdr_read(uint8_t *rgba, int w, int h)
     chunk_free(&b);
     return ok;
 }
+
+#ifdef FF7_FILM_COMPUTE
+#include "film_vk.inc"
+#endif

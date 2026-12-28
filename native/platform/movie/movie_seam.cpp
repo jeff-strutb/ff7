@@ -95,6 +95,77 @@ static int find_file(const char *name, char *path, size_t cap)
     return 0;
 }
 
+#ifdef FF7_FILM_COMPUTE
+extern "C" {
+#include "sharp.h"
+
+/* CinematicQualityAuto: 0, the player chose; else how many launches have measured. A first launch may come at a
+ * bad moment (another program busy, a machine still hot), so a choice below the best is looked at again at the next
+ * ones, and only ever goes up there. After MEASURED it stands. */
+enum { MEASURED = 3 };
+
+void film_calibrate(void)
+{
+    const char *dir = getenv("FF7_FILM_AUTO"), *manual = getenv("FF7_FILM_GPU");
+    if ((manual && *manual) || getenv("FF7_PLAIN_FILMS"))
+        return;
+#ifdef __APPLE__
+    if (!dir) {
+        char root[4096], model[4128];
+        snprintf(root, sizeof root, "%s/film-models", host_resource_dir());
+        snprintf(model, sizeof model, "%s/c96/library.bin", root);
+        FILE *f = fopen(model, "rb");
+        if (f) {
+            fclose(f);
+            setenv("FF7_FILM_AUTO", root, 0);
+            dir = getenv("FF7_FILM_AUTO");
+        }
+    }
+#endif
+    if (dir && !*dir)
+        return;
+    int saved = ff7_setting("CinematicQuality", -1);
+    int times = ff7_setting("CinematicQualityAuto", 0);
+    int again = times > 0 && times < MEASURED && (saved == 0 || saved == 96);
+    if (!again && sharp_select(saved))
+        return;
+    char path[4096], ending[4096];
+    sharp_calibrate(find_file("OPENINGE.MOV", path, sizeof path) ? path : nullptr,
+                    find_file("ENDING2E.MOV", ending, sizeof ending) ? ending : nullptr);
+    if (again) {
+        if (sharp_session_width() < saved)
+            sharp_select(saved);
+        if (sharp_session_width() > saved)
+            ff7_setting_put("CinematicQuality", sharp_session_width());
+        ff7_setting_put("CinematicQualityAuto", times + 1);
+    } else if (saved != 160 && saved != 96) {    /* a preference stays though its net cannot run just now */
+        ff7_setting_put("CinematicQuality", sharp_session_width());
+        ff7_setting_put("CinematicQualityAuto", 1);
+    }
+}
+}
+
+/* The first launch cannot know how a machine does once it is hot. So where the program chose the quality itself and
+ * a film came late, the next films get the one below. A film never changes while it plays, and what
+ * the player chose in the menu stays (pause.c). */
+static void learn_from(mov *m)
+{
+    static int strikes;
+    int of, late = mov_late(m, &of), width = sharp_session_width();
+    if (width <= 0 || of < 30 || late < 8 || late * 20 < of || !ff7_setting("CinematicQualityAuto", 0))
+        return;
+    strikes += late * 4 >= of ? 2 : 1;           /* a quarter of it late says it at once, less must happen twice */
+    ff7_log("films: %d of %d pictures came late at quality %d\n", late, of, width);
+    if (strikes < 2)
+        return;
+    strikes = 0;
+    int lower = width == 160 ? 96 : 0;
+    if (sharp_select(lower) || (lower && sharp_select(lower = 0)))
+        ff7_setting_put("CinematicQuality", lower);
+    ff7_setting_put("CinematicQualityAuto", MEASURED);     /* what a whole film showed outweighs a measurement */
+}
+#endif
+
 /* the name in the game's path, small letters, without its end */
 static void film_name(const char *path, char *name, size_t cap)
 {
@@ -156,6 +227,7 @@ static int find_film(const char *name, FilmRow *r)
 }
 
 static int plain_films(void);
+static void select_presentation(void);
 static const uint8_t *grain_square(void);
 
 /* ---- opening and closing ---------------------------------------------------------------- */
@@ -167,6 +239,10 @@ void CloseMovie(void)
             isMovieRunning = 0;
             movieEnded = 0;
         }
+#ifdef FF7_FILM_COMPUTE
+        if (film)
+            learn_from(film);
+#endif
         mov_close(film);
         film = 0;
         begun = 0;
@@ -213,8 +289,7 @@ int OpenMovie(int path, int, int *, int *)
     isMovieRunning = 0;
     movieEnded = 0;
     chosen = begun = drawable = ended_at = music_waits = fades = 0;
-    if (!plain_films())
-        grain_square();
+    select_presentation();
     if (find_film(name, &row) && find_file(row.file, file, sizeof file)) {
         film = mov_open_at(file, setup(), 0);
         /* the disc's sound comes up; one film starts silent and one soft, and the field's script does the rest */
@@ -323,13 +398,19 @@ static float grain_strength(void)
     return strength;
 }
 
-/* FF7_PLAIN_FILMS=1: as on the disc, evenly enlarged */
-static int plain_films(void)
+/* Latch presentation with the decoder so a pause-menu change cannot alter
+ * the texture layout of a movie already playing. */
+static int plain;
+static int plain_films(void) { return plain; }
+
+static void select_presentation(void)
 {
-    static int plain = -1;
-    if (plain < 0)
-        plain = getenv("FF7_PLAIN_FILMS") != 0;
-    return plain;
+    plain = getenv("FF7_PLAIN_FILMS") != nullptr;
+#ifdef FF7_FILM_COMPUTE
+    plain |= sharp_session_width() == 0;
+#endif
+    if (!plain)
+        grain_square();
 }
 
 /* the grain is made once, when the program opens its first film: the publishers' before the title */
@@ -526,6 +607,7 @@ extern "C" void film_quick(quick_io *q)
     quick_bytes(q, &at, sizeof at);
     if (q->saving || q->bad)
         return;
+    select_presentation();
     if (find_file(row.file, file, sizeof file))
         film = mov_open_at(file, setup(), at);
     if (!film) {

@@ -17,6 +17,8 @@ static void *s_win;                       /* NULL: the app is not on the screen 
 static void *s_got;                       /* what the thread that draws was given last */
 static int s_seen = 1;                    /* and it has given that back, which was none */
 static int s_front;
+static int s_over;
+static int s_busy;                        /* threads whose work the graphics card has (host_gpu_take) */
 
 void phone_init(void)
 {
@@ -36,21 +38,22 @@ void phone_window_come(void *w)
     hostc_handle(w);
     hostc_visible(1);
     stand();
+    host_cond_broadcast(s_c);
     host_mutex_unlock(s_m);
 }
 
 int phone_window_go(uint32_t ms)
 {
     int seen;
+    uint64_t end = host_ticks_ns() + (uint64_t)ms * 1000000u, now;
     host_mutex_lock(s_m);
     s_win = NULL;
     hostc_handle(NULL);
     s_seen = s_seen && !s_got;
     stand();
-    while (!s_seen)
-        if (host_cond_wait(s_c, s_m, ms))
-            break;
-    seen = s_seen;
+    while ((!s_seen || s_busy) && (now = host_ticks_ns()) < end)
+        host_cond_wait(s_c, s_m, (uint32_t)((end - now + 999999u) / 1000000u));
+    seen = s_seen && !s_busy;
     if (seen)
         hostc_visible(0);
     host_mutex_unlock(s_m);
@@ -74,6 +77,34 @@ void host_window_give(void)
     if (s_seen && !s_win)
         hostc_visible(0);
     stand();
+    host_cond_broadcast(s_c);
+    host_mutex_unlock(s_m);
+}
+
+int host_gpu_take(void)
+{
+    int there;
+    host_mutex_lock(s_m);
+    while (!s_win && !s_over)
+        host_cond_wait(s_c, s_m, 0xFFFFFFFFu);
+    there = s_win != NULL;
+    s_busy += there;
+    host_mutex_unlock(s_m);
+    return there;
+}
+
+void phone_end(void)
+{
+    host_mutex_lock(s_m);
+    s_over = 1;
+    host_cond_broadcast(s_c);
+    host_mutex_unlock(s_m);
+}
+
+void host_gpu_give(void)
+{
+    host_mutex_lock(s_m);
+    s_busy--;
     host_cond_broadcast(s_c);
     host_mutex_unlock(s_m);
 }

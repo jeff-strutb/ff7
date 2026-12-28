@@ -74,6 +74,11 @@ int rdrd_tearing(void *factory)
 
 void *rdrd_compile(const char *entry, const char *target, size_t *n)
 {
+    return rdrd_compile_source(k_rdr_hlsl,entry,target,n);
+}
+
+void *rdrd_compile_source(const char *source, const char *entry, const char *target, size_t *n)
+{
     typedef HRESULT (WINAPI *compile_fn)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO *, ID3DInclude *,
                                          LPCSTR, LPCSTR, UINT, UINT, ID3DBlob **, ID3DBlob **);
     static compile_fn fn;
@@ -89,7 +94,7 @@ void *rdrd_compile(const char *entry, const char *target, size_t *n)
             return NULL;
         }
     }
-    hr = fn(k_rdr_hlsl, sizeof k_rdr_hlsl - 1, "rdr_hlsl", NULL, NULL, entry, target,
+    hr = fn(source, strlen(source), "rdr_hlsl", NULL, NULL, entry, target,
             D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &err);
     if (FAILED(hr) || !code) {
         fprintf(stderr, "rdr: %s %s: 0x%08lx %s\n", entry, target, (unsigned long)hr,

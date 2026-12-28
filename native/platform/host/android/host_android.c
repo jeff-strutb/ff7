@@ -1075,6 +1075,7 @@ void android_main(struct android_app *a)
             atomic_store(&s_gone, 1);
             hostc_close();
             hostc_stand(0);             /* (the game comes out of its wait to end) */
+            phone_end();
             if (started)
                 usleep(3000000);        /* (the program's end is the process's, and comes sooner) */
             fflush(NULL);

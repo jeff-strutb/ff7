@@ -37,6 +37,7 @@ void *rdrd_factory(const void *iid);
 int rdrd_tearing(void *factory);
 
 /* the shader entry point as bytecode, malloc'd; NULL with the compiler's message on stderr */
+void *rdrd_compile_source(const char *source, const char *entry, const char *target, size_t *n);
 void *rdrd_compile(const char *entry, const char *target, size_t *n);
 
 /* the window's drawing area; 0 x 0 while it is minimised */

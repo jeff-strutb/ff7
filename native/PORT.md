@@ -47,7 +47,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
 | `platform/text/` | the two languages, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
-| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size, and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
+| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematic quality, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
 ## Input runahead
@@ -102,10 +102,8 @@ Set `FF7_RUNAHEAD=0` before launch to disable it.
   than the original did. They go up where they would cut off the player's head, or that of somebody large while a script
   has the player stand still. How high a head is comes from the model as it was drawn last (`SeeFieldModel`). Rooms that are painted on black stay on black, with all that was painted of them. A film that
   covers the field stays whole. Where the field turns into one, black closes in from the window's edges over the field
-  while that still goes on; half a second later the film begins, scripts wait until then, and it fades in through the
-  field's last picture. Where a film ends the same runs backwards at the same pace: its last picture fades into the
-  field while the black opens. The black is solid wherever it is, only what lies between it fades, and both are seen
-  from the same place. That goes on over a change of fields and over the moment for which scripts blank the field. A
+  while the field continues. The bars ease over 80 ticks in each direction and finish closing before the first film frame. At the end the last frame
+  stays until the field is ready, then the picture cuts back and the black bars open. A
   film is opened and drawn on its own thread, so that the field never stands still for it. The few films in memory are
   moving backdrops: such a one is shown larger as soon as a model stands before it. Layers that the original repeats
   while they scroll go on past the 640, and those laid over the screen (flames, driving snow) are drawn larger, in their
@@ -204,3 +202,334 @@ For the battle scene: `FF7_TRACE=FILE` writes what every beat has decided and wh
 can be compared (`FF7_TIME=1000000` gives both the same rolls); `FF7_TICKS=FILE` writes the actors' bones and the camera
 in every tick; `FF7_SCENE=FILE` says how often each effect stood still between two beats. `FF7_EVEN=FILE` measures how evenly each
 routine of an effect moves from tick to tick, `FF7_EVEN_SHOW=ROUTINE` writes the numbers of one of them.
+
+## Cinematic quality
+
+Every film is decoded from the disc's own sectors and drawn anew while it plays. The files on the disc are never changed,
+and nothing is prepared beforehand. **Pause > Settings > Cinematic quality** has three choices:
+
+| | Network | |
+|---|---|---|
+| High | 160 channels | `native/models/c160.ff7y` |
+| Medium | 96 channels | `native/models/c96.ff7y` |
+| Original | none | the disc's own pictures |
+
+Both networks are in every program with a renderer (`native/models/films.S`; the null host has them with `FILM_NETS=1`).
+They run on the graphics card on every system:
+
+| System | How | File |
+|---|---|---|
+| macOS, iOS | Metal Performance Shaders Graph | `platform/host/apple/film_gpu.m` |
+| Windows | a Direct3D 11 compute device of its own, under either renderer | `platform/render/d3d/film_d3d.c` |
+| Linux, Android | Vulkan compute on the renderer's device, on a queue of its own where there is one | `platform/render/vulkan/film_vk.inc` |
+
+Windows, Linux and Android share one shader, `platform/movie/shaders/film.hlsl`, and what `platform/movie/film_compute.h`
+prepares for it. A layer's 3 x 3 kernels are multiplied by Winograd's F(4 x 4, 3 x 3) in full precision, in three passes. After a
+change of the shader run `shaders/build.py` (needs glslang and SPIRV-Tools), then `shaders/dxbc.c` on Windows for
+`film_dxbc.h`. Until that is done the game compiles the changed shader itself at each start, which takes half a second.
+
+### Which one a machine gets
+
+The first launch measures the real decoder and network on two films: 12 pictures of the opening, which may take 25 ms each,
+and 8 of the wide ending, which may take 50. That leaves a quarter of the time a picture is shown at 30 and at 15 a
+second. High is tried first, then Medium; if neither keeps up it is Original. Before that a small piece of work tells
+whether a network would be hopeless, so that a weak device is not held up for seconds. A near miss is measured twice.
+
+`ff7.cfg` keeps the result as `CinematicQuality` (160, 96 or 0). `CinematicQualityAuto` says who chose:
+
+- 1 or 2: the game, after so many launches. A result below High is measured again at the next launches and can only go up.
+- 3: the game, for good.
+- 0: the player, in the menu. That is never changed.
+
+The quality never changes while a film plays; a choice in the menu holds from the next film on. If the game chose and films
+still come late, as on a phone that has got hot, the next film gets the quality below. To measure anew, delete both lines.
+
+### When it cannot run
+
+- No fitting device, a software renderer (Windows' Basic Render Driver, a CPU Vulkan device), an iPhone or iPad older than
+  the A11, or too little memory: Original, and the menu stays on it.
+- The graphics device fails during a film: the rest of that film is shown as on the disc. The sound goes on.
+- An app that leaves the screen: `host_gpu_take` (`platform/host/phone/phone.c`) holds the films' thread until it is back,
+  as iOS refuses such work in the background.
+
+`FF7_PLAIN_FILMS=1` shows the films as on the disc. `FF7_FILM_AUTO=DIR` takes the networks from `DIR/c96/library.bin` and
+`DIR/c160/library.bin`.
+
+### Checks
+
+From the repository's root, with the films in `build/native/data/psx/movies`:
+
+- `platform/movie/tests/cross.sh windows|linux|android` builds two programs with the game's own flags. `compute OUT` writes
+  every number both networks make, and `compare.py A B` compares two machines.
+- `movie shutter OPENING ENDING` measures as a first launch does, then plays the opening's shutter. `movie library DIR WIDTH`
+  opens all 104 films. `movie whole FILE VOLUME SECONDS` plays in real time. `movie bench FILE WIDTH FIRST COUNT` says
+  what each stage takes. `FILM_WIDTH=96` chooses the network, and `FILM_FAIL_AT=60` has the device fail at the 60th piece of
+  work.
+- `platform/movie/tests/tiers.sh`, from `native/`, is the same for Metal with made-up delays; `vulkan.sh` for Vulkan on a Mac.
+- `platform/movie/tests/away.c` has an app leave the screen 200 times.
+
+Measured 2026-12-28, for a whole picture at High (the opening / the wide ending; allowed 25 / 50 ms): Mac with an M4 Pro
+23 / 38-40 ms, Windows on a Radeon RX 6950 XT 15 / 28 ms, Linux on the same card through Dozen 22 / 37 ms.
+Each played 60 s of the ending and 40 s of CANON.MOV with no picture late or passed over and no gap in the sound. No
+phone has been measured, and Android has only been built.
+
+## Film experiments
+
+How the networks came about, and trials the game does not use.
+
+### Experimental film stabilization
+
+Set `FF7_STEADY_FILMS=1` before launch to try the two-frame filter after the 4× network.
+Unset it for the original network. Any value enables it. It uses about 4.7 MiB per
+320×224 film and skips filtering if allocation fails or picture numbers jump.
+It can soften subtle motion. It needs no extra lookahead and changes no disc files.
+
+The build and run commands in `platform/movie/tests/steady.c` compare both paths
+with the variable unset. The test samples four green values per source pixel
+where the middle green exceeds 16 and differs by at most two from both neighbors.
+It reports RMS deviation from their temporal mean and mean absolute horizontal
+difference as a rough check on detail. Neither measures fidelity to a master.
+Timing includes MDEC and the network, plus the filter for the second result.
+It excludes sector reads, the test copy, display, audio and game work.
+
+### Temporal training experiment
+
+From the local `build/film-net/all` training workspace, run
+`python ../../../native/tools/film_temporal.py ../temporal/detail 80`
+with MLX and NumPy. Use a separate output directory and weight 0 for the
+unconstrained run. This needs the local training assets including the
+`look` decoder tool, net7.py, export.py and original checkpoints.
+The script writes candidate headers alongside a baseline export that must
+match sharp_tables.h. To test, compile a copy of sharp.c beside a candidate
+header named sharp_tables.h, adding `-Iplatform/movie` to the benchmark build
+and using that copy in place of platform/movie/sharp.c. Compare the first
+output row on OPENINGE.MOV with arguments 988 40. These pictures were excluded
+from fine-tuning, though the original network may have seen them.
+
+### Wide network and video teacher experiment
+
+Run from `build/film-net/all` with the local assets listed above, teach.py,
+net.bin, Clang, MLX, NumPy and PyTorch 2.8. Use the OpenMMLab RealBasicVSR
+[checkpoint](https://download.openmmlab.com/mmediting/restorers/real_basicvsr/realbasicvsr_c64b20_1x30x8_lr5e-5_150k_reds_20211104-52f77c2c.pth).
+The first two commands produce the previous comparison and its input files.
+Use fresh output directories for a new run.
+
+```sh
+tools=../../../native/tools
+python "$tools/film_wide.py" ../wide
+python "$tools/film_wide_test.py" ../wide
+python "$tools/film_vsr.py" /path/to/real.pth ../wide
+python "$tools/film_wide.py" ../wide-vsr ../wide
+python "$tools/film_wide_test.py" ../wide-vsr ../wide
+python "$tools/film_wide_test.py" ../wide-vsr
+```
+
+The offline teacher uses the EMA generator, one cleaning pass and bidirectional
+propagation with up to three context frames on each side of ten-frame chunks.
+The final two commands compare the same native students against RealBasicVSR
+and Real-ESRGAN respectively. Teacher error is a proxy for imitation, not a
+measurement against an original high-resolution master. The generated native
+builds contain only the shutter table and are for benchmarking that scene only.
+
+### Two preceding pictures as network inputs
+
+After generating the video targets above, run these commands from
+`build/film-net/all` with the same Python environment.
+
+```sh
+tools=../../../native/tools
+python "$tools/film_wide.py" ../history-vsr ../wide --history --contrast .35
+python "$tools/film_wide_test.py" ../history-vsr ../wide
+python "$tools/film_wide.py" ../control-vsr ../wide --contrast .35
+python "$tools/film_wide_test.py" ../control-vsr ../wide
+```
+
+The eight-input build adds raw and cleaned luma differences from the
+preceding two pictures. It rotates four source-resolution float planes
+(1,146,880 bytes at 320×224) and never waits for a future frame. Missing
+history is zeroed at startup and after a frame number discontinuity.
+Consecutive scene cuts are not detected in this single-scene experiment.
+The benchmark also clears the history inputs with FF7_TEST_NO_PRIOR for a
+second pass at identical weights. Read the first row of the steady test
+for the network alone. No history model is selected by the default build.
+
+From native/ the following checks the experimental build's history reset.
+
+```sh
+dir=../build/film-net/history-vsr
+clang -O1 -fsanitize=address,undefined -std=gnu11 -Iplatform/include -Iplatform/host -Iplatform/movie \
+    "$dir/wide.c" platform/movie/tests/history.c platform/host/posix/host_posix.c -o "$dir/reset"
+"$dir/reset"
+```
+
+### RTSR experiment on macOS
+
+From build/film-net/all after generating the wide network inputs and video
+targets, with MLX, NumPy, SciPy, Clang and Accelerate installed, run
+
+```sh
+python ../../../native/tools/film_rtsr.py
+python ../../../native/tools/film_rtsr.py --detail
+python ../../../native/tools/film_rtsr_test.py
+```
+
+The [RTSR paper](https://arxiv.org/abs/2411.13362) supplies the architecture
+in Figure 3. This experiment uses a source luma skip, three residual blocks
+of width 24, two pixel shuffles and bicubic chroma. Pretraining uses
+procedural patterns with approximate 8×8 DCT rounding drawn from the disc's
+quantization scales. It uses Laplacian losses with Real-ESRGAN and
+RealBasicVSR references in place of the paper's paired AV1 training data and
+teachers. The optional last pass encourages local contrast.
+
+Outputs go to build/film-net/rtsr. The C test supports only the 320×224
+opening, FP32 and a single weight file. It is separate from the game build.
+The benchmark checks first-frame luma against MLX and measures errors
+against the two teachers over pictures 988–1027. The timings include MDEC,
+the network and chroma reconstruction, excluding display and benchmark I/O.
+The comparison uses the unfiltered output. The original checkpoint may have
+seen the reserved frames. The teachers are estimates of the desired result.
+
+### Controlled channel-width comparison
+
+From build/film-net with the original net.py, shot.py, net.bin,
+shutB.safetensors, all/look and local movies, use MLX, NumPy and safetensors.
+Run the benchmark after training finishes to avoid concurrent load.
+
+```sh
+python ../../native/tools/film_width.py
+python ../../native/tools/film_width_test.py shipping c16-3000 c24-3000 c32-3000
+python ../../native/tools/film_width_test.py c16-3000_16bit c24-3000_16bit c32-3000_16bit
+```
+
+The original seven-layer network is widened by duplicating feature maps
+and distributing outgoing weights 60/40. Its skip connection uses the
+same duplication pattern. Each model starts with the shutter checkpoint
+and gets the same 3,000 extra updates, peak learning rate 0.00012, and
+half of crops sampled around slats. Training uses the original loss and
+Real-ESRGAN teacher. Frame numbers equal to 3 modulo 4 are held back from
+this fine-tuning as in shot.py. Earlier training may have included them.
+
+The width/ directory contains isolated opening-only builds, weights,
+per-frame luma and gradient mean absolute errors and RGBA samples.
+Frames 946–1070 avoid the two table transitions. Timing and shimmer use
+all 125 pictures. Teacher errors use only the 31 reserved frames with a
+36-output-pixel border excluded. The optional _16bit runs use signed
+coefficients scaled to 32767 in place of 2047 with the same float math.
+
+### Wider opening models on macOS Metal
+
+The macOS host can run the seven-layer film network with Metal Performance
+Shaders Graph. Set `FF7_FILM_GPU` to an absolute path to an exported opening.bin
+to enable it. Leave it unset for normal CPU inference. The model is trained
+only for the shutter sequence in OPENINGE.MOV. It is used on frames 946–1070
+at 320×224. Other frames, including the original table transitions, keep their
+CPU tables. An unavailable device, invalid header or failed graph setup falls
+back to the CPU. The player's existing deadline fallback still applies.
+
+After the 32-channel training above, from build/film-net run
+
+```sh
+python ../../native/tools/film_width.py 3000 48 64 96
+python ../../native/tools/film_gpu_test.py
+```
+
+Widening distributes outgoing weights in a linear progression normalized per
+source channel so each set of copies sums to the original weight. The GPU
+model file contains FF7Y, a little-endian uint32 width, then seven pairs of
+FP32 HWIO kernels and biases. The benchmark uses the same native decoder,
+input cleanup, band workers and color correction as playback. It times the
+synchronous GPU work including shared-buffer reads and writes, excluding
+graph setup, file reads, display and audio. It aborts on GPU fallback.
+The graph is prepared and warmed at movie setup.
+
+Example from the repository root with the local game data configured
+
+```sh
+GEN=0 TAG=gpu sh native/build.sh
+FF7_FILM_GPU="$PWD/build/film-net/width-gpu/c96/opening.bin" build/native/macos-metal-gpu/ff7
+```
+
+For the wider 96, 128, 160 and 192-channel comparison, start from the same
+96-channel checkpoint and keep the four runs separate from earlier results.
+Run from build/film-net after training the 96-channel model above.
+
+```sh
+python ../../native/tools/film_gpu_test.py --probe 128 160 192
+python ../../native/tools/film_width.py --from96 1000 192 160 128 96
+python ../../native/tools/film_gpu_test.py --from96 --steps 1000 96 128 160 192
+```
+
+The probe pads the existing network with zeros for timing only. The actual
+fine-tunes divide outgoing weights among duplicated channels, use the same
+crops and training loss, and peak at a learning rate of 0.00004. The matched
+96-channel run controls for the extra training. Exported models are in
+`width-gpu/from96/c128/opening.bin` and the corresponding c96, c160 and c192 folders.
+Keep FF7_STEADY_FILMS and FF7_PLAIN_FILMS unset when comparing them.
+
+To test the transition into and out of the enhanced sequence on macOS, run
+from native/ with the model to check. This uses simulated audio timing and
+the normal MDEC playback queue. There is no window or display shader.
+
+```sh
+dir=../build/film-net/width-gpu
+clang -O3 -std=gnu11 -DFF7_FILM_COMPUTE -DFILM_TEST_REQUIRE_GPU -fobjc-arc \
+    -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov,sharp}.c \
+    platform/movie/tests/movie_test.c platform/host/posix/host_posix.c \
+    platform/host/apple/film_gpu.m -framework Foundation -framework Metal \
+    -framework MetalPerformanceShadersGraph -framework MetalPerformanceShaders -o "$dir/play"
+FF7_FILM_GPU="$dir/from96/c192/opening.bin" "$dir/play" shutter ../build/native/data/psx/movies/OPENINGE.MOV
+```
+
+### Full-library training
+
+From build/film-net, run `python ../../native/tools/film_library.py` in the MLX
+environment with the existing net.py, net.bin and all/ workspace. It samples
+three positions per scene where possible, using the native decoder. It reserves
+one frame per film for validation and trains on four crops per remaining frame.
+The starting network is all/shared.safetensors. The 96-channel run starts from
+that network, and the 160-channel run starts from the best 96-channel epoch.
+The lower validation loss of two epochs determines the export at each width.
+These models share weights across scenes. The original scene-specific CPU
+tables remain for builds without the large networks.
+
+### Temporal fine-tuning of both full-library models
+
+Run these from build/film-net in the local MLX environment after training the
+library checkpoints above. The second command can use the first command's
+checkpoint if it improves all three validation measurements.
+
+```sh
+python -u ../../native/tools/film_refine.py 96
+python -u ../../native/tools/film_refine.py --extended
+```
+
+The extended run takes 7,208 triples from the same shots, keeping both
+three-frame evaluation splits separate from training. Each split covers
+104 films. Another 97 clips have eight consecutive frames that were absent
+from the previous wide-model training lists. The original 16-channel
+starting point may have seen these films. The three-frame input is only
+for the loss. At runtime each network still receives one decoded frame.
+
+The teacher sees 80×80 source patches. The student sees the middle 40×40,
+and only the central 26×26 source area contributes to the loss. This avoids
+artificial edges from student convolutions. Three sets of crops alternate,
+with random horizontal reflections and extra sampling of detailed areas.
+Validation measures luminance, chroma and gradient error together, flicker
+in quiet areas, and error in temporal changes relative to the teacher.
+Model selection uses relative errors weighted 60%, 20% and 20%, respectively,
+with each error required to match or improve on the library baseline.
+The extended run checks for a plateau after at least six epochs, with a
+limit of twelve. The final test sets play no part in checkpoint selection.
+
+Use a fresh output directory for a new experiment. The exported model paths
+are extended/c96/library.bin and extended/c160/library.bin. To compare the
+final reconstructed frames, run from native/
+
+```sh
+sh platform/movie/tests/compare_library.sh ../build/film-net/library ../build/film-net/extended
+sh platform/movie/tests/tiers.sh ../build/film-net/extended
+```
+
+Use the lines labelled base for the direct player outputs. The steady
+lines measure a separate experimental post-filter. The extended pair is what
+ships: native/models/c96.ff7y and c160.ff7y are copies of it.

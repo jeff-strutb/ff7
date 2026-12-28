@@ -11,6 +11,10 @@
 #include "language.h"
 #include "os.h"
 #include "rdr.h"
+#ifdef FF7_FILM_COMPUTE
+#include "movie/sharp.h"
+void film_calibrate(void);
+#endif
 
 int ff7_main(void);                    /* platform/os/app.cpp: the game, from start to end */
 
@@ -46,7 +50,13 @@ static int game(void *arg)
     ff7_data_start();                  /* the addresses in the game's data, then its global objects */
     ff7_data_construct();
     language_start();
+#ifdef FF7_FILM_COMPUTE
+    film_calibrate();
+#endif
     code = ff7_main();
+#ifdef FF7_FILM_COMPUTE
+    sharp_shutdown();
+#endif
     rdr_close();
     return code;
 }

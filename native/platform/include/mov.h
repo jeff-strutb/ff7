@@ -42,6 +42,8 @@ int64_t mov_at(const mov *m);                    /* the picture shown, counted f
 void  mov_finish(mov *m);                        /* it has been shown to its end */
 void  mov_go_on(mov *m);                         /* the game stood still: that was no time of the film's */
 void  mov_close(mov *m);
+/* how many of its pictures so far were not ready when they were to show */
+int   mov_late(mov *m, int *of);
 void  mov_size(const mov *m, int *w, int *h);
 int   mov_from_disc(const mov *m);
 int   mov_ready(mov *m);

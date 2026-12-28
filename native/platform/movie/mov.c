@@ -47,6 +47,8 @@ struct mov {
     int w, h;
     sharp *net;                          /* 0: the pictures stay as they are */
     uint8_t *small;                      /* for it, the disc's own picture */
+    int fixed_quality;                   /* selected once before playback */
+    int late;                            /* pictures that came after they were to show */
     double cost;                         /* how long it takes of late, in frames of sound */
     double period;                       /* how long a picture shows */
     int plain, wait, quick, slow;        /* it is too slow now; pictures to the next trial; trials so far */
@@ -218,9 +220,19 @@ static void go_on(mov *m)
     m->made = n + ready;
     if (n)
         m->period = (double)(m->pic[n % SLOTS].due - m->pic[(n - 1) % SLOTS].due);
+    if (m->started && !m->paused && m->made > 1 && m->host_t > (double)m->pic[n % SLOTS].due + 0.5 * m->period)
+        m->late += ready;                /* (host_t is the time the game last asked for, so its own pauses do not count) */
+#ifdef FF7_FILM_COMPUTE
+    if (m->fixed_quality && m->net && sharp_failed(m->net)) {
+        ff7_log("film %s: the graphics device gave up at picture %d, the rest is as on the disc\n", m->name, (int)m->made);
+        m->fixed_quality = 0;            /* the processor alone may be too slow: not tried, for the sound must not wait */
+        m->plain = 1;
+        m->slow = SLOW;
+    }
+#endif
     /* Few are ready, and it takes nearly as long as a picture is shown. (That few are ready is not enough:
      * so it is at the start, and after the machine was busy with something else.) */
-    if (m->net && !m->plain && n && m->made - m->shown < AHEAD / 2 && !check_on() && m->cost > 0.85 * m->period) {
+    if (!m->fixed_quality && m->net && !m->plain && n && m->made - m->shown < AHEAD / 2 && !check_on() && m->cost > 0.85 * m->period) {
         ff7_log("film %s: from picture %d on not drawn larger, the machine is too slow now\n", m->name, (int)m->made);
         m->plain = 1;
         m->wait = TRY_EVERY;
@@ -401,7 +413,14 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
         ok = m->file && how->rate > 0;
     }
     ok = ok && how->frames > 0 && m->w > 0 && m->h > 0 && m->w <= 1024 && m->h <= 512;
-    if (ok && !getenv("FF7_PLAIN_FILMS") && (m->net = sharp_new(m->name, m->w, m->h)) != 0)
+    int enhance = !getenv("FF7_PLAIN_FILMS");
+#ifdef FF7_FILM_COMPUTE
+    int tier = sharp_session_width();
+    m->fixed_quality = tier >= 0;
+    if (!tier)
+        enhance = 0;
+#endif
+    if (ok && enhance && (m->net = sharp_new(m->name, m->w, m->h)) != 0)
         ok = (m->small = (uint8_t *)malloc((size_t)m->w * m->h * 4)) != 0;
     for (i = 0; ok && i < SLOTS; i++) {
         m->pic[i].times = 1;
@@ -486,6 +505,16 @@ static double film_time(mov *m)
         m->host_t += (double)dt * 1e-9 * SOUND_RATE;
     }
     return m->host_t;
+}
+
+int mov_late(mov *m, int *of)
+{
+    int late;
+    host_mutex_lock(m->lock);
+    late = m->late;
+    *of = (int)(m->made > m->skip ? m->made - m->skip : 0);
+    host_mutex_unlock(m->lock);
+    return late;
 }
 
 int64_t mov_at(const mov *m) { return m->shown; }

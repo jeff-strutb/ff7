@@ -6,7 +6,10 @@
  *   movie_test rgb FILE OUT.rgb        every picture of a film from the disc, 24 bits a point
  *   movie_test cameras FILE OUT        the 40 bytes of each picture
  *   movie_test wav FILE OUT.wav        its sound, as the drive puts it out at an even volume
- *   movie_test play DIR DISC NUMBER [SPEED] [OUT.wav]   through mov.h, with a made-up sound device
+ *   movie_test shutter OPENINGE.MOV ENDING2E.MOV   time the opening shutter at normal speed
+ *   movie_test bench FILE WIDTH FIRST COUNT   decode as fast as it goes; where the time went (FILM_TEST_TIMING)
+ *   movie_test library DIR WIDTH   open every film and check one decoded frame per film
+ *   movie_test whole FILE VOLUME SECONDS | play DIR DISC NUMBER [SPEED] [OUT.wav]   through mov.h, with a made-up sound device
  *
  *   clang -O2 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov,sharp}.c \
  *       platform/movie/tests/movie_test.c platform/host/posix/host_posix.c -lpthread      (in native/) */
@@ -15,6 +18,7 @@
 #include <string.h>
 
 #include "../film.h"
+#include "../sharp.h"
 #include "host.h"
 #include "mov.h"
 #include "os.h"
@@ -32,11 +36,11 @@ int check_on(void) { return 0; }
 
 /* ---- a sound device that only keeps time ------------------------------------------------ */
 static double speed = 1;
-static _Atomic uint64_t opened, given, starved;     /* two threads ask */
+static _Atomic uint64_t opened, given, starved, origin;     /* two threads ask */
 static FILE *tape;
 
 static uint64_t clock_frames(void) { return (uint64_t)((double)(host_ticks_ns() - opened) * 44100e-9 * speed); }
-int snd_stream_open(int rate, int channels) { given = starved = 0; return rate == 44100 && channels == 2; }
+int snd_stream_open(int rate, int channels) { given = starved = origin = 0; return rate == 44100 && channels == 2; }
 int snd_stream_push(const int16_t *pcm, int frames)
 {
     uint64_t t;
@@ -53,9 +57,9 @@ int snd_stream_push(const int16_t *pcm, int frames)
 uint64_t snd_stream_tell(void)
 {
     uint64_t t = given ? clock_frames() - starved : 0;
-    return t < given ? t : given;
+    return origin + (t < given ? t : given);
 }
-void snd_stream_from(uint64_t frames) { (void)frames; }          /* every film here begins at its beginning */
+void snd_stream_from(uint64_t frames) { origin = frames; }
 void snd_stream_pause(int paused) { (void)paused; }
 void snd_stream_close(void) {}
 
@@ -300,10 +304,208 @@ static int play(const char *dir, int disc, int number, const char *out)
     return 0;
 }
 
+/* Play across the opening shutter sequence. A skipped number,
+ * downshift to plain frames or simulated audio underrun fails the test. */
+static int shutter(const char *path, const char *ending)
+{
+    mov_setup how = { .kind = MOV_FROM_DISC, .frames = 1789, .left = 152, .right = 152 };
+    int expected_plain = 0;
+#ifdef FF7_FILM_COMPUTE
+    uint64_t probe = host_ticks_ns();
+    if (!getenv("FILM_WIDTH") || !sharp_select(atoi(getenv("FILM_WIDTH"))))
+        sharp_calibrate(path, ending);
+    int selected = sharp_session_width();
+    printf("startup width %d in %.1f ms\n", selected, (host_ticks_ns()-probe)*1e-6);
+    if (selected == 0)
+        expected_plain = 125;
+#endif
+    mov *m = mov_open_at(path, &how, 934);
+    if (!m)
+        return 1;
+    mov_start(m);
+    uint64_t start = host_ticks_ns();
+    int seen = 0, plain = 0, previous = 934, skipped = 0;
+    while (!mov_done(m) && previous < 1080 && host_ticks_ns() - start < 15000000000ull) {
+        int n = mov_advance(m);
+        if (n != previous) {
+            int w, h;
+            mov_picture_size(m, &w, &h);
+            skipped += n != previous + 1;
+            if (n >= 946 && n <= 1070) {
+                seen++;
+                plain += w != 1280 || h != 896;
+            }
+            previous = n;
+            mov_picture(m);
+        }
+        host_sleep_ms(16);
+    }
+    mov_close(m);
+    printf("shutter: %d frames, %d plain, %d jumps, %d starved audio frames, %.2f s\n",
+           seen, plain, skipped, (int)starved, (host_ticks_ns() - start) * 1e-9);
+    int bad_size = plain != expected_plain;
+#ifdef FF7_FILM_COMPUTE
+    bad_size |= sharp_session_width() != selected;
+    sharp_shutdown();
+#endif
+    return previous != 1080 || seen != 125 || bad_size || skipped || starved;
+}
+
+/* A film from its start in its own time, for so many seconds: is any picture passed over, late or plain, or the sound short? */
+static int whole(const char *path, int volume, int seconds)
+{
+    mov_setup how = { .kind = MOV_FROM_DISC, .frames = 100000, .left = volume, .right = volume };
+    int of = 0, late = 0, seen = 0, plain = 0, skipped = 0, previous = -1, w = 0, h = 0, most = 0;
+#ifdef FF7_FILM_COMPUTE
+    if (getenv("FILM_WIDTH") && !sharp_select(atoi(getenv("FILM_WIDTH"))))
+        return 1;
+#endif
+    mov *m = mov_open_at(path, &how, 0);
+    if (!m)
+        return 1;
+    mov_start(m);
+    uint64_t start = host_ticks_ns();
+    while (!mov_done(m) && host_ticks_ns() - start < (uint64_t)seconds * 1000000000u) {
+        int n = mov_advance(m);
+        if (n != previous) {
+            mov_picture_size(m, &w, &h);
+            if (previous >= 0)
+                skipped += n - previous - 1;
+            most = w > most ? w : most;
+            plain += w < most;
+            seen++;
+            previous = n;
+            mov_picture(m);
+        }
+        host_sleep_ms(4);
+    }
+#ifdef FF7_FILM_COMPUTE
+    late = mov_late(m, &of);
+#endif
+    mov_close(m);
+    printf("%s: %d x %d, %d pictures in %.1f s, %d passed over, %d plain, %d of %d made late, %d starved audio frames\n", path, w, h,
+           seen, (host_ticks_ns() - start) * 1e-9, skipped, plain, late, of, (int)starved);
+#ifdef FF7_FILM_COMPUTE
+    sharp_shutdown();
+#endif
+    return skipped || plain || late || starved;
+}
+
+#ifdef FF7_FILM_COMPUTE
+#ifdef FILM_TEST_TIMING
+extern double sharp_stage_ms[5];
+static int bench(const char *path, int width, int first, int count)
+{
+    str stream;
+    str_picture p;
+    const char *name = path, *c;
+    double decode = 0, all = 0, worst = 0;
+    int seen = 0;
+    sharp *s = NULL;
+    uint8_t *raw = NULL, *out = NULL;
+    for (c = path; *c; c++)
+        if (*c == '/' || *c == '\\')
+            name = c + 1;
+    if (!sharp_select(width) || !str_open(&stream, path))
+        return 1;
+    while (seen < count + 1 && str_next(&stream, &p, NULL, NULL)) {
+        uint64_t t = host_ticks_ns(), half;
+        double ms;
+        if (p.number < first)
+            continue;
+        if (!s) {
+            s = sharp_new(name, p.w, p.h);
+            raw = malloc(p.w * p.h * 4);
+            out = malloc(p.w * p.h * 64);
+            if (!s || !raw || !out)
+                return 1;
+            t = host_ticks_ns();
+        }
+        if (!mdec_picture(p.data + CAMERA, p.size - CAMERA, p.w, p.h, raw))
+            return 1;
+        half = host_ticks_ns();
+        sharp_picture(s, raw, p.data[CAMERA + 4] | p.data[CAMERA + 5] << 8, p.number, out);
+        ms = (host_ticks_ns() - t) * 1e-6;
+        if (!seen++) {                   /* the first one warms it up */
+            memset(sharp_stage_ms, 0, sizeof sharp_stage_ms);
+            continue;
+        }
+        decode += (half - t) * 1e-6;
+        all += ms;
+        worst = ms > worst ? ms : worst;
+    }
+    printf("%s %d: %d pictures, %.1f ms each, worst %.1f: mdec %.1f clean %.1f in %.1f net %.1f draw %.1f show %.1f\n", name, width,
+           seen - 1, all / (seen - 1), worst, decode / (seen - 1), sharp_stage_ms[0] / (seen - 1), sharp_stage_ms[1] / (seen - 1),
+           sharp_stage_ms[2] / (seen - 1), sharp_stage_ms[3] / (seen - 1), sharp_stage_ms[4] / (seen - 1));
+    free(raw);
+    free(out);
+    sharp_free(s);
+    sharp_shutdown();
+    str_close(&stream);
+    return 0;
+}
+#endif
+
+static int library(const char *dir, int width)
+{
+    char line[256], path[4096], name[64], names[104][64];
+    int count = 0, disc, number, x, y;
+    mov_setup how = {0};
+    if (!sharp_select(width))
+        return 1;
+    snprintf(path, sizeof path, "%s/films.txt", dir);
+    FILE *f = fopen(path, "r");
+    if (!f)
+        return 1;
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "%d %d %63s %d %d %d %d %d %d", &disc, &number, name, &x, &y,
+                   &how.w, &how.h, &how.frames, &how.kind) != 9 || name[0] == '-')
+            continue;
+        int i = 0;
+        while (i < count && strcmp(name, names[i]))
+            i++;
+        if (i < count)
+            continue;
+        if (count >= 104)
+            return 1;
+        strcpy(names[count++], name);
+        how.rate = number == 19 ? 15 : 30;
+        how.left = how.w & 255;
+        how.right = how.h & 255;
+        snprintf(path, sizeof path, "%s/%s", dir, name);
+        mov *m = mov_open_at(path, &how, how.frames / 2);
+        if (!m)
+            return 1;
+        int w, h, pw, ph, scale = width ? 4 : 1;
+        mov_size(m, &w, &h);
+        mov_picture_size(m, &pw, &ph);
+        if (pw != scale*w || ph != scale*h || !mov_picture(m))
+            return 1;
+        mov_close(m);
+    }
+    fclose(f);
+    sharp_shutdown();
+    printf("width %d: %d films checked\n", width, count);
+    return count != 104;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     const char *what = argc > 2 ? argv[1] : "";
     mdec_init();
+#ifdef FF7_FILM_COMPUTE
+#ifdef FILM_TEST_TIMING
+    if (argc == 6 && !strcmp(what, "bench"))
+        return bench(argv[2], atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
+#endif
+    if (argc == 4 && !strcmp(what, "library"))
+        return library(argv[2], atoi(argv[3]));
+#endif
+    if (!strcmp(what, "shutter"))
+        return shutter(argv[2], argc > 3 ? argv[3] : NULL);
+    if (!strcmp(what, "whole") && argc > 4)
+        return whole(argv[2], atoi(argv[3]), atoi(argv[4]));
     if (!strcmp(what, "all"))
         return all(argv[2]);
     if (!strcmp(what, "png") && argc > 4)
