@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "records.h"
+#include "ahead.h"
 #include "model_touch.h"
 #include "field_picture.h"
 
@@ -466,6 +467,13 @@ void SelectTexturePalette(int arg0, RenderStateForm *arg1)
 static float s_back[4] = { 0, 0, 0, 1 };
 
 extern "C" void gfx_driver_quick(quick_io *q) { quick_bytes(q, s_back, sizeof s_back); }
+extern "C" void gfx_driver_ahead(ahead_part *part)
+{
+    part(s_back, sizeof s_back);
+    part(&dev_world, sizeof dev_world);
+    part(&dev_view, sizeof dev_view);
+    part(&dev_proj, sizeof dev_proj);
+}
 
 /* f14 */
 void ClearDirect3dScreen(int arg0, int arg1, int arg2, refarg<ClearedScreen> arg3_in)

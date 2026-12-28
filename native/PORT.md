@@ -50,14 +50,49 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematic quality, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
-## Input runahead
+## From a button to the picture
 
-On the field and world map, a button change after the game reads input can
-start the next update up to one tick early (16.7 ms). The renderer skips
-the remaining pictures of the old step and holds the new pose until its
-normal deadline. This can briefly make motion less even. Each game update
-runs once. Films, the pause menu and scripted checks keep their usual pacing.
-Set `FF7_RUNAHEAD=0` before launch to disable it.
+Two things stood between a button and its answer: pictures that waited in the display's queue, and the game itself, which
+in many places draws in one step what a button did in the step before.
+
+**The buttons are read late** (`platform/gfx/late.c`). A round of the game first waits until the display takes another
+picture (`rdr_wait`), then waits on, and only then looks at the player. How long is found out while the game runs: a
+little later each time as long as every picture comes in time, earlier again after a miss. On Metal the display tells
+when each picture was seen, and the look is set by that, so no picture waits in a queue. Direct3D and Vulkan do not tell
+here, and go by the moment the display takes a picture. It takes some seconds to settle after the start. `FF7_LATE=0`
+looks at once, to compare, and `FF7_LATE_STATS=1` tells what was found.
+
+**Runahead** (`platform/os/ahead.cpp`, `include/ahead.h`). Everything the game knows is copied before each step (about
+20 MB, of which only the changed pages are written: 1 ms, at a time when the game would wait anyway). When the next look
+finds other buttons, the last step is taken back and done over with them, unseen, and the next one follows at once and is
+shown. Menus, the title, battle commands: the answer is there one tick (16.7 ms) sooner. Where the game answered in the
+same step, nothing changes.
+
+- A step that did what cannot be taken back is not done over; the button then counts from the next step on. Whoever adds
+  such a thing to the platform (a file, a texture, a setting, a song) calls `ahead_bar()`; when the picture of that step
+  must be seen, too (a film, a wait, a grab of the screen), `ahead_must_show()`.
+- State that the platform keeps from one step to the next, and that is neither the game's data, `KEPT` nor on its heap,
+  must be named in a part function (the end of `ahead.h`), or it is not taken back.
+- A sound that the step gave the first time is not given again.
+- On a display above 60 Hz the player is looked at before every picture. A button seen between two steps ends the step
+  early, up to a tick, and the next begins at once.
+- Not while a film plays, the pause menu is open, a name is typed or the game is played by touch.
+
+`FF7_RUNAHEAD=0` turns runahead off. A check has it off unless it asks with `FF7_RUNAHEAD=1`; `FF7_RUNAHEAD=2` does every
+step over, and must show the very pictures of 1: that finds state that is not taken back.
+
+To measure, without a window:
+
+```bash
+HOST=null RENDER=null native/build.sh
+FF7_DATA=... FF7_DISPLAY="15 1 1" FF7_KEYS="3000 28 13" FF7_END=20000 build/native/null-null/ff7
+```
+
+`FF7_DISPLAY` is a display in numbers, in real time (`render/null/rdr_null.c`): a compositor that wants a picture 15 ms
+before it is seen, 1 ms for the GPU, 1 ms to give the picture away. Each second it tells how old the buttons were when
+their picture was seen, and how many refreshes had no new one. "15 1 1" gave the 65 ms of a window on a Mac with a 60 Hz
+display when nothing waited. `FF7_RDR_STATS=1` tells the same of a real one (Metal), `FF7_AHEAD_STATS=1` what runahead
+did and took, and `FF7_SHOWN=FILE` writes a number for every picture shown, to compare two runs.
 
 ## The picture
 

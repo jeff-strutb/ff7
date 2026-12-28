@@ -7,6 +7,7 @@
 #include "data.h"
 #include "ja_field.h"
 #include "kept.h"
+#include "ahead.h"
 #include "language.h"
 #include "os.h"
 
@@ -1056,6 +1057,7 @@ void language_round(void)
     int japanese = s_wanted == LANGUAGE_JAPANESE, english = s_wanted == LANGUAGE_ENGLISH;
     if ((japanese != language_japanese || english != language_english) && !os_threads() && !menuMessageState) {
         int only_script = japanese == language_japanese;
+        ahead_bar();
         language_english = english;
         if (only_script)
             ja_script_turn();

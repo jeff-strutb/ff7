@@ -8,6 +8,7 @@
 #include "os.h"
 #include "os_int.h"
 #include "quick_io.h"
+#include "ahead.h"
 
 /* ---- the clock ------------------------------------------------------------------------- */
 static uint64_t since_start(void)
@@ -31,13 +32,18 @@ uint64_t ff7_now_ns(void)
 
 /* The game's own clock stands still while the pause menu is open, and goes on from where it was when
  * a quick save is loaded. */
+static uint64_t s_ahead;                         /* a step is done over (ahead.cpp): the time it had, or 0 */
 static uint64_t s_behind, s_held;                /* game's = now - behind; held: when it was stopped */
 
 uint64_t ff7_game_ns(void)
 {
     uint64_t held = __atomic_load_n(&s_held, __ATOMIC_ACQUIRE);
+    if (s_ahead)
+        return s_ahead;
     return (held ? held : ff7_now_ns()) - __atomic_load_n(&s_behind, __ATOMIC_ACQUIRE);
 }
+
+void os_clock_ahead(uint64_t ns) { s_ahead = ns; }
 
 void ff7_clock_hold(int on)
 {
@@ -169,6 +175,7 @@ int ff7_setting(const char *name, int fallback)
 
 void ff7_setting_put(const char *name, int value)
 {
+    ahead_bar();
     char l[512], p[1100], tmp[1110];
     FILE *f;
     int i;

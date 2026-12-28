@@ -1178,7 +1178,8 @@ static int swap_make(uint32_t w, uint32_t h)
                 ci.presentMode = modes[i];
     }
     ci.surface = s_surface;
-    ci.minImageCount = caps.minImageCount + 1;
+    ci.minImageCount = caps.minImageCount > 3 ? caps.minImageCount : 3;      /* (with two, a compositor that keeps one
+                                                                              * would halve the rate) */
     if (ci.presentMode == VK_PRESENT_MODE_MAILBOX_KHR && ci.minImageCount < 3)
         ci.minImageCount = 3;
     if (caps.maxImageCount && ci.minImageCount > caps.maxImageCount)
@@ -2124,6 +2125,16 @@ void rdr_present(void)
     }
     s_shown_ns = host_ticks_ns();
 }
+
+/* The last frame's copy into the window waits for an image that the display has let go, and the fence for the copy. */
+void rdr_wait(void)
+{
+    if (s_dev && !s_lost && !s_open && s_vsync)
+        fence_wait(s_fr);
+}
+
+void rdr_looked(void) {}
+int rdr_shown(uint64_t *ago, uint64_t *age) { *ago = *age = 0; return 0; }
 
 /* The target still holds the last frame presented: a frame begun since has only been recorded. */
 int rdr_read(uint8_t *rgba, int w, int h)

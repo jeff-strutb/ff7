@@ -21,6 +21,7 @@
 #include "os.h"
 #include "snd.h"
 #include "../os/quick_io.h"
+#include "ahead.h"
 
 enum {
     MIDDLE = 64, FULL = 127, SETS = 16, SET_SIZE = 4,
@@ -37,6 +38,14 @@ static int effects_on, music_on;                 /* the switches of the command 
 static int music_percent = 100, effects_percent = 100;
 static int aside;                                /* the effects have just been put aside for a battle */
 static int sets[SETS][SET_SIZE];
+
+/* ---- to the driver ------------------------------------------------------------------------- */
+static void tell(int command, int v0, int v1, int v2, int v3, int v4)
+{
+    const int all[6] = { command, v0, v1, v2, v3, v4 };
+    if (!ahead_heard(all))
+        snd_command(command, v0, v1, v2, v3, v4);
+}
 
 /* ---- effects ------------------------------------------------------------------------------- */
 static void look_up(int effect)
@@ -55,19 +64,23 @@ static void play(u8 pan, int one, int two, int three, int four)
     look_up(two);
     look_up(three);
     look_up(four);
-    snd_command(PLAY_ONE + count - 1, pan, one, two, three, four);
+    tell(PLAY_ONE + count - 1, pan, one, two, three, four);
 }
 
 static void effects(int number, int v0, int v1)
 {
     if (effects_on)
-        snd_command(number, v0, v1, 0, 0, 0);
+        tell(number, v0, v1, 0, 0, 0);
 }
 
 /* ---- commands ------------------------------------------------------------------------------ */
 static int song(int command, int number, int ticks)
 {
-    return music_on && snd_song(command, number + 1, ticks);
+    const int all[6] = { command, number, ticks, 0, 0, 0 };
+    if (!music_on)
+        return 0;
+    ahead_bar();                                 /* the song is read, and halts or starts */
+    return ahead_heard(all) || snd_song(command, number + 1, ticks);
 }
 
 /* whether a command has to do with effects only, or with music only, and that is switched off */
@@ -131,7 +144,7 @@ int RunSoundCommand(u16 command, int value1, int value2, int value3, int value4,
             look_up(value2);
     }
     if (!is_off(command))
-        snd_command(command, value1, value2, value3, value4, value5);
+        tell(command, value1, value2, value3, value4, value5);
     return done;
 }
 
@@ -265,7 +278,7 @@ void ForgetLoopingSounds(void)
 static void music(int number, int value)
 {
     if (music_on)
-        snd_command(number, value, 0, 0, 0, 0);
+        tell(number, value, 0, 0, 0, 0);
 }
 
 /* The minigames start their songs with this. The PlayStation sends the volume with the song there. */
@@ -342,4 +355,10 @@ extern "C" void snd_seam_quick(quick_io *q)
 {
     aside = quick_int(q, aside);
     quick_bytes(q, sets, sizeof sets);
+}
+
+extern "C" void snd_seam_ahead(ahead_part *part)
+{
+    part(&aside, sizeof aside);
+    part(sets, sizeof sets);
 }

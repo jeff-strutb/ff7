@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include "crt.h"
+#include "ahead.h"
 #include "os.h"
 #include "os_int.h"
 #include "quick_io.h"
@@ -527,6 +528,7 @@ int ff7_rand(void)
 
 /* the scene of a battle draws between two of its steps without changing the row (gfx/scene_tick.cpp) */
 extern "C" uint32_t os_rand_state(void) { return s_seed; }
+extern "C" void os_files_ahead(ahead_part *part) { part(&s_seed, sizeof s_seed); }
 extern "C" void os_rand_set(uint32_t seed) { s_seed = seed; }
 
 typedef int (*compare_fn)(int, int);           /* called by its address: it takes refs */
@@ -644,12 +646,17 @@ static void table_lock(void)
 }
 static void table_unlock(void) { __atomic_store_n(&s_lock, 0, __ATOMIC_RELEASE); }
 
-static file *file_at(int h) { return h >= FIRST && h < FIRST + FILES && s_file[h - FIRST].f ? &s_file[h - FIRST] : 0; }
+static file *file_at(int h)
+{
+    ahead_bar();
+    return h >= FIRST && h < FIRST + FILES && s_file[h - FIRST].f ? &s_file[h - FIRST] : 0;
+}
 
 static int file_new(const char *path, const char *mode, int text)
 {
     int i, dir = 0;
     FILE *f;
+    ahead_bar();
     if (os_there(path, &dir) && dir)
         return -1;
     f = fopen(path, mode);
@@ -919,6 +926,7 @@ int ff7__filelength(int fd)
 /* the install is never changed: only what is in the save folder can be taken away or renamed */
 int ff7__unlink(crt_ptr path)
 {
+    ahead_bar();
     char real[1100];
     int dir;
     return os_path_save(path, real, sizeof real) && os_there(real, &dir) && !dir && !remove(real) ? 0 : -1;
@@ -926,6 +934,7 @@ int ff7__unlink(crt_ptr path)
 
 int ff7_rename(crt_ptr from, crt_ptr to)
 {
+    ahead_bar();
     char a[1100], b[1100];
     if (!os_path_save(from, a, sizeof a) || !os_there(a, NULL)) {
         ff7_log("files: %s is not in the save folder; not renamed", (char *)from.p);
@@ -936,13 +945,18 @@ int ff7_rename(crt_ptr from, crt_ptr to)
 
 int ff7__mkdir(crt_ptr path)
 {
+    ahead_bar();
     char real[1100];
     if (ff7_path(path, 0, real, sizeof real) || !ff7_path(path, 1, real, sizeof real) || os_there(real, NULL))
         return -1;
     return host_mkdir(real) ? 0 : -1;
 }
 
-int ff7__chdir(crt_ptr path) { return os_chdir(path) ? 0 : -1; }
+int ff7__chdir(crt_ptr path)
+{
+    ahead_bar();
+    return os_chdir(path) ? 0 : -1;
+}
 
 int ff7__getcwd(crt_ptr out, int cap)
 {
@@ -995,6 +1009,7 @@ static int by_name(const void *a, const void *b)
 
 int ff7__findfirst(crt_ptr pattern, crt_ptr info)
 {
+    ahead_bar();
     char dir[1100], real[1100];
     const char *last, *name;
     host_dir *d;
@@ -1035,6 +1050,7 @@ int ff7__findfirst(crt_ptr pattern, crt_ptr info)
 
 int ff7__findnext(int h, crt_ptr info)
 {
+    ahead_bar();
     finder *f = h >= 1 && h <= 16 ? &s_find[h - 1] : 0;
     find_info *o = (find_info *)info.p;
     entry *e;
@@ -1050,6 +1066,7 @@ int ff7__findnext(int h, crt_ptr info)
 
 int ff7__findclose(int h)
 {
+    ahead_bar();
     finder *f = h >= 1 && h <= 16 ? &s_find[h - 1] : 0;
     finder none = { 0, 0, 0 };
     if (!f || !f->e)
@@ -1152,6 +1169,7 @@ int ff7_timeGetTime(void) { return (int)(ff7_game_ns() / 1000000u); }
 
 int ff7_Sleep(int ms)
 {
+    ahead_must_show();
     host_sleep_ms((uint32_t)ms);
     return 0;
 }
@@ -1168,6 +1186,7 @@ static int thread_main(void *p)
 
 int ff7__beginthread(int fn, int stack, int arg)
 {
+    ahead_must_show();
     static int s_count;
     thread_start *s = (thread_start *)malloc(sizeof *s);
     s->fn = (void (*)(int))ref_ptr((uint32_t)fn);

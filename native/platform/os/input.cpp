@@ -13,6 +13,7 @@
 #include "../pause/bindings.h"
 #include "../pause/menu.h"
 #include "actions.h"
+#include "ahead.h"
 #include "check.h"
 #include "game.h"
 #include "os.h"
@@ -28,6 +29,13 @@ extern "C" void quick_round(void);        /* quick.cpp: a load that waits for th
 
 /* ---- the game's sixteen buttons ------------------------------------------------------------------- */
 static int s_changed, s_sampled;
+/* What one look finds. With runahead a step is given one look's buttons, however often it asks (ahead.h). */
+struct look { u8 key[256]; unsigned pads; float x, y; int pad; };
+static look s_look, s_held, s_foreseen;
+static int s_given;                       /* the step has s_look */
+static unsigned s_pads, s_pads_brief;             /* what all controllers hold; and pressed since the last look */
+static float    s_walk_x, s_walk_y;               /* the stick that is furthest from its middle */
+static uint64_t s_from, s_ticks;                  /* the 60 Hz timer: when it began, and its count */
 static unsigned s_by[BY_SOURCES];
 static unsigned s_brief;                  /* pressed since the game looked last, and perhaps over again */
 
@@ -152,17 +160,15 @@ static int naming(void) { return nameScreenOpen == 1; }
 
 /* The state of all 256 keys, 0x80 where one is down, and in the places of told_by the game's buttons.
  * The game reads this first of its devices. */
-u8 *ReadKeyboardState(void)
+static void look_at_keys(u8 *out, int taps)
 {
-    u8 *out = (u8 *)keyboardStates;
     unsigned held = 0;
     int plain, i;
-    ff7_pump();
-    touch_look();
     plain = naming() || (s_typing && ff7_now_ns() - s_typing < 100000000u);
     for (i = 0; i < 256; i++)
-        out[i] = bind_key_name(i) && ((s_down[i] && !s_mute[i]) || s_tapped[i]) ? 0x80 : 0;
-    memset(s_tapped, 0, sizeof s_tapped);
+        out[i] = bind_key_name(i) && ((s_down[i] && !s_mute[i]) || (taps && s_tapped[i])) ? 0x80 : 0;
+    if (taps)
+        memset(s_tapped, 0, sizeof s_tapped);
     for (i = 0; i < BINDS; i++) {
         int key = bind_of(DEV_KEYS, i);
         if (out[key] && !(plain && key < 59))
@@ -171,17 +177,76 @@ u8 *ReadKeyboardState(void)
     for (auto &a : also)
         if (out[a.key] && !(plain && a.key < 59 && a.key != 28) && bind_key_free(a.key))
             held |= a.action;
-    pad_press(BY_KEYS, held);
-    held = s_brief;
+    if (taps)
+        pad_press(BY_KEYS, held);
+    else
+        s_by[BY_KEYS] = held;
+    held = taps ? s_brief : 0;
     for (i = 0; i < BY_SOURCES; i++)
         held |= s_by[i];
-    s_changed = 0;
-    s_sampled = 1;
-    s_brief = 0;
+    if (taps)
+        s_changed = s_brief = 0;
     show_bindings(plain);
     for (i = 0; i < BINDS; i++)
         out[told_by[i]] = held & bind_action(i) ? 0x80 : 0;
+}
+
+u8 *ReadKeyboardState(void)
+{
+    u8 *out = (u8 *)keyboardStates;
+    ff7_pump();
+    s_sampled = 1;
+    if (s_given)
+        memcpy(out, s_look.key, sizeof s_look.key);
+    else {
+        touch_look();
+        look_at_keys(out, 1);
+    }
     return out;
+}
+
+/* ---- for runahead (ahead.h) */
+static void take_look(look *l, int taps)
+{
+    look_at_keys(l->key, taps);
+    l->pads = s_pads | (taps ? s_pads_brief : 0);
+    l->x = s_walk_x;
+    l->y = s_walk_y;
+    l->pad = input_pad_there();
+    if (taps)
+        s_pads_brief = 0;
+}
+
+int input_ahead_ok(void)
+{
+    return !naming() && !(s_typing && ff7_now_ns() - s_typing < 100000000u) &&
+           !(host_touch(0, 0) && s_device != DEV_PAD);
+}
+
+int input_news(void)
+{
+    ff7_pump();
+    take_look(&s_look, 1);
+    take_look(&s_foreseen, 0);
+    int news = !s_given || s_look.pads != s_held.pads || s_look.pad != s_held.pad || memcmp(s_look.key, s_held.key, sizeof s_held.key);
+    s_held = s_foreseen;
+    s_given = 1;
+    return news;
+}
+
+void input_foresee(void)
+{
+    s_look = s_foreseen;
+    s_given = 1;
+}
+
+void input_live(void) { s_given = 0; }
+
+/* the timer's own count goes back with the game's */
+extern "C" void os_input_ahead(ahead_part *part)
+{
+    part(&s_from, sizeof s_from);
+    part(&s_ticks, sizeof s_ticks);
 }
 
 /* Only run ahead when the game read controls this step and a newer edge is
@@ -190,11 +255,9 @@ extern "C" int ff7_late_input(void)
 {
     static int enabled = -1;
     if (enabled < 0) {
-        const char *v = getenv("FF7_RUNAHEAD");
-        enabled = !v || strcmp(v, "0") != 0;
+        enabled = ahead_wanted() != 0;
     }
-    return enabled && s_sampled && s_changed && !pause_is_open() && !naming() &&
-           !moviePlaying && (currentGameMode == 1 || currentGameMode == 3);
+    return enabled && s_sampled && s_changed && !pause_is_open() && !naming() && !moviePlaying;
 }
 
 extern "C" void ff7_input_presented(void)
@@ -251,8 +314,6 @@ int CountMouseEvents(void) { return 0; }
  * Their motors are there (host_pad_rumble), and the game knows none: this is where one would drive them. */
 enum { STICK_LEFT = 16, STICK_RIGHT = 20 };       /* the bits after host.h's: up, right, down, left of each stick */
 static struct { int there; unsigned down, mute; uint64_t came; } s_pad[HOST_PADS];
-static unsigned s_pads, s_pads_brief;             /* what all of them hold; and pressed since the last look */
-static float    s_walk_x, s_walk_y;               /* the stick that is furthest from its middle */
 static int      s_pad_last;                       /* the one used last */
 
 static int pad_read(int i, host_pad *p) { return check_on() ? check_pad(i, p) : host_pad_read_at(i, p); }
@@ -356,11 +417,12 @@ JoystickState *ReadJoystickState(void)
     joystickPresent = input_pad_there();
     if (!joystickPresent)
         return 0;
-    now = s_pads | s_pads_brief;
-    s_pads_brief = 0;
+    now = s_given ? s_look.pads : s_pads | s_pads_brief;
+    if (!s_given)
+        s_pads_brief = 0;
     r = AT(int *, REF(&joystickX));      /* x, y, up, down, left, right, then the buttons */
-    r[0] = (int)((s_walk_x + 1.0f) * 32767.5f);
-    r[1] = (int)((s_walk_y + 1.0f) * 32767.5f);
+    r[0] = (int)(((s_given ? s_look.x : s_walk_x) + 1.0f) * 32767.5f);
+    r[1] = (int)(((s_given ? s_look.y : s_walk_y) + 1.0f) * 32767.5f);
     for (i = 0; i < 4; i++)
         r[2 + i] = now >> bind_host_bit(PAD_FIRST + i) & 1;
     for (i = 0; i < 16; i++)
@@ -400,7 +462,6 @@ static void let_go_first(void)
 /* ---- the 60 Hz timer --------------------------------------------------------------------------------------
  * It ran on a thread of its own. Here the game's thread counts the ticks that are due whenever it reads
  * its clock or the player's input, so a tick never falls in the middle of the game's own work. */
-static uint64_t  s_from, s_ticks;
 static uintptr_t s_thread;
 static int       s_hidden;
 
@@ -488,6 +549,7 @@ static void close_game(GraphicsState *app)
 {
     if (!app)
         return;
+    ahead_bar();
     app->endRequested = 1;
     if (app->quitRequested) {                      /* in the question whether to quit: that is the answer */
         quitChoosesNo = 0;
@@ -519,6 +581,7 @@ static void quiet(void)
 /* round the pause menu */
 void input_pause(int on)
 {
+    ahead_drop();
     let_go_first();
     s_paused = on;
     ff7_clock_hold(on);
@@ -562,8 +625,10 @@ void ff7_event(const host_event *e)
             game_key(e, again);
             to_game(app, e->down ? WM_KEYDOWN_ : WM_KEYUP_, e->vk);
             if (!e->down && e->vk == 'Q' && os_vk(17) && app && testState)
-                if (!app->mayQuitHandler || AT(int (*)(int), app->mayQuitHandler)(REF(app)))
+                if (!app->mayQuitHandler || AT(int (*)(int), app->mayQuitHandler)(REF(app))) {
+                    ahead_bar();
                     app->quitRequested = 1;            /* Ctrl+Q asks whether to quit */
+                }
         }
         break;
     case HOST_EV_CHAR:
@@ -602,8 +667,10 @@ void ff7_event(const host_event *e)
         if (host_touch(0, 0)) {           /* a phone's app was left: all stands still, and the menu waits for the player */
             if (!e->down && !pause_on_title())
                 pause_ask();
-        } else if (app && app->activateHandler && testState && !pause_is_open())
+        } else if (app && app->activateHandler && testState && !pause_is_open()) {
+            ahead_bar();
             AT(void (*)(int), app->activateHandler)(e->down);      /* a film stops while another program is in front */
+        }
         break;
     case HOST_EV_CLOSE:
         if (!s_closed)
@@ -650,10 +717,13 @@ int ff7_GetKeyState(int vk) { return os_vk(vk) ? -0x8000 : 0; }
 /* the top of the game's round: nothing of it is half done here */
 int ff7_PeekMessageA(crt_ptr, int, int, int, int)
 {
-    quick_round();
-    ff7_pump();
-    pause_round();
-    language_round();
+    if (!ahead_hidden) {
+        quick_round();
+        ff7_pump();
+        pause_round();
+        language_round();
+    }
+    ahead_round();
     return 0;
 }
 

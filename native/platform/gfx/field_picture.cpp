@@ -14,6 +14,7 @@
 #include "dev.h"
 #include "kept.h"
 #include "field_picture.h"
+#include "ahead.h"
 
 extern int fieldBeat;
 extern int fieldViewRest[8];                  /* patch/src/field/ad_bk.cpp: the pixels between two points */
@@ -505,6 +506,8 @@ static KEPT int s_before;                     /* so long the field's last pictur
 static KEPT int s_lit;                        /* the picture before this one was not dark */
 static KEPT uint32_t s_at, s_number;          /* the tick of the picture before this one, and its number */
 static uint32_t s_here;                       /* the same, in this run: another one after a quick load */
+static uint32_t step_no(void) { return ahead_hidden ? ahead_step : gfx_step_no; }
+extern "C" void field_picture_ahead(ahead_part *part) { part(&s_here, sizeof s_here); }
 static KEPT uint32_t s_last;                  /* the last picture, as the window showed it; 0: it is not shown any more */
 static KEPT gfx_view_t s_last_seen;           /* the part of the field's space that is on it */
 static KEPT float s_last_open;                /* how far the black was away on it */
@@ -528,7 +531,7 @@ static void end_change(void)
 static int has_black(void) { return gfx_view.x1 - gfx_view.x0 > 641 || gfx_view.y1 - gfx_view.y0 > 481; }
 
 /* pictures since the last one here. (Not ticks: a moment in which the program stood still is no battle.) */
-static int pictures_since(void) { return s_at == s_here ? (int)(gfx_step_no - s_number) : 1; }
+static int pictures_since(void) { return s_at == s_here ? (int)(step_no() - s_number) : 1; }
 
 enum { NOW, WITH_THE_NEXT, THE_FIELD };
 
@@ -621,7 +624,7 @@ static void run_change(int film)
     int passed = s_at == s_here ? (int)(gfx_ticks() - s_at) : 1;
     passed = passed < 4 ? passed : 4;         /* it goes on from where it was after a moment without pictures */
     s_at = s_here = gfx_ticks();
-    s_number = gfx_step_no;
+    s_number = step_no();
     s_lit = !is_dark(100);
     s_shows = film ? FILM : s_age < NEW || is_dark(200) ? NOTHING : FIELD;
     if (film) {

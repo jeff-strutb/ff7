@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ahead.h"
 #include "check.h"
 #include "dev.h"
 #include "host.h"
@@ -146,6 +147,8 @@ int check_on(void)
 
 /* each look takes two microseconds, so that a loop that waits for the clock ends */
 uint64_t check_now_ns(void) { return __atomic_add_fetch(&s_now, 2000, __ATOMIC_RELAXED); }
+uint64_t check_clock(void) { return __atomic_load_n(&s_now, __ATOMIC_RELAXED); }
+void check_clock_set(uint64_t ns) { __atomic_store_n(&s_now, ns, __ATOMIC_RELAXED); }
 void (*check_passing)(double);
 void check_pass(double ticks)
 {
@@ -192,8 +195,10 @@ void check_frame(void)
         return;
     s_last += passed;
     idle = check_idle();
-    if (s_asking && check_ask(s_ask))
+    if (s_asking && check_ask(s_ask)) {
+        ahead_bar();                       /* the game's memory was written to between two steps */
         s_asking = 0;
+    }
     if (s_waiting) {                       /* what comes after a wait is that much later */
         if (++s_waited < s_waiting && (s_asking || !idle)) {
             s_late += passed;

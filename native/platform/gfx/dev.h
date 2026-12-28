@@ -88,6 +88,8 @@ void gfx_picture(uint32_t rdr_id, float x0, float y0, float x1, float y1, float 
 void gfx_film(uint32_t rdr_id, int w, int h, float x0, float y0, float x1, float y1, float strength, const float at[4]);
 /* ends the step: shows it for as long as it lasts, then returns */
 void gfx_present(void);
+/* waits until the display takes another picture; what the player does is read after it */
+void gfx_ready(void);
 /* 1 when something was presented since the last call */
 int  gfx_presented(void);
 /* 1 when a limiter asked for a length that nothing has waited for; that length in *ticks */

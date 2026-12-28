@@ -18,6 +18,7 @@
 #include "host.h"
 #include "os_int.h"
 #include "quick_io.h"
+#include "ahead.h"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -455,6 +456,20 @@ void os_mem_quick(quick_io *q)
     quick_bytes(q, s_base, s_top);
     if (!q->saving && top > s_top)
         memset(s_base + s_top, 0, (top < s_size - HEAD ? top : s_size - HEAD) - s_top);
+    host_mutex_unlock(s_lock);
+}
+
+/* the same for runahead */
+void os_mem_ahead(ahead_part *part)
+{
+    host_mutex_lock(s_lock);
+    part(&s_used, sizeof s_used);
+    part(s_free, sizeof s_free);
+    part(&s_fl, sizeof s_fl);
+    part(s_sl, sizeof s_sl);
+    part(&s_top, sizeof s_top);
+    part(at(s_size - HEAD), HEAD);
+    part(s_base, s_top);
     host_mutex_unlock(s_lock);
 }
 

@@ -20,6 +20,7 @@
 #include "os_int.h"
 #include "quick.h"
 #include "quick_io.h"
+#include "ahead.h"
 #include "swirl_feed.h"
 
 extern "C" int  pause_in_round(void);            /* the pause menu runs at the top of a round */
@@ -260,6 +261,12 @@ extern "C" char kept_start[] __asm("__start_ff7_kept"), kept_stop[] __asm("__sto
 #define kept_end kept_stop
 #endif
 
+extern "C" void kept_bounds(char **from, char **to)
+{
+    *from = kept_first;
+    *to = kept_end;
+}
+
 static void whole(quick_io *q)
 {
     os_data_quick(q);
@@ -419,6 +426,7 @@ static void put_back(uint8_t *data, size_t n)
     memset(&q, 0, sizeof q);
     q.data = data;
     q.n = n;
+    ahead_drop();
     whole(&q);
     if (q.bad || q.at != q.n)
         ff7_die("The quick save does not fit this program.");

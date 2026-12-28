@@ -23,6 +23,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -176,7 +177,9 @@ static uint32_t *s_free;                      /* ids given back */
 static uint32_t s_nfree, s_free_cap;
 
 static int s_stats;
-static int s_stat_shown;                      /* counted on Metal's thread */
+static int s_stat_shown, s_stat_wait_us;      /* counted on Metal's thread */
+static id<CAMetalDrawable> s_next;            /* taken by rdr_wait for the frame to come */
+static _Atomic double s_seen_at, s_seen_age;  /* rdr_shown: written there, too */
 static unsigned long s_stat_draws, s_stat_calls, s_stat_vertices;
 
 /* ---- pipelines ------------------------------------------------------------------------------ */
@@ -510,7 +513,7 @@ int rdr_open(void *window, int w, int h, int vsync)
             s_layer.pixelFormat = LAYER_FORMAT;
             s_layer.framebufferOnly = YES;
             s_layer.opaque = YES;
-            s_layer.maximumDrawableCount = 3;
+            s_layer.maximumDrawableCount = 3;       /* (frame.c keeps a pace at which none of them waits) */
             /* on: each frame waits for the display's next refresh, whatever its rate is */
 #if !TARGET_OS_IPHONE                          /* (a phone's always does) */
             s_layer.displaySyncEnabled = s_vsync != 0;
@@ -534,6 +537,7 @@ void rdr_close(void)
     if (!s_dev)
         return;
     @autoreleasepool {
+        s_next = nil;
         encoders_end();
         upload_commit();
         if (s_cb) {
@@ -936,10 +940,11 @@ static void stats(void)
     frames++;
     if (t0 == 0 || now - t0 >= 1) {
         int shown = __atomic_exchange_n(&s_stat_shown, 0, __ATOMIC_RELAXED);
+        int us = __atomic_exchange_n(&s_stat_wait_us, 0, __ATOMIC_RELAXED);
         if (t0 != 0)
-            fprintf(stderr, "rdr: %d x %d, %lu frames, %d shown in %.3f s; a frame: %lu draws from %lu, %lu vertices\n",
-                    s_w, s_h, frames, shown, now - t0, s_stat_draws / frames, s_stat_calls / frames,
-                    s_stat_vertices / frames);
+            fprintf(stderr, "rdr: %d x %d, %lu frames, %d shown in %.3f s, %.1f ms from input to display; a frame: %lu draws from %lu, %lu vertices\n",
+                    s_w, s_h, frames, shown, now - t0, shown ? us / 1000.0 / shown : 0.0, s_stat_draws / frames,
+                    s_stat_calls / frames, s_stat_vertices / frames);
         t0 = now;
         frames = s_stat_draws = s_stat_calls = s_stat_vertices = 0;
     }
@@ -955,6 +960,30 @@ static void give(void)
         s_taken = 0;
         host_window_give();
     }
+}
+
+static double s_from;                          /* when the player's input for it was read */
+
+void rdr_wait(void)
+{
+    if (s_layer && s_vsync && !s_next && !s_away && host_window_visible())
+        @autoreleasepool {
+            s_next = [s_layer nextDrawable];
+        }
+}
+
+void rdr_looked(void) { s_from = CACurrentMediaTime(); }
+
+int rdr_shown(uint64_t *ago, uint64_t *age)
+{
+    static double before;
+    const double old = atomic_load(&s_seen_age), at = atomic_load(&s_seen_at), now = CACurrentMediaTime();
+    if (at == before || old != atomic_load(&s_seen_age) || now < at || old < 0)
+        return 0;                              /* (the next is just being told) */
+    before = at;
+    *ago = (uint64_t)((now - at) * 1e9);
+    *age = (uint64_t)(old * 1e9);
+    return 1;
 }
 
 void rdr_present(void)
@@ -977,15 +1006,21 @@ void rdr_present(void)
         /* a window that cannot be seen gets no refresh, and its next drawable would hold the game
          * for up to a second: its frame is drawn but not shown */
         if (s_layer && host_window_visible())
-            dr = [s_layer nextDrawable];      /* waits here for the display */
+            dr = s_next && (int)s_next.texture.width == s_w && (int)s_next.texture.height == s_h
+                     ? s_next : [s_layer nextDrawable];         /* (the window has another size now) */
+        s_next = nil;
         if (dr) {
             copy_picture(s_colour, dr.texture, 1);
 #if !TARGET_OS_SIMULATOR                      /* (which does not tell) */
-            if (s_stats)
-                [dr addPresentedHandler:^(id<MTLDrawable> d) {
-                    if (d.presentedTime > 0)
-                        __atomic_add_fetch(&s_stat_shown, 1, __ATOMIC_RELAXED);
-                }];
+            double from = s_from;
+            [dr addPresentedHandler:^(id<MTLDrawable> d) {
+                if (d.presentedTime > 0 && from > 0) {         /* (the first frames come before any look) */
+                    atomic_store(&s_seen_age, d.presentedTime - from);
+                    atomic_store(&s_seen_at, d.presentedTime);
+                    __atomic_add_fetch(&s_stat_shown, 1, __ATOMIC_RELAXED);
+                    __atomic_add_fetch(&s_stat_wait_us, (int)((d.presentedTime - from) * 1e6), __ATOMIC_RELAXED);
+                }
+            }];
 #endif
             [frame() presentDrawable:dr];
             waited = 1;

@@ -36,6 +36,8 @@ extern "C" {
 #endif
 int      check_on(void);
 uint64_t check_now_ns(void);
+uint64_t check_clock(void);                      /* the same, but no time goes by; a step that is done over sets it back */
+void     check_clock_set(uint64_t ns);
 void     check_pass(double ticks);               /* so much time goes by */
 void     check_frame(void);                      /* after each frame is presented */
 void     check_texture(uint32_t id, const uint8_t *rgba, int w, int h);

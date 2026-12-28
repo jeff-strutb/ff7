@@ -20,6 +20,8 @@
 #include "pause.h"
 #include "../touch/touch.h"
 #include "../os/quick_io.h"
+#include "ahead.h"
+#include "late.h"
 #include "../render/rdr.h"
 
 gfx_state gfx_st;
@@ -1092,10 +1094,14 @@ static int turn_under(void)
 void gfx_gap(int gap) { new_op(OP_GAP)->gap = (uint8_t)gap; }
 void gfx_in_gap(int gap) { s_in_gap = gap; }
 
+static int s_unseen;                             /* the ticks gfx_over was given in a step that is not to be shown */
+
 int gfx_over(int ticks)
 {
     int cut = 0;
-    if (s_on == &s_under && s_under.s[s_under.rec].nop) {
+    if (ahead_hidden && s_on == &s_under)
+        s_unseen = ticks;                        /* this step is done over (ahead.h), and nothing comes of it as a rule */
+    else if (s_on == &s_under && s_under.s[s_under.rec].nop) {
         cut = turn_under();
         s_under_len = ticks;
     }
@@ -1285,6 +1291,8 @@ static void replay_all(const shape *s)
 
 static int s_quit;
 static int s_len = 1, s_owed, s_presented, s_skipped;
+static int s_waits;                              /* the display has not been waited for yet: gfx_ready */
+static uint64_t s_ready_ns;                      /* when it took another picture and the player was looked at */
 static double s_lead;                           /* ticks borrowed for a late input */
 static double s_time, s_due;                     /* ticks shown; when the present step ends */
 static uint32_t s_ticks;
@@ -1308,7 +1316,7 @@ void gfx_quit(void)
 }
 
 int gfx_quitting(void) { return s_quit; }
-uint32_t gfx_ticks(void) { return s_ticks; }
+uint32_t gfx_ticks(void) { return ahead_hidden ? ahead_ticks : s_ticks; }
 
 void gfx_step(int ticks)
 {
@@ -1359,7 +1367,7 @@ static void hold(double frame)
         next = now - len * 2;
     next += loose > 20 ? len : len * 9 / 10;     /* a tenth to spare for one that does */
     if (now >= next) {
-        if (now > next + len && loose)
+        if (loose)                               /* the display made us wait, after all */
             loose--;
         return;
     }
@@ -1402,6 +1410,8 @@ static void advance(double frame, int locked)
 
 static const float black[4] = { 0, 0, 0, 1 };
 
+static void given(void);
+
 /* One frame of the display with that picture, standing still, and what over() draws on it: the pause menu.
  * No time passes for the game. Returns how many ticks went by for the player. */
 double gfx_still(void (*over)(int w, int h))
@@ -1414,9 +1424,10 @@ double gfx_still(void (*over)(int w, int h))
         rdr_clear(black, 1, 1, NULL);
         replay_all(&s);
         over(s.w, s.h);
-        rdr_present();
+        given();
     }
     hold(frame);
+    gfx_ready();                                 /* the menu looks at the player next */
     s_shown_ns = 0;
     check_still(frame);
     check_frame();
@@ -1438,6 +1449,7 @@ static void name_feed(uint32_t t, int room)
 {
     static const uint8_t nothing[4] = { 0, 0, 0, 255 };
     uint32_t *slot = gfx_texture_slot(t);
+    ahead_must_show();
     if (slot && !*slot)
         *slot = rdr_texture(0, nothing, 1, 1);
     s_feed = t;
@@ -1465,10 +1477,74 @@ static void feed(const shape *s)
     *slot = rdr_grab(*slot);
 }
 
+/* FF7_SHOWN=FILE: what every frame of the display was made of, as one number, and how far each layer was from one step
+ * to the next, so that two runs can be compared */
+static uint64_t sum(uint64_t h, const void *p, size_t n)
+{
+    const uint8_t *b = p;
+    while (n--)
+        h = (h ^ *b++) * 0x100000001b3ull;
+    return h;
+}
+
+static uint64_t sum_layer(uint64_t h, const layer *l)
+{
+    const step *s = &l->s[l->last];
+    return sum(h, s->v, s->nv * sizeof *s->v);
+}
+
+static void note_shown(void)
+{
+    static FILE *f;
+    static int s_on = -1;
+    if (s_on < 0) {
+        const char *name = getenv("FF7_SHOWN");
+        s_on = name && (f = fopen(name, "w")) != NULL;
+    }
+    if (s_on)
+        fprintf(f, "%.3f %016llx/%.3f/%.3f\n", s_time, (unsigned long long)sum_layer(sum_layer(0xcbf29ce484222325ull, &s_under), &s_over),
+                s_under.part, s_over.part);
+}
+
+/* The display is waited for before the player's buttons are read, not after, and then a little longer: as
+ * long as the step and its picture are sure to be done in time (late.c). */
+void gfx_ready(void)
+{
+    uint64_t now, until, ago, age;
+    int locked, known;
+    if (!s_waits)
+        return;
+    s_waits = 0;
+    if (check_on())
+        return;
+    rdr_wait();
+    now = ff7_now_ns();
+    known = rdr_shown(&ago, &age);
+    until = late_look(now, (uint64_t)(1e9 / FF7_HZ * frame_ticks(&locked)), known ? now - ago : 0, known ? age : 0);
+    while (now < until) {
+        uint64_t left = until - now;
+        host_sleep_ms(left > 2000000 ? (uint32_t)((left - 1000000) / 1000000) : 0);
+        now = ff7_now_ns();
+    }
+    s_ready_ns = now;
+    rdr_looked();
+}
+
+static void given(void)
+{
+    rdr_present();
+    if (s_ready_ns)
+        late_given(s_ready_ns, ff7_now_ns());
+    s_ready_ns = 0;
+    s_waits = 1;
+}
+
 /* one frame of the display */
 static void show(double frame, int locked)
 {
+    gfx_ready();                                 /* (a second picture of the same step) */
     pause_shown();
+    note_shown();
     if (host_window_visible()) {
         shape s = measure();
         rdr_begin();
@@ -1477,7 +1553,7 @@ static void show(double frame, int locked)
         rdr_clear(black, 1, 1, NULL);            /* the first step after a quick load has nothing under it */
         replay_all(&s);
         touch_draw(s.w, s.h);
-        rdr_present();
+        given();
     }
     hold(frame);
     advance(frame, locked);
@@ -1497,8 +1573,25 @@ void gfx_present(void)
     int locked;
     shape s;
 
+    if (!ahead_shows()) {                        /* the step was done over: the next one is shown in its place */
+        wipe(&s_under.s[s_under.rec]);
+        wipe(&s_over.s[s_over.rec]);
+        s_on = &s_under;
+        s_down = 0;
+        plain();
+        s_len = 1;
+        s_owed = s_unseen = 0;
+        return;
+    }
+    if (s_unseen && s_under.s[s_under.rec].nop) {        /* it was to be unseen, but did what cannot be undone */
+        turn_under();
+        s_under_len = s_unseen;
+    }
+    s_unseen = 0;
     s_presented = 1;
     s_owed = 0;
+    if (s_len > 1)
+        ahead_must_show();
     if (top == &s_over)
         turn(&s_over);
     else {
@@ -1535,6 +1628,7 @@ void gfx_present(void)
         s_skipped = 0;
         do {
             frame = frame_ticks(&locked);
+            gfx_ready();
             gfx_events();
             if (s_len == 1 && !s_feed && !s_quit && !check_on() && host_window_visible() &&
                 s_time >= start && s_time < end && ff7_late_input()) {
@@ -1556,6 +1650,7 @@ void gfx_wait(int ticks)
 {
     double frame, end = s_time + ticks;
     int locked;
+    ahead_must_show();
     s_under.part = s_over.part = 1;
     while (s_time + (frame = frame_ticks(&locked)) <= end + 1e-3) {
         gfx_events();
@@ -1570,6 +1665,7 @@ void gfx_snapshot(uint32_t t)
     uint32_t *slot = gfx_texture_slot(t);
     shape s = measure();
     float under = s_under.part, over = s_over.part;
+    ahead_must_show();
     if (!slot)
         return;
     rdr_begin();
@@ -1658,6 +1754,17 @@ uint8_t *gfx_read_texture(uint32_t rdr_id, int *w, int *h)
         return NULL;
     }
     return rgba;
+}
+
+void gfx_frame_ahead(ahead_part *part)
+{
+    part(&gfx_st, sizeof gfx_st);
+    part(&gfx_view, sizeof gfx_view);
+    part(&gfx_space, sizeof gfx_space);
+    part(&gfx_boxed, sizeof gfx_boxed);
+    part(&gfx_floor, sizeof gfx_floor);
+    part(&s_len, sizeof s_len);
+    part(&s_owed, sizeof s_owed);
 }
 
 /* The renderer's state as the game left it. The pictures shown are not kept: the next step makes one. */

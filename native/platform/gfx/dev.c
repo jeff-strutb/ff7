@@ -10,6 +10,7 @@
 #include "dev.h"
 #include "os.h"
 #include "../os/quick_io.h"
+#include "ahead.h"
 #include "../render/rdr.h"
 
 #define VARIANTS 48
@@ -87,6 +88,7 @@ static uint32_t make(int kind, int w, int h)
 {
     texture *x;
     uint32_t t;
+    ahead_bar();
     if (s_free) {
         t = s_free;
         s_free = s_tex[t - 1]->next_free;
@@ -137,6 +139,36 @@ uint32_t gfx_texture_screen(void)
     return make(3, 0, 0);
 }
 
+/* The palettes that this step has changed, as they were, for a step that is done over (ahead.h). */
+typedef struct was_palette { uint32_t t, pal[256]; } was_palette;
+static was_palette *s_was;
+static int s_nwas, s_was_cap;
+
+static void keep_palette(uint32_t t)
+{
+    if (!ahead_wanted())
+        return;
+    if (s_nwas == s_was_cap) {
+        s_was_cap = s_was_cap ? s_was_cap * 2 : 64;
+        s_was = need(s_was, (size_t)s_was_cap * sizeof *s_was);
+    }
+    s_was[s_nwas].t = t;
+    memcpy(s_was[s_nwas++].pal, s_tex[t - 1]->pal, sizeof s_was->pal);
+}
+
+void gfx_palettes_ahead(int back)
+{
+    while (back && s_nwas) {                     /* the last change first */
+        const was_palette *w = &s_was[--s_nwas];
+        texture *x = get(w->t);
+        if (x) {
+            memcpy(x->pal, w->pal, sizeof x->pal);
+            x->dirty = 1;
+        }
+    }
+    s_nwas = 0;
+}
+
 void gfx_texture_palette(uint32_t t, int first, int n, const uint32_t *argb)
 {
     texture *x = get(t);
@@ -145,6 +177,7 @@ void gfx_texture_palette(uint32_t t, int first, int n, const uint32_t *argb)
     if (n > 256 - first)
         n = 256 - first;
     if (memcmp(x->pal + first, argb, (size_t)n * 4)) {
+        keep_palette(t);
         memcpy(x->pal + first, argb, (size_t)n * 4);
         x->dirty = 1;
     }
@@ -156,6 +189,7 @@ void gfx_texture_free(uint32_t t)
     int i;
     if (!x)
         return;
+    ahead_bar();
     for (i = 0; i < x->nvar; i++)
         doom(x->var[i].rdr, x->var[i].used);
     free(x->index);

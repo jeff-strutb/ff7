@@ -1,6 +1,7 @@
 /* data.cpp: makes the addresses in the game's data native, once, at the start. */
 #include "data.h"
 #include "ref.h"
+#include "ahead.h"
 #include "os.h"
 #include "quick_io.h"
 #include <stdio.h>
@@ -65,6 +66,12 @@ extern "C" void os_data_quick(quick_io *q)
 {
     quick_bytes(q, ff7_data, ff7_data_split - DATA_AT);
     quick_bytes(q, ff7_cleared, DATA_END - (ff7_data_split & -PAGE));
+}
+
+extern "C" void os_data_ahead(ahead_part *part)
+{
+    part(ff7_data, ff7_data_split - DATA_AT);
+    part(ff7_cleared, DATA_END - (ff7_data_split & -PAGE));
 }
 
 /* The original's list of constructors, D_007B0000 to D_007B0034: each word a function, or 0. */

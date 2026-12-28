@@ -93,7 +93,14 @@ void     rdr_draw(const rdr_state *s, int prim, const rdr_vertex *v, int nv, con
 /* what has been drawn so far this frame becomes texture id (0: a new one); returns the id.
  * The battle swirl and the field's fades draw the picture that was on the screen. */
 uint32_t rdr_grab(uint32_t id);
-void     rdr_present(void);                  /* waits for the display when vsync is on */
+void     rdr_present(void);
+/* waits until the display can take the next frame, when vsync is on. The player's input is read after it, so
+ * that no frame that was made before the input stands between it and the display. */
+void     rdr_wait(void);
+void     rdr_looked(void);                   /* now it is read */
+/* The last frame that was seen: so many nanoseconds ago, and so long after its input was read.
+ * 0: none since the last call, or the display does not tell */
+int      rdr_shown(uint64_t *ago, uint64_t *age);
 
 /* the frame last presented as RGBA8, top row first, into a buffer of the target's size; 0: cannot */
 int      rdr_read(uint8_t *rgba, int w, int h);
@@ -112,6 +119,7 @@ typedef struct rdr_backend {
     void     (*draw)(const rdr_state *s, int prim, const rdr_vertex *v, int nv, const uint32_t *index, int n);
     uint32_t (*grab)(uint32_t id);
     void     (*present)(void);
+    void     (*wait)(void);
     int      (*read)(uint8_t *rgba, int w, int h);
 } rdr_backend;
 

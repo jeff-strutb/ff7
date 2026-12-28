@@ -1,7 +1,8 @@
 /* host_null.c: a host with no window and no input, for checks.
  *
  * FF7_WINDOW gives the size a renderer draws at offscreen (640x480 without it), FF7_SAVE the saves
- * (build/native/null-save without it). */
+ * (build/native/null-save without it). FF7_KEYS="3000 28 13, 5000 200 38" presses keys: after how many milliseconds,
+ * and their scan and virtual codes. FF7_END=20000 ends the run. Both are for runs in real time; a check has a script. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,6 +74,27 @@ int host_linux_vk_surface(void *window, void *instance, void *surface)
 
 void host_pump(uint32_t wait_ms)
 {
+    static const char *s_keys;
+    static uint64_t s_from;
+    static int s_at, s_scan, s_vk, s_held, s_end;
+    int n = 0, now;
+    if (!s_from) {
+        s_from = host_ticks_ns();
+        s_keys = getenv("FF7_KEYS");
+        s_end = getenv("FF7_END") ? atoi(getenv("FF7_END")) : 0;
+    }
+    now = (int)((host_ticks_ns() - s_from) / 1000000);
+    if (s_held && now >= s_at + 80) {
+        hostc_key(s_vk, s_scan, 0);
+        s_held = 0;
+    }
+    if (!s_held && s_keys && sscanf(s_keys, " %d %d %d %n", &s_at, &s_scan, &s_vk, &n) == 3 && now >= s_at) {
+        hostc_key(s_vk, s_scan, 1);
+        s_held = 1;
+        s_keys += n + (s_keys[n] == ',');
+    }
+    if (s_end && now >= s_end)
+        _Exit(0);
     if (wait_ms)
         host_sleep_ms(wait_ms < 50 ? wait_ms : 50);
 }

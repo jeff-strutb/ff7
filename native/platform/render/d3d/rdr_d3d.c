@@ -425,6 +425,15 @@ void rdr_present(void)
         recover();
 }
 
+void rdr_wait(void)
+{
+    if (s_api && !rdrd_lost)
+        s_api->wait();
+}
+
+void rdr_looked(void) {}
+int rdr_shown(uint64_t *ago, uint64_t *age) { *ago = *age = 0; return 0; }
+
 int rdr_read(uint8_t *rgba, int w, int h)
 {
     return s_api && rgba ? s_api->read(rgba, w, h) : 0;

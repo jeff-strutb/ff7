@@ -27,7 +27,7 @@
 
 #define NF        2                              /* command lists in flight */
 #define NB        3                              /* the swapchain's buffers */
-#define LATENCY   2                              /* frames waiting for the display, at most */
+#define LATENCY   1                              /* frames waiting for the display, at most */
 #define PX_SPLIT  ((size_t)128 << 20)            /* pixels uploaded before a list is sent early */
 #define IDLE_MAX  600                            /* lists after which unused upload memory goes */
 #define FMT       DXGI_FORMAT_R8G8B8A8_UNORM
@@ -1217,12 +1217,23 @@ static uint32_t d12_grab(uint32_t id)
     return id;
 }
 
+static int s_waits;                              /* a frame was presented and not waited for */
+
+/* until the display takes another frame */
+static void d12_wait(void)
+{
+    if (s_waits && s_wait)
+        WaitForSingleObject(s_wait, 100);
+    s_waits = 0;
+}
+
 static void d12_present(void)
 {
     int w, h, show;
     HRESULT hr = S_OK;
     if (!s_dev)
         return;
+    d12_wait();                                  /* (a second frame without a look at the player) */
     list_open();
     batch_flush();
     rdrd_client(s_hwnd, &w, &h);
@@ -1242,8 +1253,8 @@ static void d12_present(void)
         hr = IDXGISwapChain3_Present(s_swap, s_vsync ? 1 : 0, !s_vsync && s_tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
         if (FAILED(hr))
             rdrd_lose("Direct3D 12 present", hr);
-        else if (s_wait)
-            WaitForSingleObject(s_wait, 100);    /* until the display takes another frame */
+        else
+            s_waits = s_wait != NULL;
     }
     check();
     if (s_hwnd && s_vsync && (!show || hr == DXGI_STATUS_OCCLUDED))
@@ -1305,5 +1316,5 @@ const rdr_backend rdr_d3d12_backend = {
     "Direct3D 12",
     d12_open, d12_close, d12_target,
     d12_texture, d12_texture_part, d12_texture_free,
-    d12_begin, d12_clear, d12_draw, d12_grab, d12_present, d12_read,
+    d12_begin, d12_clear, d12_draw, d12_grab, d12_present, d12_wait, d12_read,
 };

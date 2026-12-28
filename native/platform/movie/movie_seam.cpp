@@ -26,6 +26,7 @@
 #include "ref.h"
 #include "host.h"
 #include "mov.h"
+#include "ahead.h"
 #include "os.h"
 #include "rdr.h"
 #include "../gfx/dev.h"
@@ -233,6 +234,7 @@ static const uint8_t *grain_square(void);
 /* ---- opening and closing ---------------------------------------------------------------- */
 void CloseMovie(void)
 {
+    ahead_must_show();
     if (movieOpened) {
         movieOpened = 0;
         if (isMovieRunning) {
@@ -282,6 +284,7 @@ static const mov_setup *setup(void)
  * were DirectDraw. */
 int OpenMovie(int path, int, int *, int *)
 {
+    ahead_must_show();
     char name[64], file[1024];
     int w, h;
     CloseMovie();
@@ -314,6 +317,7 @@ int OpenMovie(int path, int, int *, int *)
 /* starts it, or goes on after a stop */
 int StartMovie(void)
 {
+    ahead_must_show();
     if (!isMovieRunning && movieOpened) {
         if (film) {
             if (begun)
@@ -334,6 +338,7 @@ int StartMovie(void)
  * film goes on. (A window that cannot be seen stops the game and its sound, and so the film.) */
 int StopMovie(void)
 {
+    ahead_must_show();
     if (isMovieRunning && movieEnded) {
         if (film)
             mov_pause(film, 1);
@@ -558,6 +563,7 @@ FieldSection *GetMovieCameraFrame(void)
  * field's script starts it behind picture 664, and so it does here. */
 int RunFieldMusicCommand(void)
 {
+    ahead_bar();
     if (!musicLocked) {
         const u8 *script = (const u8 *)(FieldSection *)fieldScript;
         const FieldMusicBlock *block;
@@ -578,6 +584,7 @@ int RunFieldMusicCommand(void)
 /* ---- the pause menu and the quick save --------------------------------------------------------- */
 extern "C" void film_hold(int on)
 {
+    ahead_must_show();
     if (film && !on)
         mov_go_on(film);
 }

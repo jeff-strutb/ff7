@@ -18,7 +18,7 @@
 #include "rdr_d3d.h"
 
 #define NB        2                              /* the swapchain's buffers */
-#define LATENCY   2                              /* frames waiting for the display, at most */
+#define LATENCY   1                              /* frames waiting for the display, at most */
 #define FMT       DXGI_FORMAT_R8G8B8A8_UNORM
 
 #define REL(p) do { if (p) { IUnknown_Release((IUnknown *)(p)); (p) = NULL; } } while (0)
@@ -867,6 +867,9 @@ static uint32_t d11_grab(uint32_t id)
     return id;
 }
 
+/* (its present waits, once the frame is on its way) */
+static void d11_wait(void) {}
+
 static void d11_present(void)
 {
     int w, h, show;
@@ -920,5 +923,5 @@ const rdr_backend rdr_d3d11_backend = {
     "Direct3D 11",
     d11_open, d11_close, d11_target,
     d11_texture, d11_texture_part, d11_texture_free,
-    d11_begin, d11_clear, d11_draw, d11_grab, d11_present, d11_read,
+    d11_begin, d11_clear, d11_draw, d11_grab, d11_present, d11_wait, d11_read,
 };
