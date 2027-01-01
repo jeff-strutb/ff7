@@ -84,6 +84,8 @@ with nothing emulated, and with the PlayStation's music, sound and films
 - **The PlayStation's music, sound effects and films,** played by the game itself
   from what is on the discs. A trained neural network draws the films with new
   detail as they play, or they are shown as they were.
+- **Backdrops drawn anew** in the same way, in every town and dungeon, or as they
+  were.
 - **Uncensored,** with what the PC release had lost back in place, and
   [the original's bugs fixed](native/ORIGINAL_BUGS.md).
 - **English and Japanese in one game,** changed in the pause menu at any time.

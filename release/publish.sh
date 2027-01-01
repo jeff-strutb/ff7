@@ -67,7 +67,11 @@ A native build of **Final Fantasy VII** (PC, 1998; PlayStation, 1997): the PC ga
 
 **The download is the finished game.** The first time you start it, it asks for images of your own discs, checks them by MD5 and makes its data from them, usually in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
-This takes the place of Final Fantasy VII Builder: there is no separate app any more.
+### New in 1.1
+- **Backdrops:** the painted backgrounds of towns, buildings and dungeons are drawn anew with more detail as you play, in every scene of the game, by the same trained neural network that draws the films. Backdrops in the pause menu's settings chooses Restored or Original, apart from Cinematics. A device whose graphics are too slow for it shows the original ones.
+- **Scenes keep moving** while the picture goes black before a film: characters, fans and lights no longer stand still.
+
+If you have 1.0, this one does not ask for your discs again (see Updating below). A quick save made in 1.0 does not load in 1.1, so save in the game itself first.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Final Fantasy VII to Applications or a folder of your own, and open it. It is signed and notarized.
@@ -90,6 +94,7 @@ You can choose them all at once: the game tells which is which. The Japanese dis
 ### Your saves
 - **Windows and Linux:** \`saves\` beside the game, and the game's data in \`data\`. **Mac:** the same two in \`Final Fantasy VII Data\`, beside the app. **Phones and tablets:** inside the app.
 - **Deleting the game's folder, or the app on a phone, deletes them.**
+- **Updating on a Mac:** put the new app where the old one is, beside \`Final Fantasy VII Data\`.
 - **Updating on Windows and Linux:** unpack the new version over the folder you have, or start the new one once before you delete the old folder, so that it can copy your saves and data.
 
 ### If you have a game made by the Builder
@@ -103,6 +108,7 @@ You can choose them all at once: the game tells which is which. The Japanese dis
 - **Nothing pops in:** the world map's land shows up to the horizon, and the races, the snowboard, the submarine and the motorcycle chase show their ways far ahead.
 - **The PlayStation's music, sound effects and films**, played by the game itself from what is on the discs.
 - **Films with new detail:** a trained neural network draws them at four times their size as they play. Cinematics in the pause menu chooses Restored or Original.
+- **Backdrops with new detail**, drawn in the same way, or as they were.
 - **Uncensored:** what the PC release changed in the script is put back, and its spelling is right.
 - **What the PC release had lost is back**, eyes and mouths among it, and [bugs of the original are fixed]($REPO/blob/$REV/native/ORIGINAL_BUGS.md).
 - **English and Japanese in one game**, with the Japanese disc: the pause menu switches between them at any time.
