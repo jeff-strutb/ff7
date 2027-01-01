@@ -3,7 +3,8 @@
  * Each pixel is mixed from the twelve texels round it by a kernel that is turned and stretched along the edge that
  * runs there, so that an outline stays one line and does not come out in steps. It is kept between the four nearest
  * texels, so nothing rings, and is made a little sharper, by how far it is from the twelve evenly mixed. Then the grain
- * of film goes over it. It is what the FF6 port does with its movies. The method of the enlarging and its numbers are
+ * of film goes over it, where it has a strength. A picture without one, the full net's (movie/film_gpu.h), has its own
+ * detail and is made less sharp here. It is what the FF6 port does with its movies. The method of the enlarging and its numbers are
  * the first pass (EASU) of AMD FidelityFX Super Resolution 1.0, written anew:
  *
  * Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved. Permission is hereby granted, free of charge, to
@@ -66,7 +67,7 @@
 "    float d = min(dot(at, at), 1.0 / lobe), base = 0.4 * d - 1.0, window = lobe * d - 1.0;\n" \
 "    return V4(colour, 1.0) * ((1.5625 * base * base - 0.5625) * window * window);\n" \
 "}\n" \
-"V3 along_edges(V2 place, I2 size T_P)\n" \
+"V3 along_edges(V2 place, float sharper, I2 size T_P)\n" \
 "{\n" \
 "    V2 p = FRACT(place);\n" \
 "    I2 o = I2(floor(place));\n" \
@@ -92,7 +93,7 @@
 "           + share(k, V2(1.0, 1.0) - p, way, stretch, lobe) + share(l, V2(2.0, 1.0) - p, way, stretch, lobe)\n" \
 "           + share(n, V2(0.0, 2.0) - p, way, stretch, lobe) + share(q, V2(1.0, 2.0) - p, way, stretch, lobe);\n" \
 "    V3 sum = all.rgb / all.a, even = 0.125 * (f + g + j + k) + 0.0625 * (b + c + e + h + i + l + n + q);\n" \
-"    sum += 0.8 * (sum - even);\n" \
+"    sum += sharper * (sum - even);\n" \
 "    return clamp(sum, min(min(f, g), min(j, k)), max(max(f, g), max(j, k)));\n" \
 "}\n" \
 "V3 film_colour(V2 uv, V2 apart, V2 pixel, V3 film, V4 at T_P)\n" \
@@ -104,7 +105,7 @@
 "        c = 0.25 * (film_even(place - q, size T_A) + film_even(place + q, size T_A)\n" \
 "                    + film_even(place + V2(q.x, -q.y), size T_A) + film_even(place + V2(-q.x, q.y), size T_A));\n" \
 "    else\n" \
-"        c = along_edges(place, size T_A);\n" \
+"        c = along_edges(place, film.x > 0.0 ? 0.8 : 0.32, size T_A);\n" \
 "    if (film.x > 0.0) c = with_grain(c, pixel * min(1.0, 2600.0 * apart.x), film.x, at, size T_A);\n" \
 "    return clamp(c, 0.0, 1.0);\n" \
 "}\n"

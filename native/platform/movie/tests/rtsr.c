@@ -16,7 +16,7 @@ struct sharp {
     float uv[2][Q], horizontal[2][2*P], y[P];
 };
 
-sharp *sharp_new(const char *film, int w, int h)
+sharp *sharp_new(const char *film, int w, int h, int rate)
 {
     const char *path=getenv("RTSR_BIN");
     if (!path || strcmp(film,"OPENINGE.MOV") || w!=W || h!=H) return NULL;
@@ -79,9 +79,12 @@ static void cubic(const float *in,int stride,int n,float *out,int step)
 
 static uint8_t level(float f) { return f<0?0:f>255?255:(uint8_t)(f+.5f); }
 
-void sharp_picture(sharp *s,const uint8_t *src,int scale,int number,uint8_t *out)
+int sharp_ahead(const sharp *s) { (void)s; return 0; }
+
+void sharp_picture(sharp *s,const sharp_seen *near,int64_t id,int number,uint8_t *out)
 {
-    (void)scale; (void)number;
+    const uint8_t *src=near->rgba;
+    (void)id; (void)number;
     memset(s->uv,0,sizeof s->uv);
     for (int i=0;i<P;i++) {
         int x=i%W,y=i/W,q=(y/2)*(W/2)+x/2;

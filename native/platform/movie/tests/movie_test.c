@@ -7,11 +7,12 @@
  *   movie_test cameras FILE OUT        the 40 bytes of each picture
  *   movie_test wav FILE OUT.wav        its sound, as the drive puts it out at an even volume
  *   movie_test shutter OPENINGE.MOV ENDING2E.MOV   time the opening shutter at normal speed
- *   movie_test bench FILE WIDTH FIRST COUNT   decode as fast as it goes; where the time went (FILM_TEST_TIMING)
- *   movie_test library DIR WIDTH   open every film and check one decoded frame per film
+ *   movie_test bench FILE NET FIRST COUNT   decode as fast as it goes; where the time went (FILM_TEST_TIMING).
+ *       FILM_DUMP=FILE keeps the pictures, RGBA8
+ *   movie_test library DIR NET   open every film and check one decoded frame per film
  *   movie_test whole FILE VOLUME SECONDS | play DIR DISC NUMBER [SPEED] [OUT.wav]   through mov.h, with a made-up sound device
  *
- *   clang -O2 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov,sharp}.c \
+ *   clang -O2 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,xa,mov,sharp,window,motion}.c \
  *       platform/movie/tests/movie_test.c platform/host/posix/host_posix.c -lpthread      (in native/) */
 #include <stdarg.h>
 #include <stdlib.h>
@@ -312,10 +313,10 @@ static int shutter(const char *path, const char *ending)
     int expected_plain = 0;
 #ifdef FF7_FILM_COMPUTE
     uint64_t probe = host_ticks_ns();
-    if (!getenv("FILM_WIDTH") || !sharp_select(atoi(getenv("FILM_WIDTH"))))
+    if (!getenv("FILM_NET") || !sharp_select(atoi(getenv("FILM_NET"))))
         sharp_calibrate(path, ending);
-    int selected = sharp_session_width();
-    printf("startup width %d in %.1f ms\n", selected, (host_ticks_ns()-probe)*1e-6);
+    int selected = sharp_quality();
+    printf("startup net %d in %.1f ms\n", selected, (host_ticks_ns()-probe)*1e-6);
     if (selected == 0)
         expected_plain = 125;
 #endif
@@ -345,7 +346,7 @@ static int shutter(const char *path, const char *ending)
            seen, plain, skipped, (int)starved, (host_ticks_ns() - start) * 1e-9);
     int bad_size = plain != expected_plain;
 #ifdef FF7_FILM_COMPUTE
-    bad_size |= sharp_session_width() != selected;
+    bad_size |= sharp_quality() != selected;
     sharp_shutdown();
 #endif
     return previous != 1080 || seen != 125 || bad_size || skipped || starved;
@@ -357,7 +358,7 @@ static int whole(const char *path, int volume, int seconds)
     mov_setup how = { .kind = MOV_FROM_DISC, .frames = 100000, .left = volume, .right = volume };
     int of = 0, late = 0, seen = 0, plain = 0, skipped = 0, previous = -1, w = 0, h = 0, most = 0;
 #ifdef FF7_FILM_COMPUTE
-    if (getenv("FILM_WIDTH") && !sharp_select(atoi(getenv("FILM_WIDTH"))))
+    if (getenv("FILM_NET") && !sharp_select(atoi(getenv("FILM_NET"))))
         return 1;
 #endif
     mov *m = mov_open_at(path, &how, 0);
@@ -402,30 +403,42 @@ static int bench(const char *path, int width, int first, int count)
     double decode = 0, all = 0, worst = 0;
     int seen = 0;
     sharp *s = NULL;
+    enum { NEAR = 2 * SHARP_AHEAD + 1 };
+    sharp_seen near[NEAR] = {{0}};
+    int at = 0, held = 0;
     uint8_t *raw = NULL, *out = NULL;
     for (c = path; *c; c++)
         if (*c == '/' || *c == '\\')
             name = c + 1;
     if (!sharp_select(width) || !str_open(&stream, path))
         return 1;
+    FILE *dump = getenv("FILM_DUMP") ? fopen(getenv("FILM_DUMP"), "wb") : NULL;
     while (seen < count + 1 && str_next(&stream, &p, NULL, NULL)) {
         uint64_t t = host_ticks_ns(), half;
         double ms;
         if (p.number < first)
             continue;
         if (!s) {
-            s = sharp_new(name, p.w, p.h);
-            raw = malloc(p.w * p.h * 4);
+            s = sharp_new(name, p.w, p.h, 15);
+            raw = malloc(NEAR * p.w * p.h * 4);
             out = malloc(p.w * p.h * 64);
             if (!s || !raw || !out)
                 return 1;
             t = host_ticks_ns();
         }
-        if (!mdec_picture(p.data + CAMERA, p.size - CAMERA, p.w, p.h, raw))
+        if (!mdec_picture(p.data + CAMERA, p.size - CAMERA, p.w, p.h, raw + at * p.w * p.h * 4))
             return 1;
         half = host_ticks_ns();
-        sharp_picture(s, raw, p.data[CAMERA + 4] | p.data[CAMERA + 5] << 8, p.number, out);
+        /* drawn SHARP_AHEAD pictures after it was read, from those round it */
+        memmove(near, near + 1, (NEAR - 1) * sizeof *near);
+        near[NEAR - 1] = (sharp_seen){ raw + at * p.w * p.h * 4, p.data[CAMERA + 4] | p.data[CAMERA + 5] << 8 };
+        at = (at + 1) % NEAR;
+        if (++held <= SHARP_AHEAD)
+            continue;
+        sharp_picture(s, near + SHARP_AHEAD, p.number - SHARP_AHEAD, p.number - SHARP_AHEAD, out);
         ms = (host_ticks_ns() - t) * 1e-6;
+        if (dump)
+            fwrite(out, 64, (size_t)p.w * p.h, dump);
         if (!seen++) {                   /* the first one warms it up */
             memset(sharp_stage_ms, 0, sizeof sharp_stage_ms);
             continue;
@@ -437,6 +450,8 @@ static int bench(const char *path, int width, int first, int count)
     printf("%s %d: %d pictures, %.1f ms each, worst %.1f: mdec %.1f clean %.1f in %.1f net %.1f draw %.1f show %.1f\n", name, width,
            seen - 1, all / (seen - 1), worst, decode / (seen - 1), sharp_stage_ms[0] / (seen - 1), sharp_stage_ms[1] / (seen - 1),
            sharp_stage_ms[2] / (seen - 1), sharp_stage_ms[3] / (seen - 1), sharp_stage_ms[4] / (seen - 1));
+    if (dump)
+        fclose(dump);
     free(raw);
     free(out);
     sharp_free(s);
@@ -485,7 +500,7 @@ static int library(const char *dir, int width)
     }
     fclose(f);
     sharp_shutdown();
-    printf("width %d: %d films checked\n", width, count);
+    printf("net %d: %d films checked\n", width, count);
     return count != 104;
 }
 #endif

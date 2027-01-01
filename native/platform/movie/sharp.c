@@ -17,7 +17,11 @@
  * The weights are in several tables, each for the scenes it draws best: sharp_tables.h, which also says where they
  * come from. All were taught from the same first one, so where one scene turns into another the table can turn into the
  * next one's too. All of it is plain sums on the processor, 1.1 thousand million for a picture of 320 x 224, by four
- * threads. mov.c works ahead. */
+ * threads. mov.c works ahead.
+ *
+ * Where a graphics device can compute, one of two larger nets draws instead (film_gpu.h). The full one is given five
+ * pictures, and what it draws is steadied: window.c has what goes in and what comes out, and here is only who does it.
+ * That one is held to the disc's light and colour by what it learnt, not by patches. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,14 +30,17 @@
 #include "sharp.h"
 #ifdef FF7_FILM_COMPUTE
 #include "film_gpu.h"
+#include "window.h"
 #include "film.h"
-static int session_width = -1;
+static int session_quality = -1;                 /* FILM_NONE, FILM_LIGHT or FILM_FULL */
 static const struct { int w, h; } shapes[] = {{320,224}, {640,192}, {320,128}};
 enum { SHAPES = sizeof shapes / sizeof shapes[0] };
 static void *session_model[SHAPES];
-static const unsigned gpu_widths[] = {160, 96};
-enum { GPU_COUNT = sizeof gpu_widths / sizeof gpu_widths[0] };
+static void *quick_model[SHAPES];                /* the light net, for films that the full one is too slow for */
+static int pace;
 #endif
+#include "clean.h"
+#include "enlarge.h"
 #include "steady.h"
 #include "sharp_tables.h"
 
@@ -47,15 +54,10 @@ double sharp_stage_ms[5];
 #define STAGES ((void)0)
 #endif
 
-/* A product and its sum may be rounded once, not twice: half the time where the processor has that, and
- * nothing here goes back into the game. */
-#pragma clang fp contract(fast)
-
-typedef float four __attribute__((vector_size(16), aligned(4), may_alias));
 #ifndef SHARP_INPUTS
 #define SHARP_INPUTS 4
 #endif
-enum { LANES = 4, IN = SHARP_INPUTS, N = 16, LAST_N = 24, LAYERS = 7, ADDING = 5, LAST = 6 };
+enum { IN = SHARP_INPUTS, N = 16, LAST_N = 24, LAYERS = 7, ADDING = 5, LAST = 6 };
 enum { BANDS = 4, BEYOND = 8 };                  /* one a thread; rows past its own that a point of a band can depend on */
 enum { TURNING = 10 };                           /* pictures that a table takes to turn into the next */
 
@@ -73,6 +75,8 @@ struct sharp {
     void *gpu;
     float *gpu_input;
     const float *gpu_output;
+    window *window;                              /* its net is given several pictures */
+    int step;                                    /* of window_show_share */
 #endif
 #if SHARP_INPUTS == 8
     float *prior_raw[2], *prior_clean[2];
@@ -99,146 +103,14 @@ struct sharp {
     int busy, quit, alive, threaded;             /* so many still at it; so many there are */
 };
 
-/* ---- cleaning -------------------------------------------------------------------------- */
-enum { SQ = 8, HALF = SQ / 2, FOURS = SQ / LANES, STEP = 2, ROUND = SQ };
-static const float weak_part = 0.6f;             /* of a rounding step: a weaker wave is left out */
-/* how coarse each wave is rounded, by row: mdec.c's table */
-static const uint8_t coarse[64] = {
-     2, 16, 19, 22, 26, 27, 29, 34, 16, 16, 22, 24, 27, 29, 34, 37,
-    19, 22, 26, 27, 29, 34, 34, 38, 22, 22, 26, 27, 29, 34, 37, 40,
-    22, 26, 27, 29, 32, 35, 40, 48, 26, 27, 29, 32, 35, 40, 48, 58,
-    26, 27, 29, 34, 38, 46, 56, 69, 27, 29, 35, 38, 46, 56, 69, 83
-};
-static float half_wave[2][HALF][HALF];           /* the even waves and the odd ones, along half a square */
-
-static void make_waves(void)
-{
-    int n, at;
-    for (n = 0; n < SQ; n++)
-        for (at = 0; at < HALF; at++)
-            half_wave[n % 2][n / 2][at] = (n ? 0.5f : sqrtf(0.125f))
-                                          * cosf((float)((2 * at + 1) * n) * 3.14159265f / 16.0f);
-}
-
-static inline void to_waves(four r[SQ][FOURS])
-{
-    four made[SQ][FOURS];
-    int f, n, y;
-    for (f = 0; f < FOURS; f++)
-        for (n = 0; n < HALF; n++) {
-            four even = { 0 }, odd = { 0 };
-            for (y = 0; y < HALF; y++) {
-                even += (r[y][f] + r[SQ - 1 - y][f]) * half_wave[0][n][y];
-                odd += (r[y][f] - r[SQ - 1 - y][f]) * half_wave[1][n][y];
-            }
-            made[2 * n][f] = even;
-            made[2 * n + 1][f] = odd;
-        }
-    memcpy(r, made, sizeof made);
-}
-
-static inline void from_waves(four r[SQ][FOURS])
-{
-    four made[SQ][FOURS];
-    int f, n, y;
-    for (f = 0; f < FOURS; f++)
-        for (y = 0; y < HALF; y++) {
-            four even = { 0 }, odd = { 0 };
-            for (n = 0; n < HALF; n++) {
-                even += r[2 * n][f] * half_wave[0][n][y];
-                odd += r[2 * n + 1][f] * half_wave[1][n][y];
-            }
-            made[y][f] = even + odd;
-            made[SQ - 1 - y][f] = even - odd;
-        }
-    memcpy(r, made, sizeof made);
-}
-
-static inline void turn_square(four r[SQ][FOURS])
-{
-    float a[SQ][SQ], b[SQ][SQ];
-    int x, y;
-    memcpy(a, r, sizeof a);
-    for (y = 0; y < SQ; y++)
-        for (x = 0; x < SQ; x++)
-            b[x][y] = a[y][x];
-    memcpy(r, b, sizeof b);
-}
-
-/* a square without its weak waves; the result is how much it counts. weakest is turned, as the waves are */
-static float leave_out_weak(four r[SQ][FOURS], const float weakest[64])
-{
-    float s[64];
-    int n, left = 0;
-    to_waves(r);
-    turn_square(r);
-    to_waves(r);
-    memcpy(s, r, sizeof s);
-    for (n = 0; n < 64; n++) {
-        int stays = fabsf(s[n]) >= weakest[n];
-        s[n] = stays ? s[n] : 0.0f;
-        left += stays;
-    }
-    memcpy(r, s, sizeof s);
-    from_waves(r);
-    turn_square(r);
-    from_waves(r);
-    return 1.0f / (float)left;
-}
-
-static int mirrored(int at, int size) { return at < 0 ? -at - 1 : at >= size ? 2 * size - 1 - at : at; }
-
-/* the plane with ROUND points more on every side, where it is mirrored */
-static void with_edges(const float *v, int w, int h, float *to)
-{
-    int line = w + 2 * ROUND, x, y;
-    for (y = 0; y < h + 2 * ROUND; y++, to += line) {
-        const float *row = v + mirrored(y - ROUND, h) * w;
-        memcpy(to + ROUND, row, (size_t)w * sizeof(float));
-        for (x = 0; x < ROUND; x++) {
-            to[x] = row[ROUND - 1 - x];
-            to[ROUND + w + x] = row[w - 1 - x];
-        }
-    }
-}
-
-/* A plane's part of a band. The plane is cut into squares again, at sixteen places other than the disc's, and what they
- * say of a point is put together, those with fewer waves left counting for more. Bands share the squares that lie in
- * both, each for its own rows, so the sums are the same however many bands there are. */
-static void clean(const sharp *s, const band *b, int number, const float *from, float *v, int w, int h)
-{
-    int line = w + 2 * ROUND, own = h / s->bands, top = ROUND + number * own, x, y, n, k;
-    int first = top - SQ + STEP, end = top + own;           /* the squares that reach the band's rows */
-    first = first < STEP ? STEP : first;
-    size_t size = (size_t)line * (size_t)(end + SQ - first) * sizeof(float);
-    memset(b->sums, 0, size);
-    memset(b->counts, 0, size);
-    for (y = first; y < end && y < h + ROUND; y += STEP)
-        for (x = STEP; x < w + ROUND; x += STEP) {
-            four r[SQ][FOURS];
-            float much;
-            for (n = 0; n < SQ; n++)
-                memcpy(r[n], from + (y + n) * line + x, sizeof r[n]);
-            much = leave_out_weak(r, s->weakest);
-            for (n = 0; n < SQ; n++)
-                for (k = 0; k < FOURS; k++) {
-                    *(four *)(b->sums + (y - first + n) * line + x + k * LANES) += r[n][k] * much;
-                    *(four *)(b->counts + (y - first + n) * line + x + k * LANES) += much;
-                }
-        }
-    for (y = 0; y < own; y++)
-        for (x = 0; x < w; x++) {
-            n = (top - first + y) * line + x + ROUND;
-            v[(number * own + y) * w + x] = b->sums[n] / b->counts[n];
-        }
-}
-
+/* ---- cleaning (clean.h) ------------------------------------------------------------------ */
 static void clean_band(sharp *s, int number)
 {
     const band *b = &s->b[number];
-    clean(s, b, number, s->from[0], s->light, s->w, s->h);
-    clean(s, b, number, s->from[1], s->red, s->w / 2, s->h / 2);
-    clean(s, b, number, s->from[2], s->blue, s->w / 2, s->h / 2);
+    int own = s->h / s->bands;
+    clean_rows(s->from[0], s->light, s->w, s->h, number * own, own, s->weakest, b->sums, b->counts);
+    clean_rows(s->from[1], s->red, s->w / 2, s->h / 2, number * own / 2, own / 2, s->weakest, b->sums, b->counts);
+    clean_rows(s->from[2], s->blue, s->w / 2, s->h / 2, number * own / 2, own / 2, s->weakest, b->sums, b->counts);
 }
 
 static void part_band(sharp *s, int number)
@@ -260,45 +132,13 @@ static void all_bands(sharp *s, void (*work)(sharp *, int));
 
 static void take_apart(sharp *s, const uint8_t *rgba, int scale)
 {
-    int n;
-    for (n = 0; n < 64; n++)
-        s->weakest[n] = n ? weak_part * (float)(scale * coarse[n % SQ * SQ + n / SQ]) / 8.0f : 0.0f;
+    find_weakest(scale, s->weakest);
     s->small = rgba;
     all_bands(s, part_band);
     with_edges(s->light, s->w, s->h, s->from[0]);
     with_edges(s->red, s->w / 2, s->h / 2, s->from[1]);
     with_edges(s->blue, s->w / 2, s->h / 2, s->from[2]);
     all_bands(s, clean_band);
-}
-
-/* ---- enlarging evenly ------------------------------------------------------------------- */
-/* where a row lies in a plane that is made so many times as high: between first and second */
-static float between(int row, int times, int h, int *first, int *second)
-{
-    float at = ((float)row + 0.5f) / (float)times - 0.5f;
-    if (at <= 0.0f) {
-        *first = *second = 0;
-        return 0.0f;
-    }
-    *first = (int)at;
-    *second = *first + 1 < h ? *first + 1 : *first;
-    return at - (float)*first;
-}
-
-/* that row, times as wide; room holds w + 2 */
-static void wider(const float *a, const float *b, float part, int w, int times, float *to, float *room)
-{
-    int x, n;
-    for (x = 0; x < w; x++)
-        room[x + 1] = a[x] + part * (b[x] - a[x]);
-    room[0] = room[1];
-    room[w + 1] = room[w];
-    for (n = 0; n < times; n++) {
-        float off = ((float)n + 0.5f) / (float)times - 0.5f, way = off < 0.0f ? off + 1.0f : off;
-        const float *left = off < 0.0f ? room : room + 1;
-        for (x = 0; x < w; x++)
-            to[x * times + n] = left[x] + way * (left[x + 1] - left[x]);
-    }
 }
 
 /* ---- the net ------------------------------------------------------------------------------ */
@@ -622,20 +462,93 @@ static void use_tables(sharp *s, int number)
 #ifdef FF7_FILM_COMPUTE
 static int shutter_frame(int number) { return number >= 946 && number <= 1070; }
 
-int sharp_session_width(void) { return session_width; }
+int sharp_quality(void) { return session_quality; }
+int sharp_pace(void) { return pace; }
+void sharp_set_pace(int ms) { pace = ms; }
+
+/* whether the full net takes more than three quarters of the time that a picture of such a film is shown: of the two wide
+ * films of the ending, or of those with 30 pictures a second */
+static int is_too_quick(int w, int h, int rate)
+{
+    return (double)pace * w * h * rate > 750.0 * 320 * 224;
+}
 
 void sharp_shutdown(void)
 {
     for (int i = 0; i < SHAPES; ++i) {
         film_gpu_free(session_model[i]);
-        session_model[i] = NULL;
+        film_gpu_free(quick_model[i]);
+        session_model[i] = quick_model[i] = NULL;
     }
-    session_width = -1;
+    session_quality = -1;
 }
 #endif
 
-void sharp_picture(sharp *s, const uint8_t *rgba, int scale, int number, uint8_t *out)
+#ifdef FF7_FILM_COMPUTE
+_Static_assert((int)WINDOW_SHARES == (int)BANDS && (int)WINDOW_AHEAD == (int)SHARP_AHEAD, "a share for each thread");
+static void take_share(sharp *s, int n)    { window_take_share(s->window, n); }
+static void lay_share(sharp *s, int n)     { window_lay_share(s->window, n); }
+static void show_share(sharp *s, int n)    { window_show_share(s->window, s->step, n); }
+
+/* 0: the graphics device gave up */
+static int window_picture(sharp *s, const sharp_seen *near, int64_t id, uint8_t *out)
 {
+    const float *colour;
+    int n;
+    STAGES;
+    for (n = -WINDOW_AHEAD; n <= WINDOW_AHEAD; n++) {
+        if (!near[n].rgba || window_has(s->window, id + n))
+            continue;
+        take_apart(s, near[n].rgba, near[n].scale);
+        window_take(s->window, id + n, s->rough, s->light, s->blue, s->red);
+        all_bands(s, take_share);
+    }
+    STAGE(0);
+    window_look(s->window, id, s->gpu_input);
+    all_bands(s, lay_share);
+    STAGE(1);
+    s->gpu_output = film_gpu_run(s->gpu, &colour);
+    STAGE(2);
+    if (!s->gpu_output) {
+        window_miss(s->window);
+        return 0;
+    }
+    window_made(s->window, s->gpu_output, colour, out);
+    for (s->step = 0; s->step < WINDOW_STEPS - 1; s->step++)
+        all_bands(s, show_share);
+    STAGE(3);
+    all_bands(s, show_share);
+    STAGE(4);
+    return 1;
+}
+#endif
+
+int sharp_ahead(const sharp *s)
+{
+#ifdef FF7_FILM_COMPUTE
+    return s->window && s->gpu ? SHARP_AHEAD : 0;
+#else
+    (void)s;
+    return 0;
+#endif
+}
+
+void sharp_picture(sharp *s, const sharp_seen *near, int64_t id, int number, uint8_t *out)
+{
+    const uint8_t *rgba = near[0].rgba;
+    int scale = near[0].scale;
+#ifdef FF7_FILM_COMPUTE
+    if (s->window && s->gpu) {
+        if (window_picture(s, near, id, out))
+            return;
+        film_gpu_free(s->gpu);
+        s->gpu = NULL;
+#ifdef FILM_TEST_REQUIRE_GPU
+        abort();
+#endif
+    }
+#endif
+    (void)id;
     STAGES;
     use_tables(s, number);
     take_apart(s, rgba, scale);
@@ -650,7 +563,8 @@ void sharp_picture(sharp *s, const uint8_t *rgba, int scale, int number, uint8_t
     if (s->gpu && (s->library || shutter_frame(number))) {
         all_bands(s, gpu_input_band);
         STAGE(1);
-        s->gpu_output = film_gpu_run(s->gpu);
+        const float *colour;
+        s->gpu_output = film_gpu_run(s->gpu, &colour);
         STAGE(2);
         if (!s->gpu_output) {
             film_gpu_free(s->gpu);
@@ -694,7 +608,7 @@ static float *room_for(int *ok, int a, int b, int c)
     return p;
 }
 
-sharp *sharp_new(const char *film, int w, int h)
+sharp *sharp_new(const char *film, int w, int h, int rate)
 {
     sharp *s;
     int i, k, ok = 1, bands = BANDS, rows = h / bands + 2 * BEYOND, lines = h + 2 * ROUND, line = w + 2 * ROUND;
@@ -756,11 +670,12 @@ sharp *sharp_new(const char *film, int w, int h)
         return 0;
     }
 #ifdef FF7_FILM_COMPUTE
-    if (session_width > 0) {
+    if (session_quality > 0) {
         s->library = 1;
         for (int i = 0; i < SHAPES; ++i)
             if (w == shapes[i].w && h == shapes[i].h)
-                s->gpu = film_gpu_instance(session_model[i], &s->gpu_input);
+                s->gpu = film_gpu_instance(quick_model[i] && is_too_quick(w, h, rate) ? quick_model[i] : session_model[i],
+                                           &s->gpu_input);
         if (!s->gpu) {
             sharp_free(s);
             return NULL;
@@ -769,6 +684,10 @@ sharp *sharp_new(const char *film, int w, int h)
         const char *model = getenv("FF7_FILM_GPU");
         if (model && *model)
             s->gpu = film_gpu_new(model, w, h, 0, &s->gpu_input);
+    }
+    if (s->gpu && film_gpu_inputs(s->gpu) == WINDOW_INPUTS && !(s->window = window_new(w, h))) {
+        sharp_free(s);
+        return NULL;
     }
 #endif
     while (s->threaded < bands - 1 && host_thread_start(helper, s))
@@ -807,6 +726,7 @@ void sharp_free(sharp *s)
 #endif
 #ifdef FF7_FILM_COMPUTE
     film_gpu_free(s->gpu);
+    window_free(s->window);
 #endif
     free(s->history);
     free(s->rough); free(s->light); free(s->red); free(s->blue);
@@ -821,23 +741,37 @@ void sharp_free(sharp *s)
 }
 
 #ifdef FF7_FILM_COMPUTE
-/* Each decoder owns its buffers. Replacing these templates leaves open films alone. */
-static int prepare_quality(int width, int check_resources)
+/* FF7_FILM_AUTO: a folder with other nets than the program's own. 0: no such path */
+static int net_path(char *path, size_t size, int quality)
 {
     const char *dir = getenv("FF7_FILM_AUTO");
-    if ((dir && !*dir) || (width != 0 && width != 96 && width != 160))
+    int len = dir ? snprintf(path, size, "%s/%s", dir, quality == FILM_FULL ? "full.ff7r" : "light.ff7y") : 0;
+    return !dir || (len > 0 && (size_t)len < size);
+}
+
+static void prepare_quick(void)
+{
+    char path[4096];
+    float *input;
+    for (int i = 0; i < SHAPES && net_path(path, sizeof path, FILM_LIGHT); i++)
+        if (!quick_model[i] && is_too_quick(shapes[i].w, shapes[i].h, shapes[i].w == 320 ? 30 : 15))
+            quick_model[i] = film_gpu_new(getenv("FF7_FILM_AUTO") ? path : NULL, shapes[i].w, shapes[i].h, FILM_LIGHT, &input);
+}
+
+/* Each decoder owns its buffers. Replacing these templates leaves open films alone. */
+static int prepare_quality(int quality, int check_resources)
+{
+    const char *dir = getenv("FF7_FILM_AUTO");
+    if ((dir && !*dir) || quality < FILM_NONE || quality > FILM_FULL)
         return 0;
     void *models[SHAPES] = {0};
-    if (width) {
+    if (quality) {
         char path[4096];
-        if (dir) {
-            int len = snprintf(path, sizeof path, "%s/c%d/library.bin", dir, width);
-            if (len <= 0 || (size_t)len >= sizeof path)
-                return 0;
-        }
+        if (!net_path(path, sizeof path, quality))
+            return 0;
         for (int i = 0; i < SHAPES; ++i) {
             float *input;
-            models[i] = film_gpu_new(dir ? path : NULL, shapes[i].w, shapes[i].h, width, &input);
+            models[i] = film_gpu_new(dir ? path : NULL, shapes[i].w, shapes[i].h, quality, &input);
             if (!models[i])
                 goto unavailable;
             // A saved or manual choice bypasses calibration. Check that the
@@ -852,7 +786,9 @@ static int prepare_quality(int width, int check_resources)
     }
     sharp_shutdown();
     memcpy(session_model, models, sizeof models);
-    session_width = width;
+    if (quality == FILM_FULL)
+        prepare_quick();
+    session_quality = quality;
     return 1;
 unavailable:
     for (int i = 0; i < SHAPES; i++)
@@ -860,16 +796,16 @@ unavailable:
     return 0;
 }
 
-int sharp_select(int width)
+int sharp_select(int quality)
 {
-    return prepare_quality(width, 1);
+    return prepare_quality(quality, 1);
 }
 
-/* ---- which width this machine keeps up with ------------------------------------------------------
- * What a picture may take: three quarters of the time it shows, so a quarter stays for the rest of the game.
- * Films in a field have 30 pictures a second, the wide ones 15. */
+/* ---- which net this machine keeps up with --------------------------------------------------------
+ * What a picture may take: three quarters of the time it shows, so a quarter stays for the rest of the game. The discs'
+ * films have 15 pictures a second. The few in memory have 30 (sharp_new). */
 static const struct { int shape; const char *film; int first, count; double budget; } trials[2] = {
-    { 0, "OPENINGE.MOV", 990, 12, 25.0 },
+    { 0, "OPENINGE.MOV", 990, 12, 50.0 },
     { 1, "ENDING2E.MOV", 20, 8, 50.0 }
 };
 enum { WARMING = 3 };                            /* pictures before the clock counts: a GPU at rest runs slowly */
@@ -883,26 +819,37 @@ static double measure(int trial, const char *path)
     str stream;
     str_picture p;
     int shape = trials[trial].shape, w = shapes[shape].w, h = shapes[shape].h;
-    int next = trials[trial].first - WARMING, seen = 0;
+    enum { RING = 2 * SHARP_AHEAD + 1 };
+    int next = trials[trial].first - WARMING, seen = 0, read = 0, n;
+    int scale[RING];
+    sharp_seen near[RING];
     double sum = 0, budget = trials[trial].budget;
     if (!path || !str_open(&stream, path))
         return -1;
-    sharp *s = sharp_new(trials[trial].film, w, h);
-    uint8_t *raw = malloc((size_t)w * h * 4), *out = malloc((size_t)w * h * 64);
+    sharp *s = sharp_new(trials[trial].film, w, h, 15);
+    int ahead = s ? sharp_ahead(s) : 0;
+    uint8_t *raw = malloc((size_t)w * h * 4 * RING), *out = malloc((size_t)w * h * 64);
     while (s && raw && out && seen < trials[trial].count && str_next(&stream, &p, NULL, NULL)) {
-        if (p.number < next)
+        if (p.number < next - ahead)
             continue;
-        if (p.number != next || p.w != w || p.h != h || p.size < CAMERA + 6)
+        if (!read)
+            read = p.number;
+        if (p.number != read || p.w != w || p.h != h || p.size < CAMERA + 6)
             break;
         const uint8_t *data = p.data + CAMERA;
         uint64_t start = host_ticks_ns();
-        if (!mdec_picture(data, p.size - CAMERA, w, h, raw))
+        if (!mdec_picture(data, p.size - CAMERA, w, h, raw + (size_t)w * h * 4 * (size_t)(read % RING)))
             break;
-        sharp_picture(s, raw, data[4] | data[5] << 8, p.number, out);
+        scale[read % RING] = data[4] | data[5] << 8;
+        if (read++ < next + ahead)
+            continue;
+        for (n = -ahead; n <= ahead; n++)
+            near[ahead + n] = (sharp_seen){ raw + (size_t)w * h * 4 * (size_t)((next + n) % RING), scale[(next + n) % RING] };
+        sharp_picture(s, near + ahead, next, next, out);
         if (!s->gpu_output)
             break;
 #ifdef FILM_TEST_SLOW_ABOVE
-        if (session_width > FILM_TEST_SLOW_ABOVE)
+        if (session_quality > FILM_TEST_SLOW_ABOVE)
             host_sleep_ms(60);
 #endif
         double took = ms_since(start);
@@ -923,7 +870,7 @@ static double measure(int trial, const char *path)
     sharp_free(s);
     str_close(&stream);
 #ifdef FILM_TEST_TIMING
-    fprintf(stderr, "%d channels, %s: %.1f ms a picture over %d\n", session_width, trials[trial].film, mean, seen);
+    fprintf(stderr, "net %d, %s: %.1f ms a picture over %d\n", session_quality, trials[trial].film, mean, seen);
 #endif
     return done || mean > budget ? mean : -1;
 }
@@ -937,30 +884,35 @@ static int keeps_up(const char *const path[2])
             took = measure(i, path[i]);
         if (took < 0 || took > trials[i].budget)
             return 0;
+        if (session_quality == FILM_FULL) {      /* what it is too slow for gets the light one */
+            pace = (int)ceil(took);
+            prepare_quick();
+            return 1;
+        }
     }
     return 1;
 }
 
-/* The smaller net on the smallest picture, on the GPU alone: a phone's driver takes a device away that a single
- * piece of work keeps busy for seconds, and the game's pictures with it. So no width is tried that this says
- * would take three times what it may. The result is what a point costs for each channel, squared; -1: nothing computes */
+/* The light net on the smallest picture, on the GPU alone: a phone's driver takes a device away that a single
+ * piece of work keeps busy for seconds, and the game's pictures with it. So no net is tried that this says
+ * would take three times what it may. The result is what a point costs; -1: nothing computes */
 static double point_cost(void)
 {
-    enum { SHAPE = 2, CHANNELS = 96 };
-    const char *dir = getenv("FF7_FILM_AUTO");
+    enum { SHAPE = 2 };
     char path[4096];
+    const float *colour;
     float *input;
     double best = -1;
     int w = shapes[SHAPE].w, h = shapes[SHAPE].h;
-    if (dir && (size_t)snprintf(path, sizeof path, "%s/c%d/library.bin", dir, CHANNELS) >= sizeof path)
+    if (!net_path(path, sizeof path, FILM_LIGHT))
         return -1;
-    void *model = film_gpu_new(dir ? path : NULL, w, h, CHANNELS, &input);
+    void *model = film_gpu_new(getenv("FF7_FILM_AUTO") ? path : NULL, w, h, FILM_LIGHT, &input);
     void *probe = model ? film_gpu_instance(model, &input) : NULL;
     if (probe) {
-        memset(input, 0, (size_t)w * h * 4 * sizeof(float));
+        memset(input, 0, (size_t)w * h * film_gpu_inputs(probe) * sizeof(float));
         for (int i = 0; i < 4; i++) {
             uint64_t start = host_ticks_ns();
-            if (!film_gpu_run(probe)) {
+            if (!film_gpu_run(probe, &colour)) {
                 best = -1;
                 break;
             }
@@ -976,14 +928,14 @@ static double point_cost(void)
 #ifdef FILM_TEST_TIMING
     fprintf(stderr, "probe: %.1f ms\n", best);
 #endif
-    return best < 0 ? -1 : best / ((double)w * h * CHANNELS * CHANNELS);
+    return best < 0 ? -1 : best / ((double)w * h);
 }
 
-static int is_hopeless(double cost, int width)
+static int is_hopeless(double cost, int quality)
 {
-    for (int i = 0; i < 2; i++) {
-        int shape = trials[i].shape;
-        if (cost * shapes[shape].w * shapes[shape].h * width * width > 3 * trials[i].budget)
+    for (int i = 0; i < (quality == FILM_FULL ? 1 : 2); i++) {
+        int shape = trials[i].shape, times = quality == FILM_FULL ? 3 : 1;     /* the full net has so much more to do */
+        if (cost * shapes[shape].w * shapes[shape].h * times > 3 * trials[i].budget)
             return 1;
     }
     return 0;
@@ -993,14 +945,14 @@ void sharp_calibrate(const char *opening, const char *ending)
 {
     const char *dir = getenv("FF7_FILM_AUTO"), *manual = getenv("FF7_FILM_GPU");
     const char *const path[2] = { opening, ending };
-    if (session_width >= 0 || (dir && !*dir) || (manual && *manual) || getenv("FF7_PLAIN_FILMS"))
+    if (session_quality >= 0 || (dir && !*dir) || (manual && *manual) || getenv("FF7_PLAIN_FILMS"))
         return;
     mdec_init();
     double cost = point_cost();
-    for (int i = 0; i < GPU_COUNT && cost >= 0; ++i)
-        if (!is_hopeless(cost, (int)gpu_widths[i]) && prepare_quality(gpu_widths[i], 0) && keeps_up(path))
+    for (int quality = FILM_FULL; quality > FILM_NONE && cost >= 0; quality--)
+        if (!is_hopeless(cost, quality) && prepare_quality(quality, 0) && keeps_up(path))
             return;
-    sharp_select(0);
+    sharp_select(FILM_NONE);
 }
 
 int sharp_failed(const sharp *s) { return s->library && !s->gpu; }

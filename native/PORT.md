@@ -47,7 +47,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
 | `platform/text/` | the two English scripts and Japanese, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
-| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematic quality, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
+| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematics, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
 ## From a button to the picture
@@ -244,23 +244,31 @@ can be compared (`FF7_TIME=1000000` gives both the same rolls); `FF7_TICKS=FILE`
 in every tick; `FF7_SCENE=FILE` says how often each effect stood still between two beats. `FF7_EVEN=FILE` measures how evenly each
 routine of an effect moves from tick to tick, `FF7_EVEN_SHOW=ROUTINE` writes the numbers of one of them.
 
-## Cinematic quality
+## Cinematics
 
 Every film is decoded from the disc's own sectors and drawn anew while it plays. The files on the disc are never changed,
-and nothing is prepared beforehand. **Pause > Settings > Cinematic quality** has three choices:
+and nothing is prepared beforehand. **Pause > Settings > Cinematics** has two choices:
 
-| | Network | |
+- **Restored**, the default: a network draws each picture at four times its size, with detail that the disc does not have.
+- **Original**: the disc's own pictures.
+
+Two networks are in every program with a renderer (`native/models/films.S`; the null host has them with `FILM_NETS=1`).
+Restored means the full one, and the light one only on a machine that does not keep up with it:
+
+| | File | |
 |---|---|---|
-| High | 160 channels | `native/models/c160.ff7y` |
-| Medium | 96 channels | `native/models/c96.ff7y` |
-| Original | none | the disc's own pictures |
+| full | `native/models/full.ff7r` | Sees five pictures laid over one another along their motion. Seven layers of 96 channels, then three at twice and three at four times the disc's size (`film_gpu.h`). |
+| light | `native/models/light.ff7y` | Sees one picture. Seven layers of 96 channels. |
 
-Both networks are in every program with a renderer (`native/models/films.S`; the null host has them with `FILM_NETS=1`).
+`platform/movie/window.c` prepares what the full one is given. It also steadies what it draws, which would otherwise shimmer like grain:
+the picture drawn last is moved along with what moves in it, and the two are averaged, up to four drawings, wherever they agree.
+So its films are shown without film grain and sharpened less (`render/film_shader.h`).
+
 They run on the graphics card on every system:
 
 | System | How | File |
 |---|---|---|
-| macOS, iOS | Metal Performance Shaders Graph | `platform/host/apple/film_gpu.m` |
+| macOS, iOS | Metal Performance Shaders Graph, the full network in half precision | `platform/host/apple/film_gpu.m` |
 | Windows | a Direct3D 11 compute device of its own, under either renderer | `platform/render/d3d/film_d3d.c` |
 | Linux, Android | Vulkan compute on the renderer's device, on a queue of its own where there is one | `platform/render/vulkan/film_vk.inc` |
 
@@ -269,21 +277,26 @@ prepares for it. A layer's 3 x 3 kernels are multiplied by Winograd's F(4 x 4, 3
 change of the shader run `shaders/build.py` (needs glslang and SPIRV-Tools), then `shaders/dxbc.c` on Windows for
 `film_dxbc.h`. Until that is done the game compiles the changed shader itself at each start, which takes half a second.
 
-### Which one a machine gets
+### Which network a machine gets
 
-The first launch measures the real decoder and network on two films: 12 pictures of the opening, which may take 25 ms each,
-and 8 of the wide ending, which may take 50. That leaves a quarter of the time a picture is shown at 30 and at 15 a
-second. High is tried first, then Medium; if neither keeps up it is Original. Before that a small piece of work tells
+The first launch measures the real decoder and network on 12 pictures of the opening, which may take 50 ms each. The disc's
+films show 15 pictures a second, so a quarter of the time stays free. The full one is tried first, then the light one, which
+must also keep up with the wide ending; if neither does, films are shown as on the disc. Before that a small piece of work tells
 whether a network would be hopeless, so that a weak device is not held up for seconds. A near miss is measured twice.
 
-`ff7.cfg` keeps the result as `CinematicQuality` (160, 96 or 0). `CinematicQualityAuto` says who chose:
+The ending's two wide films have 1.7 times as many points, and the few short films that the game keeps in memory show 30
+pictures a second. Where the full network would be too slow for them, by what it took for the opening, they get the light one.
 
-- 1 or 2: the game, after so many launches. A result below High is measured again at the next launches and can only go up.
-- 3: the game, for good.
-- 0: the player, in the menu. That is never changed.
+`ff7.cfg` keeps what was found, apart from the player's choice:
 
-The quality never changes while a film plays; a choice in the menu holds from the next film on. If the game chose and films
-still come late, as on a phone that has got hot, the next film gets the quality below. To measure anew, delete both lines.
+- `Cinematics`: 1 Restored, 0 Original. Only there once the player has chosen.
+- `CinematicsNet`: 2 the full network, 1 the light one, 0 none.
+- `CinematicsLooks`: how many launches have measured. Anything below the best is measured again at the next launches and can
+  only go up; after the third it stands.
+- `CinematicsPace`: how long the full one takes for a picture, in ms.
+
+Nothing changes while a film plays; a choice in the menu holds from the next film on. If films still come late, as on a phone
+that has got hot, the next film gets the light network. To measure anew, delete the last three lines.
 
 ### When it cannot run
 
@@ -293,8 +306,14 @@ still come late, as on a phone that has got hot, the next film gets the quality 
 - An app that leaves the screen: `host_gpu_take` (`platform/host/phone/phone.c`) holds the films' thread until it is back,
   as iOS refuses such work in the background.
 
-`FF7_PLAIN_FILMS=1` shows the films as on the disc. `FF7_FILM_AUTO=DIR` takes the networks from `DIR/c96/library.bin` and
-`DIR/c160/library.bin`.
+`FF7_PLAIN_FILMS=1` shows the films as on the disc. `FF7_FILM_AUTO=DIR` takes the networks from `DIR/full.ff7r` and
+`DIR/light.ff7y`.
+
+### How the full one was taught
+
+SeedVR2 7B drew 105 shots of the discs' films at four times their size, and the network learnt to draw them so from the disc's
+pictures. `tools/films` has the programs: `full.py` teaches it, `slim.py` teaches a quicker copy with one body instead of two to draw the same,
+`pack.py` writes that as the game's file, and `hold.py` is the steadying as it was tried out.
 
 ### Checks
 
@@ -302,17 +321,18 @@ From the repository's root, with the films in `build/native/data/psx/movies`:
 
 - `platform/movie/tests/cross.sh windows|linux|android` builds two programs with the game's own flags. `compute OUT` writes
   every number both networks make, and `compare.py A B` compares two machines.
-- `movie shutter OPENING ENDING` measures as a first launch does, then plays the opening's shutter. `movie library DIR WIDTH`
-  opens all 104 films. `movie whole FILE VOLUME SECONDS` plays in real time. `movie bench FILE WIDTH FIRST COUNT` says
-  what each stage takes. `FILM_WIDTH=96` chooses the network, and `FILM_FAIL_AT=60` has the device fail at the 60th piece of
-  work.
+- `movie shutter OPENING ENDING` measures as a first launch does, then plays the opening's shutter. `movie library DIR NET`
+  opens all 104 films. `movie whole FILE VOLUME SECONDS` plays in real time. `movie bench FILE NET FIRST COUNT` says
+  what each stage takes, and with `FILM_DUMP=FILE` keeps the pictures, which `tools/films/same.py` compares with the
+  training tool's. `FILM_NET=1` chooses the light network, 2 the full one, and `FILM_FAIL_AT=60` has the device fail at the 60th
+  piece of work.
 - `platform/movie/tests/tiers.sh`, from `native/`, is the same for Metal with made-up delays; `vulkan.sh` for Vulkan on a Mac.
 - `platform/movie/tests/away.c` has an app leave the screen 200 times.
 
-Measured 2026-12-28, for a whole picture at High (the opening / the wide ending; allowed 25 / 50 ms): Mac with an M4 Pro
-23 / 38-40 ms, Windows on a Radeon RX 6950 XT 15 / 28 ms, Linux on the same card through Dozen 22 / 37 ms.
-Each played 60 s of the ending and 40 s of CANON.MOV with no picture late or passed over and no gap in the sound. No
-phone has been measured, and Android has only been built.
+Measured 2027-01-01 on a Mac with an M4 Pro, for a whole picture with the full network: 26 ms in the opening, 44 ms in the
+wide ending, of the 67 ms that it is shown. 20 s of the ending and 15 s of CANON.MOV played with no picture late or passed
+over and no gap in the sound. All 104 films open with either network, through Metal and through Vulkan on the Mac, and the
+two draw the same within 3 levels of 255. Windows, Linux, Android and iOS have been built but not run with the full network.
 
 ## Film experiments
 
@@ -572,5 +592,5 @@ sh platform/movie/tests/tiers.sh ../build/film-net/extended
 ```
 
 Use the lines labelled base for the direct player outputs. The steady
-lines measure a separate experimental post-filter. The extended pair is what
-ships: native/models/c96.ff7y and c160.ff7y are copies of it.
+lines measure a separate experimental post-filter. The extended pair shipped
+first; native/models/light.ff7y is a copy of its c96.

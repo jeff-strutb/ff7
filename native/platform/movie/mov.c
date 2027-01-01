@@ -11,7 +11,10 @@
  * A film that sharp.c has numbers for is drawn anew at four times its size, on the same thread. While the
  * machine is too slow to stay ahead with that, the film is shown as it is on the disc. Once a second one
  * picture is then drawn larger to see how long it takes, and is not shown; after some quick ones the film goes
- * on larger. */
+ * on larger.
+ *
+ * Such a picture may be drawn from those round it too (sharp_ahead). So the thread reads the film further than it has
+ * drawn: read_on unpacks a picture and finds out when it is to show, go_on draws the next that has all it needs. */
 #include <stdlib.h>
 #include <string.h>
 
@@ -25,7 +28,8 @@
 
 enum {
     AHEAD = 8,
-    SLOTS = AHEAD + 2,
+    SLOTS = AHEAD + SHARP_AHEAD + 2,
+    KEPT = 8,                            /* pictures as on the disc: those round the one that is drawn, and the next */
     HEARD = 1 << 16,                     /* frames of sound; a power of two */
     LEAD = SOUND_RATE / 2,               /* how far the sound is pushed before it is heard */
     PIECE = 1024,
@@ -46,7 +50,10 @@ struct mov {
     mov_setup how;
     int w, h;
     sharp *net;                          /* 0: the pictures stay as they are */
-    uint8_t *small;                      /* for it, the disc's own picture */
+    uint8_t *small;                      /* for it, the disc's own pictures, KEPT of them */
+    sharp_seen seen[KEPT];               /* picture n is in place n % KEPT; one that is damaged has no rgba */
+    int in_film[KEPT];                   /* its place in one round of the film */
+    int ahead;                           /* so many round a picture it is drawn from */
     int fixed_quality;                   /* selected once before playback */
     int late;                            /* pictures that came after they were to show */
     double cost;                         /* how long it takes of late, in frames of sound */
@@ -68,10 +75,12 @@ struct mov {
     slot pic[SLOTS];
     int64_t made, shown, given;
     int64_t skip;                        /* pictures before this one are not drawn */
-    int64_t last, over;                  /* the last picture, or -1 while it is not known, and the end */
+    int64_t last, over;                  /* the last picture, or -1 while it is not drawn, and the end */
+    int64_t timed;                       /* so many pictures are read, and it is known when they show */
+    int64_t final, final_over;           /* as last and over, as soon as it is read */
     int done, told;
     int64_t early;                       /* so much before its time the first picture shows */
-    int waiting;                         /* picture made is in its slot, but its time is not known yet */
+    int waiting;                         /* picture timed is read, but its time is not known yet */
 
     /* sound: the thread's own, but for sound, pushed and sound_over */
     int sound;                           /* 1: the clock is what has been heard */
@@ -124,30 +133,51 @@ static int went_larger(mov *m, double took)
     return 1;
 }
 
-/* The codes of a picture into slot n; a damaged one repeats the one before, as the count must hold. number is what the
- * game is told, and in_film its place in one round of the film. */
-static void draw(mov *m, int64_t n, const uint8_t *data, size_t size, int number, int in_film)
+/* The codes of a picture unpacked, for slot n. number is what the game is told, and in_film its place in one round of the
+ * film. */
+static void unpack(mov *m, int64_t n, const uint8_t *data, size_t size, int number, int in_film)
 {
     slot *s = &m->pic[n % SLOTS];
+    uint8_t *to = m->net ? m->small + (size_t)m->w * m->h * 4 * (size_t)(n % KEPT) : s->rgba;
     s->number = number;
-    if (n < m->skip)
+    m->seen[n % KEPT] = (sharp_seen){ 0, 0 };
+    m->in_film[n % KEPT] = in_film;
+    if (n < m->skip - m->ahead)
         return;
-    s->times = 1;
-    if (mdec_picture(data, size, m->w, m->h, m->net ? m->small : s->rgba)) {
-        if (m->net) {
-            if (!m->plain || time_to_try(m)) {
-                uint64_t t = host_ticks_ns();
-                sharp_picture(m->net, m->small, data[4] | data[5] << 8, in_film, s->rgba);
-                s->times = went_larger(m, (double)(host_ticks_ns() - t) * (SOUND_RATE * 1e-9)) ? SHARP_TIMES : 1;
-            }
-            if (s->times == 1)
-                memcpy(s->rgba, m->small, (size_t)m->w * m->h * 4);
-        }
+    if (mdec_picture(data, size, m->w, m->h, to)) {
+        m->seen[n % KEPT] = (sharp_seen){ to, data[4] | data[5] << 8 };
         return;
     }
     if (!m->told)
         ff7_log("film %s: picture %d is damaged\n", m->name, number);
     m->told = 1;
+}
+
+/* Slot n as it is to show. A damaged picture repeats the one before, as the count must hold. end is the first picture
+ * that is not read. */
+static void draw(mov *m, int64_t n, int64_t end)
+{
+    slot *s = &m->pic[n % SLOTS];
+    const sharp_seen *own = &m->seen[n % KEPT];
+    if (n < m->skip)
+        return;
+    s->times = 1;
+    if (own->rgba) {
+        if (!m->net)
+            return;
+        if (!m->plain || time_to_try(m)) {
+            sharp_seen near[2 * SHARP_AHEAD + 1];
+            uint64_t t = host_ticks_ns();
+            int64_t k;
+            for (k = n - SHARP_AHEAD; k <= n + SHARP_AHEAD; k++)
+                near[k - n + SHARP_AHEAD] = k >= 0 && k < end ? m->seen[k % KEPT] : (sharp_seen){ 0, 0 };
+            sharp_picture(m->net, near + SHARP_AHEAD, n, m->in_film[n % KEPT], s->rgba);
+            s->times = went_larger(m, (double)(host_ticks_ns() - t) * (SOUND_RATE * 1e-9)) ? SHARP_TIMES : 1;
+        }
+        if (s->times == 1)
+            memcpy(s->rgba, own->rgba, (size_t)m->w * m->h * 4);
+        return;
+    }
     if (n) {
         const slot *before = &m->pic[(n - 1) % SLOTS];
         s->times = before->times;
@@ -166,18 +196,15 @@ static void from_memory(mov *m, int64_t n, int k)
         end = (size_t)k + 1 < count ? place(m->file + 4 * k + 4) : m->size;
     }
     if (end <= at || end > m->size)
-        at = end = 0;                    /* not there: draw says so */
-    draw(m, n, m->file + at, end - at, (int)n + 1, k + 1);
+        at = end = 0;                    /* not there: unpack says so */
+    unpack(m, n, m->file + at, end - at, (int)n + 1, k + 1);
 }
 
-/* Makes one more picture, or finds the film's end. Only the thread calls it, but for the first; the
- * lock is not held. */
-static void go_on(mov *m)
+/* Reads one more picture, or finds the film's end. */
+static void read_on(mov *m)
 {
-    int64_t n = m->made;
+    int64_t n = m->timed;                /* its time will be known now */
     slot *s = &m->pic[n % SLOTS];
-    int64_t last = -1, over = 0;
-    int ready = 1;
 
     if (m->how.kind != MOV_FROM_DISC) {
         /* the endless ones have one picture more than the table says, and show it */
@@ -185,12 +212,13 @@ static void go_on(mov *m)
         from_memory(m, n, (int)(n % round));
         s->due = n * SOUND_RATE / m->how.rate;
         if (m->how.kind == MOV_ONCE && n + 1 == round) {
-            last = n;
-            over = (n + 1) * SOUND_RATE / m->how.rate;
+            m->final = n;
+            m->final_over = (n + 1) * SOUND_RATE / m->how.rate;
         }
+        m->timed++;
     } else {
         str_picture p;
-        slot *into = &m->pic[(n + m->waiting) % SLOTS];
+        int ready = m->waiting;
         int more = str_next(&m->disc, &p, lay_sound, m);
         int64_t now = m->disc.at * SECTOR_FRAMES;
         if (!more)                       /* the film is shorter than the table says */
@@ -201,20 +229,38 @@ static void go_on(mov *m)
             m->early = now;
         else if (m->waiting)
             s->due = now - (n < EVENED ? m->early * (EVENED - n) / EVENED : 0);
-        ready = m->waiting;
         if (more && p.number < m->how.frames) {
             if (p.w == m->w && p.h == m->h && p.size > CAMERA) {
-                memcpy(into->camera, p.data, CAMERA);
-                draw(m, n + m->waiting, p.data + CAMERA, p.size - CAMERA, p.number, p.number);
+                memcpy(m->pic[(n + ready) % SLOTS].camera, p.data, CAMERA);
+                unpack(m, n + ready, p.data + CAMERA, p.size - CAMERA, p.number, p.number);
             } else {
-                draw(m, n + m->waiting, p.data, 0, p.number, p.number);
+                unpack(m, n + ready, p.data, 0, p.number, p.number);
             }
             m->waiting = 1;
         } else {
             m->waiting = 0;
-            last = ready && n ? n : 0;
-            over = now;
+            m->final = ready && n ? n : 0;
+            m->final_over = now;
         }
+        m->timed += ready;
+    }
+}
+
+/* Makes one more picture, or finds the film's end. Only the thread calls it, but for the first; the
+ * lock is not held. */
+static void go_on(mov *m)
+{
+    int64_t n = m->made, last = -1, over = 0;
+    int ready;
+
+    while (m->final < 0 && (m->timed <= n || m->timed + m->waiting <= n + m->ahead))
+        read_on(m);
+    ready = n < m->timed;
+    if (ready)
+        draw(m, n, m->timed + m->waiting);
+    if (m->final >= 0 && n + 1 >= m->timed) {
+        last = m->final;
+        over = m->final_over;
     }
     host_mutex_lock(m->lock);
     m->made = n + ready;
@@ -398,7 +444,7 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
     m->how = *how;
     m->given = -1;
     m->skip = at;
-    m->last = -1;
+    m->last = m->final = -1;
     mdec_init();
     if (how->kind == MOV_FROM_DISC) {
         xa_init(&m->drive, how->left, how->right);
@@ -415,13 +461,15 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
     ok = ok && how->frames > 0 && m->w > 0 && m->h > 0 && m->w <= 1024 && m->h <= 512;
     int enhance = !getenv("FF7_PLAIN_FILMS");
 #ifdef FF7_FILM_COMPUTE
-    int tier = sharp_session_width();
-    m->fixed_quality = tier >= 0;
-    if (!tier)
+    int net = sharp_quality();
+    m->fixed_quality = net >= 0;
+    if (!net)
         enhance = 0;
 #endif
-    if (ok && enhance && (m->net = sharp_new(m->name, m->w, m->h)) != 0)
-        ok = (m->small = (uint8_t *)malloc((size_t)m->w * m->h * 4)) != 0;
+    if (ok && enhance && (m->net = sharp_new(m->name, m->w, m->h, how->kind == MOV_FROM_DISC ? 15 : how->rate)) != 0)
+        ok = (m->small = (uint8_t *)malloc((size_t)m->w * m->h * 4 * KEPT)) != 0;
+    if (m->net)
+        m->ahead = sharp_ahead(m->net);
     for (i = 0; ok && i < SLOTS; i++) {
         m->pic[i].times = 1;
         ok = (m->pic[i].rgba = (uint8_t *)calloc((size_t)m->w * m->h * (m->net ? SHARP_TIMES * SHARP_TIMES : 1), 4)) != 0;

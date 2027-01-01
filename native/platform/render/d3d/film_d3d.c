@@ -18,7 +18,7 @@ typedef struct film_d3d {
     ID3D11Device *device;
     ID3D11DeviceContext *context;
     ID3D11ComputeShader *shader[FILM_PASSES];
-    ID3D11Buffer *buffers[FILM_BUFFERS], *params[FILM_LAYERS][FILM_STRIPS], *readback;
+    ID3D11Buffer *buffers[FILM_BUFFERS], **params, *readback;
     ID3D11ShaderResourceView *read[FILM_BUFFERS];
     ID3D11UnorderedAccessView *write[FILM_BUFFERS];
     float *output;
@@ -34,9 +34,9 @@ static void film_release(film_model *m)
         RELEASE(g->write[i]);
         RELEASE(g->buffers[i]);
     }
-    for (int i=0; i<FILM_LAYERS; i++)
-        for (int k=0; k<FILM_STRIPS; k++)
-            RELEASE(g->params[i][k]);
+    for (int i=0; g->params && i<m->count; i++)
+        RELEASE(g->params[i]);
+    free(g->params);
     RELEASE(g->readback);
     for (int i=0; i<FILM_PASSES; i++)
         RELEASE(g->shader[i]);
@@ -105,7 +105,8 @@ static int film_allocate(film_model *m)
 #if FILM_DXBC_OF == FILM_HLSL_SUM && !defined(FILM_TEST_COMPILE)
     static const struct { const void *code; size_t size; } made[FILM_PASSES] = {
         {film_dxbc_transform,sizeof film_dxbc_transform}, {film_dxbc_multiply,sizeof film_dxbc_multiply},
-        {film_dxbc_gather,sizeof film_dxbc_gather}
+        {film_dxbc_gather,sizeof film_dxbc_gather}, {film_dxbc_point1,sizeof film_dxbc_point1},
+        {film_dxbc_join,sizeof film_dxbc_join}, {film_dxbc_finish,sizeof film_dxbc_finish}
     };
     for (int i=0; i<FILM_PASSES; i++) {
         code[i] = made[i].code;
@@ -129,15 +130,16 @@ static int film_allocate(film_model *m)
         if (FAILED(ID3D11Device_CreateComputeShader(g->device,code[i],size[i],NULL,&g->shader[i])))
             return 0;
     for (int i=0; i<FILM_BUFFERS; i++)
-        if (!film_buffer(g,m,i))
+        if (m->bytes[i] && !film_buffer(g,m,i))
             return 0;
     D3D11_BUFFER_DESC param = {sizeof(film_step),D3D11_USAGE_IMMUTABLE,D3D11_BIND_CONSTANT_BUFFER,0,0,0};
-    for (int i=0; i<FILM_LAYERS; i++)
-        for (int k=0; k<m->strips; k++) {
-            D3D11_SUBRESOURCE_DATA initial = {&m->steps[i][k],0,0};
-            if (FAILED(ID3D11Device_CreateBuffer(g->device,&param,&initial,&g->params[i][k])))
-                return 0;
-        }
+    if (!(g->params = calloc((size_t)m->count,sizeof *g->params)))
+        return 0;
+    for (int i=0; i<m->count; i++) {
+        D3D11_SUBRESOURCE_DATA initial = {&m->works[i].step,0,0};
+        if (FAILED(ID3D11Device_CreateBuffer(g->device,&param,&initial,&g->params[i])))
+            return 0;
+    }
     D3D11_BUFFER_DESC read = {(UINT)m->bytes[FILM_Y],D3D11_USAGE_STAGING,0,D3D11_CPU_ACCESS_READ,0,0};
     if (FAILED(ID3D11Device_CreateBuffer(g->device,&read,NULL,&g->readback)))
         return 0;
@@ -184,23 +186,20 @@ static const float *film_dispatch(film_model *m)
     ID3D11DeviceContext *ctx = g->context;
     stamp(g,1);
     ID3D11DeviceContext_UpdateSubresource(ctx,RESOURCE(g->buffers[FILM_X]),0,NULL,m->input,0,0);
-    for (int i=0; i<FILM_LAYERS; i++)
-        for (int k=0; k<m->strips; k++) {
-            ID3D11DeviceContext_CSSetConstantBuffers(ctx,0,1,&g->params[i][k]);
-            for (int pass=0; pass<FILM_PASSES; pass++) {
-                ID3D11UnorderedAccessView *empty = NULL;
-                unsigned slot[4], n[3];
-                film_slots(i,pass,slot);
-                film_groups(&m->steps[i][k],pass,n);
-                ID3D11ShaderResourceView *src[] = {g->read[slot[0]],g->read[slot[1]],g->read[slot[2]]};
-                ID3D11DeviceContext_CSSetShader(ctx,g->shader[pass],NULL,0);
-                ID3D11DeviceContext_CSSetShaderResources(ctx,0,3,src);
-                ID3D11DeviceContext_CSSetUnorderedAccessViews(ctx,0,1,&g->write[slot[3]],NULL);
-                if (!film_left_out(pass))
-                    ID3D11DeviceContext_Dispatch(ctx,n[0],n[1],n[2]);
-                ID3D11DeviceContext_CSSetUnorderedAccessViews(ctx,0,1,&empty,NULL);
-            }
-        }
+    for (int i=0; i<m->count; i++) {
+        const film_work *o = &m->works[i];
+        ID3D11UnorderedAccessView *empty = NULL;
+        ID3D11ShaderResourceView *src[] = {g->read[o->slot[0]],g->read[o->slot[1]],g->read[o->slot[2]]};
+        unsigned n[3];
+        film_groups(o,n);
+        ID3D11DeviceContext_CSSetConstantBuffers(ctx,0,1,&g->params[i]);
+        ID3D11DeviceContext_CSSetShader(ctx,g->shader[o->pass],NULL,0);
+        ID3D11DeviceContext_CSSetShaderResources(ctx,0,3,src);
+        ID3D11DeviceContext_CSSetUnorderedAccessViews(ctx,0,1,&g->write[o->slot[3]],NULL);
+        if (!film_left_out(o->pass))
+            ID3D11DeviceContext_Dispatch(ctx,n[0],n[1],n[2]);
+        ID3D11DeviceContext_CSSetUnorderedAccessViews(ctx,0,1,&empty,NULL);
+    }
     ID3D11DeviceContext_CopyResource(ctx,RESOURCE(g->readback),RESOURCE(g->buffers[FILM_Y]));
     stamp(g,2);
     D3D11_MAPPED_SUBRESOURCE data;

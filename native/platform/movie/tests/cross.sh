@@ -18,7 +18,7 @@ obj() { # COMPILER SOURCE NAME [FLAGS]
     shift 3
     $c "$@" -c "$s" -o "$out/$n.o"
 }
-for f in str mdec xa mov; do obj "$cc" $m/$f.c $f; done
+for f in str mdec xa mov window motion; do obj "$cc" $m/$f.c $f; done
 obj "$cc" $m/sharp.c sharp -DFILM_TEST_REQUIRE_GPU -DFILM_TEST_TIMING
 obj "$asm" native/models/films.S films
 common="$out/films.o"
@@ -42,6 +42,6 @@ esac
 obj "$cc" $m/tests/compute.c compute $api
 obj "$cc" $m/tests/vulkan_movie.c movie $api -DFILM_TEST_TIMING
 $link -o "$out/compute$exe" "$out/compute.o" $common "$out/host.o" $libs
-$link -o "$out/movie$exe" "$out/movie.o" "$out/str.o" "$out/mdec.o" "$out/xa.o" "$out/mov.o" "$out/sharp.o" $common "$out/host.o" $libs
+$link -o "$out/movie$exe" "$out/movie.o" "$out/str.o" "$out/mdec.o" "$out/xa.o" "$out/mov.o" "$out/sharp.o" "$out/window.o" "$out/motion.o" $common "$out/host.o" $libs
 rm -f "$out"/*.o
 ls -l "$out"

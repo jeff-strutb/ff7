@@ -1,5 +1,5 @@
 /* From native/
- clang -O3 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,sharp}.c \
+ clang -O3 -std=gnu11 -Iplatform/include -Iplatform/host platform/movie/{str,mdec,sharp,window,motion}.c \
  platform/movie/tests/steady.c platform/host/posix/host_posix.c -lpthread -lm -o /tmp/steady
  /tmp/steady ../build/native/data/psx/movies/OPENINGE.MOV 980 90
  */
@@ -23,7 +23,7 @@ int main(int argc, char **argv)
 #ifdef FF7_FILM_COMPUTE
     /* Optional final argument selects a full-library model in FF7_FILM_AUTO. */
     if (argc == 5) {
-        if (!sharp_select(atoi(argv[4])) || sharp_session_width() <= 0)
+        if (!sharp_select(atoi(argv[4])) || sharp_quality() <= 0)
             return 7;
         argc--;
     }
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
 #ifdef FILM_TEST_REQUIRE_GPU
             uint64_t setup = host_ticks_ns();
 #endif
-            net = sharp_new(name ? name+1 : argv[1], w, h);
+            net = sharp_new(name ? name+1 : argv[1], w, h, 15);
 #ifdef FILM_TEST_REQUIRE_GPU
             fprintf(stderr, "Model setup %.2f ms\n", (host_ticks_ns()-setup)*1e-6);
 #endif
@@ -63,7 +63,8 @@ int main(int argc, char **argv)
         const uint8_t *data = p.data+CAMERA;
         uint64_t t = host_ticks_ns();
         if (!mdec_picture(data, p.size-CAMERA, w, h, raw[a])) return 5;
-        sharp_picture(net, raw[a], data[4] | data[5]<<8, p.number, frames[0][a]);
+        const sharp_seen near[2*SHARP_AHEAD+1] = {[SHARP_AHEAD] = {raw[a], data[4] | data[5]<<8}};
+        sharp_picture(net, near+SHARP_AHEAD, p.number, p.number, frames[0][a]);
         cost[0][n] = (host_ticks_ns()-t)*1e-6;
 #ifdef FILM_TEST_RGBA
         fwrite(frames[0][a],64,w*h,stdout);

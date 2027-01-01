@@ -404,7 +404,7 @@ if command -v ninja >/dev/null 2>&1; then
         printf 'rule rc\n  command = %s $out %s\n  description = rc $out\n' "$RC" "$ICO"
         printf 'rule link\n  command = %s -o $out @%s %s %s\n  description = link $out\n' "$LINK" "$OUT/objects.txt" "$LIBS" "$LDFLAGS"
         # (the data's bytes come into the assembler's file by .incbin, which no dependency file tells)
-        awk -v pch="$PCH" '{ print "build " $3 ": " $1 " " $2 ($1 == "core" ? " | " pch : $2 == "native/models/films.S" ? " | native/models/c96.ff7y native/models/c160.ff7y" : $2 == "native/pictures/opening.S" ? " | native/pictures/opening.ff7p" : $1 == "asm" ? " | native/gen/data.bin" : "") }' "$OUT/sources.txt"
+        awk -v pch="$PCH" '{ print "build " $3 ": " $1 " " $2 ($1 == "core" ? " | " pch : $2 == "native/models/films.S" ? " | native/models/light.ff7y native/models/full.ff7r" : $2 == "native/pictures/opening.S" ? " | native/pictures/opening.ff7p" : $1 == "asm" ? " | native/gen/data.bin" : "") }' "$OUT/sources.txt"
         [ -z "$RES" ] || echo "build $RES: rc | $RCDEPS"
         echo "build $BIN: link $(tr '\n' ' ' < "$OUT/objects.txt") | $OUT/objects.txt"
         echo "default $BIN"
@@ -422,7 +422,7 @@ else
         [ -z "$RES" ] || printf '%s: %s\n\t@%s $@ %s\n' "$RES" "$RCDEPS" "$RC" "$ICO"
         printf '%s: native/include/game/game.h %s\n\t@echo pch $<\n\t@%s %s -MMD -MP -MF $@.d -x c++-header $< -o $@\n' "$PCH" "$F" "$PCH_CMD" "$CFLAGS"
         awk -v mk="$F" -v pch="$PCH" '{
-            also = $1 == "core" ? pch : $2 == "native/models/films.S" ? "native/models/c96.ff7y native/models/c160.ff7y" : $2 == "native/pictures/opening.S" ? "native/pictures/opening.ff7p" : $1 == "asm" ? "native/gen/data.bin" : ""
+            also = $1 == "core" ? pch : $2 == "native/models/films.S" ? "native/models/light.ff7y native/models/full.ff7r" : $2 == "native/pictures/opening.S" ? "native/pictures/opening.ff7p" : $1 == "asm" ? "native/gen/data.bin" : ""
             printf "%s: %s %s %s\n\t@echo %s %s\n\t@$(CMD_%s) -MMD -MP -MF $@.d -c %s -o $@\n", $3, $2, mk, also, $1, $2, $1, $2 }' "$OUT/sources.txt"
         echo "-include \$(wildcard $OUT/obj/*.d $OUT/*.d)"
     } > "$F.new"

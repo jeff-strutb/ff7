@@ -100,70 +100,75 @@ static int find_file(const char *name, char *path, size_t cap)
 extern "C" {
 #include "sharp.h"
 
-/* CinematicQualityAuto: 0, the player chose; else how many launches have measured. A first launch may come at a
- * bad moment (another program busy, a machine still hot), so a choice below the best is looked at again at the next
- * ones, and only ever goes up there. After MEASURED it stands. */
-enum { MEASURED = 3 };
+/* What ff7.cfg keeps of it:
+ *   Cinematics         1 Restored, 0 Original: the player's choice, once there is one. Restored where there is none
+ *   CinematicsNet      the best net that this machine keeps up with (film_gpu.h): 2 full, 1 light, 0 none
+ *   CinematicsLooks    how many launches have measured it. A first one may come at a bad moment (another program busy, a
+ *                      machine still hot), so anything below the best is looked at again at the next ones, and only ever
+ *                      goes up there. After MEASURED it stands.
+ *   CinematicsPace     how long the full net takes (sharp_pace) */
+enum { NO_NET, LIGHT_NET, FULL_NET, MEASURED = 3 };
+
+/* A choice of Original from before there were two */
+static int players_choice(void)
+{
+    int old = ff7_setting("CinematicQuality", -1) == 0 && ff7_setting("CinematicQualityAuto", -1) == 0 ? 0 : -1;
+    return ff7_setting("Cinematics", old);
+}
 
 void film_calibrate(void)
 {
     const char *dir = getenv("FF7_FILM_AUTO"), *manual = getenv("FF7_FILM_GPU");
-    if ((manual && *manual) || getenv("FF7_PLAIN_FILMS"))
+    if ((manual && *manual) || getenv("FF7_PLAIN_FILMS") || (dir && !*dir))
         return;
-#ifdef __APPLE__
-    if (!dir) {
-        char root[4096], model[4128];
-        snprintf(root, sizeof root, "%s/film-models", host_resource_dir());
-        snprintf(model, sizeof model, "%s/c96/library.bin", root);
-        FILE *f = fopen(model, "rb");
-        if (f) {
-            fclose(f);
-            setenv("FF7_FILM_AUTO", root, 0);
-            dir = getenv("FF7_FILM_AUTO");
-        }
-    }
-#endif
-    if (dir && !*dir)
-        return;
-    int saved = ff7_setting("CinematicQuality", -1);
-    int times = ff7_setting("CinematicQualityAuto", 0);
-    int again = times > 0 && times < MEASURED && (saved == 0 || saved == 96);
-    if (!again && sharp_select(saved))
-        return;
-    char path[4096], ending[4096];
-    sharp_calibrate(find_file("OPENINGE.MOV", path, sizeof path) ? path : nullptr,
-                    find_file("ENDING2E.MOV", ending, sizeof ending) ? ending : nullptr);
-    if (again) {
-        if (sharp_session_width() < saved)
+    int saved = ff7_setting("CinematicsNet", -1), looks = ff7_setting("CinematicsLooks", 0), original = players_choice() == 0;
+    sharp_set_pace(ff7_setting("CinematicsPace", 0));
+    if (saved < 0 || (saved < FULL_NET && looks < MEASURED)) {
+        char path[4096], ending[4096];
+        sharp_calibrate(find_file("OPENINGE.MOV", path, sizeof path) ? path : nullptr,
+                        find_file("ENDING2E.MOV", ending, sizeof ending) ? ending : nullptr);
+        if (sharp_quality() < saved)
             sharp_select(saved);
-        if (sharp_session_width() > saved)
-            ff7_setting_put("CinematicQuality", sharp_session_width());
-        ff7_setting_put("CinematicQualityAuto", times + 1);
-    } else if (saved != 160 && saved != 96) {    /* a preference stays though its net cannot run just now */
-        ff7_setting_put("CinematicQuality", sharp_session_width());
-        ff7_setting_put("CinematicQualityAuto", 1);
+        if (sharp_quality() > saved)
+            ff7_setting_put("CinematicsNet", sharp_quality());
+        ff7_setting_put("CinematicsLooks", looks + 1);
+        ff7_setting_put("CinematicsPace", sharp_pace());
+    } else if (!original && !sharp_select(saved) && (saved < FULL_NET || !sharp_select(LIGHT_NET))) {
+        sharp_select(NO_NET);                    /* it cannot run just now; what was measured stays */
     }
+    if (original)
+        sharp_select(NO_NET);
+}
+
+void film_restore(int on)
+{
+    int net = ff7_setting("CinematicsNet", FULL_NET);
+    if (!on)
+        sharp_select(NO_NET);
+    else if (net != FULL_NET || !sharp_select(FULL_NET))
+        if (!sharp_select(LIGHT_NET))            /* it was too slow for both: the player wants it all the same */
+            return;
+    ff7_setting_put("Cinematics", on);
 }
 }
 
-/* The first launch cannot know how a machine does once it is hot. So where the program chose the quality itself and
- * a film came late, the next films get the one below. A film never changes while it plays, and what
- * the player chose in the menu stays (pause.c). */
+/* The first launch cannot know how a machine does once it is hot. So where a film came late with the full net, the next
+ * ones get the light one; and none at all after that one, but not where the player chose Restored. A film never changes
+ * while it plays. */
 static void learn_from(mov *m)
 {
     static int strikes;
-    int of, late = mov_late(m, &of), width = sharp_session_width();
-    if (width <= 0 || of < 30 || late < 8 || late * 20 < of || !ff7_setting("CinematicQualityAuto", 0))
+    int of, late = mov_late(m, &of), net = sharp_quality();
+    if (net <= NO_NET || of < 30 || late < 8 || late * 20 < of || (net == LIGHT_NET && players_choice() > 0))
         return;
     strikes += late * 4 >= of ? 2 : 1;           /* a quarter of it late says it at once, less must happen twice */
-    ff7_log("films: %d of %d pictures came late at quality %d\n", late, of, width);
+    ff7_log("films: %d of %d pictures came late with net %d\n", late, of, net);
     if (strikes < 2)
         return;
     strikes = 0;
-    int lower = width == 160 ? 96 : 0;
-    if (sharp_select(lower) || (lower && sharp_select(lower = 0)))
-        ff7_setting_put("CinematicQuality", lower);
-    ff7_setting_put("CinematicQualityAuto", MEASURED);     /* what a whole film showed outweighs a measurement */
+    if (sharp_select(--net) || sharp_select(net = NO_NET))
+        ff7_setting_put("CinematicsNet", net);
+    ff7_setting_put("CinematicsLooks", MEASURED);        /* what a whole film showed outweighs a measurement */
 }
 #endif
 
@@ -406,13 +411,19 @@ static float grain_strength(void)
 /* Latch presentation with the decoder so a pause-menu change cannot alter
  * the texture layout of a movie already playing. */
 static int plain;
+static float grain;                              /* its strength. The full net's pictures have none */
 static int plain_films(void) { return plain; }
 
 static void select_presentation(void)
 {
     plain = getenv("FF7_PLAIN_FILMS") != nullptr;
 #ifdef FF7_FILM_COMPUTE
-    plain |= sharp_session_width() == 0;
+    plain |= sharp_quality() == NO_NET;
+#endif
+    grain = grain_strength();
+#ifdef FF7_FILM_COMPUTE
+    if (sharp_quality() == FULL_NET && !getenv("FF7_FILM_GRAIN"))
+        grain = 0;
 #endif
     if (!plain)
         grain_square();
@@ -494,7 +505,7 @@ int DrawMovieFrame(int *)
         float at[4];
         grain_places(mov_seconds(film), at);
         gfx_film(ring[ring_at], ring_w[ring_at], ring_h[ring_at], place_x, place_y, place_x + place_w, place_y + place_h,
-                 grain_strength(), at);
+                 grain, at);
     } else if (drawable)
         gfx_picture(ring[ring_at], place_x, place_y, place_x + place_w, place_y + place_h, 1.0f, 1.0f);
     SetRenderFeature(21, 1, g);

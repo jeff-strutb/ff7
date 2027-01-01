@@ -23,10 +23,11 @@
 #include "../movie/sharp.h"
 #endif
 
-static int cinematic_quality(void)
+/* 1: films are drawn anew, 0: they show as on the disc; -1: there is nothing to choose */
+static int cinematics(void)
 {
 #ifdef FF7_FILM_COMPUTE
-    return sharp_session_width();
+    return sharp_quality() > 0 ? 1 : sharp_quality();
 #else
     return -1;
 #endif
@@ -34,7 +35,7 @@ static int cinematic_quality(void)
 
 enum { NOTHING = -1 };
 enum { PAGE_MENU, PAGE_CONTROLS, PAGE_CARD };
-enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_QUALITY, IT_CONTROLS,
+enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_CINEMATICS, IT_CONTROLS,
        IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
 enum { CARD_SAVE_OVER, CARD_LOAD, CARD_SAVED, CARD_NOT_SAVED, CARD_FOREIGN, CARD_NOT_LOADED };
 enum { GO_UP = 1, GO_RIGHT = 2, GO_DOWN = 4, GO_LEFT = 8 };
@@ -135,7 +136,7 @@ static void lay_menu(void)
     static const struct { const char *name; int column, item[6]; } list[3] = {
         { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING, NOTHING, NOTHING } },
         { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING, NOTHING, NOTHING } },
-        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_QUALITY, IT_CONTROLS } }
+        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CINEMATICS, IT_CONTROLS } }
     };
     int there[3][6], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
     int tall = art_h > art_w * 1.1f, columns = tall ? 1 : 2, lines, fixed;
@@ -144,7 +145,7 @@ static void lay_menu(void)
     for (i = 0; i < 3; i++)
         for (k = 0; k < 6; k++) {
             int item = list[i].item[k];
-            if (item == NOTHING || (item == IT_QUALITY && cinematic_quality() < 0)
+            if (item == NOTHING || (item == IT_CINEMATICS && cinematics() < 0)
                 || (title && (item == IT_SAVE || item == IT_TITLE)) || (item == IT_LOAD && !m.quick)
                 || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && language_choices() < 2))
                 continue;
@@ -267,7 +268,7 @@ static const char *name_of(int item)
 {
     static const char *const name[IT_BIND] = {
         "Resume", "Quick save", "Quick load", "Quit to title", "Quit game", "Full screen", "Music volume", "Sound volume",
-        "Language", "Cinematic quality", "Controls", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
+        "Language", "Cinematics", "Controls", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
     };
     return item >= IT_BIND ? bind_name(item - IT_BIND) : name[item];
 }
@@ -286,8 +287,8 @@ static const char *value_of(int item)
     switch (item) {
     case IT_FULL:
         return host_is_fullscreen() ? "On" : "Off";
-    case IT_QUALITY:
-        return cinematic_quality() == 160 ? "High" : cinematic_quality() == 96 ? "Medium" : "Original";
+    case IT_CINEMATICS:
+        return cinematics() > 0 ? "Restored" : "Original";
     case IT_LANGUAGE:
         return language_wanted() ? "にほんご" : language_choice() == LANGUAGE_ENGLISH ? "English" : "Restored";
     case IT_CONTROLS:
@@ -487,20 +488,9 @@ static void choose(int item)
         host_fullscreen(!host_is_fullscreen());
         break;
 #ifdef FF7_FILM_COMPUTE
-    case IT_QUALITY: {
-        int current = cinematic_quality(), next = current;
-        do {
-            next = next == 160 ? 96 : next == 96 ? 0 : 160;
-            if (next == current)
-                break;
-            if (sharp_select(next)) {
-                ff7_setting_put("CinematicQuality", next);
-                ff7_setting_put("CinematicQualityAuto", 0);     /* the player's own: it stays */
-                break;
-            }
-        } while (1);
+    case IT_CINEMATICS:
+        film_restore(cinematics() <= 0);
         break;
-    }
 #endif
     case IT_LANGUAGE:
         language_next();
