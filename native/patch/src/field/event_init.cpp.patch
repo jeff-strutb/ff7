@@ -8,7 +8,104 @@
  
  /* WHAT IT DOES: Opens the file of a field and hands its script to the events.
   * HOW: Keeps the name, takes the drawing settings of the field and cuts the last four letters,
-@@ -682,22 +685,23 @@
+@@ -490,6 +493,96 @@
+     fieldScreenModeSet = 0;
+ }
+ 
++/* The length of an opcode that a moving backdrop is made with (waits, jumps, tests, counting in the field's own passing
++ * variables, groups of tiles and palettes), 0 for any other. */
++static int backdrop_opcode(const u8 *at)
++{
++    static const u8 test[] = { 2, 3, 2, 3, 6, 7, 8, 9, 8, 9 };
++    static const u8 picture[] = { 4, 4, 3, 3, 3, 5, 5, 5, 7, 10, 10, 5, 5, 8, 8, 11 };
++    const int op = at[0];
++    if (op >= 0x10 && op <= 0x19) {
++        return test[op - 0x10];
++    }
++    if (op >= 0xE0 && op <= 0xEF) {
++        return picture[op - 0xE0];
++    }
++    if (op == 0x24) {
++        return 3;
++    }
++    if ((op >= 0x95 && op <= 0x98) || (op >= 0x7A && op <= 0x7D)) {
++        return (at[1] & 15) == 5 || (at[1] & 15) == 6 ? 3 : 0;
++    }
++    if ((op >= 0x76 && op <= 0x79) || op == 0x80 || op == 0x81 || (op >= 0x85 && op <= 0x94)) {
++        const int wide = op == 0x77 || op == 0x79 || op == 0x81 || (op >= 0x86 && !(op & 1));
++        return at[1] >> 4 == 5 || at[1] >> 4 == 6 ? 4 + wide : 0;
++    }
++    return 0;
++}
++
++/* whether the entity goes round in a loop that does nothing but move the backdrop: a fan, a light, water */
++static int moves_backdrop(int entity)
++{
++    const u8 *const script = (const u8 *)fieldScript;
++    const int from = scriptPlace[entity];
++    int at = from, to = -1, size, pictures = 0;
++    while (to < 0) {
++        size = backdrop_opcode(script + at);
++        if (!size || at - from > 2000) {
++            return 0;
++        }
++        if (script[at] == 0x12 || script[at] == 0x13) {
++            to = at - (script[at] == 0x12 ? script[at + 1] : script[at + 1] | script[at + 2] << 8);
++            if (to > from) {
++                to = -1;                          /* a loop ahead, within this one */
++            }
++        }
++        at += size;
++    }
++    for (int i = to; i < at; i += size) {
++        size = backdrop_opcode(script + i);
++        if (!size) {
++            return 0;
++        }
++        pictures += script[i] >= 0xE0;
++    }
++    return pictures;
++}
++
++/* The port: the black closes before a film, and the scripts wait for it, but nothing is to stand still in it. Animations
++ * that go round go on, and so do fans and lights. Who has come to where he walks or has ended what he does stands again, as
++ * his script would have it; it goes on by that one opcode and begins nothing new. */
++void GoOnWithoutScripts(void)
++{
++    const int ran = currentEntity;
++    for (currentEntity = 0; currentEntity < fieldScript->scriptEntityCount; currentEntity++) {
++        const int model = entityModel[currentEntity];
++        int most = 0;
++        if (partyGatherStep[currentEntity]) {
++            continue;
++        }
++        currentOpcode = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity]) & 0xff;
++        if (model == 255) {
++            most = entityPriority[currentEntity] == 7 && moves_backdrop(currentEntity) ? 8 : 0;
++        } else {
++            switch (currentOpcode) {
++            case 0x2A: case 0xA8: case 0xA9: case 0xAA: case 0xAD: case 0xC0: case 0xC2:
++                most = scriptModels[model].moveMode && scriptModels[model].moveState;
++                break;
++            case 0xA3: case 0xAC: case 0xBA: case 0xBB: case 0xBC:
++                most = modelAnimState[model] == 4;
++            }
++        }
++        while (most-- > 0 && !(AT(int (*)(), fieldOpcodeHandlers[currentOpcode]))()) {
++            currentOpcode = *(u8 *)((char *)fieldScript + scriptPlace[currentEntity]) & 0xff;
++            if (most > 0 && !moves_backdrop(currentEntity)) {
++                break;
++            }
++        }
++    }
++    currentEntity = ran;
++    UpdateScriptedAnims();
++}
++
+ /* WHAT IT DOES: Decides for every model that a script moves what happens at the end of its
+  *      animation.
+  * HOW: State 0 plays the standing animation again and again; 1 repeats the animation; 2 plays
+@@ -682,22 +775,23 @@
      if (pointerScreenX == 0x7fff && pointerScreenY == 0x7fff) {
          return;
      }
@@ -46,7 +143,7 @@
          L.myTextureLeft = pointerTextureLeft + pointerTextureWidth;
          L.theTextureLeftBelow = *(int *)&L.myTextureLeft;
          L.textureRight = pointerTextureLeft;
-@@ -716,7 +720,7 @@
+@@ -716,7 +810,7 @@
          L.thisRight = L.left + pointerSize;
          L.theRightBelow = *(int *)&L.thisRight;
      }
@@ -55,7 +152,7 @@
          L.textureTop = pointerTextureTop + pointerTextureHeight;
          L.textureBottom = pointerTextureTop;
          L.ownTextureTopRight = *(int *)&L.textureTop;
-@@ -735,7 +739,7 @@
+@@ -735,7 +829,7 @@
          L.thisTopRight = *(int *)&L.topVal;
          L.myBottomRight = *(int *)&L.bottom;
      }

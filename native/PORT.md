@@ -138,7 +138,8 @@ did and took, and `FF7_SHOWN=FILE` writes a number for every picture shown, to c
   than the original did. They go up where they would cut off the player's head, or that of somebody large while a script
   has the player stand still. How high a head is comes from the model as it was drawn last (`SeeFieldModel`). Rooms that are painted on black stay on black, with all that was painted of them. A film that
   covers the field stays whole. Where the field turns into one, black closes in from the window's edges over the field
-  while the field continues. The bars ease over 80 ticks in each direction and finish closing before the first film frame. At the end the last frame
+  while the field continues: the scripts wait for the film, but animations, walks under way, fans and lights go on
+  (`GoOnWithoutScripts`). The bars ease over 80 ticks in each direction and finish closing before the first film frame. At the end the last frame
   stays until the field is ready, then the picture cuts back and the black bars open. A
   film is opened and drawn on its own thread, so that the field never stands still for it. The few films in memory are
   moving backdrops: such a one is shown larger as soon as a model stands before it. Layers that the original repeats
