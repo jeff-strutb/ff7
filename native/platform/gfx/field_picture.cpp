@@ -3,10 +3,10 @@
  * A picture is painted for a screen of 320 points, and many are no wider. Such a one is shown larger, until both
  * its sides reach the window's (gfx_field). Fewer of its rows are left then, so they go up and down with whom they
  * have to show, within the rows the original showed. A room painted on black goes on in black and stays as it is.
- * A film that covers the field is shown whole. Where it ends, its last picture fades out over the field while the black
- * round it goes out to the window's edges, and where the field turns into a film it is the other way round. Both are
- * seen from the same place all the time, so what they both show stays together. A few backdrops that move are films in
- * memory; such a one is shown larger as soon as somebody stands before it. */
+ * A film that covers the field is shown whole, as large as the window allows. Where it ends, its last picture fades out
+ * over the field while the black round it goes out to the window's edges, and where the field turns into a film it is the
+ * other way round. Both are seen from the same place all the time, so what they both show stays together. A few backdrops
+ * that move are films in memory; such a one is shown larger as soon as somebody stands before it. */
 #include <stdlib.h>
 #include "game.h"
 #include <math.h>
@@ -274,6 +274,7 @@ static KEPT struct { float rise, fall; int is, x, y, still; } s_drawn[MODELS];  
 static struct { gfx_view_t box; int is; } s_drawing[MODELS];
 static int s_model = -1;
 int field_model_drawn;
+int field_picture_on;
 
 void BeginFieldModel(int model)
 {
@@ -535,10 +536,42 @@ static int pictures_since(void) { return s_at == s_here ? (int)(step_no() - s_nu
 
 enum { NOW, WITH_THE_NEXT, THE_FIELD };
 
-/* what is seen of the field's space when a film is there */
-static gfx_view_t film_view(void)
+/* what is seen of the field's space when nothing is shown larger */
+static gfx_view_t room_view(void)
 {
     const gfx_view_t v = { gfx_view.x0, gfx_view.y0 - 16, gfx_view.x1, gfx_view.y1 - 16 };
+    return v;
+}
+
+/* A film has 224 of the original screen's 240 rows, or fewer. It is shown so much larger that it reaches the window's
+ * upper and lower edge, or both its sides where the window is narrower than that; and what is drawn over it with it.
+ * at: its place in the field's space. */
+static float film_fit(gfx_view_t *at)
+{
+    if (film_place(at))
+        return film_zoom(at);
+    at->x0 = at->y0 = 0;
+    at->x1 = 640;
+    at->y1 = 448;
+    return 1;
+}
+
+/* what is seen of the field's space when a film is there: the film is in the middle */
+static gfx_view_t film_view(void)
+{
+    gfx_view_t at;
+    const float zoom = film_fit(&at), x = (at.x0 + at.x1) / 2, y = (at.y0 + at.y1) / 2;
+    const float wide = (gfx_view.x1 - gfx_view.x0) / zoom, high = (gfx_view.y1 - gfx_view.y0) / zoom;
+    const gfx_view_t v = { x - wide / 2, y - high / 2, x + wide / 2, y + high / 2 };
+    return v;
+}
+
+/* where the film stands then, in the window's own places */
+static gfx_view_t film_box(void)
+{
+    gfx_view_t at;
+    const float zoom = film_fit(&at), wide = (at.x1 - at.x0) * zoom, high = (at.y1 - at.y0) * zoom;
+    const gfx_view_t v = { 320 - wide / 2, 224 - high / 2, 320 + wide / 2, 224 + high / 2 };
     return v;
 }
 
@@ -553,7 +586,7 @@ static void begin_change(int take)
         gfx_feed_room(picture);
     forget_picture();
     s_last = picture;
-    s_last_seen = take == THE_FIELD ? film_view() : gfx_seen;
+    s_last_seen = take == THE_FIELD ? room_view() : gfx_seen;
     s_last_open = take == THE_FIELD ? 1 : s_open;
     s_seen_first = gfx_seen;
     s_change = s_opens = 1;
@@ -632,6 +665,8 @@ static void run_change(int film)
         if (was != FILM || s_change)
             end_change();
         s_share = 0;
+        const gfx_view_t of_film = film_view();
+        gfx_field_from(&of_film, 0);
         return;
     }
     if (pictures >= AWAY && s_held) {          /* a battle or the menu was there */
@@ -675,9 +710,22 @@ void BeginFieldPicture(void)
     const int covered = film_covers(), film = covered && film_from_disc();
     gfx_view_t borders = { 0, 0, 640, 448 };
     gfx_fill fill = { 0, 640, most_wide(), 0, 0 };
-    float share = 1, high, low;
+    float share = 1, high, low, least = 0;
+    int around = 0;
+    gfx_view_t at;
 
+    field_picture_on = 1;
     run_change(film);
+    if (covered) {
+        const float zoom = film_fit(&at), most = gfx_field_zoom(640);
+        borders.y1 = fmaxf(borders.y1, at.y1);
+        if (!film && most > 1)
+            least = (zoom - 1) / (most - 1);
+    } else if (s_on_black && isMovieRunning && film_place(&at)) {      /* a film is all the picture this room has */
+        const float most = gfx_field_zoom(640);
+        around = 1;
+        least = most > 1 ? (film_zoom(&at) - 1) / (most - 1) : 0;
+    }
     if (covered) {
         share = 0;
         for (int i = 0; i < fieldModelCount && !fieldPictureHidden && !film; i++)
@@ -720,7 +768,15 @@ void BeginFieldPicture(void)
         s_share += fmaxf(-1 / 40.0f, fminf(1 / 40.0f, share - s_share));
     fill.share = s_share * s_share * (3 - 2 * s_share);
     fill.down = (fieldBeat ? (s_down + s_down_before) / 2 : s_down) * fieldPixelScale;
-    gfx_field(&borders, !covered && s_on_black ? 0 : &fill);
+    if (least > 0) {
+        fill.down *= fill.share;
+        fill.share = least + (1 - least) * fill.share;
+    }
+    if (around) {
+        const gfx_fill whole = { 0, 640, 640, least, 0 };
+        fill = whole;
+    }
+    gfx_field(&borders, !covered && s_on_black && !around ? 0 : &fill);
 }
 
 static void flat(uint64_t object, const gfx_vtx *v, int count, uint32_t texture)
@@ -768,17 +824,19 @@ void EndFieldPicture(void)
     const uint64_t object = (uint64_t)(uintptr_t)&s_last;
     const float far = 10000, left = gfx_view.x0, top = gfx_view.y0 - 16, right = gfx_view.x1, bottom = gfx_view.y1 - 16;
     float free[2][4];                         /* what the black leaves free: when the picture was taken, and now */
+    const gfx_view_t film = film_box();
     gfx_vtx v[24] = {};
 
+    field_picture_on = 0;
     measure_models();
     if (!s_change)
         return;
     for (int i = 0; i < 2; i++) {
         const float open = i ? s_open : s_last_open;
-        free[i][0] = left * open;
-        free[i][1] = top * open;
-        free[i][2] = 640 + (right - 640) * open;
-        free[i][3] = 448 + (bottom - 448) * open;
+        free[i][0] = film.x0 + (left - film.x0) * open;
+        free[i][1] = film.y0 + (top - film.y0) * open;
+        free[i][2] = film.x1 + (right - film.x1) * open;
+        free[i][3] = film.y1 + (bottom - film.y1) * open;
     }
     gfx_field_windows();                      /* from here on in the window's own places */
     if (s_last && (s_ahead || s_before || s_held >= 0)) {

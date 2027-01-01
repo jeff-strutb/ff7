@@ -270,6 +270,19 @@ static void place(int w, int h)
     place_h = (float)h * 2.0f * all;
 }
 
+/* Where it is drawn, unless the player chose the small screen or it is a part of a picture, as the sky before the
+ * airship. It stays for the change to the field behind a film that has been closed. */
+int film_place(gfx_view_t *at)
+{
+    if (place_w < 640 || place_h < 384 || ReadScreenSizeMode() != 2)
+        return 0;
+    at->x0 = place_x;
+    at->y0 = place_y;
+    at->x1 = place_x + place_w;
+    at->y1 = place_y + place_h;
+    return 1;
+}
+
 static const mov_setup *setup(void)
 {
     static mov_setup how;
@@ -484,6 +497,8 @@ int DrawMovieFrame(int *)
 {
     const uint8_t *rgba;
     GraphicsState *g;
+    gfx_view_t to = { place_x, place_y, place_x + place_w, place_y + place_h }, at;
+    const int space = gfx_space;
     movieEnded = 0;
     if (!isMovieRunning || !movieOpened)
         return 0;
@@ -501,13 +516,27 @@ int DrawMovieFrame(int *)
     g = GetGraphicsState();
     SetRenderFeature(21, 0, g);
     SetRenderFeature(2, 0, g);
+    if (!field_picture_on && film_place(&at)) {      /* in a field all of its picture is shown larger (field_picture.cpp) */
+        /* The two films of the ending have a picture of 152 rows and black below it, where the first has its
+         * subtitles, down to row 177: 180 rows are as wide as 16:9. The picture is in the middle if they leave room. */
+        const int ending = place_h == 384;
+        const float all = at.y1 - at.y0, seen = !ending ? all : row.number == ENDING ? 360.0f : 304.0f;
+        at.y1 = at.y0 + seen;
+        const float zoom = film_zoom(&at), wide = (at.x1 - at.x0) * zoom / 2;
+        to.x0 = 320 - wide;
+        to.x1 = 320 + wide;
+        to.y0 = fminf(240 - (ending ? 152 : seen / 2) * zoom, gfx_view.y1 - seen * zoom);
+        to.y1 = to.y0 + all * zoom;
+        gfx_space = GFX_SPACE_OPEN;              /* it may be wider than the original's screen */
+    }
     if (drawable && !plain_films()) {
         float at[4];
         grain_places(mov_seconds(film), at);
-        gfx_film(ring[ring_at], ring_w[ring_at], ring_h[ring_at], place_x, place_y, place_x + place_w, place_y + place_h,
+        gfx_film(ring[ring_at], ring_w[ring_at], ring_h[ring_at], to.x0, to.y0, to.x1, to.y1,
                  grain, at);
     } else if (drawable)
-        gfx_picture(ring[ring_at], place_x, place_y, place_x + place_w, place_y + place_h, 1.0f, 1.0f);
+        gfx_picture(ring[ring_at], to.x0, to.y0, to.x1, to.y1, 1.0f, 1.0f);
+    gfx_space = space;
     SetRenderFeature(21, 1, g);
     if (mov_done(film))
         movieEnded = 1;

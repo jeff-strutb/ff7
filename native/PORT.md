@@ -244,6 +244,17 @@ can be compared (`FF7_TIME=1000000` gives both the same rolls); `FF7_TICKS=FILE`
 in every tick; `FF7_SCENE=FILE` says how often each effect stood still between two beats. `FF7_EVEN=FILE` measures how evenly each
 routine of an effect moves from tick to tick, `FF7_EVEN_SHOW=ROUTINE` writes the numbers of one of them.
 
+## The size of a film
+
+A film has 224 of the original screen's 240 rows, which left black above and below it. It is shown larger until it reaches
+the window's upper and lower edge, or both its sides in a window narrower than 10:7. It is never stretched or cropped.
+
+- In a field all that is drawn over the film is larger with it, so the characters stay where the film has their places
+  (`film_view` in `platform/gfx/field_picture.cpp`). The black at the sides closes to the film's own edges.
+- Before the title and in the ending only the film is larger (`DrawMovieFrame`).
+- The ending's two films have a picture of 152 rows and black below it, where the first has its subtitles. The picture and
+  the subtitles together fill a window of 16:9.
+
 ## Cinematics
 
 Every film is decoded from the disc's own sectors and drawn anew while it plays. The files on the disc are never changed,
