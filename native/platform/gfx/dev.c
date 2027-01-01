@@ -12,6 +12,7 @@
 #include "os.h"
 #include "../os/quick_io.h"
 #include "ahead.h"
+#include "backdrop.h"
 #include "../render/rdr.h"
 
 #define VARIANTS 48
@@ -20,6 +21,7 @@ typedef struct variant {
     uint64_t hash;
     uint32_t rdr;
     uint32_t used;                               /* the step that drew it last */
+    int shares;                                  /* it is the texture's whole */
 } variant;
 
 typedef struct texture {
@@ -31,6 +33,9 @@ typedef struct texture {
     uint32_t pal[256];
     uint64_t hash;
     int dirty;
+    int number;                                  /* of the palette, in its picture; -1: not known */
+    uint64_t name;                               /* backdrop_name; 0: not worked out */
+    variant whole;                               /* a backdrop's page drawn anew, for every palette that is as it was */
     variant var[VARIANTS];
     int nvar;
     uint32_t next_free;
@@ -109,6 +114,7 @@ static uint32_t make(int kind, int w, int h)
     x->w = w;
     x->h = h;
     x->dirty = 1;
+    x->number = -1;
     return t;
 }
 
@@ -143,7 +149,7 @@ uint32_t gfx_texture_screen(void)
 }
 
 /* The palettes that this step has changed, as they were, for a step that is done over (ahead.h). */
-typedef struct was_palette { uint32_t t, pal[256]; } was_palette;
+typedef struct was_palette { uint32_t t, pal[256]; int number; } was_palette;
 static was_palette *s_was;
 static int s_nwas, s_was_cap;
 
@@ -156,6 +162,7 @@ static void keep_palette(uint32_t t)
         s_was = need(s_was, (size_t)s_was_cap * sizeof *s_was);
     }
     s_was[s_nwas].t = t;
+    s_was[s_nwas].number = s_tex[t - 1]->number;
     memcpy(s_was[s_nwas++].pal, s_tex[t - 1]->pal, sizeof s_was->pal);
 }
 
@@ -166,6 +173,7 @@ void gfx_palettes_ahead(int back)
         texture *x = get(w->t);
         if (x) {
             memcpy(x->pal, w->pal, sizeof x->pal);
+            x->number = w->number;
             x->dirty = 1;
         }
     }
@@ -186,6 +194,21 @@ void gfx_texture_palette(uint32_t t, int first, int n, const uint32_t *argb)
     }
 }
 
+void gfx_texture_palette_is(uint32_t t, int number)
+{
+    texture *x = get(t);
+    if (x && x->number != number) {
+        keep_palette(t);
+        x->number = number;
+    }
+}
+
+static void doom_variant(variant *v)
+{
+    if (!v->shares)
+        doom(v->rdr, v->used);
+}
+
 void gfx_texture_free(uint32_t t)
 {
     texture *x = get(t);
@@ -194,7 +217,8 @@ void gfx_texture_free(uint32_t t)
         return;
     ahead_bar();
     for (i = 0; i < x->nvar; i++)
-        doom(x->var[i].rdr, x->var[i].used);
+        doom_variant(&x->var[i]);
+    doom(x->whole.rdr, x->whole.used);
     free(x->index);
     free(x->argb);
     x->index = NULL;
@@ -268,6 +292,146 @@ static uint32_t upload(const texture *x, int key, int white, int premul)
     }
 }
 
+/* ---- a field's backdrop, drawn anew (backdrop.h) ----
+ * A new page takes the place of the game's: every tile lies where it lay, twice as large. It was drawn from the colours the
+ * field came with. Where a script has changed a palette since then (a lamp that pulses, an alarm), the drawing follows it. */
+static const backdrop_page *new_page(texture *x, int *share)
+{
+    if (backdrops() <= 0 || x->w != BACKDROP_PAGE || x->h != BACKDROP_PAGE || x->kind > 2)
+        return NULL;
+    if (!x->name)
+        x->name = x->kind == 1 ? backdrop_name(x->index) : backdrop_name_direct(x->argb);
+    return backdrop_look(x->name, share);
+}
+
+enum { SAME = 9 };                               /* the screen's format has rounded a colour by up to so much */
+
+static int has_changed(const uint8_t *was, uint32_t now)
+{
+    return abs(was[0] - (int)(now >> 16 & 255)) > SAME || abs(was[1] - (int)(now >> 8 & 255)) > SAME ||
+           abs(was[2] - (int)(now & 255)) > SAME;
+}
+
+/* a colour of the drawing where the game's went from was to now: less light dims it, more is added */
+static int followed(int drawn, int was, int now)
+{
+    const int v = now <= was ? drawn * (now + 2) / (was + 2) : drawn + now - was;
+    return v > 255 ? 255 : v;
+}
+
+/* whether the palette has other colours than the field came with, at a point that is drawn with it */
+static int is_other(const texture *x, const backdrop_page *p)
+{
+    int i;
+    if (x->kind != 1)
+        return 0;
+    if (p->mixed || x->number < 0)
+        return 1;
+    for (i = 0; i < BACKDROP_PAGE * BACKDROP_PAGE; i++)
+        if (p->was[i * 4 + 3] == x->number + 1 && has_changed(p->was + i * 4, x->pal[x->index[i]]))
+            return 1;
+    return 0;
+}
+
+/* The common case: the page as it was drawn, with the points that have other colours now. */
+static void page_as_drawn(const texture *x, const backdrop_page *p, int other)
+{
+    enum { N = BACKDROP_PAGE, A = BACKDROP_ART };
+    int i, q, c;
+    memcpy(s_rgba, p->art, (size_t)A * A * 4);
+    for (i = 0; other && i < N * N; i++) {
+        const uint8_t *was = p->was + i * 4;
+        const uint32_t now = x->pal[x->index[i]];
+        if (!was[3] || (!p->mixed && x->number >= 0 && was[3] != x->number + 1) || !has_changed(was, now))
+            continue;
+        for (q = 0; q < 4; q++) {
+            uint8_t *d = s_rgba + ((size_t)(i / N * 2 + q / 2) * A + (size_t)(i % N * 2 + q % 2)) * 4;
+            for (c = 0; c < 3 && d[3]; c++)
+                d[c] = (uint8_t)followed(d[c], was[c], (int)(now >> (16 - 8 * c) & 255));
+        }
+    }
+}
+
+/* ... one that comes in over the old page, or is half seen through */
+static void page_between(const texture *x, const backdrop_page *p, int share, int premul, int other)
+{
+    enum { N = BACKDROP_PAGE, A = BACKDROP_ART };
+    int i, q, c, most = 0;
+    if (x->kind == 2)                            /* a page of light may be half seen through: so is the new one */
+        for (i = 0; i < N * N; i++)
+            most = (int)(x->argb[i] >> 24) > most ? (int)(x->argb[i] >> 24) : most;
+    for (i = 0; i < N * N; i++) {
+        const uint8_t *was = p->was + i * 4;
+        const uint32_t now = x->kind == 1 ? x->pal[x->index[i]] : x->argb[i];
+        const int old[3] = { (int)(now >> 16 & 255), (int)(now >> 8 & 255), (int)(now & 255) };
+        const int turned = other && was[3] && has_changed(was, now), full = x->kind == 1 ? 255 : most;
+        for (q = 0; q < 4; q++) {
+            const size_t at = ((size_t)(i / N * 2 + q / 2) * A + (size_t)(i % N * 2 + q % 2)) * 4;
+            const uint8_t *from = p->art + at, *shape = share * 2 >= BACKDROP_ALL ? from : was;
+            uint8_t *d = s_rgba + at;
+            d[3] = (uint8_t)(shape[3] ? full : 0);
+            for (c = 0; c < 3; c++) {
+                int v = from[3] ? turned ? followed(from[c], was[c], old[c]) : from[c] : old[c];
+                if (share < BACKDROP_ALL && was[3])
+                    v = old[c] + (v - old[c]) * share / BACKDROP_ALL;
+                d[c] = (uint8_t)(!d[3] ? 0 : premul ? v * full / 255 : v);
+            }
+        }
+    }
+}
+
+static uint32_t upload_page(const texture *x, const backdrop_page *p, int share, int premul, int other)
+{
+    enum { A = BACKDROP_ART };
+    uint32_t id;
+    if ((size_t)A * A * 4 > s_rgba_cap) {
+        s_rgba_cap = (size_t)A * A * 4;
+        s_rgba = need(s_rgba, s_rgba_cap);
+    }
+    if (x->kind == 1 && share >= BACKDROP_ALL)
+        page_as_drawn(x, p, other);
+    else
+        page_between(x, p, share, premul, other);
+    id = rdr_texture(0, s_rgba, A, A);
+    check_texture(id, s_rgba, A, A);
+    return id;
+}
+
+/* The palettes of a page are many, and most stay as they were: those share one texture. */
+static void draw_page(texture *x, variant *v, const backdrop_page *p, int share, int premul)
+{
+    const uint64_t h = (uint64_t)share * 2 + !!premul + 1;
+    int i, n = 0;
+    if (is_other(x, p)) {
+        const uint64_t own = v->hash;            /* a palette may change in every step: what it was before goes at once */
+        for (i = 0; i < x->nvar; i++)
+            if (!x->var[i].shares && x->var[i].hash != own && x->var[i].used + 2 < gfx_step_no)
+                doom_variant(&x->var[i]);
+            else
+                x->var[n++] = x->var[i];
+        x->nvar = n;
+        for (i = 0; i < n && x->var[i].hash != own; i++)
+            ;
+        x->var[i].rdr = upload_page(x, p, share, premul, 1);
+        return;
+    }
+    if (x->whole.hash != h) {
+        const uint64_t own = v->hash;
+        doom(x->whole.rdr, x->whole.used);
+        for (i = 0; i < x->nvar; i++)            /* they showed the one that goes */
+            if (!x->var[i].shares)
+                x->var[n++] = x->var[i];
+        x->nvar = n;
+        for (i = 0; i < n && x->var[i].hash != own; i++)
+            ;
+        v = &x->var[i];
+        x->whole.hash = h;
+        x->whole.rdr = upload_page(x, p, share, premul, 0);
+    }
+    v->shares = 1;
+    v->rdr = x->whole.rdr;
+}
+
 /* Where the picture with this hash is, or is to be made (then its rdr is 0). */
 static variant *find(texture *x, uint64_t h)
 {
@@ -284,11 +448,12 @@ static variant *find(texture *x, uint64_t h)
         i = x->nvar++;
     else {
         i = old;
-        doom(x->var[i].rdr, x->var[i].used);
+        doom_variant(&x->var[i]);
     }
     x->var[i].hash = h;
     x->var[i].used = gfx_step_no;
     x->var[i].rdr = 0;
+    x->var[i].shares = 0;
     return &x->var[i];
 }
 
@@ -337,8 +502,10 @@ uint32_t gfx_texture_letters(uint32_t t, int times)
 uint32_t gfx_texture_use(uint32_t t, int key, int white, int premul, int *own_alpha)
 {
     texture *x = get(t);
+    const backdrop_page *page;
     variant *v;
     uint64_t h;
+    int share = 0;
     *own_alpha = 0;
     if (!x)
         return 0;
@@ -360,9 +527,17 @@ uint32_t gfx_texture_use(uint32_t t, int key, int white, int premul, int *own_al
         h = white ? 0 : x->hash;
     }
     h = h * 8 + (uint64_t)(!!key + 2 * !!white + 4 * !!premul);
+    page = white ? NULL : new_page(x, &share);
+    if (page)
+        h = (h ^ (uint64_t)(x->number + 2) << 8 ^ (uint64_t)share) * 0x9e3779b97f4a7c15ull;
     v = find(x, h);
-    if (!v->rdr)
+    if (!v->rdr && page) {
+        draw_page(x, v, page, share, premul);
+        v = find(x, h);                          /* it may lie elsewhere now */
+    } else if (!v->rdr)
         v->rdr = upload(x, key, white, premul);
+    if (v->shares)
+        x->whole.used = gfx_step_no;
     return v->rdr;
 }
 
@@ -403,7 +578,7 @@ void gfx_textures_quick(quick_io *q)
         texture *x = s_tex[t];
         size_t size;
         if (!q->saving)
-            memset(x, 0, sizeof *x);
+            memset(x, 0, sizeof *x), x->number = -1;
         x->kind = quick_int(q, x->kind);
         x->next_free = (uint32_t)quick_int(q, (int)x->next_free);
         if (!x->kind)

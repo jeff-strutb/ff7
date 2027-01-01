@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../gfx/backdrop.h"
 #include "../gfx/dev.h"
 #include "art.h"
 #include "bindings.h"
@@ -58,8 +59,8 @@ static void want_files(void)
 
 enum { NOTHING = -1 };
 enum { PAGE_MENU, PAGE_CONTROLS, PAGE_CARD };
-enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_CINEMATICS, IT_CONTROLS,
-       IT_FILES, IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
+enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_CINEMATICS, IT_BACKDROPS,
+       IT_CONTROLS, IT_FILES, IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
 enum { CARD_SAVE_OVER, CARD_LOAD, CARD_SAVED, CARD_NOT_SAVED, CARD_FOREIGN, CARD_NOT_LOADED };
 enum { GO_UP = 1, GO_RIGHT = 2, GO_DOWN = 4, GO_LEFT = 8 };
 
@@ -156,19 +157,21 @@ static void page(float w, float h)
 
 static void lay_menu(void)
 {
-    static const struct { const char *name; int column, item[7]; } list[3] = {
-        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING, NOTHING, NOTHING, NOTHING } },
-        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING, NOTHING, NOTHING, NOTHING } },
-        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CINEMATICS, IT_CONTROLS, IT_FILES } }
+    enum { LINES = 8 };
+    static const struct { const char *name; int column, item[LINES]; } list[3] = {
+        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING } },
+        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING } },
+        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CINEMATICS, IT_BACKDROPS, IT_CONTROLS, IT_FILES } }
     };
-    int there[3][7], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
+    int there[3][LINES], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
     int tall = art_h > art_w * 1.1f, columns = tall ? 1 : 2, lines, fixed;
     float line = art_finger > LINE ? art_finger : LINE, wide, high = 0, y = 0, x;
 
     for (i = 0; i < 3; i++)
-        for (k = 0; k < 7; k++) {
+        for (k = 0; k < LINES && list[i].item[k] != NOTHING; k++) {
             int item = list[i].item[k];
-            if (item == NOTHING || (item == IT_CINEMATICS && cinematics() < 0) || (item == IT_FILES && !files_to_add())
+            if ((item == IT_CINEMATICS && cinematics() < 0) || (item == IT_BACKDROPS && backdrops() < 0)
+                || (item == IT_FILES && !files_to_add())
                 || (title && (item == IT_SAVE || item == IT_TITLE)) || (item == IT_LOAD && !m.quick)
                 || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && language_choices() < 2))
                 continue;
@@ -291,7 +294,7 @@ static const char *name_of(int item)
 {
     static const char *const name[IT_BIND] = {
         "Resume", "Quick save", "Quick load", "Quit to title", "Quit game", "Full screen", "Music volume", "Sound volume",
-        "Language", "Cinematics", "Controls", "Add files", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
+        "Language", "Cinematics", "Backdrops", "Controls", "Add files", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
     };
     return item >= IT_BIND ? bind_name(item - IT_BIND) : name[item];
 }
@@ -312,6 +315,8 @@ static const char *value_of(int item)
         return host_is_fullscreen() ? "On" : "Off";
     case IT_CINEMATICS:
         return cinematics() > 0 ? "Restored" : "Original";
+    case IT_BACKDROPS:
+        return backdrops() > 0 ? "Restored" : "Original";
     case IT_LANGUAGE:
         return language_wanted() ? "にほんご" : language_choice() == LANGUAGE_ENGLISH ? "English" : "Restored";
     case IT_CONTROLS:
@@ -515,6 +520,9 @@ static void choose(int item)
 #ifdef FF7_FILM_COMPUTE
     case IT_CINEMATICS:
         film_restore(cinematics() <= 0);
+        break;
+    case IT_BACKDROPS:
+        backdrop_choose(backdrops() <= 0);
         break;
 #endif
     case IT_LANGUAGE:

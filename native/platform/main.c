@@ -18,6 +18,7 @@
 #endif
 #ifdef FF7_FILM_COMPUTE
 #include "movie/sharp.h"
+#include "gfx/backdrop.h"
 void film_calibrate(void);
 #endif
 
@@ -57,9 +58,11 @@ static int game(void *arg)
     language_start();
 #ifdef FF7_FILM_COMPUTE
     film_calibrate();
+    backdrop_open();
 #endif
     code = ff7_main();
 #ifdef FF7_FILM_COMPUTE
+    backdrop_close();
     sharp_shutdown();
 #endif
     rdr_close();

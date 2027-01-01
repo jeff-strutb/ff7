@@ -9,7 +9,7 @@ static const char *const said[][2] = {
     { "Paused", "ポーズ" }, { "Game", "ゲーム" }, { "Leave", "やめる" }, { "Settings", "せってい" },
     { "Resume", "ゲームにもどる" }, { "Quick save", "クイックセーブ" }, { "Quick load", "クイックロード" },
     { "Quit to title", "タイトルへもどる" }, { "Quit game", "ゲームをおわる" }, { "Language", "ことば" },
-    { "Cinematics", "ムービー" }, { "Original", "オリジナル" }, { "Restored", "しゅうふく" },
+    { "Cinematics", "ムービー" }, { "Backdrops", "はいけい" }, { "Original", "オリジナル" }, { "Restored", "しゅうふく" },
     { "Full screen", "フルスクリーン" }, { "Music volume", "おんがく" }, { "Sound volume", "こうかおん" },
     { "Controls", "そうさのせってい" }, { "On", "オン" }, { "Off", "オフ" }, { "Sure?", "いいですか?" },
     { "Walk with", "いどう" }, { "LEFT STICK", "ひだりスティック" }, { "RIGHT STICK", "みぎスティック" },

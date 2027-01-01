@@ -71,6 +71,8 @@ uint32_t gfx_texture_indexed(int w, int h, const uint8_t *index);      /* a pale
 uint32_t gfx_texture_argb(int w, int h, const uint32_t *argb);         /* has its own alpha */
 uint32_t gfx_texture_screen(void);                                     /* for gfx_snapshot */
 void     gfx_texture_palette(uint32_t t, int first, int n, const uint32_t *argb);
+/* which palette of its picture the colours are, from 0; unknown until it is said */
+void     gfx_texture_palette_is(uint32_t t, int number);
 void     gfx_texture_free(uint32_t t);
 /* the last finished picture, the whole window of it, becomes texture t; it stays on the screen */
 void     gfx_snapshot(uint32_t t);

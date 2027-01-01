@@ -238,6 +238,7 @@ TextureOrDeviceCaps *LoadDirect3dTexture(refarg<TextureOrDeviceCaps> arg0_in, re
             t->palette = p;
             n = make_indexed(d);
             send_palette(n, p, 0, p->each < 256 ? p->each : 256, 0);
+            gfx_texture_palette_is(n, 0);
         }
     } else
         n = make_argb(d);
@@ -307,5 +308,7 @@ int UploadPalette(int arg0, int arg1, int arg2, int arg3, refarg<TextureOrDevice
     if (!arg3 || !t || !t->f0C)
         return 0;
     send_palette((uint32_t)t->handle, as<Palette>(arg3), arg0, arg1, arg2);
+    if (!arg2 && arg1 == as<Palette>(arg3)->each && arg1 > 0)
+        gfx_texture_palette_is((uint32_t)t->handle, arg0 / arg1);
     return 1;
 }

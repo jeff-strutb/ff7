@@ -290,8 +290,8 @@ The renderers then show the picture in squares half as large as the disc's point
 step, on the window's own pixels, so nothing softens a square's edge. Where a square is under four pixels wide its edge shares a
 pixel with the next one, and in windows too small for squares there are none.
 
-A backdrop is drawn in the disc's own points, each a square, and many films end on the very place the field after them shows. So in its
-last second a film in a field settles into squares as large as the backdrop's, and its grain goes (`settle` in `movie_seam.cpp`).
+Many films end on the very place the field after them shows, and a backdrop has squares, too: as large as the disc's points, or half
+as large where it is drawn anew (Backdrops, below). So in its last second a film in a field settles into squares as large as the backdrop's, and its grain goes (`settle` in `movie_seam.cpp`).
 Original does not.
 
 They run on the graphics card on every system:
@@ -371,6 +371,45 @@ Measured 2027-01-01, the full network. Each picture of the discs' films is shown
 On the Mac all 104 films open with it through Metal and through Vulkan. Vulkan on the Mac, Linux and Windows make the same numbers
 to within 0.000004, and Metal in half precision the same picture within 0.6 levels of 255. Against the published model in PyTorch
 the light is 0.16 levels off on the average. Android and iOS have been built but not run with it.
+
+## Backdrops
+
+The fields' 2D backgrounds are drawn anew by the films' full network, in the player's machine and as each field is read: nothing is
+prepared beforehand, and no field has a rule of its own. **Pause > Settings > Backdrops** has Restored, the default, and
+Original. It is kept as `Backdrops` in `ff7.cfg` and has nothing to do with Cinematics.
+
+| File | |
+|---|---|
+| `platform/gfx/backdrop_draw.c` | Draws one field's backdrop: from the field's file to new pages, each tile where it lay and twice as large. |
+| `platform/gfx/backdrop.c` | When that is done (a thread, mostly before the field is entered) and what is kept of it. |
+| `platform/gfx/dev.c` | Takes a new page in place of the game's (`new_page`). |
+| `platform/gfx/tests/backdrop.sh` | Draws every field's and holds it against the original. |
+
+What a backdrop needs that a film does not:
+
+- **Whole pictures.** A tile is 16 or 32 points wide, and the network draws an edge wrong where it does not see what lies beyond.
+  So the tiles are put together as the field shows them, drawn, and cut up again.
+- **What moves.** Fans, lamps and doors are tiles that scripts switch on and off. Each of their pictures is drawn with what stands
+  around it, and only where it differs from the others, so what stands still is the same in all of them.
+- **Light.** Tiles that are added to the picture or taken away from it are drawn by themselves, each picture of light apart from
+  the others it lies on. Lights keep the original's edge, and where one begins no colour is mixed over the line (`keep_side`): what
+  is dark there may be dark only because the light comes on top.
+- **Palettes.** Scripts change a palette's colours for a pulse or an alarm. A point whose colour has changed since the field was read
+  has its new drawing changed in the same way (`followed`).
+- **Outlines** of the tiles that stand before others are smoothed in half points. A square that an outline leaves must not show what
+  is not there: artists filled hidden places with any colour, pure green too, and scripts switch what is behind on and off. `mend`
+  and `fill_holes` see to that, and the test counts what gets past them (`odd`).
+
+Colours are held to the original's, and the disc's texture is put back on rough things, as in the films. There is no grain.
+
+A Mac with an M4 Pro takes 0.2 to 0.3 s for a field, and the game must not stand still for it. So once a field is there, those one can go
+to from it are drawn ahead, six at most, two on a phone: what its doors lead to and where its scripts jump (`backdrop_ways`). That
+rests twice as long as it works, and waits while a film, a battle or a menu is shown. Where a field is entered that is not ready all
+the same, its first picture waits a tenth of a second, and the backdrop then fades in over 40 ticks; only the first field after the
+start may wait a second. The fields seen last are kept (96 pages, 24 on a phone). While a film plays the thread leaves it half of
+the time.
+Where one run of the network takes longer than 0.4 s and the player has made no choice, they stay Original until the next start.
+`FF7_PLAIN_BACKDROPS=1` leaves them as they were, and a run that plays itself (`FF7_CHECK`) always waits and draws nothing ahead.
 
 ## Film experiments
 

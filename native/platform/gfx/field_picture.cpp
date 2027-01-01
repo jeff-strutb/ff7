@@ -15,6 +15,7 @@
 #include "kept.h"
 #include "field_picture.h"
 #include "ahead.h"
+#include "backdrop.h"
 
 extern int fieldBeat;
 extern int fieldViewRest[8];                  /* patch/src/field/ad_bk.cpp: the pixels between two points */
@@ -174,6 +175,19 @@ static void measure_all_painted(const FieldSection *in)
 
 static void begin_field(void);
 
+/* the backdrop of the field that is there, or is being read, is drawn anew (backdrop.h) */
+static void want_backdrop(void)
+{
+    static u16 number = 0xffff;
+    static char name[36];
+    if (number != fieldNumber) {
+        if (!GetFieldName(fieldNumber, (PathBuffer *)name))
+            return;
+        number = fieldNumber;
+    }
+    backdrop_field(name);
+}
+
 /* the background of a field has just been read, its pages and palettes are at hand */
 void MeasureFieldPicture(void)
 {
@@ -182,6 +196,7 @@ void MeasureFieldPicture(void)
     int first = 0, last = 0, found = 0, sky;
 
     begin_field();
+    want_backdrop();
     s_age = 0;
     s_on_black = 1;
     s_sheet[0].is = s_sheet[1].is = 0;
@@ -715,6 +730,9 @@ void BeginFieldPicture(void)
     gfx_view_t at;
 
     field_picture_on = 1;
+    want_backdrop();
+    if (!covered)
+        backdrop_wait();
     run_change(film);
     if (covered) {
         const float zoom = film_fit(&at), most = gfx_field_zoom(640);

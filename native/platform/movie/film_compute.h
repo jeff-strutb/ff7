@@ -6,6 +6,7 @@
 #include "film_gpu.h"
 #include "../host/host.h"
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,11 +79,20 @@ static int film_allocate(film_model *m);
 static void film_release(film_model *m);
 static const float *film_dispatch(film_model *m);
 
-/* The game's thread alone makes and drops tables: a film's own decoder has its weights uploaded. */
+/* The game's thread and the backdrops' (gfx/backdrop.c) make and drop tables: a film's own decoder has its weights
+ * uploaded. */
 static film_table *film_builtin_table[2];
+static atomic_flag film_tables_busy = ATOMIC_FLAG_INIT;
+static void film_tables_take(void)
+{
+    while (atomic_flag_test_and_set_explicit(&film_tables_busy,memory_order_acquire))
+        host_sleep_ms(1);
+}
+static void film_tables_give(void) { atomic_flag_clear_explicit(&film_tables_busy,memory_order_release); }
 
 static void film_table_drop(film_table *t)
 {
+    film_tables_take();
     if (t && !--t->users) {
         for (int i=0; i<2; i++)
             if (film_builtin_table[i] == t)
@@ -90,6 +100,7 @@ static void film_table_drop(film_table *t)
         free(t->data);
         free(t);
     }
+    film_tables_give();
 }
 
 /* For each layer its kernels [3][3][in][out] to G w G' in fours: [36][out][in][4 of in][4 of out], its biases, and its
@@ -275,6 +286,7 @@ void *film_gpu_new(const char *path, int w, int h, int quality, float **input)
     film_model *m = calloc(1,sizeof *m);
     if (m) {
         film_table **shared = path ? NULL : &film_builtin_table[net.full];
+        film_tables_take();
         if (shared && *shared) {
             m->table = *shared;
             m->table->users++;
@@ -283,6 +295,7 @@ void *film_gpu_new(const char *path, int w, int h, int quality, float **input)
             if (shared)
                 *shared = m->table;
         }
+        film_tables_give();
     }
     free(owned);
     if (!m || !m->table) {

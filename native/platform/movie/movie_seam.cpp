@@ -31,6 +31,7 @@
 #include "rdr.h"
 #include "../gfx/dev.h"
 #include "../gfx/field_picture.h"
+#include "../gfx/backdrop.h"
 #include "grain.h"
 #include "../os/quick_io.h"
 
@@ -249,6 +250,7 @@ void CloseMovie(void)
 #ifdef FF7_FILM_COMPUTE
         if (film)
             learn_from(film);
+        backdrop_film(0);
 #endif
         mov_close(film);
         film = 0;
@@ -338,6 +340,9 @@ int StartMovie(void)
     ahead_must_show();
     if (!isMovieRunning && movieOpened) {
         if (film) {
+#ifdef FF7_FILM_COMPUTE
+            backdrop_film(sharp_quality() > 0);
+#endif
             if (begun)
                 mov_pause(film, 0);
             else
@@ -474,9 +479,9 @@ static uint32_t new_texture(uint32_t id, const uint8_t *rgba, int w, int h)
     return id;
 }
 
-/* A field's backdrop is drawn as the disc has it, each of its points a square, and it often is the very place the film
- * before it ends on. So a film in a field settles into such squares over its last second, the size of the backdrop's and
- * in the same places, and the cut to the field shows no change of kind. 0: as it was drawn, 1: squares only. */
+/* A field's backdrop is shown in squares, each a point of the disc's or, drawn anew, half as large, and it often is the
+ * very place the film before it ends on. So a film in a field settles into such squares over its last second, the size of
+ * the backdrop's and in the same places, and the cut to the field shows no change of kind. 0: as it was drawn, 1: squares only. */
 enum { SETTLES = 15 };                           /* pictures */
 static float settled;
 
@@ -486,7 +491,7 @@ static const uint8_t *settle(const uint8_t *rgba, int w, int h)
     static size_t room;
     int fw, fh;
     mov_size(film, &fw, &fh);
-    const int side = w / fw, left = row.frames - mov_frame(film);
+    const int side = w / fw / (backdrops() > 0 ? 2 : 1), left = row.frames - mov_frame(film);
     const size_t size = (size_t)w * (size_t)h * 4;
     settled = 0;
     if (!field_picture_on || !mov_from_disc(film) || fw > 320 || side < 2 || left >= SETTLES)
