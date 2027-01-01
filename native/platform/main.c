@@ -11,6 +11,11 @@
 #include "language.h"
 #include "os.h"
 #include "rdr.h"
+#ifdef FF7_BARE
+#include <stdlib.h>
+#include "host_common.h"
+#include "../setup/setup.h"
+#endif
 #ifdef FF7_FILM_COMPUTE
 #include "movie/sharp.h"
 void film_calibrate(void);
@@ -115,7 +120,7 @@ static int data_there(void)
     }
 #ifdef FF7_BARE
     if (!missing && !ff7_data_read(path)) {
-        host_message_box("The game's data is damaged: data/program.bin is not whole.\n\nBuild the game again.", HOST_APP_NAME);
+        host_message_box("The game's data is damaged: data/program.bin is not whole.\n\nQuit the game, delete its data folder, and start it again: it asks for your discs and makes the data anew.", HOST_APP_NAME);
         return 0;
     }
 #endif
@@ -148,6 +153,14 @@ int main(int argc, char **argv)
 #endif
 {
     int code = 1;
+#ifdef FF7_BARE
+    /* a release: it makes its data of the player's own discs, the first time (native/setup) */
+    if (!getenv("FF7_DATA")) {
+        if (!setup_start(argc, argv, &code))
+            return code;
+        hostc_places(setup_data(), setup_saves());
+    }
+#endif
     host_init(argc, argv);
     ff7_mem_init();
     if (!data_there()) {

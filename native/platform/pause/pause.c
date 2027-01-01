@@ -22,6 +22,9 @@
 #ifdef FF7_FILM_COMPUTE
 #include "../movie/sharp.h"
 #endif
+#ifdef FF7_BARE
+#include "../../setup/setup.h"
+#endif
 
 /* 1: films are drawn anew, 0: they show as on the disc; -1: there is nothing to choose */
 static int cinematics(void)
@@ -33,10 +36,30 @@ static int cinematics(void)
 #endif
 }
 
+/* a release that has not all it could make of the player's discs: the next start asks for the rest (native/setup) */
+static int s_wants_files;
+static int files_to_add(void)
+{
+#ifdef FF7_BARE
+    return !setup_has_all();
+#else
+    return 0;
+#endif
+}
+
+static void want_files(void)
+{
+#ifdef FF7_BARE
+    if (s_wants_files)
+        setup_want_no_files();
+    s_wants_files = !s_wants_files && setup_want_files();
+#endif
+}
+
 enum { NOTHING = -1 };
 enum { PAGE_MENU, PAGE_CONTROLS, PAGE_CARD };
 enum { IT_RESUME, IT_SAVE, IT_LOAD, IT_TITLE, IT_QUIT, IT_FULL, IT_MUSIC, IT_SOUND, IT_LANGUAGE, IT_CINEMATICS, IT_CONTROLS,
-       IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
+       IT_FILES, IT_STICK, IT_DEFAULTS, IT_BACK, IT_YES, IT_NO, IT_DONE, IT_BIND };        /* IT_BIND + a BIND_ */
 enum { CARD_SAVE_OVER, CARD_LOAD, CARD_SAVED, CARD_NOT_SAVED, CARD_FOREIGN, CARD_NOT_LOADED };
 enum { GO_UP = 1, GO_RIGHT = 2, GO_DOWN = 4, GO_LEFT = 8 };
 
@@ -133,19 +156,19 @@ static void page(float w, float h)
 
 static void lay_menu(void)
 {
-    static const struct { const char *name; int column, item[6]; } list[3] = {
-        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING, NOTHING, NOTHING } },
-        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING, NOTHING, NOTHING } },
-        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CINEMATICS, IT_CONTROLS } }
+    static const struct { const char *name; int column, item[7]; } list[3] = {
+        { "Game", 0, { IT_RESUME, IT_SAVE, IT_LOAD, NOTHING, NOTHING, NOTHING, NOTHING } },
+        { "Leave", 0, { IT_TITLE, IT_QUIT, NOTHING, NOTHING, NOTHING, NOTHING, NOTHING } },
+        { "Settings", 1, { IT_FULL, IT_LANGUAGE, IT_MUSIC, IT_SOUND, IT_CINEMATICS, IT_CONTROLS, IT_FILES } }
     };
-    int there[3][6], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
+    int there[3][7], count[3] = { 0, 0, 0 }, title = pause_on_title(), i, k;
     int tall = art_h > art_w * 1.1f, columns = tall ? 1 : 2, lines, fixed;
     float line = art_finger > LINE ? art_finger : LINE, wide, high = 0, y = 0, x;
 
     for (i = 0; i < 3; i++)
-        for (k = 0; k < 6; k++) {
+        for (k = 0; k < 7; k++) {
             int item = list[i].item[k];
-            if (item == NOTHING || (item == IT_CINEMATICS && cinematics() < 0)
+            if (item == NOTHING || (item == IT_CINEMATICS && cinematics() < 0) || (item == IT_FILES && !files_to_add())
                 || (title && (item == IT_SAVE || item == IT_TITLE)) || (item == IT_LOAD && !m.quick)
                 || (item == IT_QUIT && !host_can_quit()) || (item == IT_FULL && touch()) || (item == IT_CONTROLS && !controls_there()) || (item == IT_LANGUAGE && language_choices() < 2))
                 continue;
@@ -268,7 +291,7 @@ static const char *name_of(int item)
 {
     static const char *const name[IT_BIND] = {
         "Resume", "Quick save", "Quick load", "Quit to title", "Quit game", "Full screen", "Music volume", "Sound volume",
-        "Language", "Cinematics", "Controls", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
+        "Language", "Cinematics", "Controls", "Add files", "Walk with", "Defaults", "Back", "Yes", "No", "OK"
     };
     return item >= IT_BIND ? bind_name(item - IT_BIND) : name[item];
 }
@@ -293,6 +316,8 @@ static const char *value_of(int item)
         return language_wanted() ? "にほんご" : language_choice() == LANGUAGE_ENGLISH ? "English" : "Restored";
     case IT_CONTROLS:
         return "...";
+    case IT_FILES:
+        return s_wants_files ? "Next start" : "...";
     case IT_STICK:
         return bind_stick() ? "RIGHT STICK" : "LEFT STICK";
     default:
@@ -498,6 +523,9 @@ static void choose(int item)
     case IT_CONTROLS:
         m.page = PAGE_CONTROLS;
         m.chosen = IT_BACK;
+        break;
+    case IT_FILES:
+        want_files();
         break;
     case IT_STICK:
         bind_set_stick(!bind_stick());

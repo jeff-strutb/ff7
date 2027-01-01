@@ -27,6 +27,7 @@ void host_init(int argc, char **argv)
         host_mkdir("build");
         host_mkdir("build/native");
         snprintf(s_save, sizeof s_save, "build/native/null-save");
+        hostc_make_saves(s_save, sizeof s_save, "");
     }
     host_mkdir(s_save);
 }

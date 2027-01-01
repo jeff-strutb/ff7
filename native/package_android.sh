@@ -6,7 +6,8 @@
 #   native/package_android.sh --bare [--no-build]
 #
 #   --data, --made, --no-build   as for package_app.sh
-#   --bare         without any of the game's data and not signed, for the builder (builder/)
+#   --bare         a release's, without any of the game's data: it makes that on the device, of the player's own discs
+#                  (native/setup), with the screens in release/android/java
 #   env: VERSION=1.0  VERSION_CODE=1    the version the app says it is
 #        ANDROID_HOME      the SDK: build-tools and a platform, 35 or later
 #        ANDROID_NDK_HOME  the NDK, as for build.sh
@@ -18,7 +19,7 @@
 #   build/native/android-vulkan/FinalFantasyVII.apk      (-x86_64 and -bare after the folder's name, for those)
 #
 # The data is stored in it as it is, under assets/data, and the game reads it from there
-# (platform/host/android/apk.c): nothing is unpacked on the phone. The app has no Java of its own.
+# (platform/host/android/apk.c): nothing is unpacked on the phone. It has no Java of its own but for a release's setup.
 # Saves and settings are in the app's own files.
 # Onto the device that is connected: adb install -r build/native/android-vulkan/FinalFantasyVII.apk
 set -e
@@ -109,6 +110,25 @@ cat > "$D/res/xml/extraction.xml" <<'EOF'
     <device-transfer><exclude domain="file" path="quick.sav"/></device-transfer>
 </data-extraction-rules>
 EOF
+NATIVE='android:name="android.app.NativeActivity" android:exported="true"'
+ICON='
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>'
+CODE=false SETUP=
+if [ $BARE = 1 ]; then
+    # the icon starts LaunchActivity, which goes on to the game or to the setup. The setup has a process of its own, so that
+    # the game then starts in a fresh one
+    CODE=true
+    SETUP="
+        <activity android:name=\"com.strutb.ff7.LaunchActivity\" android:exported=\"true\">$ICON
+        </activity>
+        <activity android:name=\"com.strutb.ff7.SetupActivity\" android:exported=\"false\" android:process=\":setup\"
+            android:theme=\"@android:style/Theme.Material.NoActionBar\" android:screenOrientation=\"fullUser\"
+            android:configChanges=\"orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|layoutDirection|locale\"/>"
+    NATIVE='android:name="com.strutb.ff7.GameActivity" android:exported="false"' ICON=
+fi
 cat > "$D/AndroidManifest.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.strutb.finalfantasyvii"
@@ -118,18 +138,14 @@ cat > "$D/AndroidManifest.xml" <<EOF
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <application android:label="Final Fantasy VII" android:hasCode="false" android:appCategory="game" android:isGame="true"
+    <application android:label="Final Fantasy VII" android:hasCode="$CODE" android:appCategory="game" android:isGame="true"
         android:extractNativeLibs="false" android:allowBackup="true" android:fullBackupContent="@xml/backup"
         android:dataExtractionRules="@xml/extraction" android:enableOnBackInvokedCallback="false"
-        android:theme="@style/Game" android:icon="@mipmap/icon">
-        <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask"
+        android:theme="@style/Game" android:icon="@mipmap/icon">$SETUP
+        <activity $NATIVE android:launchMode="singleTask"
             android:screenOrientation="userLandscape" android:resizeableActivity="true" android:windowSoftInputMode="adjustNothing"
             android:configChanges="mcc|mnc|orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|touchscreen|fontScale|layoutDirection|locale|colorMode">
-            <meta-data android:name="android.app.lib_name" android:value="ff7"/>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="ff7"/>$ICON
         </activity>
     </application>
 </manifest>
@@ -138,16 +154,17 @@ EOF
 "$TOOLS/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest "$D/AndroidManifest.xml" "$OUT/res.zip"
 data_put "$D/assets/data"
 PARTS=lib
+if [ $BARE = 1 ]; then
+    rm -rf "$OUT/classes"
+    mkdir "$OUT/classes"
+    javac --release 11 -Xlint:all,-options -Werror -cp "$JAR" -d "$OUT/classes" release/android/java/com/strutb/ff7/*.java
+    "$TOOLS/d8" --release --min-api 26 --lib "$JAR" --output "$D" "$OUT"/classes/com/strutb/ff7/*.class
+    PARTS="classes.dex lib"
+fi
 [ ! -d "$D/assets" ] || PARTS="lib assets"
 # shellcheck disable=SC2086
 (cd "$D" && zip -q -X -D -0 -r ../unsigned.apk $PARTS)         # (as they are: both are read in the file)
 rm -rf "$D/assets"
-if [ $BARE = 1 ]; then
-    "$TOOLS/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$APK"
-    rm -f "$OUT/unsigned.apk" "$OUT/res.zip"
-    echo "packaged: $APK, without data"
-    exit 0
-fi
 KEY=${ANDROID_KEYSTORE:-$OUT/debug.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-debug}
 KEYPASS=${ANDROID_KEY_PASS:-android}

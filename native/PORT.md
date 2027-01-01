@@ -12,7 +12,7 @@ layer answers what the game asks of a machine.
 2. **`src/` and `include/` at the repository's root are never edited for the port.** The core in
    `native/src` and `native/include/game` is made from them by `native/tools/nativize`. A change the
    port needs in one function goes in `native/patch`, never by hand in the made files.
-3. **The player's own copy, at build time.** Nothing derived from the game is committed.
+3. **The player's own copy, at build time,** or at a release's first start (`setup/`). Nothing derived from the game is committed.
    `native/gen` and `build/native` hold what the build takes from `orig/ff7.exe`, the PC game's data
    and the PlayStation discs.
 4. **No Win32 in the core's way.** `lib/graphics/dx_*`, `lib/graphics/directx`, `lib/graphics/sw`,
@@ -48,6 +48,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
 | `platform/text/` | the two English scripts and Japanese, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
 | `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematics, below), `dots.c` gives rough things the disc's fine texture back, and the renderers show it in small sharp squares with a film's grain (`render/film_shader.h`) | `include/mov.h` |
+| `setup/` | a release's first start: the data made of the player's own discs, with a window for it on each system | `setup/setup.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
 ## From a button to the picture
@@ -216,11 +217,11 @@ native/build.sh
 On Linux and Windows the program runs from its folder: the game's `data` folder beside it, or `FF7_DATA`, and
 `build/native/data` as `FF7_MADE`. The Linux window is an X11 one; a Wayland desktop shows it through XWayland.
 
-For those who only want to play there is [Final Fantasy VII Builder](../builder/README.md), an app that makes the game from
-the player's own discs without a compiler. For it the game is compiled with none of its data in it (`BARE=1`, and `--bare` for
-the three package scripts): the data of `ff7.exe` is then the file `data/program.bin`, read at the start
-(`platform/os/data.cpp`). The Builder's converter writes in C what `tools/*.py` write here; whoever changes one of those
-changes it too, and `builder/tools/compare.sh` compares the two.
+The downloads for those who only want to play are made by [release/build.sh](../release/README.md). For them the game is
+compiled with none of its data in it (`BARE=1`, and `--bare` for the three package scripts): the data of `ff7.exe` is then the
+file `data/program.bin`, read at the start (`platform/os/data.cpp`). Such a build has `setup/` in it, which makes the data
+folder of the player's own discs at the first start. Its converter writes in C what `tools/*.py` write here; whoever changes one of
+those changes it too, and `setup/tools/compare.sh` compares the two.
 
 ## Checks
 

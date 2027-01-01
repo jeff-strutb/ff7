@@ -70,6 +70,45 @@ mine to the public domain, with a fallback licence for countries where
 copyright cannot be waived outright. That fallback is why CC0 was chosen over
 the Unlicense, which has the same intent but no fallback.
 
+## Final Fantasy VII Remastered
+
+`native/` is the whole game as a native program for Mac, Windows, Linux, Steam
+Deck, iPhone, iPad and Android: the decompiled code, compiled for each of them,
+with nothing emulated, and with the PlayStation's music, sound and films
+([how it works](native/PORT.md)).
+
+- **60 steps a second in every part of the game,** drawn at the display's own
+  rate, and pictures as sharp as the window is large.
+- **Wide screens filled,** and **nothing pops in:** the world map's land shows up
+  to the horizon.
+- **The PlayStation's music, sound effects and films,** played by the game itself
+  from what is on the discs. A trained neural network draws the films with new
+  detail as they play, or they are shown as they were.
+- **Uncensored,** with what the PC release had lost back in place, and
+  [the original's bugs fixed](native/ORIGINAL_BUGS.md).
+- **English and Japanese in one game,** changed in the pause menu at any time.
+- **A pause menu** with a quick save that can be made anywhere, and with every key
+  and button to be changed. **Touch controls** on phones and tablets.
+
+### Playing it
+
+The [Releases page](https://github.com/jeff-strutb/ff7/releases) has the finished
+game for the Mac, Windows, Linux (x86-64 and ARM), Android (ARM and x86-64) and
+the iPhone and iPad. None of the downloads holds data of the game. On its first
+launch it asks for images of your own discs, checks them by their MD5s and makes
+its data from them, once. After that it needs none of them.
+
+| Your disc, as an image | | MD5 |
+|---|---|---|
+| PC (1998), install disc, `.iso` | needed | `a38f7d7db1579126b6de2a6596a92bbc` |
+| PlayStation (USA) Disc 1, `.bin` | needed | `cce4e76d020b47847fe8e2f81ff613db` |
+| PlayStation (USA) Disc 2, `.bin` | needed | `ccf63cd314d3e79878323199eb09d7dd` |
+| PlayStation (USA) Disc 3, `.bin` | needed | `eac916b42d5c24f951c8dec2f13a63de` |
+| PlayStation, International (Japan) Disc 1, `.bin` | adds Japanese | `d87de4eaed7710a10774854e34c2e277` |
+
+Where the saves are, what each system needs and how the downloads are built:
+[release/README.md](release/README.md).
+
 ## The Decompilation Standard
 
 The purpose of a decompilation, as opposed to a recompilation, is
@@ -303,8 +342,7 @@ source and any game data. A changed file is graded again before it counts.
     docs/                    the standard, how to write, the compiler, the pictures
     native/                  the native port for Windows, macOS, Linux, iOS and Android, built from
                              src/ and include/ (native/PORT.md)
-    builder/                 Final Fantasy VII Builder, the app that makes that game from your own discs,
-                             for macOS, Windows and Linux (builder/README.md)
+    release/                 builds, checks and publishes the downloads of that game (release/README.md)
     ports/                   room for platform layers; nothing yet
     reference/, orig/        your discs and installers, and the programs taken from them (not tracked)
     build/                   everything generated (not tracked)

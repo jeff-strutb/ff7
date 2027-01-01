@@ -272,9 +272,17 @@ int hostc_env_on(const char *name)
 }
 
 /* ---- the game's data ------------------------------------------------------------------- */
-static char s_data[1024];
+static char s_data[1024], s_saves[1024];
+static int s_placed;
 
 const char *host_game_dir(void) { return s_data; }
+
+void hostc_places(const char *data, const char *saves)
+{
+    snprintf(s_data, sizeof s_data, "%s", data);
+    snprintf(s_saves, sizeof s_saves, "%s", saves);
+    s_placed = 1;
+}
 
 static int is_dir(const char *p)
 {
@@ -310,6 +318,8 @@ void hostc_find_data(const char *const *beside, int n)
     char p[1024];
     size_t k;
     int i;
+    if (s_placed)
+        return;
     s_data[0] = 0;
     if (e && e[0]) {
         /* what the player named is the one, right or wrong: the check at the start names it.
@@ -397,6 +407,11 @@ void hostc_make_saves(char *save, size_t n, const char *old)
 {
     struct stat st;
     char part[1100];
+    if (s_saves[0]) {
+        snprintf(save, n, "%s", s_saves);
+        hostc_mkdirs(save);
+        return;
+    }
     if (stat(save, &st) != 0) {
         if (!old[0] || stat(old, &st) != 0) {
             host_mkdir(save);

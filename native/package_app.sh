@@ -10,8 +10,8 @@
 #   --made DIR     what native/tools made from the player's discs (default: build/native/data):
 #                  psx/ the PlayStation's music, sound and films (psxsound.py, psxmovies.py),
 #                  field/ and wm/ the two English scripts (uncensor.py), which take the originals' places
-#   --bare         without any of the game's data and for both processors, not signed: what the builder (builder/)
-#                  puts the player's data in. Goes to build/native/macos-metal-bare
+#   --bare         a release's (release/build.sh, which signs it): without any of the game's data and for both
+#                  processors. Goes to build/native/macos-metal-bare
 #
 #   Contents/MacOS/ff7              the game; what it needs of ff7.exe is compiled in
 #   Contents/Resources/data/        the data, the PlayStation's under data/psx
@@ -70,6 +70,8 @@ data_put "$RES/data"
 cp native/icon/macos.icns "$RES/FF7.icns"
 
 VERSION=${VERSION:-1.0}
+ID=local.finalfantasyvii.native
+[ $BARE = 0 ] || ID=com.strutb.finalfantasyvii
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -77,7 +79,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <dict>
     <key>CFBundleName</key><string>Final Fantasy VII</string>
     <key>CFBundleDisplayName</key><string>Final Fantasy VII</string>
-    <key>CFBundleIdentifier</key><string>local.finalfantasyvii.native</string>
+    <key>CFBundleIdentifier</key><string>$ID</string>
     <key>CFBundleExecutable</key><string>ff7</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>

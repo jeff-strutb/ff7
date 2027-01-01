@@ -45,6 +45,10 @@ void hostc_first_size(int room_w, int room_h, int *w, int *h);
 int  hostc_env_size(int *w, int *h);
 int  hostc_env_on(const char *name);  /* 1 when it is set to 1 */
 
+/* where a release's setup (native/setup) has put the data and the saves, before host_init: then neither of the next two
+ * looks anywhere else. saves "": the host's own place, as on a phone */
+void hostc_places(const char *data, const char *saves);
+
 /* finds the data folder for host_game_dir; the folders are looked in for one named data */
 void hostc_find_data(const char *const *beside, int n);
 

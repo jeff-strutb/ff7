@@ -12,8 +12,8 @@
 #            ios-device-$RENDER
 #   ARCH     arm64 | x86_64, for macOS, Linux and Android        default: this machine's; arm64 for Android, and
 #            x86_64 for Linux from another system. A build for the other one goes to $HOST-$RENDER-$ARCH
-#   BARE=1   with none of the game's data in it, for the builder (builder/): it reads data/program.bin, which is
-#            native/gen/data.bin, when it starts. Goes to a folder of its own, ...-bare
+#   BARE=1   a release (release/build.sh): with none of the game's data in it. At its first start it makes that of the
+#            player's own discs (native/setup). Goes to a folder of its own, ...-bare
 #   ANDROID_NDK_HOME   the Android NDK        default: Homebrew's, else the newest of the SDK's
 #   JOBS     compile jobs at once             default: ninja's own choice
 #   FF7_REF_CHECK=1   every pointer that goes into a record is checked (include/ref.h)
@@ -21,7 +21,7 @@
 #   VERSION  the Windows build's version      default: 1.0
 #   GEN=0    leave native/src, native/gen and build/native/data as they are
 #   FILM_NETS=1  the null host gets the films' large nets too (every other has them)
-#   LOCK=0   with GEN=0: beside other builds, each of another kind (builder/build.sh makes all of them at once)
+#   LOCK=0   with GEN=0: beside other builds, each of another kind (release/build.sh makes all of them at once)
 #   TAG      a second build of the same kind, in a folder of its own
 #   DISCS    the folder with your USA PlayStation discs (.bin)     default: reference/psx
 #            and, for the Japanese texts, one of Final Fantasy VII International (Japan)
@@ -328,6 +328,35 @@ GENC_CMD="$CC $TARGET $TARGET_C $OPT -std=gnu11 -w $GAME"
 S_CMD="$CC $TARGET $GAME"
 [ "${BARE:-0}" != 1 ] || S_CMD="$S_CMD -DFF7_BARE"
 
+# a release's first launch: its screens are the system's own, GTK 3 on Linux, which is only loaded when they are shown
+SU=native/setup
+SU_CMD="$CC $TARGET $TARGET_C $OPT -std=gnu11 $PWARN -I$SU -I$SU/convert"
+SUM_CMD="$CC $TARGET $OPT -fobjc-arc $PWARN -Wno-nullability-completeness -I$SU"
+if [ "${BARE:-0}" = 1 ]; then
+    mkdir -p "$OUT/gen"
+    python3 $SU/tools/tables.py "$OUT/gen/tables.new"
+    cmp -s "$OUT/gen/tables.new" "$OUT/gen/tables.c" || cp "$OUT/gen/tables.new" "$OUT/gen/tables.c"
+    rm -f "$OUT/gen/tables.new"
+    case $HOST in
+    macos) LIBS="$LIBS -framework Cocoa" ;;
+    ios) SUM_CMD="$SUM_CMD -DSETUP_PHONE" SU_CMD="$SU_CMD -DSETUP_PHONE"
+         LIBS="$LIBS -framework UniformTypeIdentifiers" ;;
+    android) SU_CMD="$SU_CMD -DSETUP_PHONE" ;;
+    windows) LIBS="$LIBS -lcomctl32 -lshlwapi" ;;
+    linux)
+        # only the headers, which are the same for either processor: those of the x86-64 sysroot
+        if [ $HERE = linux ]; then
+            GTK=$(pkg-config --cflags-only-I gtk+-3.0) || die "no GTK 3 headers"
+        else
+            GS=$TC/linux/sysroot
+            GTK=$(PKG_CONFIG_SYSROOT_DIR=$GS PKG_CONFIG_LIBDIR=$GS/usr/lib/x86_64-linux-gnu/pkgconfig:$GS/usr/share/pkgconfig \
+                  pkg-config --cflags-only-I gtk+-3.0 | tr ' ' '\n' | grep '^-I' | grep -v "^-I$GS/usr/include/*\$" | tr '\n' ' ') ||
+                die "no GTK 3 headers in $GS"
+        fi
+        SU_CMD="$SU_CMD $GTK" ;;
+    esac
+fi
+
 # ---- the sources: a command's name, the source, the object ------------------------------------------
 # another system's folders, and files named for one (dec_win.c), are left out wherever they are
 others=''
@@ -364,12 +393,22 @@ case $SYS in macos|ios) named='win|linux' ;; linux|android) named='mac|win' ;; *
     macos) echo "objc $P/host/macos/host_macos.m"; echo "objc $P/host/apple/pads_gc.m" ;;
     ios) echo "objc $P/host/ios/host_ios.m"; echo "objc $P/host/apple/pads_gc.m" ;;
     android) echo "hostc $P/host/android/host_android.c"; echo "hostc $P/host/android/apk.c" ;;
-    *) echo "hostc $P/host/$HOST/host_$HOST.c"; echo "hostc $P/host/sdl/sdl_pads.c" ;;
+    *) echo "hostc $P/host/$HOST/host_$HOST.c"; echo "hostc $P/host/sdl/sdl_pads.c"
+       [ $HOST != linux ] || echo "hostc $P/host/linux/no_programs.c" ;;
     esac
     case $HOST in
     ios|android) echo "hostc $P/host/phone/phone.c" ;;
     *) echo "hostc $P/host/desktop/host_desktop.c" ;;
     esac
+    if [ "${BARE:-0}" = 1 ]; then
+        for f in setup setup_start places files md5; do echo "setup $SU/$f.c"; done
+        for f in $SU/convert/*.c; do echo "setup $f"; done
+        echo "setup $OUT/gen/tables.c"
+        case $HOST in
+        macos|ios) echo "setupm $SU/setup_$HOST.m" ;;
+        *) echo "setup $SU/setup_$HOST.c" ;;
+        esac
+    fi
 } | awk -v out="$OUT/obj/" '{ o = $2; gsub("/", "__", o); sub(/^native__/, "", o); print $1, $2, out o ".o" }' > "$OUT/sources.txt"
 cut -d' ' -f3 "$OUT/sources.txt" > "$OUT/objects.new"
 
@@ -400,7 +439,7 @@ if command -v ninja >/dev/null 2>&1; then
             "$PCH_CMD" "$CFLAGS"
         echo "build $PCH: pch native/include/game/game.h"
         rule core "$CORE_CMD"; rule cxx "$CXX_CMD"; rule c "$C_CMD"; rule hostc "$HC_CMD"
-        rule objc "$M_CMD"; rule genc "$GENC_CMD"; rule asm "$S_CMD"
+        rule objc "$M_CMD"; rule genc "$GENC_CMD"; rule asm "$S_CMD"; rule setup "$SU_CMD"; rule setupm "$SUM_CMD"
         printf 'rule rc\n  command = %s $out %s\n  description = rc $out\n' "$RC" "$ICO"
         printf 'rule link\n  command = %s -o $out @%s %s %s\n  description = link $out\n' "$LINK" "$OUT/objects.txt" "$LIBS" "$LDFLAGS"
         # (the data's bytes come into the assembler's file by .incbin, which no dependency file tells)
@@ -416,7 +455,7 @@ else
     {
         echo "# written by native/build.sh"
         cmd core "$CORE_CMD"; cmd cxx "$CXX_CMD"; cmd c "$C_CMD"; cmd hostc "$HC_CMD"
-        cmd objc "$M_CMD"; cmd genc "$GENC_CMD"; cmd asm "$S_CMD"
+        cmd objc "$M_CMD"; cmd genc "$GENC_CMD"; cmd asm "$S_CMD"; cmd setup "$SU_CMD"; cmd setupm "$SUM_CMD"
         printf '%s: %s %s\n' "$BIN" "$OUT/objects.txt" "$(tr '\n' ' ' < "$OUT/objects.txt")"
         printf '\t@echo link $@\n\t@%s -o $@ @%s %s %s\n' "$LINK" "$OUT/objects.txt" "$LIBS" "$LDFLAGS"
         [ -z "$RES" ] || printf '%s: %s\n\t@%s $@ %s\n' "$RES" "$RCDEPS" "$RC" "$ICO"

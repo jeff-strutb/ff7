@@ -14,7 +14,7 @@
 #                  unsigned, for a tool that signs it (Xcode, Sideloadly, AltStore)
 #   --archive      for a device, in an archive that Xcode's Organizer opens, signs and sends to App Store
 #                  Connect (open the .xcarchive, then Distribute App)
-#   --bare         for a device, without any of the game's data and not signed, for the builder (builder/):
+#   --bare         a release's (release/build.sh): for a device, without any of the game's data and not signed:
 #                  build/native/ios-device-metal-bare
 #   --data, --made, --no-build   as for package_app.sh
 #   env: VERSION=1.0    the version the app says it is

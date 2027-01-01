@@ -1,4 +1,4 @@
-/* Keep the same trained tables in standalone, mobile and builder binaries. */
+/* Keep the same trained tables in every system's program. */
 #ifdef __APPLE__
 .section __TEXT,__const
 #define NAME(x) _##x

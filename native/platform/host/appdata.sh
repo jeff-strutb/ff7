@@ -5,7 +5,7 @@
 #   MADE   what native/tools made from the player's discs: psx/ (psxsound.py, psxmovies.py), ja/ (japanese.py,
 #          japanese_fields.py), and field/ and wm/, the two English scripts (uncensor.py), which take the originals'
 #          places
-#   BARE   1: none of it goes in. The builder (builder/) puts in what it makes of the player's own discs
+#   BARE   1: none of it goes in. A release makes it of the player's own discs (native/setup)
 full() { case $1 in /*) echo "$1" ;; *) echo "$CALLED/$1" ;; esac; }
 
 # are they whole?
