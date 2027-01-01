@@ -1,16 +1,10 @@
-/* window.c: what goes into the restoring net, and the picture from what comes out.
- *
- * The net sees more than a picture. Beside its own numbers a point gets those of the two pictures before and the two
- * after, each laid over this one along its motion (motion.c). So what the disc's rounding did to one picture alone is
- * outvoted.
+/* window.c: a film's picture from what the restoring net makes of it.
  *
  * The net draws each picture anew, and its finest strokes differ a little from one to the next, which would jitter like
  * grain. So what is shown is the mean of up to MOST_DRAWINGS drawings: the one before, itself such a mean, is laid over
- * this one along the motion, and counts for as many as it stands for, wherever the two still agree once they are blurred.
- * Where they do not, a thing came into view or the scene changed, and the mean begins anew. The ways are found for cells
- * of four by four points; between them they are made even, or their steps would show along every outline.
- *
- * tools/films/hold.py has the same in Python, and the look was chosen with it: a change here asks for one there. */
+ * this one along the motion (motion.c), and counts for as many as it stands for, wherever the two still agree once they are
+ * blurred. Where they do not, a thing came into view or the scene changed, and the mean begins anew. The ways are found for
+ * cells of four by four points; between them they are made even, or their steps would show along every outline. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,7 +15,6 @@
 
 enum {
     TIMES = 4,
-    SEEN = 2 * WINDOW_AHEAD + 1, NEIGHBOURS = 2 * WINDOW_AHEAD,
     MOST_DRAWINGS = 4,
     KINDS = 3,                                   /* light, blue and red */
     NEAR = 3,                                    /* a mean is of so many dots to each side */
@@ -29,28 +22,12 @@ enum {
     LEVELS = 4                                   /* a cell is 16 dots: twice as many, so often */
 };
 static const float apart_most = 6.0f;            /* levels of 255: from half of that on the mean counts for less */
-_Static_assert((int)NEIGHBOURS == (int)WINDOW_SHARES && (int)WINDOW_INPUTS == SEEN * MOTION_PARTS && MOTION_CELL == 4,
-               "a share for each neighbour, and the net's numbers");
-/* the neighbours in the order the net was taught; the first is the picture that was drawn last */
-static const int neighbours[NEIGHBOURS] = { -1, 1, -2, 2 };
-
-typedef struct seen {
-    int64_t id;
-    int there;
-    float *light;
-    motion_dot *dots;
-} seen;
-
+_Static_assert(MOTION_CELL == 4, "a cell is 16 dots");
 struct window {
     int w, h, across, down;                      /* the picture's points and its cells */
-    seen seen[SEEN + 1];                         /* one more, for the picture that is read next */
-    const seen *middle, *around[NEIGHBOURS];
-    motion *search[NEIGHBOURS];
-    motion_way *found[NEIGHBOURS];               /* the first are the ways to the picture drawn last */
-
-    seen *taken;                                 /* window_take's */
-    const float *rough, *light, *blue, *red;
-    float *input;
+    motion *search;
+    motion_way *found;                           /* the ways to the picture drawn last */
+    float *seen[2];                              /* this picture's light, and the one's before */
 
     int64_t drawn_id;
     int drawn, goes_on;                          /* one was drawn; and it is the one before this */
@@ -69,86 +46,16 @@ static int within(int at, int most)
     return at < 0 ? 0 : at > most ? most : at;
 }
 
-/* ---- a picture's parts ------------------------------------------------------------------ */
-int window_has(const window *q, int64_t id)
+void window_next(window *q, int64_t id, const float *light)
 {
-    int n;
-    for (n = 0; n <= SEEN; n++)
-        if (q->seen[n].there && q->seen[n].id == id)
-            return 1;
-    return 0;
-}
-
-/* in place of the one that lies furthest back */
-void window_take(window *q, int64_t id, const float *rough, const float *light, const float *blue, const float *red)
-{
-    int n;
-    q->taken = &q->seen[0];
-    for (n = 1; n <= SEEN; n++)
-        if (q->taken->there && (!q->seen[n].there || q->seen[n].id < q->taken->id))
-            q->taken = &q->seen[n];
-    q->taken->id = id;
-    q->taken->there = 1;
-    q->rough = rough;
-    q->light = light;
-    q->blue = blue;
-    q->red = red;
-}
-
-/* each number a part of white */
-void window_take_share(window *q, int share)
-{
-    int w = q->w, half = w / 2, x, y, a, b, end = (share + 1) * q->h / WINDOW_SHARES;
-    float *blue = q->line[share], *red = blue + 4 * w, *room = red + 4 * w;
-    for (y = share * q->h / WINDOW_SHARES; y < end; y++) {
-        motion_dot *to = q->taken->dots + y * w;
-        const float *rough = q->rough + y * w, *light = q->light + y * w;
-        float part = between(y, 2, q->h / 2, &a, &b);
-        wider(q->blue + a * half, q->blue + b * half, part, half, 2, blue, room);
-        wider(q->red + a * half, q->red + b * half, part, half, 2, red, room);
-        memcpy(q->taken->light + y * w, light, (size_t)w * sizeof(float));
-        for (x = 0; x < w; x++)
-            to[x] = (motion_dot){ { rough[x] / 255.0f, light[x] / 255.0f, blue[x] / 255.0f, red[x] / 255.0f } };
-    }
-}
-
-/* ---- what goes in ------------------------------------------------------------------------ */
-static const seen *find(const window *q, int64_t id)
-{
-    int n;
-    for (n = 0; n <= SEEN; n++)
-        if (q->seen[n].there && q->seen[n].id == id)
-            return &q->seen[n];
-    return 0;
-}
-
-void window_look(window *q, int64_t id, float *input)
-{
-    int n;
-    q->input = input;
-    q->middle = find(q, id);
-    for (n = 0; n < NEIGHBOURS; n++)
-        q->around[n] = find(q, id + neighbours[n]);
-    q->goes_on = q->drawn && q->around[0] && q->drawn_id + 1 == id;
+    float *before = q->seen[0];
+    q->seen[0] = q->seen[1];
+    q->seen[1] = before;
+    memcpy(q->seen[0], light, (size_t)q->w * (size_t)q->h * sizeof *light);
+    q->goes_on = q->drawn && q->drawn_id + 1 == id;
     q->drawn_id = id;
-}
-
-/* a neighbour, laid over the picture. One that is not there is the picture itself */
-void window_lay_share(window *q, int n)
-{
-    const motion_dot *own = q->middle->dots;
-    float *to = q->input + (n + 1) * MOTION_PARTS;
-    int at, x, w = q->w;
-    if (q->around[n]) {
-        motion_find(q->search[n], q->middle->light, q->around[n]->light, q->found[n]);
-        motion_lay_over(own, q->around[n]->dots, q->found[n], w, q->h, to, WINDOW_INPUTS);
-    } else {
-        for (at = 0; at < w * q->h; at++)
-            memcpy(to + at * WINDOW_INPUTS, &own[at], sizeof own[at]);
-    }
-    for (at = n * q->h / WINDOW_SHARES; at < (n + 1) * q->h / WINDOW_SHARES; at++)
-        for (x = 0; x < w; x++)
-            memcpy(q->input + (at * w + x) * WINDOW_INPUTS, &own[at * w + x], sizeof *own);
+    if (q->goes_on)
+        motion_find(q->search, q->seen[0], before, q->found);
 }
 
 /* ---- what comes out ----------------------------------------------------------------------- */
@@ -174,7 +81,7 @@ static void wider_two(const float *plane, int w, int h, int row, float *to)
  * that few share is not trusted. Then they are enlarged, but for the last time, which find_last does row by row. */
 static void even_ways(window *q)
 {
-    const motion_way *ways = q->found[0];
+    const motion_way *ways = q->found;
     int w = q->across, h = q->down, row, column, i, j, level;
     for (row = 0; row < h; row++)
         for (column = 0; column < w; column++) {
@@ -406,15 +313,11 @@ window *window_new(int w, int h)
     q->across = (w + MOTION_CELL - 1) / MOTION_CELL;
     q->down = (h + MOTION_CELL - 1) / MOTION_CELL;
     cells = (size_t)q->across * (size_t)q->down;
-    for (n = 0; n <= SEEN; n++) {
-        q->seen[n].light = (float *)room_for(&ok, dots, sizeof(float));
-        q->seen[n].dots = (motion_dot *)room_for(&ok, dots, sizeof(motion_dot));
-    }
-    for (n = 0; n < NEIGHBOURS; n++) {
-        q->search[n] = motion_new(w, h);
-        ok = ok && q->search[n];
-        q->found[n] = (motion_way *)room_for(&ok, cells, sizeof(motion_way));
-    }
+    for (n = 0; n < 2; n++)
+        q->seen[n] = (float *)room_for(&ok, dots, sizeof(float));
+    q->search = motion_new(w, h);
+    ok = ok && q->search;
+    q->found = (motion_way *)room_for(&ok, cells, sizeof(motion_way));
     q->drawn_light = (float *)room_for(&ok, large, sizeof(float));
     q->drawn_count = (float *)room_for(&ok, large, sizeof(float));
     q->drawn_colour = (float *)room_for(&ok, large / 2, sizeof(float));
@@ -442,14 +345,9 @@ void window_free(window *q)
     int n;
     if (!q)
         return;
-    for (n = 0; n <= SEEN; n++) {
-        free(q->seen[n].light);
-        free(q->seen[n].dots);
-    }
-    for (n = 0; n < NEIGHBOURS; n++) {
-        motion_free(q->search[n]);
-        free(q->found[n]);
-    }
+    free(q->seen[0]); free(q->seen[1]);
+    motion_free(q->search);
+    free(q->found);
     for (n = 0; n < KINDS; n++) {
         free(q->apart[n]);
         free(q->apart_rows[n]);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run from native/. Each net is made too slow in turn: the next one must be taken. Supply a directory with full.ff7r and
+# Run from native/. Each net is made too slow in turn: the next one must be taken. Supply a directory with full.ff7e and
 # light.ff7y, or nothing for native/models.
 set -eu
 export FF7_FILM_AUTO="${1:-models}"
@@ -9,7 +9,7 @@ trap 'rm -f "$testdir/play" "$testdir/log" "$testdir/library.log"; rmdir "$testd
 for target in 2 1 0; do
     clang -O3 -fobjc-arc -std=gnu11 -DFF7_FILM_COMPUTE -DFILM_TEST_REQUIRE_GPU -DFILM_TEST_SLOW_ABOVE=$target \
         -Iplatform/include -Iplatform/host platform/movie/str.c platform/movie/mdec.c \
-        platform/movie/xa.c platform/movie/mov.c platform/movie/sharp.c platform/movie/window.c platform/movie/motion.c \
+        platform/movie/xa.c platform/movie/mov.c platform/movie/sharp.c platform/movie/window.c platform/movie/motion.c platform/movie/dots.c \
         platform/movie/tests/movie_test.c platform/host/posix/host_posix.c \
         platform/host/apple/film_gpu.m -framework Foundation -framework Metal \
         -framework MetalPerformanceShadersGraph -framework MetalPerformanceShaders -o "$testdir/play"

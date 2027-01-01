@@ -10,19 +10,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* FILM_T, FILM_U: a strip's numbers before and after the products. From FILM_JOINED_2 on a stage's piece */
-enum { FILM_X, FILM_SKIP, FILM_A, FILM_B, FILM_Y, FILM_WEIGHTS, FILM_T, FILM_U, FILM_SOFT_PICTURE, FILM_TO_2, FILM_TO_4,
-       FILM_JOINED_2, FILM_A_2, FILM_B_2, FILM_MADE_2, FILM_JOINED_4, FILM_A_4, FILM_B_4, FILM_MADE_4, FILM_BUFFERS };
-enum { FILM_TRANSFORM, FILM_MULTIPLY, FILM_GATHER, FILM_POINT, FILM_JOIN, FILM_FINISH, FILM_PASSES };
-static const char *const film_entry[FILM_PASSES] = {"transform","multiply","gather","point1","join","finish"};
-/* what becomes of a layer's sums */
-enum { FILM_AS_IS, FILM_RELU, FILM_ADDED, FILM_LEAKY, FILM_LEAKY_ADDED };
+/* FILM_T, FILM_U: a strip's numbers before and after the products */
+enum { FILM_X, FILM_SKIP, FILM_A, FILM_B, FILM_Y, FILM_WEIGHTS, FILM_T, FILM_U, FILM_BUFFERS };
+enum { FILM_TRANSFORM, FILM_MULTIPLY, FILM_GATHER, FILM_FINISH, FILM_PASSES };
+static const char *const film_entry[FILM_PASSES] = {"transform","multiply","gather","finish"};
+enum { FILM_AS_IS, FILM_RELU, FILM_ADDED, FILM_SLOPES };       /* what becomes of a layer's sums */
 enum { FILM_BATCHES = 24 };              /* a graphics device that also draws the game gets a picture in so many parts at most */
 #ifndef FILM_TILES
 #define FILM_TILES 1120                  /* tiles of 4 x 4 points and 96 channels in a strip, at most: whole rows of them */
 #endif
 typedef struct film_step {               /* the shader's Layer */
-    uint32_t w, h, inputs, outputs, weights, bias, how, first, tiles, from, there, to;
+    uint32_t w, h, inputs, outputs, weights, bias, how, first, tiles;
+    uint32_t spare[3];                   /* Direct3D takes whole sixteens of bytes */
 } film_step;
 typedef struct film_work {               /* one piece of work for the graphics device. The next waits for it */
     int pass, batch;
@@ -40,7 +39,7 @@ typedef struct film_model {
     film_work *works;
     int count, room, batches;
     int w, h;
-    unsigned inputs, full;
+    unsigned full;
     size_t bytes[FILM_BUFFERS];          /* 0: this net has no use for it */
     const void *weights;
     film_table *table;
@@ -70,9 +69,8 @@ static inline void film_groups(const film_work *o, unsigned n[3])
         n[2] = 36;
         break;
     default:
-        n[0] = (s->w/(o->pass != FILM_FINISH ? 1 : s->how ? 4 : 2)+7)/8;
-        n[1] = (s->tiles+7)/8;
-        n[2] = o->pass == FILM_FINISH ? 1 : s->outputs;
+        n[0] = (s->w+7)/8;
+        n[1] = (s->h+7)/8;
     }
 }
 
@@ -94,8 +92,8 @@ static void film_table_drop(film_table *t)
     }
 }
 
-/* For each layer its kernels [3][3][in][out] to G w G' in fours: [36][out][in][4 of in][4 of out], and its biases. Channels
- * that do not fill four are filled up with nothing. A 1 x 1 layer's weights only change their order. */
+/* For each layer its kernels [3][3][in][out] to G w G' in fours: [36][out][in][4 of in][4 of out], its biases, and its
+ * slopes if it has any. Channels that do not fill four are filled up with nothing. */
 static film_table *film_table_new(const float *from, const film_shape *net)
 {
     const double q = sqrt(2.0);
@@ -106,45 +104,46 @@ static film_table *film_table_new(const float *from, const film_shape *net)
         return NULL;
     t->users = 1;
     t->net = *net;
-    for (int layer=0; layer<film_layers(net); layer++) {
+    for (unsigned layer=0; layer<net->layers; layer++) {
         film_part l = film_layer(net,layer);
         unsigned ci = (l.in+3)/4*4, co = (l.out+3)/4*4;
         t->at[layer] = (unsigned)(at/4);
-        at += (size_t)(l.side==3 ? 36 : 1)*ci*co;
+        at += (size_t)36*ci*co;
         t->bias[layer] = (unsigned)(at/4);
-        at += co;
+        at += (1+l.slopes)*co;
     }
     t->bytes = at*sizeof(float);
     if (!(t->data = calloc(1,t->bytes))) {
         free(t);
         return NULL;
     }
-    for (int layer=0; layer<film_layers(net); layer++) {
+    for (unsigned layer=0; layer<net->layers; layer++) {
         film_part l = film_layer(net,layer);
-        unsigned ci = (l.in+3)/4*4, co = (l.out+3)/4*4, kernel = l.side*l.side;
-        for (unsigned f=0; f<(l.side==3 ? 36u : 1u); f++) {
-            float *to = t->data+4*(size_t)t->at[layer]+(size_t)f*ci*co;
-            float share[9] = {1};
-            for (unsigned k=0; k<9 && l.side==3; k++)
+        unsigned ci = (l.in+3)/4*4, co = (l.out+3)/4*4;
+        for (unsigned f=0; f<36; f++) {
+            float *to = t->data+4*(size_t)t->at[layer]+(size_t)f*ci*co, share[9];
+            for (unsigned k=0; k<9; k++)
                 share[k] = (float)(g[f/6][k/3]*g[f%6][k%3]);
             for (unsigned o=0; o<l.out; o++)
                 for (unsigned i=0; i<l.in; i++) {
                     float sum = 0;
-                    for (unsigned k=0; k<kernel; k++)
+                    for (unsigned k=0; k<9; k++)
                         sum += share[k]*from[(k*l.in+i)*l.out+o];
                     to[(o/4*ci+i)*4+o%4] = sum;
                 }
         }
-        memcpy(t->data+4*(size_t)t->bias[layer],from+(size_t)kernel*l.in*l.out,l.out*sizeof(float));
-        from += (size_t)(kernel*l.in+1)*l.out;
+        const float *rest = from+(size_t)9*l.in*l.out;
+        float *to = t->data+4*(size_t)t->bias[layer];
+        memcpy(to,rest,l.out*sizeof(float));
+        if (l.slopes)
+            memcpy(to+co,rest+l.out,l.out*sizeof(float));
+        from += film_numbers(l);
     }
     return t;
 }
 
 /* ---- the plan: every piece of work for a picture ---- */
-typedef struct film_rows { int buffer, from, there; } film_rows;      /* a buffer, and the picture's rows that it holds */
-
-static void film_add(film_model *m, int pass, int batch, film_rows src, int weights, int added, film_rows dst, film_step s)
+static void film_add(film_model *m, int pass, int batch, int src, int added, int dst, film_step s)
 {
     if (m->count == m->room) {
         int room = m->room ? 2*m->room : 128;
@@ -161,104 +160,51 @@ static void film_add(film_model *m, int pass, int batch, film_rows src, int weig
     }
     if (m->room < 0)
         return;
-    s.from = (uint32_t)src.from;
-    s.there = (uint32_t)src.there;
-    s.to = (uint32_t)dst.from;
-    m->works[m->count++] = (film_work){pass,batch,{(unsigned)src.buffer,(unsigned)weights,(unsigned)added,(unsigned)dst.buffer},s};
+    m->works[m->count++] = (film_work){pass,batch,{(unsigned)src,FILM_WEIGHTS,(unsigned)added,(unsigned)dst},s};
     m->batches = batch+1;
 }
 
-/* A 3 x 3 layer on the rows from top to end, both whole tiles, of a picture of w x h. added: what it is added to */
-static void film_conv(film_model *m, int batch, int layer, int w, int h, film_rows src, film_rows dst, int added, int how, int top, int end)
+/* added: what it is added to */
+static void film_conv(film_model *m, int batch, unsigned layer, int src, int dst, int added, int how)
 {
     film_part l = film_layer(&m->table->net,layer);
-    unsigned ci = (l.in+3)/4, co = (l.out+3)/4, across = (unsigned)w/4, most = FILM_TILES*24/(across*(ci>co ? ci : co));
-    int rows = most ? (int)most : 1;
-    for (int k=top/4; k<end/4; k+=rows) {
-        int n = end/4-k < rows ? end/4-k : rows;
-        film_step s = {(uint32_t)w,(uint32_t)h,ci,co,m->table->at[layer],m->table->bias[layer],(uint32_t)how,(uint32_t)k,across*(uint32_t)n,0,0,0};
-        film_rows t = {FILM_T,0,0}, u = {FILM_U,0,0};
+    unsigned ci = (l.in+3)/4, co = (l.out+3)/4, across = (unsigned)m->w/4, down = (unsigned)m->h/4;
+    unsigned most = FILM_TILES*24/(across*(ci>co ? ci : co)), rows = most ? most : 1;
+    for (unsigned k=0; k<down; k+=rows) {
+        unsigned n = down-k < rows ? down-k : rows;
+        film_step s = {(uint32_t)m->w,(uint32_t)m->h,ci,co,m->table->at[layer],m->table->bias[layer],(uint32_t)how,k,across*n,{0}};
         size_t t_bytes = 36*(size_t)s.tiles*ci*16, u_bytes = 36*(size_t)s.tiles*co*16;
         m->bytes[FILM_T] = t_bytes > m->bytes[FILM_T] ? t_bytes : m->bytes[FILM_T];
         m->bytes[FILM_U] = u_bytes > m->bytes[FILM_U] ? u_bytes : m->bytes[FILM_U];
-        film_add(m,FILM_TRANSFORM,batch,src,FILM_WEIGHTS,FILM_X,t,s);
-        film_add(m,FILM_MULTIPLY,batch,t,FILM_WEIGHTS,FILM_X,u,s);
-        film_add(m,FILM_GATHER,batch,u,FILM_WEIGHTS,added,dst,s);
+        film_add(m,FILM_TRANSFORM,batch,src,FILM_X,FILM_T,s);
+        film_add(m,FILM_MULTIPLY,batch,FILM_T,FILM_X,FILM_U,s);
+        film_add(m,FILM_GATHER,batch,FILM_U,added,dst,s);
     }
 }
 
-static film_step film_lines(int w, int h, unsigned inputs, unsigned outputs, int how, int top, int end)
-{
-    return (film_step){(uint32_t)w,(uint32_t)h,inputs,outputs,0,0,(uint32_t)how,(uint32_t)top,(uint32_t)(end-top),0,0,0};
-}
-
-static void film_point(film_model *m, int batch, int layer, int w, int h, film_rows src, film_rows dst, int how, int top, int end)
-{
-    film_part l = film_layer(&m->table->net,layer);
-    film_step s = film_lines(w,h,(l.in+3)/4,(l.out+3)/4,how,top,end);
-    s.weights = m->table->at[layer];
-    s.bias = m->table->bias[layer];
-    film_add(m,FILM_POINT,batch,src,FILM_WEIGHTS,FILM_X,dst,s);
-}
-
-/* A stage goes by pieces of OWN rows with EDGE more on each side, for a layer is wrong in the piece's first and last
- * row, the next in two, and the third, which is what is kept, in three. */
 static int film_plan(film_model *m)
 {
-    enum { EDGE = 4, OWN_2 = 32, OWN_4 = 64 };
-    static const int from[] = {FILM_X,FILM_SKIP,FILM_A,FILM_B,FILM_A,FILM_B,FILM_A};
-    static const int to[] = {FILM_SKIP,FILM_A,FILM_B,FILM_A,FILM_B,FILM_A,FILM_Y};
-    static const int how[] = {FILM_AS_IS,FILM_RELU,FILM_RELU,FILM_RELU,FILM_RELU,FILM_ADDED,FILM_AS_IS};
     const film_shape *net = &m->table->net;
-    const int w = m->w, h = m->h, batch = FILM_SOFT+1;
-    const size_t dots = (size_t)w*(size_t)h, point = sizeof(float);
-    const unsigned mid = net->mid, top = net->top;
-    film_step s;
-    m->inputs = net->inputs;
-    m->full = mid != 0;
+    const size_t dots = (size_t)m->w*(size_t)m->h, point = sizeof(float);
+    const unsigned last = net->layers-1;
+    m->full = net->full;
     m->bytes[FILM_WEIGHTS] = m->table->bytes;
-    m->bytes[FILM_X] = dots*net->inputs*point;
-    m->bytes[FILM_A] = m->bytes[FILM_B] = m->bytes[FILM_SKIP] = dots*net->width*point;
+    m->bytes[FILM_X] = dots*FILM_INPUTS*point;
+    m->bytes[FILM_A] = m->bytes[FILM_B] = dots*net->width*point;
     m->bytes[FILM_Y] = dots*24*point;    /* 24 numbers a point, or 16 dots' light and 4 dots' colour: as many */
-    for (int i=0; i<=FILM_SOFT; i++)
-        film_conv(m,i,i,w,h,(film_rows){from[i],0,h},(film_rows){i==FILM_SOFT && m->full ? FILM_SOFT_PICTURE : to[i],0,h},
-                  how[i]==FILM_ADDED ? FILM_SKIP : FILM_X,how[i],0,h);
-    if (m->full) {
-        const int w2 = 2*w, h2 = 2*h, w4 = 4*w, h4 = 4*h;
-        m->bytes[FILM_SOFT_PICTURE] = dots*24*point;
-        m->bytes[FILM_TO_2] = dots*mid*point;
-        m->bytes[FILM_TO_4] = 4*dots*top*point;
-        m->bytes[FILM_JOINED_2] = (size_t)w2*(OWN_2+2*EDGE)*(mid+4)*point;
-        m->bytes[FILM_A_2] = m->bytes[FILM_B_2] = (size_t)w2*(OWN_2+2*EDGE)*mid*point;
-        m->bytes[FILM_MADE_2] = (size_t)w2*OWN_2*4*point;
-        m->bytes[FILM_JOINED_4] = (size_t)w4*(OWN_4+2*EDGE)*(top+4)*point;
-        m->bytes[FILM_A_4] = m->bytes[FILM_B_4] = (size_t)w4*(OWN_4+2*EDGE)*top*point;
-        m->bytes[FILM_MADE_4] = (size_t)w4*OWN_4*4*point;
-        film_point(m,batch,FILM_UP,w,h,(film_rows){FILM_A,0,h},(film_rows){FILM_TO_2,0,h},1,0,h);
-        for (int y=0; y<h2; y+=OWN_2) {
-            int end = y+OWN_2 < h2 ? y+OWN_2 : h2, a = y ? y-EDGE : 0, b = end+EDGE < h2 ? end+EDGE : h2, n = batch+y/(4*OWN_2);
-            film_rows joined = {FILM_JOINED_2,a,b-a}, one = {FILM_A_2,a,b-a}, two = {FILM_B_2,a,b-a}, made = {FILM_MADE_2,y,end-y};
-            film_add(m,FILM_JOIN,n,(film_rows){FILM_TO_2,0,h},FILM_X,FILM_SOFT_PICTURE,joined,film_lines(w2,h2,mid/4,mid/4+1,0,a,b));
-            film_conv(m,n,FILM_MID_1,w2,h2,joined,one,FILM_X,FILM_LEAKY,a,b);
-            film_conv(m,n,FILM_MID_2,w2,h2,one,two,FILM_A_2,FILM_LEAKY_ADDED,a,b);
-            film_point(m,n,FILM_DOWN,w2,h2,two,(film_rows){FILM_TO_4,0,h2},0,y,end);
-            film_conv(m,n,FILM_COLOUR,w2,h2,two,made,FILM_X,FILM_AS_IS,y,end);
-            s = film_lines(w2,h2,1,1,0,y,end);
-            s.bias = (uint32_t)(4*dots);
-            film_add(m,FILM_FINISH,n,made,FILM_X,FILM_SOFT_PICTURE,(film_rows){FILM_Y,0,h2},s);
-        }
-        const int after = m->batches;
-        for (int y=0; y<h4; y+=OWN_4) {
-            int end = y+OWN_4 < h4 ? y+OWN_4 : h4, a = y ? y-EDGE : 0, b = end+EDGE < h4 ? end+EDGE : h4, n = after+y/(4*OWN_4);
-            film_rows joined = {FILM_JOINED_4,a,b-a}, one = {FILM_A_4,a,b-a}, two = {FILM_B_4,a,b-a}, made = {FILM_MADE_4,y,end-y};
-            film_add(m,FILM_JOIN,n,(film_rows){FILM_TO_4,0,h2},FILM_X,FILM_SOFT_PICTURE,joined,film_lines(w4,h4,top/4,top/4+1,1,a,b));
-            film_conv(m,n,FILM_TOP_1,w4,h4,joined,one,FILM_X,FILM_LEAKY,a,b);
-            film_conv(m,n,FILM_TOP_2,w4,h4,one,two,FILM_A_4,FILM_LEAKY_ADDED,a,b);
-            film_conv(m,n,FILM_TOP_3,w4,h4,two,made,FILM_X,FILM_AS_IS,y,end);
-            film_add(m,FILM_FINISH,n,made,FILM_X,FILM_SOFT_PICTURE,(film_rows){FILM_Y,0,h4},film_lines(w4,h4,1,1,1,y,end));
-        }
+    if (!net->full) {
+        m->bytes[FILM_SKIP] = m->bytes[FILM_A];
+        for (unsigned i=0; i<=last; i++)
+            film_conv(m,(int)i,i,!i ? FILM_X : i==1 ? FILM_SKIP : i%2 ? FILM_B : FILM_A,
+                      !i ? FILM_SKIP : i==last ? FILM_Y : i%2 ? FILM_A : FILM_B,i==last-1 ? FILM_SKIP : FILM_X,
+                      !i || i==last ? FILM_AS_IS : i==last-1 ? FILM_ADDED : FILM_RELU);
+        return m->count && m->batches <= FILM_BATCHES;
     }
-    return m->count && m->batches <= FILM_BATCHES;
+    for (unsigned i=0; i<=last; i++)     /* two layers to a batch; the last one's 48 numbers fit where 64 did */
+        film_conv(m,(int)(i/2),i,!i ? FILM_X : i%2 ? FILM_A : FILM_B,i%2 ? FILM_B : FILM_A,FILM_X,i==last ? FILM_AS_IS : FILM_SLOPES);
+    film_add(m,FILM_FINISH,(int)(last/2),last%2 ? FILM_B : FILM_A,FILM_X,FILM_Y,
+             (film_step){(uint32_t)m->w,(uint32_t)m->h,12,0,0,0,0,0,0,{0}});
+    return m->count && net->width >= 48 && m->batches <= FILM_BATCHES;
 }
 
 void film_gpu_free(void *model)
@@ -273,7 +219,7 @@ void film_gpu_free(void *model)
     }
 }
 
-unsigned film_gpu_inputs(const void *model) { return ((const film_model *)model)->inputs; }
+int film_gpu_full(const void *model) { return (int)((const film_model *)model)->full; }
 
 void *film_gpu_instance(void *model, float **input)
 {
@@ -322,13 +268,13 @@ void *film_gpu_new(const char *path, int w, int h, int quality, float **input)
     }
     film_shape net;
     size_t head = data ? film_head(data,size,&net) : 0;
-    if (!head || (quality && quality != (net.mid ? FILM_FULL : FILM_LIGHT))) {
+    if (!head || (quality && quality != (net.full ? FILM_FULL : FILM_LIGHT))) {
         free(owned);
         return NULL;
     }
     film_model *m = calloc(1,sizeof *m);
     if (m) {
-        film_table **shared = path ? NULL : &film_builtin_table[net.mid != 0];
+        film_table **shared = path ? NULL : &film_builtin_table[net.full];
         if (shared && *shared) {
             m->table = *shared;
             m->table->users++;

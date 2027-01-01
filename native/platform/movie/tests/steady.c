@@ -63,8 +63,7 @@ int main(int argc, char **argv)
         const uint8_t *data = p.data+CAMERA;
         uint64_t t = host_ticks_ns();
         if (!mdec_picture(data, p.size-CAMERA, w, h, raw[a])) return 5;
-        const sharp_seen near[2*SHARP_AHEAD+1] = {[SHARP_AHEAD] = {raw[a], data[4] | data[5]<<8}};
-        sharp_picture(net, near+SHARP_AHEAD, p.number, p.number, frames[0][a]);
+        sharp_picture(net, &(sharp_seen){raw[a], data[4] | data[5]<<8}, p.number, p.number, frames[0][a]);
         cost[0][n] = (host_ticks_ns()-t)*1e-6;
 #ifdef FILM_TEST_RGBA
         fwrite(frames[0][a],64,w*h,stdout);

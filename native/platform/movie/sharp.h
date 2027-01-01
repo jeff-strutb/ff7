@@ -26,14 +26,10 @@ void sharp_shutdown(void);
 /* the graphics device gave up during the film: the small net draws on, and may be too slow */
 int sharp_failed(const sharp *s);
 #endif
-/* a picture as mdec_picture made it, and how coarse the disc says it was rounded. No rgba: it is not there */
+/* a picture as mdec_picture made it, and how coarse the disc says it was rounded. No rgba: it is damaged */
 typedef struct sharp_seen { const uint8_t *rgba; int scale; } sharp_seen;
-/* how many pictures before and behind it a picture is drawn from: 0, or up to SHARP_AHEAD */
-enum { SHARP_AHEAD = 2 };
-int    sharp_ahead(const sharp *s);
-/* The picture near[0] to RGBA8 of SHARP_TIMES the width and height, from it and those round it, near[-sharp_ahead]
- * to near[sharp_ahead]. id counts the pictures shown, so that what was drawn last can be told, and what was given
- * before is not looked at again. Its number on the disc, from 1, says which table is for it. Other threads do most of
- * it; it is done when this returns. */
-void   sharp_picture(sharp *s, const sharp_seen *near, int64_t id, int number, uint8_t *out);
+/* The picture to RGBA8 of SHARP_TIMES the width and height. id counts the pictures shown, so that what was drawn last can be
+ * told. Its number on the disc, from 1, says which table is for it. Other threads do most of it; it is done when this
+ * returns. */
+void   sharp_picture(sharp *s, const sharp_seen *seen, int64_t id, int number, uint8_t *out);
 #endif

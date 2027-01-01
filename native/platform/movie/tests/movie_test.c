@@ -403,9 +403,6 @@ static int bench(const char *path, int width, int first, int count)
     double decode = 0, all = 0, worst = 0;
     int seen = 0;
     sharp *s = NULL;
-    enum { NEAR = 2 * SHARP_AHEAD + 1 };
-    sharp_seen near[NEAR] = {{0}};
-    int at = 0, held = 0;
     uint8_t *raw = NULL, *out = NULL;
     for (c = path; *c; c++)
         if (*c == '/' || *c == '\\')
@@ -420,22 +417,16 @@ static int bench(const char *path, int width, int first, int count)
             continue;
         if (!s) {
             s = sharp_new(name, p.w, p.h, 15);
-            raw = malloc(NEAR * p.w * p.h * 4);
+            raw = malloc(p.w * p.h * 4);
             out = malloc(p.w * p.h * 64);
             if (!s || !raw || !out)
                 return 1;
             t = host_ticks_ns();
         }
-        if (!mdec_picture(p.data + CAMERA, p.size - CAMERA, p.w, p.h, raw + at * p.w * p.h * 4))
+        if (!mdec_picture(p.data + CAMERA, p.size - CAMERA, p.w, p.h, raw))
             return 1;
         half = host_ticks_ns();
-        /* drawn SHARP_AHEAD pictures after it was read, from those round it */
-        memmove(near, near + 1, (NEAR - 1) * sizeof *near);
-        near[NEAR - 1] = (sharp_seen){ raw + at * p.w * p.h * 4, p.data[CAMERA + 4] | p.data[CAMERA + 5] << 8 };
-        at = (at + 1) % NEAR;
-        if (++held <= SHARP_AHEAD)
-            continue;
-        sharp_picture(s, near + SHARP_AHEAD, p.number - SHARP_AHEAD, p.number - SHARP_AHEAD, out);
+        sharp_picture(s, &(sharp_seen){ raw, p.data[CAMERA + 4] | p.data[CAMERA + 5] << 8 }, p.number, p.number, out);
         ms = (host_ticks_ns() - t) * 1e-6;
         if (dump)
             fwrite(out, 64, (size_t)p.w * p.h, dump);

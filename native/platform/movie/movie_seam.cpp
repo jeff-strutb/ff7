@@ -410,13 +410,14 @@ int GetMovieFrameNumber(void)
 }
 
 /* How strong the film's grain is, in parts of white, on the average, where it is strongest: the one number to turn.
- * It is what the FF6 port has. FF7_FILM_GRAIN is another, 0 for none. */
+ * It is three quarters of the FF6 port's, for here a grain is a whole square of the picture (render/film_shader.h) and
+ * easily seen. FF7_FILM_GRAIN is another, 0 for none. */
 static float grain_strength(void)
 {
     static float strength = -1;
     if (strength < 0) {
         const char *env = getenv("FF7_FILM_GRAIN");
-        strength = env ? fabsf((float)atof(env)) : 0.0058f;
+        strength = env ? fabsf((float)atof(env)) : 0.0045f;
     }
     return strength;
 }
@@ -424,7 +425,7 @@ static float grain_strength(void)
 /* Latch presentation with the decoder so a pause-menu change cannot alter
  * the texture layout of a movie already playing. */
 static int plain;
-static float grain;                              /* its strength. The full net's pictures have none */
+static float grain;                              /* its strength */
 static int plain_films(void) { return plain; }
 
 static void select_presentation(void)
@@ -434,10 +435,6 @@ static void select_presentation(void)
     plain |= sharp_quality() == NO_NET;
 #endif
     grain = grain_strength();
-#ifdef FF7_FILM_COMPUTE
-    if (sharp_quality() == FULL_NET && !getenv("FF7_FILM_GRAIN"))
-        grain = 0;
-#endif
     if (!plain)
         grain_square();
 }
@@ -477,10 +474,57 @@ static uint32_t new_texture(uint32_t id, const uint8_t *rgba, int w, int h)
     return id;
 }
 
+/* A field's backdrop is drawn as the disc has it, each of its points a square, and it often is the very place the film
+ * before it ends on. So a film in a field settles into such squares over its last second, the size of the backdrop's and
+ * in the same places, and the cut to the field shows no change of kind. 0: as it was drawn, 1: squares only. */
+enum { SETTLES = 15 };                           /* pictures */
+static float settled;
+
+static const uint8_t *settle(const uint8_t *rgba, int w, int h)
+{
+    static uint8_t *own;
+    static size_t room;
+    int fw, fh;
+    mov_size(film, &fw, &fh);
+    const int side = w / fw, left = row.frames - mov_frame(film);
+    const size_t size = (size_t)w * (size_t)h * 4;
+    settled = 0;
+    if (!field_picture_on || !mov_from_disc(film) || fw > 320 || side < 2 || left >= SETTLES)
+        return rgba;
+    const float t = left > 0 ? 1 - (float)left / SETTLES : 1;
+    settled = t * t * (3 - 2 * t);
+    if (size > room) {
+        free(own);
+        own = (uint8_t *)malloc(size);
+        room = own ? size : 0;
+    }
+    if (!own) {
+        settled = 0;
+        return rgba;
+    }
+    const int part = (int)(settled * 256 + 0.5f), all = side * side;
+    for (int y = 0; y + side <= h; y += side)
+        for (int x = 0; x + side <= w; x += side) {
+            const size_t at = ((size_t)y * (size_t)w + (size_t)x) * 4, line = (size_t)w * 4;
+            for (int c = 0; c < 4; c++) {
+                int sum = all / 2;
+                for (int k = 0; k < all; k++)
+                    sum += rgba[at + (size_t)(k / side) * line + (size_t)(k % side) * 4 + (size_t)c];
+                const int mean = sum / all;
+                for (int k = 0; k < all; k++) {
+                    const size_t i = at + (size_t)(k / side) * line + (size_t)(k % side) * 4 + (size_t)c;
+                    own[i] = (uint8_t)(rgba[i] + (mean - rgba[i]) * part / 256);
+                }
+            }
+        }
+    return own;
+}
+
 static void to_texture(const uint8_t *rgba)
 {
     int w, h;
     mov_picture_size(film, &w, &h);
+    rgba = settle(rgba, w, h);
     ring_at = (ring_at + 1) % RING;
     if (ring[ring_at] && w == ring_w[ring_at] && h == ring_h[ring_at]) {
         rdr_texture_part(ring[ring_at], rgba, 0, 0, w, h, w * 4);
@@ -533,7 +577,7 @@ int DrawMovieFrame(int *)
         float at[4];
         grain_places(mov_seconds(film), at);
         gfx_film(ring[ring_at], ring_w[ring_at], ring_h[ring_at], to.x0, to.y0, to.x1, to.y1,
-                 grain, at);
+                 grain * (1 - settled), at);
     } else if (drawable)
         gfx_picture(ring[ring_at], to.x0, to.y0, to.x1, to.y1, 1.0f, 1.0f);
     gfx_space = space;

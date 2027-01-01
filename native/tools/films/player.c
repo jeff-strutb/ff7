@@ -5,9 +5,9 @@
 #include "film.h"
 #include "sharp.h"
 
-enum { NEAR = 2 * SHARP_AHEAD + 1 };
+enum { NEAR = 5 };                               /* judge.py hands over the two before and after it as well */
 static sharp *net;
-static uint8_t *raw[NEAR];
+static uint8_t *raw;
 static int width, height;
 
 void ff7_log(const char *fmt, ...)
@@ -23,13 +23,11 @@ void player_close(void)
     sharp_free(net);
     net = 0;
     sharp_shutdown();
-    for (int n = 0; n < NEAR; n++) {
-        free(raw[n]);
-        raw[n] = 0;
-    }
+    free(raw);
+    raw = 0;
 }
 
-/* models: a directory with full.ff7r and light.ff7y, as the game takes it; quality: 2 is the full net, 1 the light one */
+/* models: a directory with full.ff7e and light.ff7y, as the game takes it; quality: 2 is the full net, 1 the light one */
 int player_open(const char *models, const char *file, int w, int h, int quality)
 {
     setenv("FF7_FILM_AUTO", models, 1);
@@ -38,20 +36,16 @@ int player_open(const char *models, const char *file, int w, int h, int quality)
         return 0;
     width = w;
     height = h;
-    for (int n = 0; n < NEAR; n++)
-        raw[n] = malloc((size_t)(w * h * 4));
-    return 1;
+    raw = malloc((size_t)(w * h * 4));
+    return raw != 0;
 }
 
-/* the codes of the picture and of those round it; no size: it is not there */
+/* the codes of the picture, which is the one in the middle */
 int player_picture(int number, const uint8_t *const *codes, const size_t *sizes, uint8_t *out)
 {
-    sharp_seen near[NEAR];
-    for (int n = 0; n < NEAR; n++) {
-        near[n] = (sharp_seen){ 0, 0 };
-        if (sizes[n] && mdec_picture(codes[n], sizes[n], width, height, raw[n]))
-            near[n] = (sharp_seen){ raw[n], codes[n][4] | codes[n][5] << 8 };
-    }
-    sharp_picture(net, near + SHARP_AHEAD, number, number, out);
+    const uint8_t *own = codes[NEAR / 2];
+    if (!mdec_picture(own, sizes[NEAR / 2], width, height, raw))
+        return 0;
+    sharp_picture(net, &(sharp_seen){ raw, own[4] | own[5] << 8 }, number, number, out);
     return !sharp_failed(net);
 }

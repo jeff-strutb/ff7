@@ -6,17 +6,15 @@
 // the 36 with its own weights) and gather (back to 4 x 4 points, and the layer's end). Only a strip's
 // numbers are kept, so they stay in the GPU's cache.
 //
-// The full net's stages at twice and at four times the picture's size go by pieces of a few rows, for whole they would
-// need a gigabyte. Such a buffer holds a piece: from is the picture's row that lies first in src, and to in dst.
-// point is a 1 x 1 layer, join what goes into a stage, and finish adds what a stage made to the soft picture.
+// finish makes the picture of what the full net's last layer has.
 // Channels come in fours. Points are NHWC, numbers [36][tile][channel], weights [36][out][in][4 of in].
 #ifdef VULKAN
 [[vk::push_constant]]
 #endif
 cbuffer Layer {
     uint width, height, inputs, outputs;    // channels in float4 units
-    uint weightsAt, biasAt, how, first;     // first: the strip's first row of tiles; in the other passes, of points
-    uint tiles, from, there, to;            // so many in this strip, or rows; src has so many rows
+    uint weightsAt, biasAt, how, first;     // first: the strip's first row of tiles
+    uint tiles;                             // so many in this strip
 };
 StructuredBuffer<float4> src : register(t0);
 StructuredBuffer<float4> weights : register(t1);
@@ -57,7 +55,7 @@ void transform(uint3 id : SV_DispatchThreadID) {
         [unroll] for (uint j=0;j<6;++j) {
             uint x = left+j-1, y = top+i-1;             // -1 is beyond any width
             d[j] = 0;
-            if (x<width && y<height && y-from<there) d[j] = src[((y-from)*width+x)*inputs+id.x];
+            if (x<width && y<height) d[j] = src[(y*width+x)*inputs+id.x];
         }
         into(d[0],d[1],d[2],d[3],d[4],d[5],rows[i]);
     }
@@ -121,87 +119,39 @@ void gather(uint3 id : SV_DispatchThreadID) {
             u[b] = src[((a*6+b)*tiles+id.y)*outputs+id.x];
         back(u[0],u[1],u[2],u[3],u[4],u[5],rows[a]);
     }
-    float4 bias = weights[biasAt+id.x];
+    float4 bias = weights[biasAt+id.x], slopes = how==3 ? weights[biasAt+outputs+id.x] : 0;
     [unroll] for (uint x=0;x<4;++x) {
         float4 r[4];
         back(rows[0][x],rows[1][x],rows[2][x],rows[3][x],rows[4][x],rows[5][x],r);
         [unroll] for (uint y=0;y<4;++y) {
-            uint index = ((top+y-to)*width+left+x)*outputs+id.x;
+            uint index = ((top+y)*width+left+x)*outputs+id.x;
             float4 z = r[y]+bias;
             if (how==1) z = max(z,0);
-            if (how>=3) z = max(z,0.1f*z);
-            if (how==2 || how==4) z += residual[index];
+            if (how==2) z += residual[index];
+            if (how==3) z = max(z,0)+min(z,0)*slopes;
             dst[index] = z;
         }
     }
 }
 
-[numthreads(8,8,1)]
-void point1(uint3 id : SV_DispatchThreadID) {
-    if (id.x>=width || id.y>=tiles || id.z>=outputs) return;
-    uint y = first+id.y, at = ((y-from)*width+id.x)*inputs, w = weightsAt+id.z*inputs*4;
-    float4 total = weights[biasAt+id.z];
-    [loop] for (uint i=0;i<inputs;++i) {
-        float4 v = src[at+i];
-        if (how==1) v = max(v,0.1f*v);
-        total = mad(v.w,weights[w+4*i+3],mad(v.z,weights[w+4*i+2],mad(v.y,weights[w+4*i+1],mad(v.x,weights[w+4*i],total))));
-    }
-    dst[((y-to)*width+id.x)*outputs+id.z] = total;
-}
-
-// The four points round a dot of a picture twice as large, and what each counts for: 9, 3, 3 and 1 sixteenths.
-void round_it(uint x, uint y, uint w, uint h, out uint4 at) {
-    uint x0 = x/2, y0 = y/2;
-    uint x1 = x%2 ? min(x0+1,w-1) : max(x0,1)-1, y1 = y%2 ? min(y0+1,h-1) : max(y0,1)-1;
-    at = uint4(y0*w+x0,y0*w+x1,y1*w+x0,y1*w+x1);
-}
-static const float4 SHARE = float4(0.5625f,0.1875f,0.1875f,0.0625f);
-
-// At twice the size: the disc's blue and red evenly enlarged, and the soft picture's part of them. Of five pictures'
-// numbers a point has the first two of its own in front. weights is the net's input here, residual the soft picture.
-float2 soft_colour(uint x, uint y) {
-    uint4 at;
-    round_it(x,y,width/2,height/2,at);
-    float2 c = SHARE.x*weights[at.x*5].zw+SHARE.y*weights[at.y*5].zw+SHARE.z*weights[at.z*5].zw+SHARE.w*weights[at.w*5].zw;
-    float4 more = residual[at.x*6+4+y%2];
-    return c+(x%2 ? more.zw : more.xy);
-}
-// and its light at four times the size
-float soft_light(uint x, uint y) {
-    return residual[(y/4*(width/4)+x/4)*6+y%4][x%4];
-}
-
-[numthreads(8,8,1)]
-void join(uint3 id : SV_DispatchThreadID) {
-    if (id.x>=width || id.y>=tiles || id.z>=outputs) return;
-    uint x = id.x, y = first+id.y;
-    float4 v = 0;
-    if (id.z<inputs) {
-        uint4 at;
-        round_it(x,y,width/2,height/2,at);
-        v = SHARE.x*src[at.x*inputs+id.z]+SHARE.y*src[at.y*inputs+id.z]+SHARE.z*src[at.z*inputs+id.z]+SHARE.w*src[at.w*inputs+id.z];
-    } else if (how==1) {
-        v.x = soft_light(x,y);
-    } else {
-        uint dot0 = (y/2*(width/2)+x/2)*6+y%2*2;
-        float4 both = residual[dot0]+residual[dot0+1];
-        v = float4(0.25f*(x%2 ? both.z+both.w : both.x+both.y),soft_colour(x,y),0);
-    }
-    dst[((y-to)*width+x)*outputs+id.z] = v;
-}
-
-// dst is the picture: four dots' light to a number, and behind all light, from biasAt on, two dots' colour
+// A point's 48 numbers are the red of its 16 dots, row by row, then the green and the blue, and each is beside the point's
+// own (residual, the net's input). dst is the picture: four dots' light to a number, and behind all light the blue and
+// red of 2 x 2 dots, two of these to a number.
 [numthreads(8,8,1)]
 void finish(uint3 id : SV_DispatchThreadID) {
-    uint each = how==1 ? 4 : 2, x = id.x*each, y = first+id.y;
-    if (x>=width || id.y>=tiles) return;
-    uint at = (y-from)*width+x;
-    float4 v;
-    if (how==1) {
-        v = float4(src[at].x,src[at+1].x,src[at+2].x,src[at+3].x)
-          + float4(soft_light(x,y),soft_light(x+1,y),soft_light(x+2,y),soft_light(x+3,y));
-    } else {
-        v = float4(src[at].xy+soft_colour(x,y),src[at+1].xy+soft_colour(x+1,y));
+    if (id.x>=width || id.y>=height) return;
+    uint point0 = id.y*width+id.x, at = point0*inputs;
+    float4 own = residual[point0];
+    [unroll] for (uint two=0;two<2;++two) {
+        float2 r2 = 0, g2 = 0, b2 = 0;
+        [unroll] for (uint row=two*2;row<two*2+2;++row) {
+            float4 r = saturate(own.x+src[at+row]), g = saturate(own.y+src[at+4+row]), b = saturate(own.z+src[at+8+row]);
+            dst[(id.y*4+row)*width+id.x] = 0.299f*r+0.587f*g+0.114f*b;
+            r2 += 0.25f*(r.xz+r.yw);
+            g2 += 0.25f*(g.xz+g.yw);
+            b2 += 0.25f*(b.xz+b.yw);
+        }
+        float2 light = 0.299f*r2+0.587f*g2+0.114f*b2, blue = (b2-light)/1.772f, red = (r2-light)/1.402f;
+        dst[4*width*height+(id.y*2+two)*width+id.x] = float4(blue.x,red.x,blue.y,red.y);
     }
-    dst[biasAt+(y*width+x)/each] = v;
 }

@@ -47,7 +47,7 @@ from `ff7_alloc`. Memory it keeps to itself is ordinary `malloc`.
 | `platform/pause/` | the pause menu: `PAUSE.md` | `pause.h` |
 | `platform/touch/` | playing by touch: `TOUCH.md` | `touch.h` |
 | `platform/text/` | the two English scripts and Japanese, and typing a name: `LANGUAGE.md` | `include/language.h`, `ja_field.h`, `typing.h` |
-| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematics, below), and the renderers enlarge it along its edges with a film's grain (`render/film_shader.h`) | `include/mov.h` |
+| `platform/movie/` | the PlayStation's films, decoded from the disc's own sectors; `sharp.c` draws every film anew at four times its size (Cinematics, below), `dots.c` gives rough things the disc's fine texture back, and the renderers show it in small sharp squares with a film's grain (`render/film_shader.h`) | `include/mov.h` |
 | `platform/host/` | window, controllers, audio out, files, threads | `host/host.h` |
 
 ## From a button to the picture
@@ -268,12 +268,29 @@ Restored means the full one, and the light one only on a machine that does not k
 
 | | File | |
 |---|---|---|
-| full | `native/models/full.ff7r` | Sees five pictures laid over one another along their motion. Seven layers of 96 channels, then three at twice and three at four times the disc's size (`film_gpu.h`). |
+| full | `native/models/full.ff7e` | Real-ESRGAN's `realesr-general-x4v3`, as it was published: 34 layers of 64 channels. Sees one picture, in full colour. |
 | light | `native/models/light.ff7y` | Sees one picture. Seven layers of 96 channels. |
 
-`platform/movie/window.c` prepares what the full one is given. It also steadies what it draws, which would otherwise shimmer like grain:
-the picture drawn last is moved along with what moves in it, and the two are averaged, up to four drawings, wherever they agree.
-So its films are shown without film grain and sharpened less (`render/film_shader.h`).
+The full one draws each picture by itself, so its finest strokes differ from one to the next and would shimmer.
+`platform/movie/window.c` steadies them: the picture drawn last is moved along with what moves in it, and the two are averaged,
+up to four drawings, wherever they agree. In the opening's logo that takes away a quarter of the shimmer.
+
+Over both lies a light film grain (`platform/movie/grain.c`), so that what the networks make smooth does not look so: soft clumps of
+many sizes, a little different in red, green and blue, strongest in the middle tones and new 24 times a second. Its strength is
+`grain_strength` in `movie_seam.cpp`, or `FF7_FILM_GRAIN` for a trial, 0 for none. Original has none.
+
+The networks take fine texture for noise and wipe it away. So `dots.c` puts back what the disc's picture has of it, but only on rough
+things such as plaster and rust: in light alone, with the steps between the packing's blocks levelled, and nothing beside outlines or
+in smoke and the dark. There, what the disc has more than the network's picture is the packing's own faults, and they make a film
+look cheap. (Taking the blocks out before the network sees the picture was tried as well: it drew everything softer.)
+
+The renderers then show the picture in squares half as large as the disc's points (`render/film_shader.h`). That is the very last
+step, on the window's own pixels, so nothing softens a square's edge. Where a square is under four pixels wide its edge shares a
+pixel with the next one, and in windows too small for squares there are none.
+
+A backdrop is drawn in the disc's own points, each a square, and many films end on the very place the field after them shows. So in its
+last second a film in a field settles into squares as large as the backdrop's, and its grain goes (`settle` in `movie_seam.cpp`).
+Original does not.
 
 They run on the graphics card on every system:
 
@@ -317,14 +334,15 @@ that has got hot, the next film gets the light network. To measure anew, delete 
 - An app that leaves the screen: `host_gpu_take` (`platform/host/phone/phone.c`) holds the films' thread until it is back,
   as iOS refuses such work in the background.
 
-`FF7_PLAIN_FILMS=1` shows the films as on the disc. `FF7_FILM_AUTO=DIR` takes the networks from `DIR/full.ff7r` and
+`FF7_PLAIN_FILMS=1` shows the films as on the disc. `FF7_FILM_AUTO=DIR` takes the networks from `DIR/full.ff7e` and
 `DIR/light.ff7y`.
 
-### How the full one was taught
+### Where the full one comes from
 
-SeedVR2 7B drew 105 shots of the discs' films at four times their size, and the network learnt to draw them so from the disc's
-pictures. `tools/films` has the programs: `full.py` teaches it, `slim.py` teaches a quicker copy with one body instead of two to draw the same,
-`pack.py` writes that as the game's file, and `hold.py` is the steadying as it was tried out.
+`tools/films/pack.py MODEL.pth` writes the published model as the game's file; its numbers are not changed. It took the place of a
+network taught for these films, which drew swirls where a picture had much fine detail. UltraSharp V2 Lite was tried
+as well: it has more texture, but takes 156 ms for a picture where 50 may be taken. The other programs in `tools/films`
+taught the earlier network, and the game no longer uses what they make.
 
 ### Checks
 
@@ -334,16 +352,23 @@ From the repository's root, with the films in `build/native/data/psx/movies`:
   every number both networks make, and `compare.py A B` compares two machines.
 - `movie shutter OPENING ENDING` measures as a first launch does, then plays the opening's shutter. `movie library DIR NET`
   opens all 104 films. `movie whole FILE VOLUME SECONDS` plays in real time. `movie bench FILE NET FIRST COUNT` says
-  what each stage takes, and with `FILM_DUMP=FILE` keeps the pictures, which `tools/films/same.py` compares with the
-  training tool's. `FILM_NET=1` chooses the light network, 2 the full one, and `FILM_FAIL_AT=60` has the device fail at the 60th
+  what each stage takes, and with `FILM_DUMP=FILE` keeps the pictures, as RGBA. `FILM_NET=1` chooses the light network, 2 the full one, and `FILM_FAIL_AT=60` has the device fail at the 60th
   piece of work.
 - `platform/movie/tests/tiers.sh`, from `native/`, is the same for Metal with made-up delays; `vulkan.sh` for Vulkan on a Mac.
 - `platform/movie/tests/away.c` has an app leave the screen 200 times.
 
-Measured 2027-01-01 on a Mac with an M4 Pro, for a whole picture with the full network: 26 ms in the opening, 44 ms in the
-wide ending, of the 67 ms that it is shown. 20 s of the ending and 15 s of CANON.MOV played with no picture late or passed
-over and no gap in the sound. All 104 films open with either network, through Metal and through Vulkan on the Mac, and the
-two draw the same within 3 levels of 255. Windows, Linux, Android and iOS have been built but not run with the full network.
+Measured 2027-01-01, the full network. Each picture of the discs' films is shown for 67 ms:
+
+| | Opening | Wide ending | |
+|---|---|---|---|
+| Mac, M4 Pro, Metal | 24 ms | 40 ms | whole picture |
+| the same, Vulkan | 50 ms | 84 ms | whole picture; the wide ending gets the light network there |
+| Windows, Radeon RX 6950 XT, Direct3D 11 | 10.5 ms | 17 ms | the network alone |
+| Linux, the same card, Vulkan | 17 ms | 27 ms | the network alone |
+
+On the Mac all 104 films open with it through Metal and through Vulkan. Vulkan on the Mac, Linux and Windows make the same numbers
+to within 0.000004, and Metal in half precision the same picture within 0.6 levels of 255. Against the published model in PyTorch
+the light is 0.16 levels off on the average. Android and iOS have been built but not run with it.
 
 ## Film experiments
 
@@ -456,7 +481,7 @@ teachers. The optional last pass encourages local contrast.
 Outputs go to build/film-net/rtsr. The C test supports only the 320×224
 opening, FP32 and a single weight file. It is separate from the game build.
 The benchmark checks first-frame luma against MLX and measures errors
-against the two teachers over pictures 988–1027. The timings include MDEC,
+against the two teachers over pictures 988 to 1027. The timings include MDEC,
 the network and chroma reconstruction, excluding display and benchmark I/O.
 The comparison uses the unfiltered output. The original checkpoint may have
 seen the reserved frames. The teachers are estimates of the desired result.
@@ -483,7 +508,7 @@ this fine-tuning as in shot.py. Earlier training may have included them.
 
 The width/ directory contains isolated opening-only builds, weights,
 per-frame luma and gradient mean absolute errors and RGBA samples.
-Frames 946–1070 avoid the two table transitions. Timing and shimmer use
+Frames 946 to 1070 avoid the two table transitions. Timing and shimmer use
 all 125 pictures. Teacher errors use only the 31 reserved frames with a
 36-output-pixel border excluded. The optional _16bit runs use signed
 coefficients scaled to 32767 in place of 2047 with the same float math.
@@ -493,7 +518,7 @@ coefficients scaled to 32767 in place of 2047 with the same float math.
 The macOS host can run the seven-layer film network with Metal Performance
 Shaders Graph. Set `FF7_FILM_GPU` to an absolute path to an exported opening.bin
 to enable it. Leave it unset for normal CPU inference. The model is trained
-only for the shutter sequence in OPENINGE.MOV. It is used on frames 946–1070
+only for the shutter sequence in OPENINGE.MOV. It is used on frames 946 to 1070
 at 320×224. Other frames, including the original table transitions, keep their
 CPU tables. An unavailable device, invalid header or failed graph setup falls
 back to the CPU. The player's existing deadline fallback still applies.

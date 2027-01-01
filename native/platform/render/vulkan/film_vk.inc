@@ -107,7 +107,7 @@ static int film_allocate(film_model *m)
         return 0;
     static const struct { const uint32_t *code; size_t size; } spirv[FILM_PASSES] = {
         {film_transform,sizeof film_transform}, {film_multiply,sizeof film_multiply}, {film_gather,sizeof film_gather},
-        {film_point1,sizeof film_point1}, {film_join,sizeof film_join}, {film_finish,sizeof film_finish}
+        {film_finish,sizeof film_finish}
     };
     for (int i=0; i<FILM_PASSES; i++) {
         VkShaderModuleCreateInfo shader = {VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};

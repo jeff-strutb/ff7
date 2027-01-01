@@ -10,7 +10,7 @@ int main(void)
     enum { W = 320, H = 224, SIZE = W*H*64 };
     static uint8_t src[W*H*4], first[SIZE], mixed[SIZE], reset[SIZE];
     sharp *net = sharp_new("OPENINGE.MOV", W, H, 15);
-    const sharp_seen all[2*SHARP_AHEAD+1] = {[SHARP_AHEAD] = {src, 4}}, *near = all+SHARP_AHEAD;
+    const sharp_seen all = {src, 4}, *near = &all;
     assert(net);
     memset(src, 90, sizeof src);
     sharp_picture(net, near, 988, 988, first);

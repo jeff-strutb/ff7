@@ -1,5 +1,5 @@
 /* grain.c: the grain of film, for pictures drawn larger than they are on the disc. They are too smooth, and look
- * smudged without it. It is the same grain as the FF6 port's, and as strong.
+ * smudged without it. It is the same grain as the FF6 port's.
  *
  * A colour film has three layers, one for each colour, and in each the picture is made of small round clouds of dye.
  * They lie by chance, are of many sizes, and overlap. So their grain is not a dot here and there that is off, but soft

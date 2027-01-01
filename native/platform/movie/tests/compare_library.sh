@@ -8,7 +8,7 @@ dir=$(mktemp -d)
 trap 'rm -f "$dir/measure"; rmdir "$dir"' EXIT
 clang -O3 -std=gnu11 -fobjc-arc -DFF7_FILM_COMPUTE -DFILM_TEST_REQUIRE_GPU \
     -Iplatform/include -Iplatform/host platform/movie/str.c platform/movie/mdec.c \
-    platform/movie/sharp.c platform/movie/window.c platform/movie/motion.c platform/movie/tests/steady.c platform/host/posix/host_posix.c \
+    platform/movie/sharp.c platform/movie/window.c platform/movie/motion.c platform/movie/dots.c platform/movie/tests/steady.c platform/host/posix/host_posix.c \
     platform/host/apple/film_gpu.m -framework Foundation -framework Metal \
     -framework MetalPerformanceShadersGraph -framework MetalPerformanceShaders -o "$dir/measure"
 for net in 1 2; do

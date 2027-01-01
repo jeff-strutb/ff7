@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent
 src = root/'film.hlsl'
 words = {}
 with tempfile.TemporaryDirectory() as tmp:
-    for entry in ('transform','multiply','gather','point1','join','finish'):
+    for entry in ('transform','multiply','gather','finish'):
         binary = Path(tmp)/(entry+'.spv')
         subprocess.run(['glslangValidator','-D','-g0','-V','-S','comp','-e',entry,str(src),'-o',str(binary)],check=True)
         optimized = Path(tmp)/(entry+'.opt.spv')

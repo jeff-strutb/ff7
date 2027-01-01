@@ -49,7 +49,7 @@ int main(int argc, char **argv)
             if (!instance) return 4;
             for (int frame=0; frame<2; frame++) {
                 unsigned seed=1234+frame;
-                for (int i=0; i<w*h*(int)film_gpu_inputs(instance); i++) {
+                for (int i=0; i<w*h*FILM_INPUTS; i++) {
                     seed=seed*1664525u+1013904223u;
                     x[i]=(float)(seed>>8)/16777216.f-(i%4>=2 ? .5f : 0.f);
                 }

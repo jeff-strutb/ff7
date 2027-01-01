@@ -10,8 +10,7 @@
  * nowhere, and has this picture's own points in place of the other's: nothing of a picture that is gone gets into the
  * next. So nobody has to be told where the cuts are.
  *
- * The net that draws from five pictures was taught with this very code (tools/films/lessons.c): a change of what comes
- * out here asks for a new one. */
+ * window.c steadies the films with it. motion_lay_over is for tools/films alone. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>

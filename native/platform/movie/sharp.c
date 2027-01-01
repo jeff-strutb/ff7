@@ -19,9 +19,9 @@
  * next one's too. All of it is plain sums on the processor, 1.1 thousand million for a picture of 320 x 224, by four
  * threads. mov.c works ahead.
  *
- * Where a graphics device can compute, one of two larger nets draws instead (film_gpu.h). The full one is given five
- * pictures, and what it draws is steadied: window.c has what goes in and what comes out, and here is only who does it.
- * That one is held to the disc's light and colour by what it learnt, not by patches. */
+ * Where a graphics device can compute, one of two larger nets draws instead (film_gpu.h). What the full one draws is steadied
+ * (window.c). It is given the disc's picture as it is, for it knows such waves and steps itself, and it is not held to the
+ * disc's light and colour by patches. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -74,8 +74,9 @@ struct sharp {
     int library;
     void *gpu;
     float *gpu_input;
-    const float *gpu_output;
-    window *window;                              /* its net is given several pictures */
+    const float *gpu_output, *gpu_colour;
+    window *window;                              /* its net's pictures are steadied */
+    int64_t id;
     int step;                                    /* of window_show_share */
 #endif
 #if SHARP_INPUTS == 8
@@ -485,35 +486,41 @@ void sharp_shutdown(void)
 #endif
 
 #ifdef FF7_FILM_COMPUTE
-_Static_assert((int)WINDOW_SHARES == (int)BANDS && (int)WINDOW_AHEAD == (int)SHARP_AHEAD, "a share for each thread");
-static void take_share(sharp *s, int n)    { window_take_share(s->window, n); }
-static void lay_share(sharp *s, int n)     { window_lay_share(s->window, n); }
-static void show_share(sharp *s, int n)    { window_show_share(s->window, s->step, n); }
+_Static_assert((int)WINDOW_SHARES == (int)BANDS, "a share for each thread");
+static void show_share(sharp *s, int n) { window_show_share(s->window, s->step, n); }
+
+static void full_input_band(sharp *s, int number)
+{
+    size_t own = (size_t)(s->h / s->bands) * (size_t)s->w * 4, at = (size_t)number * own, end = at + own;
+    part_band(s, number);
+    for (; at < end; at++)
+        s->gpu_input[at] = s->small[at] / 255.0f;
+}
+
+/* The net and the search for what moved go on at the same time: neither needs the other. */
+static void draw_share(sharp *s, int n)
+{
+    if (n == 0)
+        s->gpu_output = film_gpu_run(s->gpu, &s->gpu_colour);
+    if (n == 1)
+        window_next(s->window, s->id, s->light);
+}
 
 /* 0: the graphics device gave up */
-static int window_picture(sharp *s, const sharp_seen *near, int64_t id, uint8_t *out)
+static int window_picture(sharp *s, const uint8_t *rgba, int64_t id, uint8_t *out)
 {
-    const float *colour;
-    int n;
     STAGES;
-    for (n = -WINDOW_AHEAD; n <= WINDOW_AHEAD; n++) {
-        if (!near[n].rgba || window_has(s->window, id + n))
-            continue;
-        take_apart(s, near[n].rgba, near[n].scale);
-        window_take(s->window, id + n, s->rough, s->light, s->blue, s->red);
-        all_bands(s, take_share);
-    }
-    STAGE(0);
-    window_look(s->window, id, s->gpu_input);
-    all_bands(s, lay_share);
+    s->small = rgba;
+    s->id = id;
+    all_bands(s, full_input_band);
     STAGE(1);
-    s->gpu_output = film_gpu_run(s->gpu, &colour);
+    all_bands(s, draw_share);
     STAGE(2);
     if (!s->gpu_output) {
         window_miss(s->window);
         return 0;
     }
-    window_made(s->window, s->gpu_output, colour, out);
+    window_made(s->window, s->gpu_output, s->gpu_colour, out);
     for (s->step = 0; s->step < WINDOW_STEPS - 1; s->step++)
         all_bands(s, show_share);
     STAGE(3);
@@ -523,23 +530,13 @@ static int window_picture(sharp *s, const sharp_seen *near, int64_t id, uint8_t 
 }
 #endif
 
-int sharp_ahead(const sharp *s)
+void sharp_picture(sharp *s, const sharp_seen *seen, int64_t id, int number, uint8_t *out)
 {
-#ifdef FF7_FILM_COMPUTE
-    return s->window && s->gpu ? SHARP_AHEAD : 0;
-#else
-    (void)s;
-    return 0;
-#endif
-}
-
-void sharp_picture(sharp *s, const sharp_seen *near, int64_t id, int number, uint8_t *out)
-{
-    const uint8_t *rgba = near[0].rgba;
-    int scale = near[0].scale;
+    const uint8_t *rgba = seen->rgba;
+    int scale = seen->scale;
 #ifdef FF7_FILM_COMPUTE
     if (s->window && s->gpu) {
-        if (window_picture(s, near, id, out))
+        if (window_picture(s, rgba, id, out))
             return;
         film_gpu_free(s->gpu);
         s->gpu = NULL;
@@ -685,7 +682,7 @@ sharp *sharp_new(const char *film, int w, int h, int rate)
         if (model && *model)
             s->gpu = film_gpu_new(model, w, h, 0, &s->gpu_input);
     }
-    if (s->gpu && film_gpu_inputs(s->gpu) == WINDOW_INPUTS && !(s->window = window_new(w, h))) {
+    if (s->gpu && film_gpu_full(s->gpu) && !(s->window = window_new(w, h))) {
         sharp_free(s);
         return NULL;
     }
@@ -745,7 +742,7 @@ void sharp_free(sharp *s)
 static int net_path(char *path, size_t size, int quality)
 {
     const char *dir = getenv("FF7_FILM_AUTO");
-    int len = dir ? snprintf(path, size, "%s/%s", dir, quality == FILM_FULL ? "full.ff7r" : "light.ff7y") : 0;
+    int len = dir ? snprintf(path, size, "%s/%s", dir, quality == FILM_FULL ? "full.ff7e" : "light.ff7y") : 0;
     return !dir || (len > 0 && (size_t)len < size);
 }
 
@@ -819,33 +816,22 @@ static double measure(int trial, const char *path)
     str stream;
     str_picture p;
     int shape = trials[trial].shape, w = shapes[shape].w, h = shapes[shape].h;
-    enum { RING = 2 * SHARP_AHEAD + 1 };
-    int next = trials[trial].first - WARMING, seen = 0, read = 0, n;
-    int scale[RING];
-    sharp_seen near[RING];
+    int next = trials[trial].first - WARMING, seen = 0;
     double sum = 0, budget = trials[trial].budget;
     if (!path || !str_open(&stream, path))
         return -1;
     sharp *s = sharp_new(trials[trial].film, w, h, 15);
-    int ahead = s ? sharp_ahead(s) : 0;
-    uint8_t *raw = malloc((size_t)w * h * 4 * RING), *out = malloc((size_t)w * h * 64);
+    uint8_t *raw = malloc((size_t)w * h * 4), *out = malloc((size_t)w * h * 64);
     while (s && raw && out && seen < trials[trial].count && str_next(&stream, &p, NULL, NULL)) {
-        if (p.number < next - ahead)
+        if (p.number < next)
             continue;
-        if (!read)
-            read = p.number;
-        if (p.number != read || p.w != w || p.h != h || p.size < CAMERA + 6)
+        if (p.number != next || p.w != w || p.h != h || p.size < CAMERA + 6)
             break;
         const uint8_t *data = p.data + CAMERA;
         uint64_t start = host_ticks_ns();
-        if (!mdec_picture(data, p.size - CAMERA, w, h, raw + (size_t)w * h * 4 * (size_t)(read % RING)))
+        if (!mdec_picture(data, p.size - CAMERA, w, h, raw))
             break;
-        scale[read % RING] = data[4] | data[5] << 8;
-        if (read++ < next + ahead)
-            continue;
-        for (n = -ahead; n <= ahead; n++)
-            near[ahead + n] = (sharp_seen){ raw + (size_t)w * h * 4 * (size_t)((next + n) % RING), scale[(next + n) % RING] };
-        sharp_picture(s, near + ahead, next, next, out);
+        sharp_picture(s, &(sharp_seen){ raw, data[4] | data[5] << 8 }, next, next, out);
         if (!s->gpu_output)
             break;
 #ifdef FILM_TEST_SLOW_ABOVE
@@ -909,7 +895,7 @@ static double point_cost(void)
     void *model = film_gpu_new(getenv("FF7_FILM_AUTO") ? path : NULL, w, h, FILM_LIGHT, &input);
     void *probe = model ? film_gpu_instance(model, &input) : NULL;
     if (probe) {
-        memset(input, 0, (size_t)w * h * film_gpu_inputs(probe) * sizeof(float));
+        memset(input, 0, (size_t)w * h * FILM_INPUTS * sizeof(float));
         for (int i = 0; i < 4; i++) {
             uint64_t start = host_ticks_ns();
             if (!film_gpu_run(probe, &colour)) {

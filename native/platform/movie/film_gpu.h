@@ -1,11 +1,11 @@
 /* The nets that draw a film's picture anew. Input and output are host-visible buffers owned by the model, valid until
  * film_gpu_free. Inference is synchronous.
  *
- * FILM_FULL is the one that restores: it is given five pictures (window.c) and has three more stages, which draw at twice
- * and at four times the picture's size. FILM_LIGHT is a smaller one, for a machine that does not keep up with the other.
+ * FILM_FULL is the one that restores: Real-ESRGAN's realesr-general-x4v3 (tools/films/pack.py), many layers at the
+ * picture's size. FILM_LIGHT is a smaller one, for a machine that does not keep up with the other.
  *
- * A model's file begins with FF7Y and the channels of a layer, or, for the full net, with FF7R and the channels of a
- * layer at the picture's size, at twice and at four times that. Then come the layers' weights as film_layer has them. */
+ * A model's file begins with FF7Y and the channels of a layer, or, for the full net, with FF7E, the channels of a layer
+ * and how many layers there are. Then come the layers' weights as film_layer has them. */
 #ifndef FF7_FILM_GPU_H
 #define FF7_FILM_GPU_H
 #include <stddef.h>
@@ -13,23 +13,21 @@
 #include <string.h>
 
 enum { FILM_NONE, FILM_LIGHT, FILM_FULL };
-/* The layers in the file's order. The first seven are at the picture's size, and FILM_SOFT's 24 numbers for a point are
- * a picture already, a soft one: the light of 16 dots, and blue and red for 2 x 2 of them, beside the picture's own. What
- * FILM_UP says goes to twice the size, to MID_1 and on; FILM_COLOUR adds to the colour there. FILM_DOWN's goes to four
- * times the size, to TOP_1 and on, and TOP_3 adds to the light. */
-enum { FILM_SOFT = 6, FILM_UP, FILM_MID_1, FILM_MID_2, FILM_DOWN, FILM_COLOUR, FILM_TOP_1, FILM_TOP_2, FILM_TOP_3, FILM_ALL };
-typedef struct film_shape { unsigned width, mid, top, inputs; } film_shape;      /* mid, top: 0 in the light net */
-typedef struct film_part { unsigned side, in, out; } film_part;                  /* weights [side][side][in][out], then [out] */
+enum { FILM_INPUTS = 4, FILM_LIGHT_LAYERS = 7, FILM_ALL = 40 };       /* numbers that go in for a point; layers at most */
+typedef struct film_shape { unsigned width, layers, full; } film_shape;
+/* A layer of 3 x 3 points: weights [3][3][in][out], then [out] to add, then with slopes [out] more: what is below nothing
+ * is multiplied by its channel's. The full net's last layer has none, and the light net's do without. */
+typedef struct film_part { unsigned in, out, slopes; } film_part;
 
-static inline int film_layers(const film_shape *s) { return s->mid ? FILM_ALL : FILM_SOFT + 1; }
-static inline film_part film_layer(const film_shape *s, int n)
+/* The light net gets a point's light as it was and cleaned, and its blue and red. Its last layer's 24 numbers are the light
+ * of 16 dots, and blue and red for 2 x 2 of them, beside the picture's own. The full one gets red, green, blue and one that it
+ * has no use for. Its last layer's 48 numbers are 16 dots' red, then green, then blue, beside the point's own. */
+static inline film_part film_layer(const film_shape *s, unsigned n)
 {
-    const unsigned w = s->width, m = s->mid, t = s->top;
-    const film_part after[] = { {1,w,m}, {3,m+3,m}, {3,m,m}, {1,m,t}, {3,m,2}, {3,t+1,t}, {3,t,t}, {3,t,1} };
-    if (n <= FILM_SOFT)
-        return (film_part){3, n ? w : s->inputs, n == FILM_SOFT ? 24 : w};
-    return after[n - FILM_UP];
+    const unsigned last = n + 1 == s->layers;
+    return (film_part){n ? s->width : s->full ? 3 : FILM_INPUTS, !last ? s->width : s->full ? 48 : 24, s->full && !last};
 }
+static inline size_t film_numbers(film_part l) { return (size_t)(9 * l.in + 1 + l.slopes) * l.out; }
 static inline const unsigned char *film_builtin(int quality, size_t *size)
 {
 #ifdef FF7_FILM_EMBED
@@ -48,36 +46,31 @@ static inline const unsigned char *film_builtin(int quality, size_t *size)
 static inline size_t film_head(const unsigned char *data, size_t size, film_shape *s)
 {
     size_t at, need;
-    int n;
     memset(s, 0, sizeof *s);
     if (size >= 8 && !memcmp(data, "FF7Y", 4)) {
         memcpy(&s->width, data + 4, 4);
-        s->inputs = 4;
+        s->layers = FILM_LIGHT_LAYERS;
         at = 8;
-    } else if (size >= 16 && !memcmp(data, "FF7R", 4)) {
-        memcpy(&s->width, data + 4, 12);
-        s->inputs = 20;
-        at = 16;
-        if (!s->mid || s->mid > 64 || s->mid % 4 || !s->top || s->top > 64 || s->top % 4)
-            return 0;
+    } else if (size >= 12 && !memcmp(data, "FF7E", 4)) {
+        memcpy(&s->width, data + 4, 8);
+        s->full = 1;
+        at = 12;
     } else {
         return 0;
     }
-    if (!s->width || s->width > 192 || s->width % 8)
+    if (!s->width || s->width > 192 || s->width % 8 || s->layers < 2 || s->layers > FILM_ALL)
         return 0;
-    for (need = at, n = 0; n < film_layers(s); n++) {
-        film_part l = film_layer(s, n);
-        need += (size_t)(l.side * l.side * l.in + 1) * l.out * sizeof(float);
-    }
+    need = at;
+    for (unsigned n = 0; n < s->layers; n++)
+        need += film_numbers(film_layer(s, n)) * sizeof(float);
     return size == need ? at : 0;
 }
 /* quality: which net it must be; 0: any. path: 0 for the one in the program */
 void *film_gpu_new(const char *path, int w, int h, int quality, float **input);
 void *film_gpu_instance(void *model, float **input);
-/* The light net's 24 numbers for each point, as FILM_SOFT's above, and colour is 0. Or the full net's picture: the light
- * of each dot, and colour is the blue and red of 2 x 2 of them, in parts of white. 0: the graphics device failed */
+/* The light net's 24 numbers for each point, and colour is 0. Or the full net's picture: the light of each dot, and colour
+ * is the blue and red of 2 x 2 of them, in parts of white. 0: the graphics device failed */
 const float *film_gpu_run(void *model, const float **colour);
 void film_gpu_free(void *model);
-/* the numbers that go in for a point */
-unsigned film_gpu_inputs(const void *model);
+int film_gpu_full(const void *model);            /* whether it is the full net */
 #endif

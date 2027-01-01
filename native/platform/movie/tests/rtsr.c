@@ -79,8 +79,6 @@ static void cubic(const float *in,int stride,int n,float *out,int step)
 
 static uint8_t level(float f) { return f<0?0:f>255?255:(uint8_t)(f+.5f); }
 
-int sharp_ahead(const sharp *s) { (void)s; return 0; }
-
 void sharp_picture(sharp *s,const sharp_seen *near,int64_t id,int number,uint8_t *out)
 {
     const uint8_t *src=near->rgba;

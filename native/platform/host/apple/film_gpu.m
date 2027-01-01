@@ -13,7 +13,7 @@
     MPSGraphTensor *in, *made, *made_colour;
     MPSGraphExecutionDescriptor *how;
     MPSGraphTensorDataDictionary *feeds, *results;
-    unsigned inputs;
+    int full;
 }
 @end
 @implementation FilmGraph
@@ -30,14 +30,13 @@ static int film_can(id<MTLDevice> device)
 }
 
 /* iOS ends a program that takes more memory than it may. The light net was seen to need eight times one
- * layer's numbers, the full one fifteen times. */
-enum { FULL_NEEDS = 20 };
-static int film_fits(NSUInteger w, NSUInteger h, NSUInteger width, int full)
+ * layer's numbers, and the full one, in half precision, less. */
+static int film_fits(NSUInteger w, NSUInteger h, NSUInteger width)
 {
 #if HOST_PHONE && !TARGET_OS_SIMULATOR
-    return os_proc_available_memory() > (full ? FULL_NEEDS : 12)*w*h*width*sizeof(float);
+    return os_proc_available_memory() > 12*w*h*width*sizeof(float);
 #else
-    (void)w; (void)h; (void)width; (void)full;
+    (void)w; (void)h; (void)width;
     return 1;
 #endif
 }
@@ -112,8 +111,8 @@ typedef struct net_reader {
     NSData *data;
     size_t at;
     film_shape shape;
-    int layer;                           /* the next */
-    MPSDataType kind;                    /* the full net is a quarter quicker in half precision, and its pictures are the same */
+    unsigned layer;                      /* the next */
+    MPSDataType kind;                    /* the full net goes in half precision: quicker, and its pictures are the same */
 } net_reader;
 
 static MPSGraphTensor *constant(net_reader *r, NSUInteger size, MPSShape *shape)
@@ -131,68 +130,74 @@ static MPSGraphTensor *constant(net_reader *r, NSUInteger size, MPSShape *shape)
     return [r->graph constantWithData:data shape:shape dataType:r->kind];
 }
 
-static MPSGraphTensor *next_layer(net_reader *r, MPSGraphTensor *from)
+static MPSGraphTensor *sum(MPSGraph *graph, MPSGraphTensor *a, MPSGraphTensor *b)
 {
-    film_part l = film_layer(&r->shape, r->layer++);
-    NSUInteger size = l.side*l.side*l.in*l.out*sizeof(float), round = l.side/2;
+    return [graph additionWithPrimaryTensor:a secondaryTensor:b name:nil];
+}
+
+static MPSGraphTensor *convolved(MPSGraph *graph, MPSGraphTensor *from, MPSGraphTensor *weights, NSUInteger round)
+{
     MPSGraphConvolution2DOpDescriptor *desc =
         [MPSGraphConvolution2DOpDescriptor descriptorWithStrideInX:1 strideInY:1
             dilationRateInX:1 dilationRateInY:1 groups:1 paddingLeft:round paddingRight:round
             paddingTop:round paddingBottom:round paddingStyle:MPSGraphPaddingStyleExplicit
             dataLayout:MPSGraphTensorNamedDataLayoutNHWC weightsLayout:MPSGraphTensorNamedDataLayoutHWIO];
-    MPSGraphTensor *weights = constant(r, size, @[@(l.side),@(l.side),@(l.in),@(l.out)]);
-    MPSGraphTensor *bias = constant(r, l.out*sizeof(float), @[@(l.out)]);
-    MPSGraphTensor *t = [r->graph convolution2DWithSourceTensor:from weightsTensor:weights descriptor:desc name:nil];
-    return [r->graph additionWithPrimaryTensor:t secondaryTensor:bias name:nil];
+    return [graph convolution2DWithSourceTensor:from weightsTensor:weights descriptor:desc name:nil];
 }
 
-static MPSGraphTensor *sum(MPSGraph *graph, MPSGraphTensor *a, MPSGraphTensor *b)
+static MPSGraphTensor *next_layer(net_reader *r, MPSGraphTensor *from)
 {
-    return [graph additionWithPrimaryTensor:a secondaryTensor:b name:nil];
+    film_part l = film_layer(&r->shape, r->layer++);
+    MPSGraph *graph = r->graph;
+    MPSGraphTensor *weights = constant(r, 9*l.in*l.out*sizeof(float), @[@3,@3,@(l.in),@(l.out)]);
+    MPSGraphTensor *bias = constant(r, l.out*sizeof(float), @[@(l.out)]);
+    MPSGraphTensor *t = sum(graph, convolved(graph, from, weights, 1), bias);
+    if (!l.slopes)
+        return t;
+    MPSGraphTensor *slopes = constant(r, l.out*sizeof(float), @[@(l.out)]), *none = [graph constantWithScalar:0 dataType:r->kind];
+    MPSGraphTensor *below = [graph minimumWithPrimaryTensor:t secondaryTensor:none name:nil];
+    return sum(graph, [graph reLUWithTensor:t name:nil],
+               [graph multiplicationWithPrimaryTensor:below secondaryTensor:slopes name:nil]);
 }
-static MPSGraphTensor *leaky(MPSGraph *graph, MPSGraphTensor *a) { return [graph leakyReLUWithTensor:a alpha:0.1 name:nil]; }
-static MPSGraphTensor *larger(MPSGraph *graph, MPSGraphTensor *a, int w, int h)
+
+/* each point's numbers times a table of from x to */
+static MPSGraphTensor *turned(net_reader *r, MPSGraphTensor *a, const float *table, int from, int to)
 {
-    return [graph resizeTensor:a size:@[@(h),@(w)] mode:MPSGraphResizeBilinear centerResult:YES alignCorners:NO
-                        layout:MPSGraphTensorNamedDataLayoutNHWC name:nil];
-}
-/* the numbers of a point from first on, side by side as the dots that take its place */
-static MPSGraphTensor *spread(MPSGraph *graph, MPSGraphTensor *a, int first, int count, int times)
-{
-    return [graph depthToSpace2DTensor:[graph sliceTensor:a dimension:3 start:first length:count name:nil]
-                             widthAxis:2 heightAxis:1 depthAxis:3 blockSize:times usePixelShuffleOrder:NO name:nil];
+    net_reader one = {r->graph, [NSData dataWithBytes:table length:(NSUInteger)(from*to)*sizeof(float)], 0, r->shape, 0, r->kind};
+    return convolved(r->graph, a, constant(&one, one.data.length, @[@1,@1,@(from),@(to)]), 0);
 }
 
 /* the whole of a net (film_gpu.h); shaders/film.hlsl is the same for the other systems */
 static void build(FilmGraph *g, net_reader *r, int w, int h)
 {
+    static const float light[] = {0.299f,0.587f,0.114f};                    /* of red, green and blue */
+    static const float colour[] = {-0.299f/1.772f,0.701f/1.402f, -0.587f/1.772f,-0.587f/1.402f, 0.886f/1.772f,-0.114f/1.402f};
+    const int last = (int)r->shape.layers-1;
     MPSGraph *graph = g->graph;
-    MPSGraphTensor *in = r->kind == MPSDataTypeFloat32 ? g->in : [graph castTensor:g->in toType:r->kind name:@"in"];
-    MPSGraphTensor *t = in, *skip = nil;
-    for (int layer = 0; layer <= FILM_SOFT; layer++) {
-        if (layer == FILM_SOFT && r->shape.mid) skip = t;
-        t = next_layer(r, t);
-        if (!layer) skip = t;
-        else if (layer < 5) t = [graph reLUWithTensor:t name:nil];
-        else if (layer == 5) t = sum(graph, t, skip);
-    }
-    g->made = t;
-    if (!r->shape.mid)
+    MPSGraphTensor *t = g->in, *in, *skip = nil;
+    if (!r->shape.full) {
+        for (int layer = 0; layer <= last; layer++) {
+            t = next_layer(r, t);
+            if (!layer) skip = t;
+            else if (layer < last-1) t = [graph reLUWithTensor:t name:nil];
+            else if (layer == last-1) t = sum(graph, t, skip);
+        }
+        g->made = t;
         return;
-    MPSGraphTensor *light = spread(graph, t, 0, 16, 4);
-    MPSGraphTensor *colour = sum(graph, larger(graph, [graph sliceTensor:in dimension:3 start:2 length:2 name:nil], 2*w, 2*h),
-                                 spread(graph, t, 16, 8, 2));
+    }
+    in = t = [graph castTensor:[graph sliceTensor:g->in dimension:3 start:0 length:3 name:nil] toType:r->kind name:@"in"];
+    for (int layer = 0; layer <= last; layer++)
+        t = next_layer(r, t);
+    t = [graph depthToSpace2DTensor:t widthAxis:2 heightAxis:1 depthAxis:3 blockSize:4 usePixelShuffleOrder:YES name:nil];
+    t = sum(graph, t, [graph resizeTensor:in size:@[@(4*h),@(4*w)] mode:MPSGraphResizeNearest centerResult:YES alignCorners:NO
+                                   layout:MPSGraphTensorNamedDataLayoutNHWC name:nil]);
+    t = [graph clampWithTensor:t minValueTensor:[graph constantWithScalar:0 dataType:r->kind]
+                maxValueTensor:[graph constantWithScalar:1 dataType:r->kind] name:nil];
     MPSGraphPooling2DOpDescriptor *two = [MPSGraphPooling2DOpDescriptor descriptorWithKernelWidth:2 kernelHeight:2
         strideInX:2 strideInY:2 paddingStyle:MPSGraphPaddingStyleTF_VALID dataLayout:MPSGraphTensorNamedDataLayoutNHWC];
-    MPSGraphTensor *half = [graph avgPooling2DWithSourceTensor:light descriptor:two name:nil];
-    t = larger(graph, next_layer(r, leaky(graph, skip)), 2*w, 2*h);
-    MPSGraphTensor *one = leaky(graph, next_layer(r, [graph concatTensors:@[t,half,colour] dimension:3 name:nil]));
-    MPSGraphTensor *mid = sum(graph, one, leaky(graph, next_layer(r, one)));
-    t = larger(graph, next_layer(r, mid), 4*w, 4*h);
-    g->made_colour = [graph castTensor:sum(graph, colour, next_layer(r, mid)) toType:MPSDataTypeFloat32 name:@"colour"];
-    one = leaky(graph, next_layer(r, [graph concatTensors:@[t,light] dimension:3 name:nil]));
-    t = sum(graph, one, leaky(graph, next_layer(r, one)));
-    g->made = [graph castTensor:sum(graph, light, next_layer(r, t)) toType:MPSDataTypeFloat32 name:@"light"];
+    MPSGraphTensor *half = [graph avgPooling2DWithSourceTensor:t descriptor:two name:nil];
+    g->made = [graph castTensor:turned(r, t, light, 3, 1) toType:MPSDataTypeFloat32 name:@"light"];
+    g->made_colour = [graph castTensor:turned(r, half, colour, 3, 2) toType:MPSDataTypeFloat32 name:@"colour"];
 }
 
 static MPSGraphTensorData *bound(id<MTLBuffer> buffer, MPSGraphTensor *t)
@@ -235,17 +240,17 @@ void *film_gpu_new(const char *path, int w, int h, int quality, float **input)
                                 : [NSData dataWithBytesNoCopy:(void *)bytes length:length freeWhenDone:NO];
             film_shape shape;
             size_t head = data ? film_head(data.bytes, data.length, &shape) : 0;
-            if (!head || (quality && quality != (shape.mid ? FILM_FULL : FILM_LIGHT))) return NULL;
+            if (!head || (quality && quality != (shape.full ? FILM_FULL : FILM_LIGHT))) return NULL;
             id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-            if (!device || !film_can(device) || !film_fits(w,h,shape.width,shape.mid != 0)) return NULL;
+            if (!device || !film_can(device) || !film_fits(w,h,shape.width)) return NULL;
             FilmGraph *g = [FilmGraph new];
-            g->inputs = shape.inputs;
+            g->full = (int)shape.full;
             g->queue = [device newCommandQueue];
             g->graph = [MPSGraph new];
             g->how = gpu_alone();
             if (!g->queue) return NULL;
-            g->in = [g->graph placeholderWithShape:@[@1,@(h),@(w),@(shape.inputs)] dataType:MPSDataTypeFloat32 name:nil];
-            net_reader r = {g->graph, data, head, shape, 0, shape.mid ? MPSDataTypeFloat16 : MPSDataTypeFloat32};
+            g->in = [g->graph placeholderWithShape:@[@1,@(h),@(w),@(FILM_INPUTS)] dataType:MPSDataTypeFloat32 name:nil];
+            net_reader r = {g->graph, data, head, shape, 0, shape.full ? MPSDataTypeFloat16 : MPSDataTypeFloat32};
             build(g, &r, w, h);
             /* Compile during movie setup so the first enhanced frame does not stall playback. */
             if (!bind(g) || !film_gpu_run((__bridge void *)g, &colour)) return NULL;
@@ -267,7 +272,7 @@ void *film_gpu_instance(void *model, float **input)
             FilmGraph *g = [FilmGraph new];
             g->graph = source->graph;
             g->how = source->how;
-            g->inputs = source->inputs;
+            g->full = source->full;
             g->queue = source->queue;
             g->in = source->in;
             g->made = source->made;
@@ -282,9 +287,9 @@ void *film_gpu_instance(void *model, float **input)
     }
 }
 
-unsigned film_gpu_inputs(const void *model)
+int film_gpu_full(const void *model)
 {
-    return ((__bridge const FilmGraph *)model)->inputs;
+    return ((__bridge const FilmGraph *)model)->full;
 }
 
 void film_gpu_free(void *model)

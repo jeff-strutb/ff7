@@ -10,13 +10,13 @@
 
 int main(void)
 {
-    static const char *const entry[] = {"transform","multiply","gather","point1","join","finish"};
+    static const char *const entry[] = {"transform","multiply","gather","finish"};
     HMODULE dll = LoadLibraryA("d3dcompiler_47.dll");
     pD3DCompile compile = dll ? (pD3DCompile)(void *)GetProcAddress(dll,"D3DCompile") : NULL;
     if (!compile)
         return 1;
     printf("/* From film.hlsl via dxbc.c. */\n#define FILM_DXBC_OF 0x%08xu\n",FILM_HLSL_SUM);
-    for (int i=0; i<6; i++) {
+    for (int i=0; i<4; i++) {
         ID3DBlob *code = NULL, *err = NULL;
         if (FAILED(compile(film_hlsl,strlen(film_hlsl),"film.hlsl",NULL,NULL,entry[i],"cs_5_0",
                            D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&code,&err))) {

@@ -19,7 +19,7 @@ NAME(ff7_film_light_end):
 .p2align 4
 .globl NAME(ff7_film_full)
 NAME(ff7_film_full):
-.incbin "native/models/full.ff7r"
+.incbin "native/models/full.ff7e"
 .globl NAME(ff7_film_full_end)
 NAME(ff7_film_full_end):
 #ifdef __ELF__

@@ -105,8 +105,7 @@ static int film_allocate(film_model *m)
 #if FILM_DXBC_OF == FILM_HLSL_SUM && !defined(FILM_TEST_COMPILE)
     static const struct { const void *code; size_t size; } made[FILM_PASSES] = {
         {film_dxbc_transform,sizeof film_dxbc_transform}, {film_dxbc_multiply,sizeof film_dxbc_multiply},
-        {film_dxbc_gather,sizeof film_dxbc_gather}, {film_dxbc_point1,sizeof film_dxbc_point1},
-        {film_dxbc_join,sizeof film_dxbc_join}, {film_dxbc_finish,sizeof film_dxbc_finish}
+        {film_dxbc_gather,sizeof film_dxbc_gather}, {film_dxbc_finish,sizeof film_dxbc_finish}
     };
     for (int i=0; i<FILM_PASSES; i++) {
         code[i] = made[i].code;
