@@ -1,6 +1,6 @@
 /* mov.c: a film in play: the thread that decodes, its clock, and the picture shown.
  *
- * The thread keeps up to AHEAD pictures ready and pushes the sound. The game's thread calls
+ * The thread keeps some seconds of pictures ready (pictures_ahead) and pushes the sound. The game's thread calls
  * mov_advance once a step, which looks at the clock and moves on to the picture that is due.
  *
  * Time is counted in frames of sound, 44,100 a second, from the film's first sector: SECTOR_FRAMES to
@@ -12,6 +12,9 @@
  * machine is too slow to stay ahead with that, the film is shown as it is on the disc. Once a second one
  * picture is then drawn larger to see how long it takes, and is not shown; after some quick ones the film goes
  * on larger.
+ *
+ * Another program can take the graphics card for seconds. The pictures that are ready last for that time; if they do not,
+ * a picture that is already late is passed over, the one before it shows longer, and the sound goes on.
  *
  * When a picture is to show is known only when the next has been read: read_on unpacks a picture and finds that out,
  * go_on draws the next whose time is known. */
@@ -28,10 +31,14 @@
 #include "snd.h"
 
 enum {
-    AHEAD = 8,
-    SLOTS = AHEAD + 2,
-    KEPT = 2,                            /* pictures as on the disc: the one that is drawn, and the next */
-    HEARD = 1 << 16,                     /* frames of sound; a power of two */
+    LEAST_AHEAD = 8,                     /* pictures ready; and of a disc's film on a computer more, in */
+    MEMORY_SHARE = 64,                   /* this part of its memory, up to ten seconds */
+    MOST_AHEAD = HOST_PHONE ? 8 : 150,
+    SLOTS = MOST_AHEAD + 2,
+    FEW = 4, ENOUGH = 6,                 /* pictures ready: with fewer it may be too slow, with so many there is time for a trial */
+    READ = 12,                           /* pictures read before they are drawn, so that the sound does not wait for that */
+    KEPT = READ + 2,                     /* pictures as on the disc: the one that is drawn, and those read */
+    HEARD = 1 << 19,                     /* frames of sound, more than all pictures ahead last; a power of two */
     LEAD = SOUND_RATE / 2,               /* how far the sound is pushed before it is heard */
     PIECE = 1024,
     EVENED = 16,                         /* pictures over which the first one's early showing is made up for */
@@ -70,9 +77,10 @@ struct mov {
     int quit, dead, threaded;
     int idle;                            /* the thread has nothing left to do now */
 
-    /* pictures count up from 0 through every round; slot n % SLOTS holds picture n. Those from shown
+    /* pictures count up from 0 through every round; slot n % slots holds picture n. Those from shown
      * to made - 1 are ready, and the thread leaves them alone. */
     slot pic[SLOTS];
+    int ahead, slots;                    /* so many are kept ready, in so many of the slots */
     int64_t made, shown, given;
     int64_t skip;                        /* pictures before this one are not drawn */
     int64_t last, over;                  /* the last picture, or -1 while it is not drawn, and the end */
@@ -109,7 +117,7 @@ static int time_to_try(mov *m)
     host_mutex_lock(m->lock);
     ready = (int)(m->made - m->shown);
     host_mutex_unlock(m->lock);
-    return ready >= AHEAD - 2;           /* it must not make the film late */
+    return ready >= ENOUGH;              /* it must not make the film late */
 }
 
 /* A picture was drawn larger in so long. 0: it was a trial, and is not to be shown. */
@@ -137,7 +145,7 @@ static int went_larger(mov *m, double took)
  * film. */
 static void unpack(mov *m, int64_t n, const uint8_t *data, size_t size, int number, int in_film)
 {
-    slot *s = &m->pic[n % SLOTS];
+    slot *s = &m->pic[n % m->slots];
     uint8_t *to = m->net ? m->small + (size_t)m->w * m->h * 4 * (size_t)(n % KEPT) : s->rgba;
     s->number = number;
     m->seen[n % KEPT] = (sharp_seen){ 0, 0 };
@@ -153,15 +161,27 @@ static void unpack(mov *m, int64_t n, const uint8_t *data, size_t size, int numb
     m->told = 1;
 }
 
-/* Slot n as it is to show. A damaged picture repeats the one before, as the count must hold. */
+/* whether the time to show picture n has gone by, so that drawing it would hold up those behind it, and the sound */
+static int is_past(mov *m, int64_t n)
+{
+    int past;
+    if (!n || !m->net || check_on() || m->how.kind != MOV_FROM_DISC)
+        return 0;
+    host_mutex_lock(m->lock);
+    past = m->started && !m->paused && m->host_t > (double)m->pic[n % m->slots].due + 0.5 * m->period;
+    host_mutex_unlock(m->lock);
+    return past;
+}
+
+/* Slot n as it is to show. A damaged picture repeats the one before, as the count must hold, and so does a late one. */
 static void draw(mov *m, int64_t n)
 {
-    slot *s = &m->pic[n % SLOTS];
+    slot *s = &m->pic[n % m->slots];
     const sharp_seen *own = &m->seen[n % KEPT];
     if (n < m->skip)
         return;
     s->times = 1;
-    if (own->rgba) {
+    if (own->rgba && !is_past(m, n)) {
         if (!m->net)
             return;
         if (!m->plain || time_to_try(m)) {
@@ -175,7 +195,7 @@ static void draw(mov *m, int64_t n)
         return;
     }
     if (n) {
-        const slot *before = &m->pic[(n - 1) % SLOTS];
+        const slot *before = &m->pic[(n - 1) % m->slots];
         s->times = before->times;
         memcpy(s->rgba, before->rgba, (size_t)m->w * m->h * 4 * (size_t)(s->times * s->times));
     }
@@ -200,7 +220,7 @@ static void from_memory(mov *m, int64_t n, int k)
 static void read_on(mov *m)
 {
     int64_t n = m->timed;                /* its time will be known now */
-    slot *s = &m->pic[n % SLOTS];
+    slot *s = &m->pic[n % m->slots];
 
     if (m->how.kind != MOV_FROM_DISC) {
         /* the endless ones have one picture more than the table says, and show it */
@@ -227,7 +247,7 @@ static void read_on(mov *m)
             s->due = now - (n < EVENED ? m->early * (EVENED - n) / EVENED : 0);
         if (more && p.number < m->how.frames) {
             if (p.w == m->w && p.h == m->h && p.size > CAMERA) {
-                memcpy(m->pic[(n + ready) % SLOTS].camera, p.data, CAMERA);
+                memcpy(m->pic[(n + ready) % m->slots].camera, p.data, CAMERA);
                 unpack(m, n + ready, p.data + CAMERA, p.size - CAMERA, p.number, p.number);
             } else {
                 unpack(m, n + ready, p.data, 0, p.number, p.number);
@@ -246,7 +266,7 @@ static void read_on(mov *m)
  * lock is not held. */
 static void go_on(mov *m)
 {
-    int64_t n = m->made, last = -1, over = 0;
+    int64_t n = m->made, last = -1, over = 0, room;
     int ready;
 
     while (m->final < 0 && m->timed <= n)
@@ -261,8 +281,8 @@ static void go_on(mov *m)
     host_mutex_lock(m->lock);
     m->made = n + ready;
     if (n)
-        m->period = (double)(m->pic[n % SLOTS].due - m->pic[(n - 1) % SLOTS].due);
-    if (m->started && !m->paused && m->made > 1 && m->host_t > (double)m->pic[n % SLOTS].due + 0.5 * m->period)
+        m->period = (double)(m->pic[n % m->slots].due - m->pic[(n - 1) % m->slots].due);
+    if (m->started && !m->paused && m->made > 1 && m->host_t > (double)m->pic[n % m->slots].due + 0.5 * m->period)
         m->late += ready;                /* (host_t is the time the game last asked for, so its own pauses do not count) */
 #ifdef FF7_FILM_COMPUTE
     if (m->fixed_quality && m->net && sharp_failed(m->net)) {
@@ -274,7 +294,7 @@ static void go_on(mov *m)
 #endif
     /* Few are ready, and it takes nearly as long as a picture is shown. (That few are ready is not enough:
      * so it is at the start, and after the machine was busy with something else.) */
-    if (!m->fixed_quality && m->net && !m->plain && n && m->made - m->shown < AHEAD / 2 && !check_on() && m->cost > 0.85 * m->period) {
+    if (!m->fixed_quality && m->net && !m->plain && n && m->made - m->shown < FEW && !check_on() && m->cost > 0.85 * m->period) {
         ff7_log("film %s: from picture %d on not drawn larger, the machine is too slow now\n", m->name, (int)m->made);
         m->plain = 1;
         m->wait = TRY_EVERY;
@@ -283,8 +303,12 @@ static void go_on(mov *m)
         m->last = last;
         m->over = over;
     }
+    room = m->shown + m->ahead;          /* a picture that is read takes the place of picture timed + 1 */
     host_cond_broadcast(m->turn);
     host_mutex_unlock(m->lock);
+    if (m->how.kind == MOV_FROM_DISC)
+        while (m->final < 0 && m->timed <= n + READ && m->timed <= room)
+            read_on(m);
 }
 
 /* ---- sound ------------------------------------------------------------------------- */
@@ -337,7 +361,7 @@ static int push_sound(mov *m)
         return 0;
     host_mutex_lock(m->lock);
     m->pushed += took;
-    m->sound_over = m->last >= 0 && m->pushed >= m->known;
+    m->sound_over = m->final >= 0 && m->pushed >= m->known;
     host_mutex_unlock(m->lock);
     return 1;
 }
@@ -350,7 +374,7 @@ static void *decode(void *arg)
     host_mutex_lock(m->lock);
     while (!m->quit) {
         int worked = 0;
-        if (m->made - m->shown < AHEAD && m->last < 0) {
+        if (m->made - m->shown < m->ahead && m->last < 0) {
             host_mutex_unlock(m->lock);
             go_on(m);
             host_mutex_lock(m->lock);
@@ -386,7 +410,7 @@ static void drop(mov *m)
     str_close(&m->disc);
     free(m->file);
     free(m->heard);
-    for (i = 0; i < SLOTS; i++)
+    for (i = 0; i < m->slots; i++)
         free(m->pic[i].rgba);
     sharp_free(m->net);
     free(m->small);
@@ -404,6 +428,13 @@ static void find_sound(void *user, const uint8_t *sector, int64_t at)
     (void)at;
     if (xa_sector(&m->drive, sector, pcm))
         m->has_sound = 1;
+}
+
+static int pictures_ahead(const mov *m)
+{
+    const int64_t bytes = (int64_t)m->w * m->h * 4 * (m->net ? SHARP_TIMES * SHARP_TIMES : 1);
+    const int64_t fit = m->how.kind == MOV_FROM_DISC ? (int64_t)(host_memory() / MEMORY_SHARE) / bytes : 0;
+    return fit < LEAST_AHEAD ? LEAST_AHEAD : fit > MOST_AHEAD ? MOST_AHEAD : (int)fit;
 }
 
 /* the size of a disc's pictures stands with each of them: the first says it for the film. Its first sector of sound, if
@@ -464,7 +495,9 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
 #endif
     if (ok && enhance && (m->net = sharp_new(m->name, m->w, m->h, how->kind == MOV_FROM_DISC ? 15 : how->rate)) != 0)
         ok = (m->small = (uint8_t *)malloc((size_t)m->w * m->h * 4 * KEPT)) != 0;
-    for (i = 0; ok && i < SLOTS; i++) {
+    m->ahead = ok ? pictures_ahead(m) : 0;
+    m->slots = m->ahead + 2;
+    for (i = 0; ok && i < m->slots; i++) {
         m->pic[i].times = 1;
         ok = (m->pic[i].rgba = (uint8_t *)calloc((size_t)m->w * m->h * (m->net ? SHARP_TIMES * SHARP_TIMES : 1), 4)) != 0;
     }
@@ -479,7 +512,7 @@ mov *mov_open_at(const char *path, const mov_setup *how, int64_t at)
         ok = !at || m->made > 0;
         if (ok && at) {
             m->shown = at < m->made ? at : m->made - 1;
-            m->pushed = m->pic[m->shown % SLOTS].due;
+            m->pushed = m->pic[m->shown % m->slots].due;
             m->host_t = (double)m->pushed;
         }
         if (ok && m->has_sound) {
@@ -620,10 +653,10 @@ int mov_advance(mov *m)
         double at = film_time(m) + 1e-3;
         if (m->shown == m->last && at >= (double)m->over)
             m->done = 1;
-        while (m->shown + 1 < m->made && at >= (double)m->pic[(m->shown + 1) % SLOTS].due) {
+        while (m->shown + 1 < m->made && at >= (double)m->pic[(m->shown + 1) % m->slots].due) {
             m->shown++;
             /* nobody waits for a certain picture of a film in memory */
-            if (m->how.kind == MOV_FROM_DISC && at - (double)m->pic[m->shown % SLOTS].due < SOUND_RATE)
+            if (m->how.kind == MOV_FROM_DISC && at - (double)m->pic[m->shown % m->slots].due < SOUND_RATE)
                 break;
         }
         host_cond_broadcast(m->turn);
@@ -640,7 +673,7 @@ void mov_size(const mov *m, int *w, int *h)
 }
 void mov_picture_size(const mov *m, int *w, int *h)
 {
-    int times = m->pic[m->shown % SLOTS].times;
+    int times = m->pic[m->shown % m->slots].times;
     *w = m->w * times;
     *h = m->h * times;
 }
@@ -655,17 +688,17 @@ double mov_seconds(mov *m)
 int mov_from_disc(const mov *m) { return m->how.kind == MOV_FROM_DISC; }
 int mov_done(const mov *m)      { return m->done; }
 /* only the game's thread changes shown and done, and it is the one that asks */
-int mov_frame(const mov *m)     { return m->pic[m->shown % SLOTS].number + m->done; }
+int mov_frame(const mov *m)     { return m->pic[m->shown % m->slots].number + m->done; }
 
 const uint8_t *mov_picture(mov *m)
 {
     if (m->shown == m->given)
         return 0;
     m->given = m->shown;
-    return m->pic[m->shown % SLOTS].rgba;
+    return m->pic[m->shown % m->slots].rgba;
 }
 
 const uint8_t *mov_camera(const mov *m)
 {
-    return m->how.kind == MOV_FROM_DISC ? m->pic[m->shown % SLOTS].camera : 0;
+    return m->how.kind == MOV_FROM_DISC ? m->pic[m->shown % m->slots].camera : 0;
 }

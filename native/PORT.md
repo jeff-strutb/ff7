@@ -333,6 +333,9 @@ that has got hot, the next film gets the light network. To measure anew, delete 
 - No fitting device, a software renderer (Windows' Basic Render Driver, a CPU Vulkan device), an iPhone or iPad older than
   the A11, or too little memory: Original, and the menu stays on it.
 - The graphics device fails during a film: the rest of that film is shown as on the disc. The sound goes on.
+- Another program takes the graphics card for some seconds (a renderer, a browser): up to ten seconds of pictures are drawn
+  ahead, in a 64th of the machine's memory; on phones and tablets eight pictures. When those are used up, pictures that are
+  late are passed over. The sound is read further ahead than the pictures and does not wait for them (`platform/movie/mov.c`).
 - An app that leaves the screen: `host_gpu_take` (`platform/host/phone/phone.c`) holds the films' thread until it is back,
   as iOS refuses such work in the background.
 

@@ -113,6 +113,12 @@ void host_thread_exit(void) { ExitThread(0); }
 uintptr_t host_thread_self(void) { return (uintptr_t)GetCurrentThreadId(); }
 void host_thread_interactive(void) { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); }
 
+uint64_t host_memory(void)
+{
+    MEMORYSTATUSEX all = { .dwLength = sizeof all };
+    return GlobalMemoryStatusEx(&all) ? all.ullTotalPhys : 0;
+}
+
 /* ---- files ------------------------------------------------------------------- */
 struct host_dir {
     HANDLE           h;

@@ -76,6 +76,7 @@ uintptr_t    host_thread_self(void);
 /* the calling thread keeps time for the game (paces frames, feeds audio):
    ask the OS to wake it on time (no timer coalescing) */
 void         host_thread_interactive(void);
+uint64_t     host_memory(void);          /* how many bytes of memory the machine has */
 
 /* ---- files ------------------------------------------------------------------ */
 typedef struct host_dir host_dir;
