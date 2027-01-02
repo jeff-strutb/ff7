@@ -72,25 +72,116 @@ the Unlicense, which has the same intent but no fallback.
 
 ## Final Fantasy VII Remastered
 
-`native/` is the whole game as a native program for Mac, Windows, Linux, Steam
-Deck, iPhone, iPad and Android: the decompiled code, compiled for each of them,
-with nothing emulated, and with the PlayStation's music, sound and films
-([how it works](native/PORT.md)).
+`native/` is the whole game as a native 64-bit program for Mac, Windows, Linux,
+Steam Deck, iPhone, iPad and Android: the field, the battles, the world map, the
+menus, the minigames, the films and the ending. It is the decompiled code itself,
+compiled for each system. Nothing is emulated: no processor, no operating system,
+no graphics card. The rules, the balance and the scripts are the PC release's. The
+music, the sound effects and the films are the PlayStation's, decoded from the
+discs' own data and never re-encoded. The design is in
+[native/PORT.md](native/PORT.md).
 
-- **60 steps a second in every part of the game,** drawn at the display's own
-  rate, and pictures as sharp as the window is large.
-- **Wide screens filled,** and **nothing pops in:** the world map's land shows up
-  to the horizon.
-- **The PlayStation's music, sound effects and films,** played by the game itself
-  from what is on the discs. A trained neural network draws the films with new
-  detail as they play, or they are shown as they were.
-- **Backdrops drawn anew** in the same way, in every town and dungeon, or as they
-  were.
-- **Uncensored,** with what the PC release had lost back in place, and
-  [the original's bugs fixed](native/ORIGINAL_BUGS.md).
-- **English and Japanese in one game,** changed in the pause menu at any time.
-- **A pause menu** with a quick save that can be made anywhere, and with every key
-  and button to be changed. **Touch controls** on phones and tablets.
+![The Highwind over the snowfields of the north, in a very wide window](docs/native/shots/ultrawide.png)
+
+| ![Cloud and Tifa in the bar, with Avalanche at the table](docs/native/shots/seventh-heaven.png)<br>The 7th Heaven | ![Red bridges and a tiled roof over blue water](docs/native/shots/wutai.png)<br>Wutai |
+|---|---|
+| ![Cloud strikes the Guard Scorpion as the scene goes dark](docs/native/shots/omnislash.png)<br>Omnislash, with the darkness that the PC release had lost | ![Bahamut ZERO spreads its wings in space](docs/native/shots/bahamut-zero.png)<br>Bahamut ZERO, at 60 steps a second |
+| ![The pause menu over a street in Midgar, with its settings](docs/native/shots/pause.png)<br>The pause menu | ![Every control with its button on a PlayStation controller](docs/native/shots/controls.png)<br>The controls, named for the controller in use |
+
+Cinematics and Backdrops each have a switch in the pause menu, **Original** or
+**Restored**. These are close up, as on a large screen:
+
+| Original | Restored |
+|---|---|
+| ![Sephiroth's eyes in the fire, soft and blurred](docs/native/shots/cinematic-original.png)<br>Cinematics: as on the disc | ![The same picture with clear eyes and strands of hair](docs/native/shots/cinematic-restored.png)<br>Cinematics: drawn anew as the film plays |
+| ![A roof in Wutai in large squares](docs/native/shots/backdrop-original.png)<br>Backdrops: as in the original | ![The same roof with clean edges and tiles](docs/native/shots/backdrop-restored.png)<br>Backdrops: drawn anew |
+
+The language changes in the middle of a line:
+
+| ![Aeris and Cloud in the church, with an English message](docs/native/shots/church-english.png)<br>English | ![The same moment with the message in Japanese](docs/native/shots/church-japanese.png)<br>Japanese |
+|---|---|
+
+On phones and tablets there are controls for what can be done just then:
+
+| ![A battle on a phone, with the list of summons and a few buttons at the sides](docs/native/shots/touch-battle.png)<br>A summon and its target | ![Cloud on the snowboard, with a stick and three buttons](docs/native/shots/touch-snowboard.png)<br>The snowboard |
+|---|---|
+
+*Pictures the native game drew on Metal, run without a window on January 1, 2027:
+16:9 at 1280 x 720, the first at 2560 x 1080 and the two with touch controls at a
+phone's 2532 x 1170, these three scaled down. The close-ups are cut from pictures
+2,160 and 1,792 pixels high, at their full size. Each was started at its scene by a
+test entry to the same code.*
+
+### Features
+
+**The original, restored**
+
+- **Fully native.** The whole game, compiled from the decompiled source, with no
+  emulation.
+- **The best of three releases.** The PC game, the PlayStation's music, sound and
+  films, and the Japanese of *Final Fantasy VII International*.
+- **The PlayStation's music and sound effects,** played live from the discs' own
+  notes and samples by a native version of its sound driver and sound chip.
+- **More than 120 original bugs fixed.** Magic defence counts, W-Item no longer
+  makes items, and no materia vanishes with a change of armour
+  ([every fix](native/ORIGINAL_BUGS.md)).
+- **What the PC release lost is back:** shadows and darkness in battle, true fades,
+  the full light of the world map, the looks on faces, the glow of the swirl before a
+  battle, and the stars after the ending.
+- **Uncensored.** The words that the PC release had replaced with signs are back.
+  Its script of 1998 is there as well, and both have their slips of spelling
+  corrected.
+- **English and Japanese in one game,** changed in the pause menu at any time, in a
+  message, a menu or a battle too ([how](native/LANGUAGE.md)).
+
+**Picture**
+
+- **60 steps a second in every part of the game.** The original stepped its fields
+  30 times a second and its battles 15. The pace is still the original's.
+- **Drawn at the display's own rate,** 120 Hz and more included, with no limit.
+- **As sharp as the window.** Everything in 3D is drawn at the window's own
+  resolution, whatever its size.
+- **True widescreen, ultrawide too.** A wider window shows more of the world, the
+  battlefield and the towns. Nothing is stretched, mirrored or repeated to fill it.
+- **Nothing pops in.** The world map's land shows up to the horizon, and the
+  snowboard's slope, the chocobo course and the motorcycle's road lie far ahead.
+- **Cinematics, Restored or Original.** A trained neural network draws each picture
+  of a film at four times its size while it plays, or the film is shown as it is on
+  the disc.
+- **Backdrops, Restored or Original.** The same network draws the painted
+  backgrounds of every town and dungeon anew, lights and moving parts included.
+- **From film to play without a break.** The field keeps moving while black bars
+  close in for a film, and they open again when it ends.
+
+**Play**
+
+- **Quick save anywhere,** in a battle or the middle of a scene too, and go on from
+  that very moment. Each save is shown with its party, place, time and gil before it
+  is loaded or written over.
+- **Run-ahead.** With keys or a controller, menus, the title and battle commands
+  answer a sixtieth of a second sooner than the game's own steps allow.
+- **A pause menu over everything,** films included, made of the game's own windows
+  ([what it has](native/PAUSE.md)).
+
+**Controls**
+
+- **Keyboard and controllers** (Xbox, PlayStation, Nintendo), with every button
+  changeable. The other stick turns the camera on the world map.
+- **Touch controls made for phones and tablets.** Touch a person to talk, an enemy to
+  strike, an entry of a menu to choose it. What has no picture of its own gets a
+  button named for what it does, only while it does something
+  ([screen by screen](native/TOUCH.md)).
+- **Controls for each minigame:** the motorcycle, the chocobo race, the snowboard,
+  Fort Condor, the submarine and the shooting coaster.
+- **Names typed on a keyboard,** the phone's own too. In Japanese, kana are typed as
+  they sound.
+
+**Platforms**
+
+- **Mac, Windows, Linux, Steam Deck, iPhone, iPad and Android,** on Metal,
+  Direct3D 12 or 11, and Vulkan.
+- **Finished downloads** for each of them. They ask for images of your own discs
+  once, on the first launch ([below](#playing-it)).
 
 ### Playing it
 
@@ -110,6 +201,37 @@ its data from them, once. After that it needs none of them.
 
 Where the saves are, what each system needs and how the downloads are built:
 [release/README.md](release/README.md).
+
+### Building it from source
+
+The build takes `orig/ff7.exe`, which [`setup.sh`](#building--setup) stages, and
+images of your PlayStation discs in `reference/psx/`. With a disc of *Final Fantasy
+VII International* among them the game has Japanese too. `DATA` is the `data` folder
+of your PC game, as a full path. Nothing made from any of it is ever committed.
+
+```bash
+FF7_DATA=DATA native/build.sh              # the program; the first time also the game's data, from your copies
+FF7_DATA=DATA native/package_app.sh        # build/native/macos-metal/Final Fantasy VII.app
+FF7_DATA=DATA native/package_ios.sh        # build/native/ios-metal/Final Fantasy VII.app, for the Simulator
+FF7_DATA=DATA native/package_android.sh    # build/native/android-vulkan/FinalFantasyVII.apk
+```
+
+It needs `clang` and Python 3; iOS needs Xcode, and Android the SDK and the NDK.
+`native/build.sh` builds the program for Windows and Linux too
+([PORT.md](native/PORT.md#building)). [`release/build.sh`](release/README.md) makes
+all the downloads on a Mac.
+
+### Checks
+
+The game can play a script without a window or sound, write pictures of it, and
+repeat a run exactly. The pictures above come from such runs:
+
+```bash
+HOST=null RENDER=metal native/build.sh
+FF7_DATA=DATA FF7_CHECK=script.txt build/native/null-metal/ff7
+```
+
+[PORT.md](native/PORT.md#checks) has the script's commands and the other checks.
 
 ## The Decompilation Standard
 
