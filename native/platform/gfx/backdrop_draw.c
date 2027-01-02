@@ -1563,6 +1563,9 @@ static void lay(work *k, backdrop_drawn *out)
         if (!t->rgba)
             continue;
         if (!(p = of[t->page])) {
+#ifdef BACKDROP_CHECK
+            out->of[out->pages] = t->page;
+#endif
             p = of[t->page] = &out->page[out->pages++];
             p->art = some(k, ART * ART * 4);
             p->was = some(k, PAGE * PAGE * 4);
@@ -1682,6 +1685,52 @@ static int odd_in(work *k, const state *s)
     return odd;
 }
 
+/* Squares of a page that stay empty though the original has the point there, and nothing else that is always shown has a
+ * drawing in their place: one looks through the backdrop there. For lights and the layers that move by themselves, whose
+ * outlines are free, only those inside a picture count. */
+static const uint8_t *laid(const backdrop_drawn *out, const tile *t, int at)
+{
+    for (int p = 0; p < out->pages; p++)
+        if (out->of[p] == t->page)
+            return out->page[p].art + ((size_t)(t->v * 2 + at / (t->size * 2)) * ART + (size_t)(t->u * 2 + at % (t->size * 2))) * 4;
+    return NULL;
+}
+
+static int empty_squares(work *k, const backdrop_drawn *out)
+{
+    enum { SHOWN = 12 };
+    const view all = { k->x, k->y, k->w, k->h, NULL, NULL, NULL };
+    uint8_t *always = some(k, (size_t)k->w * (size_t)k->h * 4);
+    int empty = 0;
+    for (int i = 0; i < k->solids && !k->failed; i++) {
+        const tile *t = &k->t[k->solid[i]];
+        if (t->rgba && !t->group)
+            EACH_SQUARE(&all, t, at, to)
+                always[to] |= laid(out, t, at)[3];
+    }
+    for (int i = 0; i < k->n && !k->failed; i++) {
+        const tile *t = &k->t[i];
+        const int s = t->size, solid = t->layer < 2 && !t->blends;
+        for (int at = 0; t->rgba && at < s * s * 4; at++) {
+            const int x = at % (s * 2) / 2, y = at / (s * 2) / 2, px = t->x * 2 + at % (s * 2) - k->x * 2, py = t->y * 2 + at / (s * 2) - k->y * 2;
+            int in = 1;
+            if (!t->rgba[(y * s + x) * 4 + 3] || laid(out, t, at)[3])
+                continue;
+            for (int j = 0; j < 9 && !solid; j++) {
+                const int a = x + j % 3 - 1, b = y + j / 3 - 1;
+                in &= a >= 0 && b >= 0 && a < s && b < s && t->rgba[(b * s + a) * 4 + 3];
+            }
+            if (!in || (solid && (px < 0 || py < 0 || px >= k->w * 2 || py >= k->h * 2 || always[py * k->w * 2 + px])))
+                continue;
+            if (empty++ < SHOWN && getenv("ODD"))
+                printf("  empty: %g %g, layer %d blends %d group %d mask %d, page %d at %d %d, from %d, own drawing %d\n", t->x + at % (s * 2) * .5,
+                       t->y + at / (s * 2) * .5, t->layer, t->blends, t->group, t->mask, t->page, t->u + x, t->v + y, t->from[at], square_of(k, t, at) != NULL);
+        }
+    }
+    free(always);
+    return empty;
+}
+
 static int odd_squares(work *k)                  /* of the picture that has the most */
 {
     uint8_t done[256][256] = { { 0 } };
@@ -1717,6 +1766,7 @@ int backdrop_draw(const uint8_t *file, size_t size, const backdrop_net *net, int
             lay(k, out);
 #ifdef BACKDROP_CHECK
             out->odd = odd_squares(k);
+            out->empty = empty_squares(k, out);
 #endif
             done = !k->failed;
         }

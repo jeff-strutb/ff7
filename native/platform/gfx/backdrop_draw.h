@@ -27,6 +27,7 @@ typedef struct backdrop_drawn {
     backdrop_page page[BACKDROP_PAGES];
     int w, h, views, frames;             /* the still picture's size; what had to be drawn; how often the net ran */
     int odd;                             /* with BACKDROP_CHECK: the most squares in one picture with a colour that the original has nowhere round them */
+    int empty, of[BACKDROP_PAGES];       /* with it, too: the squares one looks through where the original has a point; the field's numbers of the pages */
 } backdrop_drawn;
 
 /* the name of a page by what is on it: numbers of a palette, or colours as 0xAARRGGBB */

@@ -4,7 +4,8 @@
  *   backdrop_test FLEVEL.LGP FIELD OUT.ppm        the page with the most on it: the game's beside the new one
  *
  * Right is: over each tile the light and colour of the original within a few hundredths, and its shape the same but for
- * the smoothed steps. */
+ * the smoothed steps, and no place to look through it where the original has none. (The original has some of its own, as in
+ * md1_1: points of colour 0 in the dark. The drawing closes most of them.) */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -142,10 +143,10 @@ int main(int argc, char **argv)
             continue;
         }
         r = compare(&d);
-        printf("%-10s %4dx%-4d pages %2d views %4d runs %3d %6.0f ms  mean %.4f worst %.4f off %.5f stray %d odd %d%s\n", name, d.w, d.h, d.pages,
-               d.views, d.frames, ms, r.mean, r.worst, r.shape, r.stray, d.odd, r.worst > .1 || r.shape > .01 || r.stray > MOST_STRAY || d.odd > MOST_ODD ? "  LOOK" : "");
+        printf("%-10s %4dx%-4d pages %2d views %4d runs %3d %6.0f ms  mean %.4f worst %.4f off %.5f stray %d odd %d empty %d%s\n", name, d.w, d.h, d.pages,
+               d.views, d.frames, ms, r.mean, r.worst, r.shape, r.stray, d.odd, d.empty, r.worst > .1 || r.shape > .01 || r.stray > MOST_STRAY || d.odd > MOST_ODD || d.empty ? "  LOOK" : "");
         fflush(stdout);
-        bad += r.worst > .1 || r.shape > .01 || r.stray > MOST_STRAY || d.odd > MOST_ODD;
+        bad += r.worst > .1 || r.shape > .01 || r.stray > MOST_STRAY || d.odd > MOST_ODD || d.empty;
         all += ms;
         long_ = ms > long_ ? ms : long_;
         most = d.frames > most ? d.frames : most;
