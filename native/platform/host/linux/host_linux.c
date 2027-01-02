@@ -154,6 +154,34 @@ static void key_event(SDL_Scancode sc, int down)
 /* ---- the window ----------------------------------------------------------------- */
 static SDL_Window *s_win;
 
+/* gamescope (the Steam Deck's game mode) fills the screen when it is asked to, but older ones never say so. SDL waits for
+ * that word: it goes on taking the window for a small one, and will not leave what it does not know it is in. So there
+ * the window itself is made as large as the screen, and gets its old size back. */
+static int s_by_size, s_filled;
+static SDL_Rect s_small;
+
+static void full_put(int on)
+{
+    SDL_Rect all;
+    if (!s_by_size) {
+        SDL_SetWindowFullscreen(s_win, on != 0);
+        return;
+    }
+    if (on == s_filled)
+        return;
+    if (on) {
+        if (!SDL_GetDisplayBounds(SDL_GetDisplayForWindow(s_win), &all))
+            return;
+        SDL_GetWindowPosition(s_win, &s_small.x, &s_small.y);
+        SDL_GetWindowSize(s_win, &s_small.w, &s_small.h);
+    } else
+        all = s_small;
+    SDL_SetWindowPosition(s_win, all.x, all.y);
+    SDL_SetWindowSize(s_win, all.w, all.h);
+    s_filled = on;
+    hostc_full(on);
+}
+
 static void window_changed(void)
 {
     const SDL_DisplayMode *m;
@@ -165,7 +193,7 @@ static void window_changed(void)
     if (!(f & SDL_WINDOW_MINIMIZED) && SDL_GetWindowSizeInPixels(s_win, &w, &h))
         hostc_size(w, h);
     hostc_visible(!(f & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)));
-    hostc_full((f & SDL_WINDOW_FULLSCREEN) != 0);
+    hostc_full(s_by_size ? s_filled : (f & SDL_WINDOW_FULLSCREEN) != 0);
     if ((m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(s_win))) != NULL)
         hostc_refresh(m->refresh_rate_denominator > 0
                           ? (double)m->refresh_rate_numerator / m->refresh_rate_denominator : m->refresh_rate);
@@ -192,7 +220,9 @@ int host_window_open(const char *title)
 #if defined(HOST_LINUX_VULKAN)
     f |= SDL_WINDOW_VULKAN;
 #endif
-    if (hostc_env_on("FF7_FULLSCREEN"))
+    s_by_size = getenv("GAMESCOPE_WAYLAND_DISPLAY") != NULL;
+    s_filled = 0;
+    if (hostc_env_on("FF7_FULLSCREEN") && !s_by_size)
         f |= SDL_WINDOW_FULLSCREEN;
     if (!SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &room)) {
         room.w = 1280;
@@ -225,6 +255,8 @@ int host_window_open(const char *title)
     SDL_StartTextInput(s_win);
     SDL_ShowWindow(s_win);
     SDL_RaiseWindow(s_win);
+    if (hostc_env_on("FF7_FULLSCREEN") && s_by_size)
+        full_put(1);
     window_changed();
     return 1;
 }
@@ -251,7 +283,7 @@ void host_window_pixels(int *w, int *h)
 static void SDLCALL full_set(void *on)
 {
     if (s_win)
-        SDL_SetWindowFullscreen(s_win, on != NULL);
+        full_put(on != NULL);
 }
 
 void host_fullscreen(int on) { SDL_RunOnMainThread(full_set, on ? &s_win : NULL, false); }
@@ -326,7 +358,7 @@ static void translate(const SDL_Event *ev)
             (ev->key.scancode == SDL_SCANCODE_F11 ||
              (ev->key.scancode == SDL_SCANCODE_RETURN && (ev->key.mod & SDL_KMOD_ALT)))) {
             if (!ev->key.repeat)
-                SDL_SetWindowFullscreen(s_win, !(SDL_GetWindowFlags(s_win) & SDL_WINDOW_FULLSCREEN));
+                full_put(s_by_size ? !s_filled : !(SDL_GetWindowFlags(s_win) & SDL_WINDOW_FULLSCREEN));
             break;
         }
         key_event(ev->key.scancode, ev->type == SDL_EVENT_KEY_DOWN);
