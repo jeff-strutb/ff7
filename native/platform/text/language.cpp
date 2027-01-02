@@ -195,13 +195,14 @@ static void correct_attacks(u8 *names)
         }
 }
 
-/* A line of an enemy's script: itself, or corrected in a place of its own. The first boss's two are one sentence, a
- * warning: with "up!" it reads as if one were to attack then. */
+/* A line of an enemy's script: itself, or corrected in a place of its own. The first boss's first two are one
+ * sentence, a warning: with "up!" it reads as if one were to attack then. The third is Barret's, when Cloud is down. */
 static u8 *correct_line(u8 *text)
 {
     static const char *const lines[][2] = {
         { "Attack while it's tail's up!", "Attack while its tail's up," },
         { "It's gonna counterattack with its laser.", "it's gonna counterattack with its laser." },
+        { "when it's tail's up", "when its tail's up" },
     };
     static KEPT u8 corrected[sizeof lines / sizeof lines[0]][256];
     for (size_t which = 0; which < sizeof lines / sizeof lines[0]; which++) {

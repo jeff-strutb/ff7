@@ -67,6 +67,9 @@ A native build of **Final Fantasy VII** (PC, 1998; PlayStation, 1997): the PC ga
 
 **The download is the finished game.** The first time you start it, it asks for images of your own discs, checks them by MD5 and makes its data from them, usually in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
+### New in the next release
+- **A slip in the script corrected:** at the first boss, Barret's "Let's see what it does when it's tail's up…" now says "its tail's up". He says it only if Cloud is knocked out when the tail first goes up.
+
 ### New in 1.11
 - **Cinematics no longer stutter** when another program uses the graphics card. On a computer, up to ten seconds of pictures are drawn ahead and kept in memory: at most a 64th of what the machine has, and never more than about 700 MB. Phones and tablets keep eight pictures ready, as before.
 - **A film's sound no longer waits for its pictures.** If the pictures ever run out, late ones are passed over and the sound goes on.

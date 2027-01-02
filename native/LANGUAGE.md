@@ -26,7 +26,7 @@ between them: 608, most of them the same line in several fields.
 | `tools/uncensor.py` | makes both. The restored script is in the game's own files, `field/flevel.lgp` and `wm/world_us.lgp`; `field/english.bin` has the messages that `English` says otherwise |
 
 A correction is only for what is plainly a slip. How people talk, the translation itself and the names of enemies stay.
-The few slips outside the messages (help lines, two attacks, the warning at the first boss) are put right by `correct_words`,
+The few slips outside the messages (help lines, two attacks, what is said at the first boss) are put right by `correct_words`,
 `correct_kernel`, `correct_attacks` and `correct_line` in `platform/text/language.cpp`. A phrase in `platform/touch/words.cpp`
 has to be as the corrected message has it.
 
