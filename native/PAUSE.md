@@ -21,7 +21,7 @@ controller's menu button is Start (`LANGUAGE.md`, Typing a name).
 | | Cinematics | Restored, drawn anew with more detail, or Original, as on the disc. Restored is the default. A change holds from the next film on and is kept. A machine whose graphics card cannot do it stays on Original: `PORT.md`, Cinematics. |
 | | Backdrops | Restored, the fields' 2D backgrounds drawn anew, or Original, as on the disc. Restored is the default. A change shows as the menu closes and is kept. It is apart from Cinematics. Not there on a machine whose graphics card cannot do it: `PORT.md`, Backdrops. |
 | | Controls | A page of its own. On a phone it is there while a controller is connected. |
-| | Add files | Only in a release, while it has not all it could make of the player's discs: the next start asks for the rest (`setup/setup.h`). Chosen again, it does not. |
+| | Add files | Only in a release, while it has not all it could make of the player's discs: the next start asks for the rest (`setup/setup.h`), or for all of them if the data was made from images that did not match. Chosen again, it does not. |
 
 Both ways to leave want to be chosen twice: "Sure?" stands at the right after the first time.
 

@@ -18,14 +18,32 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.environ.get('FF7_REFERENCES', os.path.join(ROOT, 'reference'))
 P = 'psx/Final Fantasy VII%s/Final Fantasy VII%s.bin'
 FILES = {'pc': 'FF7INSTALL.iso', 'japan': P % ((' International (Japan) (Disc 1)',) * 2)}
+VARIANTS = ('short', 'changed')         # other images of the PC's disc, which variant() makes
 FILES.update(('usa%d' % n, P % ((' (USA) (Disc %d)' % n,) * 2)) for n in (1, 2, 3))
 ALL = ('pc', 'usa1', 'usa2', 'usa3')
+
+
+def variant(kind, to):
+    """the PC's disc without its long names, two of them cut as some programs do; or with a changed picture in a battle"""
+    with open(os.path.join(REF, FILES['pc']), 'rb') as f:
+        b = bytearray(f.read())
+    if kind == 'short':
+        b[17 * 2048] = 255
+        for was, now in ((b'SNOWBO_1.LGP;1', b'SNOWBO~1.LGP;1'), (b'HIGH_US.LGP;1', b'HIGH-US.LGP;1')):
+            at = b.index(was)
+            b[at:at + len(was)] = now
+    else:
+        at = int.from_bytes(b[b.index(b'RAIN7.TEX;1') - 31:b.index(b'RAIN7.TEX;1') - 27], 'little') * 2048
+        b[at + 5000] ^= 1
+    with open(to, 'wb') as f:
+        f.write(b)
 
 
 class Posix:
@@ -140,6 +158,7 @@ class Tests:
         self.system, self.work, self.m, self.lines = system, work, m, []
         self.game = work + '/unpacked/' + 'Final Fantasy VII'
         self.files = {k: work + '/files/' + os.path.basename(v) for k, v in FILES.items()}
+        self.files.update((k, work + '/files/%s.iso' % k) for k in VARIANTS)
         self.failed = 0
 
     def at(self, name): return self.work + '/' + name
@@ -174,6 +193,28 @@ class Tests:
         self.that('a wrong file is refused', d.setup(self.at('wrong.bin')) == 1 and 'none of the files' in d.said, d.said)
         self.that('one disc is not enough', d.setup('usa1') == 1 and 'has to be chosen' in d.said, d.said)
         self.that('and leaves no data', not self.m.exists(d.beside + '/data'), str(self.m.names(d.beside)))
+
+    def test_short_names(self):
+        """an image of the PC's disc without its long names"""
+        c = Copy(self, 'short')
+        self.that('it is taken, and gives the same data', c.setup('short', *ALL[1:]) == 0, c.said)
+        self.that('with the whole names', self.m.exists(c.beside + '/data/minigame/snowboard-us.lgp') and
+                  self.m.exists(c.beside + '/data/minigame/high-us.lgp'))
+        self.that('unmarked', not self.m.exists(c.beside + '/data/unverified.txt'))
+
+    def test_anyway(self):
+        """an image that does not match"""
+        c = Copy(self, 'anyway')
+        self.that('it is refused', c.setup('changed', *ALL[1:]) == 1 and 'You can try it anyway' in c.said, c.said)
+        self.that('and leaves no data', not self.m.exists(c.beside + '/data'), str(self.m.names(c.beside)))
+        self.that('it is taken if that is wanted', c.setup('changed', *ALL[1:], also=['--anyway']) == 0, c.said)
+        self.that('and marked', 'not as expected' in self.m.read(c.beside + '/data/unverified.txt'))
+        self.that('it is ready', c.setup() == 0 and c.todo() == 'ready', c.said)
+        self.that('the Japanese disc alone is not added to it', c.setup('japan') == 1, c.said)
+        self.that('the right images make it anew', c.setup(*ALL) == 0, c.said)
+        self.that('unmarked', not self.m.exists(c.beside + '/data/unverified.txt') and c.setup() == 0 and c.todo() == 'ready', c.said)
+        self.that('right images are not marked with --anyway', c.setup('japan', also=['--anyway']) == 0 and
+                  not self.m.exists(c.beside + '/data/unverified.txt'), c.said)
 
     def test_old_saves(self):
         """the saves of the games that the Builder made"""
@@ -281,6 +322,10 @@ def main():
         m.mkdir(work + '/unpacked')
         for f in FILES.values():
             m.put(os.path.join(REF, f), work + '/files/' + (os.path.basename(f) if not host else ''))
+        with tempfile.TemporaryDirectory() as d:
+            for k in VARIANTS:
+                variant(k, os.path.join(d, k + '.iso'))
+                m.put(os.path.join(d, k + '.iso'), work + '/files/' + (k + '.iso' if not host else ''))
         if os.path.isdir(download):
             m.put(download, work + '/unpacked/Final Fantasy VII' if not host else work + '/unpacked/')
         else:

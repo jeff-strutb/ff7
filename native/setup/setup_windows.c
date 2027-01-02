@@ -31,7 +31,7 @@
 #define WM_SETUP_DONE     (WM_APP + 3)
 #define WM_SETUP_READ     (WM_APP + 4)
 
-enum { ID_BACK = 100, ID_GO, ID_CANCEL, ID_PLAY, ID_QUIT, ID_NOT_NOW, ID_FILE = 200 };      /* ID_FILE + each file */
+enum { ID_BACK = 100, ID_GO, ID_CANCEL, ID_PLAY, ID_QUIT, ID_NOT_NOW, ID_ANYWAY, ID_FILE = 200 };      /* ID_FILE + each file */
 enum { P_ASK = 1, P_WORK, P_RESULT };
 enum { W = 588, X = 24, WIDE = 540, BOTTOM = 640, PATHS = SU_PATH };            /* BOTTOM: the buttons' row */
 
@@ -39,6 +39,7 @@ static HWND s_wnd, s_bar, s_status, s_go, s_red, s_line[SETUP_FILES];
 static HFONT s_font, s_bold, s_title, s_mono;
 static HWND s_ctl[64];
 static int s_nctl, s_page, s_todo, s_leaving, s_answer;     /* s_answer: -1 while it is open */
+static bool s_anyway;                                       /* data that is not as expected will do */
 static UINT s_dpi = 96;
 static wchar_t s_file[SETUP_FILES][PATHS];                  /* empty: not chosen */
 static SetupChoice s_choice;
@@ -144,9 +145,10 @@ static void buttons(const wchar_t *const *names, const int *ids, int n)
     int x = X + WIDE, i;
     for (i = 0; i < n; i++) {
         bool first = i == 0 && ids[i] != ID_CANCEL;
+        int w = ids[i] == ID_ANYWAY ? 130 : 104;
         HWND b;
-        x -= 104;
-        b = add(L"BUTTON", names[i], WS_TABSTOP | (first ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON), x, BOTTOM, 104, 28, ids[i], s_font);
+        x -= w;
+        b = add(L"BUTTON", names[i], WS_TABSTOP | (first ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON), x, BOTTOM, w, 28, ids[i], s_font);
         if (i == 0)
             SetFocus(b);
         x -= 10;
@@ -384,6 +386,58 @@ static void progress(void *ctx, double f, const char *s)
     PostMessageW(s_wnd, WM_SETUP_PROGRESS, 0, 0);
 }
 
+/* a question about files that do not match, its buttons with their own words where Windows has that (common controls 6) */
+static bool agreed(const SetupDoubt *d)
+{
+    static wchar_t text[2048], yes[64], no[64], title[128];
+    TASKDIALOG_BUTTON b[2] = { { IDYES, yes }, { IDNO, no } };
+    TASKDIALOGCONFIG c = { .cbSize = sizeof c };
+    HMODULE lib = GetModuleHandleW(L"comctl32.dll");
+    HRESULT (WINAPI *ask)(const TASKDIALOGCONFIG *, int *, int *, BOOL *) =
+        (HRESULT (WINAPI *)(const TASKDIALOGCONFIG *, int *, int *, BOOL *))(void *)GetProcAddress(lib, "TaskDialogIndirect");
+    int answer = 0;
+    if (s_snapshots[0] || setup_told_anyway())
+        return setup_told_anyway();
+    to16(d->text, text, 2048);
+    to16(d->yes, yes, 64);
+    to16(d->no, no, 64);
+    to16(d->title, title, 128);
+    c.hwndParent = s_wnd;
+    c.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW;
+    c.pszWindowTitle = L"" SETUP_GAME;
+    c.pszMainIcon = TD_WARNING_ICON;
+    c.pszMainInstruction = title;
+    c.pszContent = text;
+    c.cButtons = 2;
+    c.pButtons = b;
+    c.nDefaultButton = IDNO;
+    if (ask && SUCCEEDED(ask(&c, &answer, NULL, NULL)))
+        return answer == IDYES;
+    wcsncat(text, L"\n\nYes: ", 2047 - wcslen(text));
+    wcsncat(text, yes, 2047 - wcslen(text));
+    wcsncat(text, L". No: ", 2047 - wcslen(text));
+    wcsncat(text, no, 2047 - wcslen(text));
+    return MessageBoxW(s_wnd, text, title, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+}
+
+static void work(int todo);
+
+static void go(void)
+{
+    SetupDoubt d;
+    int n;
+    if (!setup_can_go(&s_choice))
+        return;
+    for (n = 0; n < SETUP_DOUBTS; n++)
+        if (setup_doubt(&s_choice, n, &d) && !setup_answer(&s_choice, n, agreed(&d))) {
+            if (s_snapshots[0])
+                s_answer = 0;
+            return;
+        }
+    s_anyway = setup_any_anyway(&s_choice);
+    work(SETUP_ASK);
+}
+
 static void work_main(void *ctx)
 {
     static char path[SETUP_FILES][PATHS * 3];
@@ -391,11 +445,11 @@ static void work_main(void *ctx)
     int f, ok;
     (void)ctx;
     for (f = 0; f < SETUP_FILES; f++)
-        if (s_choice.chosen[f] && s_choice.check[f].ok) {
+        if (setup_takes(&s_choice, f)) {
             to8(s_file[f], path[f], sizeof path[f]);
             files[f] = path[f];
         }
-    ok = setup_work(s_todo == SETUP_ASK ? files : NULL, progress, NULL, &s_cancel, s_error, sizeof s_error);
+    ok = setup_work(s_todo == SETUP_ASK ? files : NULL, s_anyway, progress, NULL, &s_cancel, s_error, sizeof s_error);
     PostMessageW(s_wnd, WM_SETUP_DONE, (WPARAM)ok, 0);
 }
 
@@ -433,13 +487,15 @@ static void stop(void)
 /* ---- 3: the result ---- */
 static void page_failed(const char *title, const char *why, const wchar_t *back)
 {
-    const wchar_t *const names[] = { back, L"Quit" }, *const only[] = { L"Quit" };
-    static const int ids[] = { ID_BACK, ID_QUIT }, only_id[] = { ID_QUIT };
+    const wchar_t *const names[] = { back, L"Quit" }, *const only[] = { L"Quit" }, *const three[] = { back, L"" SETUP_ANYWAY, L"Quit" };
+    static const int ids[] = { ID_BACK, ID_QUIT }, only_id[] = { ID_QUIT }, three_ids[] = { ID_BACK, ID_ANYWAY, ID_QUIT };
     int y = 20;
     clear_page(P_RESULT);
     flow(title, &y, WIDE, s_title, 16);
     s_red = flow(why, &y, WIDE, s_font, 0);
-    if (back)
+    if (back && setup_differs())
+        buttons(three, three_ids, 3);
+    else if (back)
         buttons(names, ids, 2);
     else
         buttons(only, only_id, 1);
@@ -464,8 +520,8 @@ static void done(int ok)
         setup_saves_text(saves, sizeof saves);
         flow(saves, &y, WIDE, s_font, 12);
         flow(SETUP_KEYS_TEXT " F11 or Alt+Enter switches to full screen and back.", &y, WIDE, s_font, 12);
-        if (!setup_has_all())
-            flow(SETUP_MORE_TEXT, &y, WIDE, s_font, 0);
+        if (setup_more_text()[0])
+            flow(setup_more_text(), &y, WIDE, s_font, 0);
         buttons(names, ids, 2);
         page_shown();
     } else if (s_cancel) {
@@ -506,7 +562,8 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
         if (id >= ID_FILE && id < ID_FILE + SETUP_FILES)
             pick(id - ID_FILE);
         switch (id) {
-        case ID_GO: if (setup_can_go(&s_choice)) work(SETUP_ASK); break;
+        case ID_GO: go(); break;
+        case ID_ANYWAY: s_anyway = true; work(s_todo); break;
         case ID_BACK: page_ask(); break;
         case ID_CANCEL: stop(); break;
         case ID_PLAY: s_answer = 1; break;

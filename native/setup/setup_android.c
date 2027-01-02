@@ -42,7 +42,7 @@ static void again(void *ok)
 {
     char error[1024];
 
-    *(bool *)ok = setup_work(NULL, NULL, NULL, NULL, error, sizeof error);
+    *(bool *)ok = setup_work(NULL, false, NULL, NULL, NULL, error, sizeof error);
 }
 
 /* The game was started without its data being as it should: LaunchActivity sees to that, but the system can bring the game
@@ -93,8 +93,8 @@ JAVA(jobjectArray, SetupActivity_words)(JNIEnv *env, jclass cls)
 {
     char saves[1024];
     const char *k[] = { setup_ask_title(), setup_ask_text(), SETUP_WORK_TITLE, SETUP_AGAIN_TITLE, SETUP_OPEN_TEXT, SETUP_DONE_TITLE,
-                        SETUP_DONE_TEXT, saves, setup_has_all() ? "" : SETUP_MORE_TEXT, SETUP_FAIL_TITLE,
-                        SETUP_HERE_TEXT };
+                        SETUP_DONE_TEXT, saves, setup_more_text(), SETUP_FAIL_TITLE,
+                        SETUP_HERE_TEXT, setup_differs() ? SETUP_ANYWAY : "" };
 
     (void)cls;
     setup_saves_text(saves, sizeof saves);
@@ -138,6 +138,28 @@ JAVA(jboolean, SetupActivity_enough)(JNIEnv *env, jclass cls, jbooleanArray righ
     return setup_can_go(&c);
 }
 
+/* the n-th question about files that do not match: title, text, yes, no; null: there is no such one. Those of them that are
+ * `unsure` can be tried */
+JAVA(jobjectArray, SetupActivity_doubt)(JNIEnv *env, jclass cls, jint n, jbooleanArray unsure)
+{
+    jboolean is[SETUP_FILES];
+    SetupChoice c = { 0 };
+    SetupDoubt d;
+    int f;
+
+    (void)cls;
+    (*env)->GetBooleanArrayRegion(env, unsure, 0, SETUP_FILES, is);
+    for (f = 0; f < SETUP_FILES; f++)
+        c.chosen[f] = c.check[f].may = is[f];
+    if (!setup_doubt(&c, n, &d))
+        return NULL;
+    {
+        const char *k[] = { d.title, d.text, d.yes, d.no };
+
+        return strings(env, k, 4);
+    }
+}
+
 typedef struct Reading { JNIEnv *env; jclass cls; jmethodID m; int row, percent; } Reading;
 
 static void reading(void *ctx, double done)
@@ -150,7 +172,7 @@ static void reading(void *ctx, double done)
     }
 }
 
-/* what to say of it, with a "+" before it if it is right */
+/* what to say of it, with a "+" before it if it is right, a "?" if it is not and can be tried anyway */
 JAVA(jstring, SetupActivity_check)(JNIEnv *env, jclass cls, jint row, jstring path, jstring name)
 {
     Reading r = { env, cls, (*env)->GetStaticMethodID(env, cls, "reading", "(II)V"), row, -1 };
@@ -160,9 +182,9 @@ JAVA(jstring, SetupActivity_check)(JNIEnv *env, jclass cls, jint row, jstring pa
     take(env, path, p, sizeof p);
     take(env, name, n, sizeof n);
     setup_check(p, row, &c, reading, &r, NULL);
-    said[0] = '+';
+    said[0] = c.ok ? '+' : '?';
     setup_check_text(row, n, &c, said + 1, sizeof said - 1);
-    return (*env)->NewStringUTF(env, c.ok ? said : said + 1);
+    return (*env)->NewStringUTF(env, c.ok || c.may ? said : said + 1);
 }
 
 /* ---- the work, on a thread with the room it needs ---- */
@@ -170,7 +192,7 @@ typedef struct Work {
     jclass cls;
     int todo;
     char path[SETUP_FILES][64], error[1024];
-    bool ok;
+    bool ok, anyway;
     JNIEnv *env;
     jmethodID progress;
 } Work;
@@ -198,20 +220,21 @@ static void work_main(void *ctx)
     w->progress = (*w->env)->GetStaticMethodID(w->env, w->cls, "progress", "(DLjava/lang/String;)V");
     for (f = 0; f < SETUP_FILES; f++)
         files[f] = w->path[f];
-    w->ok = setup_work(w->todo == SETUP_ASK ? files : NULL, progress, w, &cancelled, w->error, sizeof w->error);
+    w->ok = setup_work(w->todo == SETUP_ASK ? files : NULL, w->anyway, progress, w, &cancelled, w->error, sizeof w->error);
     (*vm)->DetachCurrentThread(vm);
 }
 
 JAVA(void, SetupActivity_cancel)(JNIEnv *env, jclass cls) { (void)env, (void)cls; cancelled = 1; }
 
 /* null when done, else why not. paths: "" for what was not chosen */
-JAVA(jstring, SetupActivity_run)(JNIEnv *env, jclass cls, jint todo, jobjectArray paths)
+JAVA(jstring, SetupActivity_run)(JNIEnv *env, jclass cls, jint todo, jobjectArray paths, jboolean anyway)
 {
     static Work w;
     int f;
 
     memset(&w, 0, sizeof w);
     w.todo = todo;
+    w.anyway = anyway;
     w.cls = (*env)->NewGlobalRef(env, cls);
     for (f = 0; f < SETUP_FILES; f++)
         take(env, (*env)->GetObjectArrayElement(env, paths, f), w.path[f], sizeof w.path[f]);

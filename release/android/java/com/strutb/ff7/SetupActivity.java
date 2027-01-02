@@ -10,6 +10,7 @@
 package com.strutb.ff7;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
@@ -48,15 +49,17 @@ public final class SetupActivity extends Activity {
     private static final int GREY = 0xFF909090, GREEN = 0xFF30A050, RED = 0xFFE04040;
     /* words() */
     private static final int ASK_TITLE = 0, ASK_TEXT = 1, WORK_TITLE = 2, AGAIN_TITLE = 3, OPEN_TEXT = 4, DONE_TITLE = 5, DONE_TEXT = 6,
-            SAVES_TEXT = 7, MORE_TEXT = 8, FAIL_TITLE = 9, HERE_TEXT = 10;
+            SAVES_TEXT = 7, MORE_TEXT = 8, FAIL_TITLE = 9, HERE_TEXT = 10, ANYWAY = 11;
     /* file() */
     private static final int TITLE = 0, ADDS = 1, EXPECTED = 2;
+    /* doubt(); DOUBTS: setup.h's SETUP_DOUBTS */
+    private static final int ABOUT = 0, TEXT = 1, YES = 2, NO = 3, DOUBTS = 2;
 
     private static final class Row {
         Uri uri;
         ParcelFileDescriptor file;
         String name = "", said;
-        boolean checking, checked, ok;
+        boolean checking, checked, ok, may, anyway;     /* may: it can be tried anyway; anyway: it is to be */
         int asked;                                      /* which choice the check under way is of */
         TextView line;
     }
@@ -68,6 +71,7 @@ public final class SetupActivity extends Activity {
     private ProgressBar bar;
     private TextView status;
     private boolean working, stopping;
+    private boolean anyway;                         /* data that is not as expected will do */
     private int todo;                               /* LaunchActivity.look */
 
     static { System.loadLibrary("ff7"); }
@@ -79,9 +83,10 @@ public final class SetupActivity extends Activity {
     private static native boolean adding();         /* the data is whole, and the player wants to add to it */
     private static native void addNothing();
     private static native int of(String path);      /* which file it looks to be, -1: none */
-    private static native String check(int row, String path, String name);  /* what to say of it; "+" before it: it is right */
+    private static native String check(int row, String path, String name);  /* what to say of it; "+" before it: it is right; "?": it can be tried */
     private static native boolean enough(boolean[] right, boolean[] checking);
-    private static native String run(int todo, String[] paths);             /* null when done, else why not */
+    private static native String[] doubt(int n, boolean[] unsure);          /* the n-th question before the work, null: none */
+    private static native String run(int todo, String[] paths, boolean anyway);     /* null when done, else why not */
     private static native void cancel();
 
     @Override
@@ -199,7 +204,7 @@ public final class SetupActivity extends Activity {
                 addNothing();
                 play();
             });
-        go = button(last, adding() ? "Add" : "Set Up", v -> work());
+        go = button(last, adding() ? "Add" : "Set Up", v -> go(0));
         l.addView(last);
         show();
     }
@@ -209,7 +214,7 @@ public final class SetupActivity extends Activity {
         for (int i = 0; i < N; i++) {
             Row r = rows[i];
             boolean here = r.uri == null && here(i);
-            right[i] = r.ok;
+            right[i] = r.ok || r.may;
             checking[i] = r.checking;
             r.line.setText(here ? words()[HERE_TEXT] : r.uri == null && r.said == null ? "Expected MD5     " + file(i)[EXPECTED] : r.said);
             r.line.setTextColor(here || (r.checked && r.ok) ? GREEN : r.checked ? RED : GREY);
@@ -263,7 +268,7 @@ public final class SetupActivity extends Activity {
         int asked = ++r.asked;
         r.uri = u;
         r.checking = true;
-        r.checked = r.ok = false;
+        r.checked = r.ok = r.may = r.anyway = false;
         r.name = name(u);
         r.said = r.name + ": checking...";
         show();
@@ -277,8 +282,8 @@ public final class SetupActivity extends Activity {
                 said = "✗ " + r.name + " cannot be read: " + e.getMessage();
             }
             ParcelFileDescriptor is = f;
-            boolean ok = said.startsWith("+");
-            String line = ok ? said.substring(1) : said;
+            boolean ok = said.startsWith("+"), may = said.startsWith("?");
+            String line = ok || may ? said.substring(1) : said;
             ui.post(() -> {
                 if (r.asked != asked || isDestroyed()) {     /* (another was chosen since) */
                     close(is);
@@ -287,6 +292,7 @@ public final class SetupActivity extends Activity {
                 close(r.file);
                 r.file = is;
                 r.ok = ok;
+                r.may = may;
                 r.checked = true;
                 r.checking = false;
                 r.said = line;
@@ -351,6 +357,37 @@ public final class SetupActivity extends Activity {
         return ParcelFileDescriptor.open(to, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
+    /* the questions about files that do not match, from the n-th on, then the work */
+    private void go(int n) {
+        boolean[] unsure = new boolean[N];
+        for (int i = 0; i < N; i++)
+            unsure[i] = rows[i].may;
+        String[] d = null;
+        while (n < DOUBTS && (d = doubt(n, unsure)) == null)
+            n++;
+        if (d == null) {
+            anyway = false;
+            for (Row r : rows)
+                anyway |= r.anyway;
+            work();
+            return;
+        }
+        int now = n;
+        new AlertDialog.Builder(this).setTitle(d[ABOUT]).setMessage(d[TEXT]).setPositiveButton(d[YES], (x, b) -> answer(now, true))
+                .setNegativeButton(d[NO], (x, b) -> answer(now, false)).show();
+    }
+
+    /* (setup.c's setup_answer: the Japanese one, the last, can be left out where the others are enough) */
+    private void answer(int n, boolean yes) {
+        boolean last = n == DOUBTS - 1;
+        if (working || isDestroyed())
+            return;
+        for (int i = last ? N - 1 : 0; i < (last ? N : N - 1); i++)
+            rows[i].anyway = rows[i].may && yes;
+        if (yes || (last && !adding()))
+            go(n + 1);
+    }
+
     /* ---- 2: the data ---- */
     private void work() {
         LinearLayout l = page();
@@ -372,10 +409,11 @@ public final class SetupActivity extends Activity {
         });
         String[] paths = new String[N];
         for (int i = 0; i < N; i++)
-            paths[i] = rows[i].ok ? "fd:" + rows[i].file.getFd() : "";
+            paths[i] = rows[i].ok || rows[i].anyway ? "fd:" + rows[i].file.getFd() : "";
         int now = todo;
+        boolean any = anyway;
         new Thread(() -> {
-            String e = run(now, paths);                 /* (on a thread of its own, with the room it needs) */
+            String e = run(now, paths, any);                 /* (on a thread of its own, with the room it needs) */
             ui.post(() -> done(e));
         }).start();
     }
@@ -410,6 +448,11 @@ public final class SetupActivity extends Activity {
                 todo = LaunchActivity.ASK;
                 files();
             });
+            if (!words[ANYWAY].isEmpty())
+                button(l, words[ANYWAY], v -> {
+                    anyway = true;
+                    work();
+                });
             return;
         }
         for (Row r : rows)

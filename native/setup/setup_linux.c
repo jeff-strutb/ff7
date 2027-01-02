@@ -30,7 +30,7 @@
     F(g_slist_free) F(g_timeout_add) F(gdk_display_get_default) F(gdk_display_get_monitor) \
     F(gdk_display_get_primary_monitor) F(gdk_monitor_get_workarea) F(gdk_pixbuf_save) F(gtk_box_new) \
     F(gtk_box_pack_end) F(gtk_box_pack_start) F(gtk_button_new_with_label) F(gtk_button_new_with_mnemonic) \
-    F(gtk_container_add) F(gtk_container_set_border_width) F(gtk_dialog_run) F(gtk_events_pending) \
+    F(gtk_container_add) F(gtk_container_set_border_width) F(gtk_dialog_add_button) F(gtk_dialog_run) F(gtk_events_pending) \
     F(gtk_file_chooser_add_filter) F(gtk_file_chooser_get_filenames) F(gtk_file_chooser_native_new) \
     F(gtk_file_chooser_set_select_multiple) F(gtk_file_filter_add_pattern) F(gtk_file_filter_new) \
     F(gtk_file_filter_set_name) F(gtk_init_check) F(gtk_label_new) F(gtk_label_set_line_wrap) \
@@ -77,6 +77,7 @@ static bool gtk_there(void)
 #define gtk_button_new_with_mnemonic p_gtk_button_new_with_mnemonic
 #define gtk_container_add p_gtk_container_add
 #define gtk_container_set_border_width p_gtk_container_set_border_width
+#define gtk_dialog_add_button p_gtk_dialog_add_button
 #define gtk_dialog_run p_gtk_dialog_run
 #define gtk_events_pending p_gtk_events_pending
 #define gtk_file_chooser_add_filter p_gtk_file_chooser_add_filter
@@ -134,7 +135,7 @@ static SetupChoice s_choice;
 static volatile gint s_read[SETUP_FILES];                   /* of the one being read, in hundredths */
 static volatile int s_cancel;
 static char s_error[1024];
-static bool s_ok;
+static bool s_ok, s_anyway;                                 /* s_anyway: data that is not as expected will do */
 static const char *s_snapshots;
 
 /* ---- the folders ---- */
@@ -268,6 +269,7 @@ static GtkWidget *button(GtkWidget *row, const char *s, GCallback cb, int def)
 }
 
 static void work(int todo);
+static void on_go(void);
 
 static bool reading_any(void)
 {
@@ -295,7 +297,7 @@ static gboolean snapshot(gpointer p)
         g_object_unref(pb);
     }
     if (s_page == P_ASK && setup_can_go(&s_choice))
-        work(SETUP_ASK);
+        on_go();
     else if (s_page != P_WORK)
         s_answer = 0;
     return G_SOURCE_REMOVE;
@@ -379,7 +381,40 @@ static void show_checks(void)
 }
 
 static void leave(void);
-static void on_go(void) { work(SETUP_ASK); }
+
+/* a question about files that do not match */
+static bool agreed(const SetupDoubt *d)
+{
+    GtkWidget *m;
+    int answer;
+
+    if (s_snapshots || setup_told_anyway())
+        return setup_told_anyway();
+    m = gtk_message_dialog_new(GTK_WINDOW(s_win), GTK_DIALOG_MODAL, GTK_MESSAGE_WARNING, GTK_BUTTONS_NONE, "%s", d->title);
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(m), "%s", d->text);
+    gtk_dialog_add_button(GTK_DIALOG(m), d->no, GTK_RESPONSE_NO);
+    gtk_dialog_add_button(GTK_DIALOG(m), d->yes, GTK_RESPONSE_YES);
+    answer = gtk_dialog_run(GTK_DIALOG(m));
+    gtk_widget_destroy(m);
+    return answer == GTK_RESPONSE_YES;
+}
+
+static void on_go(void)
+{
+    SetupDoubt d;
+    int n;
+
+    for (n = 0; n < SETUP_DOUBTS; n++)
+        if (setup_doubt(&s_choice, n, &d) && !setup_answer(&s_choice, n, agreed(&d))) {
+            if (s_snapshots)
+                s_answer = 0;
+            return;
+        }
+    s_anyway = setup_any_anyway(&s_choice);
+    work(SETUP_ASK);
+}
+
+static void on_anyway(void) { s_anyway = true; work(s_todo); }
 static void on_play(void) { s_answer = 1; }
 static void on_not_now(void) { setup_want_no_files(); s_answer = 1; }
 
@@ -514,8 +549,8 @@ static void work_main(void *ctx)
 
     (void)ctx;
     for (f = 0; f < SETUP_FILES; f++)
-        files[f] = s_choice.chosen[f] && s_choice.check[f].ok ? s_file[f] : NULL;
-    s_ok = setup_work(s_todo == SETUP_ASK ? files : NULL, progress, NULL, &s_cancel, s_error, sizeof s_error);
+        files[f] = setup_takes(&s_choice, f) ? s_file[f] : NULL;
+    s_ok = setup_work(s_todo == SETUP_ASK ? files : NULL, s_anyway, progress, NULL, &s_cancel, s_error, sizeof s_error);
     g_idle_add(done, NULL);
 }
 
@@ -603,6 +638,8 @@ static void page_failed(const char *head, const char *why, const char *back)
     r = buttons();
     if (back)
         button(r, back, G_CALLBACK(page_ask), 1);
+    if (back && setup_differs())
+        button(r, SETUP_ANYWAY, G_CALLBACK(on_anyway), 0);
     button(r, "_Quit", G_CALLBACK(leave), 0);
     show_page();
 }
@@ -625,8 +662,8 @@ static gboolean done(gpointer p)
         setup_saves_text(saves, sizeof saves);
         text(saves);
         text(SETUP_KEYS_TEXT " F11 or Alt+Enter switches to full screen and back.");
-        if (!setup_has_all())
-            text(SETUP_MORE_TEXT);
+        if (setup_more_text()[0])
+            text(setup_more_text());
         text("Add to Applications puts it in your desktop's menu, where Steam's Add a Non-Steam Game finds it. On a Steam Deck it then "
              "plays in Gaming Mode.");
         r = buttons();
@@ -666,6 +703,7 @@ static int beside_the_game(void *ctx, const char *path, const char *name)
     if (f >= 0) {
         setup_check(path, f, &s_choice.check[f], NULL, NULL, NULL);
         s_choice.chosen[f] = true;
+        s_choice.anyway[f] = setup_told_anyway();
         snprintf(s_file[f], sizeof s_file[f], "%s", path);
     }
     return 1;
@@ -678,8 +716,8 @@ static void plain_main(void *ctx)
 
     (void)ctx;
     for (f = 0; f < SETUP_FILES; f++)
-        files[f] = s_choice.chosen[f] && s_choice.check[f].ok ? s_file[f] : NULL;
-    s_ok = setup_work(s_todo == SETUP_ASK ? files : NULL, NULL, NULL, NULL, s_error, sizeof s_error);
+        files[f] = setup_takes(&s_choice, f) ? s_file[f] : NULL;
+    s_ok = setup_work(s_todo == SETUP_ASK ? files : NULL, setup_told_anyway(), NULL, NULL, NULL, s_error, sizeof s_error);
 }
 
 static bool without_gtk(int todo)
@@ -688,7 +726,8 @@ static bool without_gtk(int todo)
         "The first start of " SETUP_GAME " asks for your files in a window that needs GTK 3, which this system does not have.\n"
         "Either install it (the package is libgtk-3-0, or gtk3), or put the images of your discs into this folder, beside ff7:\n"
         "the PC release's install disc (.iso), the three PlayStation discs (.bin) and, if you have it, the Japanese one (.bin).\n"
-        "Then start the game again. The images can go once it plays.\n";
+        "Then start the game again. The images can go once it plays.\n"
+        "Images that do not match the expected ones are left out. To try them all the same, start the game with --anyway.\n";
     char here[SU_PATH], text[SU_PATH];
 
     s_todo = todo;

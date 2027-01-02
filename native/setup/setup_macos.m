@@ -94,7 +94,7 @@ static NSStackView *stack(NSUserInterfaceLayoutOrientation way, NSArray<NSView *
 @property (strong) NSProgressIndicator *bar;
 @property (strong) NSTextField *status;
 @property int todo, result;                     /* result: -1 while it is open */
-@property BOOL working, leaving;
+@property BOOL working, leaving, anyway;         /* anyway: data that is not as expected will do */
 @end
 
 typedef struct Reading { void *setup, *path; int file, percent; } Reading;
@@ -299,9 +299,9 @@ static void work_main(void *arg)
     @autoreleasepool {
         char err[1024] = "", *file[SETUP_FILES] = { NULL };
         for (int f = 0; f < SETUP_FILES; f++)
-            if (me->_file[f] && me->_choice.chosen[f] && me->_choice.check[f].ok)
+            if (me->_file[f] && setup_takes(&me->_choice, f))
                 file[f] = strdup(me->_file[f].fileSystemRepresentation);
-        bool ok = setup_work(me.todo == SETUP_ASK ? (const char *const *)file : NULL, progress, (__bridge void *)me, &g_cancel, err, sizeof err);
+        bool ok = setup_work(me.todo == SETUP_ASK ? (const char *const *)file : NULL, me.anyway, progress, (__bridge void *)me, &g_cancel, err, sizeof err);
         for (int f = 0; f < SETUP_FILES; f++)
             free(file[f]);
         NSString *said = @(err);
@@ -309,7 +309,40 @@ static void work_main(void *arg)
     }
 }
 
-- (void)setUp:(id)s { self.todo = SETUP_ASK; [self work]; }
+- (void)setUp:(id)s { [self go:0]; }
+
+/* the questions about files that do not match, from the n-th on, then the work */
+- (void)go:(int)n
+{
+    SetupDoubt d;
+    while (n < SETUP_DOUBTS && !setup_doubt(&_choice, n, &d))
+        n++;
+    if (n == SETUP_DOUBTS) {
+        self.todo = SETUP_ASK;
+        self.anyway = setup_any_anyway(&_choice);
+        [self work];
+        return;
+    }
+    if (g_snapshots || setup_told_anyway()) {
+        if (setup_answer(&_choice, n, setup_told_anyway()))
+            [self go:n + 1];
+        else if (g_snapshots)
+            self.result = 0;
+        return;
+    }
+    NSAlert *a = [NSAlert new];
+    a.alertStyle = NSAlertStyleWarning;
+    a.messageText = @(d.title);
+    a.informativeText = @(d.text);
+    [a addButtonWithTitle:@(d.no)];
+    [a addButtonWithTitle:@(d.yes)];
+    [a beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse r) {
+        if (setup_answer(&self->_choice, n, r == NSAlertSecondButtonReturn))
+            [self go:n + 1];
+    }];
+}
+
+- (void)goAnyway:(id)s { self.anyway = YES; [self work]; }
 
 - (void)work
 {
@@ -351,8 +384,8 @@ static void work_main(void *arg)
         setup_saves_text(saves, sizeof saves);
         [rows addObject:label(@(saves), 13, NO)];
         [rows addObject:label(@SETUP_KEYS_TEXT " Control-Command-F switches to full screen and back.", 13, NO)];
-        if (!setup_has_all())
-            [rows addObject:label(@SETUP_MORE_TEXT, 13, NO)];
+        if (setup_more_text()[0])
+            [rows addObject:label(@(setup_more_text()), 13, NO)];
         [self page:rows buttons:@[ [self button:@"Quit" action:@selector(quit:)], [self button:@"Play" action:@selector(play:)] ]];
     } else if (g_cancel) {
         [self ask];
@@ -366,7 +399,9 @@ static void work_main(void *arg)
     NSTextField *t = label(text, 13, NO);
     NSButton *quit = [self button:@"Quit" action:@selector(quit:)];
     t.textColor = NSColor.systemRedColor;
-    [self page:@[ label(title, 20, YES), t ] buttons:back ? @[ quit, [self button:back action:@selector(back:)] ] : @[ quit ]];
+    [self page:@[ label(title, 20, YES), t ] buttons:!back ? @[ quit ]
+        : setup_differs() ? @[ quit, [self button:@SETUP_ANYWAY action:@selector(goAnyway:)], [self button:back action:@selector(back:)] ]
+        : @[ quit, [self button:back action:@selector(back:)] ]];
 }
 
 - (void)back:(id)s { self.todo = SETUP_ASK; [self ask]; }

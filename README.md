@@ -189,7 +189,8 @@ The [Releases page](https://github.com/jeff-strutb/ff7/releases) has the finishe
 game for the Mac, Windows, Linux (x86-64 and ARM), Android (ARM and x86-64) and
 the iPhone and iPad. None of the downloads holds data of the game. On its first
 launch it asks for images of your own discs, checks them by their MD5s and makes
-its data from them, once. After that it needs none of them.
+its data from them, once. After that it needs none of them. Another copy of a disc
+can be tried anyway: the setup says that it does not match and asks.
 
 | Your disc, as an image | | MD5 |
 |---|---|---|

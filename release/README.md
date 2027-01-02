@@ -13,7 +13,8 @@ makes its data of them and plays. Later launches go straight to the game.
 | Final Fantasy VII International (Japan) (Disc 1), PlayStation, `.bin` | adds Japanese, and the snowboard's stamp | `d87de4eaed7710a10774854e34c2e277` |
 
 They can be chosen all at once: the game tells which is which. Another image of the PC's disc is taken too, when everything the game has from
-it is the same. After the setup none of them is needed any more. The Japanese one can be added later, by itself, with Add files in
+it is the same. An image of the right kind that does not match can be tried anyway: the setup asks first. Then it may stop, or the game may
+have faults; Add files in the pause menu asks for all the images again in that case. After the setup none of them is needed any more. The Japanese one can be added later, by itself, with Add files in
 the pause menu. The data takes 1.5 GB, and while it is made again twice that.
 
 | The game on | needs |
@@ -52,10 +53,12 @@ Android's are in `android/java`). The program is never changed or built on the p
 The game is compiled without the data of `ff7.exe` (`BARE=1`, [build.sh](../native/build.sh)) and reads that from `data/program.bin`.
 `convert/` writes in C what the Python programs in `native/tools` write for a build from the source tree, byte for byte:
 `native/setup/tools/compare.sh` compares the two. Its lists come from the same sources (`native/setup/tools/tables.py`). The same discs always
-give the same files, and their MD5s are in [sums.h](../native/setup/sums.h): data that comes out differently is never put in place.
+give the same files, and their MD5s are in [sums.h](../native/setup/sums.h): data that comes out differently is put in place only if the
+player chooses to continue with it, and has an `unverified.txt` then, which says what its MD5 was.
 After a change to what is made, `native/setup/tools/fc_main.c` prints the new ones.
 
-The setup also goes without a window, for a test: `ff7 --setup --file FILE` with a `--file` for each disc. `FF7_SNAPSHOT=DIR` writes a picture
+The setup also goes without a window, for a test: `ff7 --setup --file FILE` with a `--file` for each disc, and `--anyway` for
+images that do not match. `FF7_SNAPSHOT=DIR` writes a picture
 of each of its pages to DIR; on the Mac and Linux nothing is shown on the screen.
 
 ## Building them

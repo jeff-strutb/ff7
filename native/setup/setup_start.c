@@ -84,6 +84,10 @@ bool setup_thread(void (*work)(void *), void *ctx, bool wait)
 /* ---- a script's run ---- */
 typedef struct Plain { const char *const *files; int percent; bool ok; char error[1024]; } Plain;
 
+static bool anyway;
+
+bool setup_told_anyway(void) { return anyway; }
+
 static void say(void *ctx, double f, const char *what)
 {
     Plain *p = ctx;
@@ -102,7 +106,7 @@ static void plain_work(void *ctx)
 {
     Plain *p = ctx;
 
-    p->ok = setup_work(p->files, say, p, NULL, p->error, sizeof p->error);
+    p->ok = setup_work(p->files, anyway, say, p, NULL, p->error, sizeof p->error);
 }
 
 static bool plain(const char *const given[SETUP_FILES], bool any)
@@ -132,7 +136,7 @@ static bool plain(const char *const given[SETUP_FILES], bool any)
             setup_check(given[file], file, check, NULL, NULL, NULL);
             setup_check_text(file, setup_file_title(file), check, line, sizeof line);
             printf("%s\n", line);
-            if (!check->ok) {
+            if (!check->ok && !(check->may && anyway)) {
                 return false;
             }
             choice.chosen[file] = true;
@@ -160,6 +164,7 @@ bool setup_start(int argc, char **argv, int *status)
 
     for (i = 1; i < argc; i++) {
         script |= strcmp(argv[i], "--setup") == 0;
+        anyway |= strcmp(argv[i], "--anyway") == 0;
         if (strcmp(argv[i], "--file") == 0 && i + 1 < argc) {
             int file = setup_file_of(argv[++i]);
 

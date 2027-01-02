@@ -35,6 +35,8 @@ static Bytes program_data(Fc *fc, Bytes exe)
 static int wanted(const char *disc_name, char *out, size_t n)
 {
     static const char *const kLeft[] = { "movies/", "midi/", "music/", "sound/" };     /* the PlayStation's take their place */
+    static const struct { const char *starts, *name; } kLong[] = { { "minigame/high", "minigame/high-us.lgp" },
+                                                                   { "minigame/snow", "minigame/snowboard-us.lgp" } };
     size_t i;
     for (i = 0; disc_name[i] && i + 1 < n; i++)
         out[i] = (char)tolower((unsigned char)disc_name[i]);
@@ -42,6 +44,11 @@ static int wanted(const char *disc_name, char *out, size_t n)
     if (strncmp(out, "data/", 5))
         return 0;
     memmove(out, out + 5, strlen(out + 5) + 1);
+    /* An image without the disc's long names has these two cut short, each program in its own way (SNOWBO_1.LGP,
+     * SNOWBO~1.LGP): what follows these letters is the same file, and the game wants its whole name. */
+    for (i = 0; i < 2; i++)
+        if (!strncmp(out, kLong[i].starts, strlen(kLong[i].starts)))
+            snprintf(out, n, "%s", kLong[i].name);
     for (i = 0; i < 4; i++)
         if (!strncmp(out, kLeft[i], strlen(kLeft[i])))
             return 0;

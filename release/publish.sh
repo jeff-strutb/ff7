@@ -68,6 +68,8 @@ A native build of **Final Fantasy VII** (PC, 1998; PlayStation, 1997): the PC ga
 **The download is the finished game.** The first time you start it, it asks for images of your own discs, checks them by MD5 and makes its data from them, usually in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
 ### New in the next release
+- **More copies of the PC disc are accepted:** an image without the disc's long file names passed the check, but the setup then ended with "The data came out wrong".
+- **Files that do not match can be tried anyway:** the setup says which do not and asks whether to continue. With such a copy it may stop, or the game may have faults; Add files in the pause menu's settings then lets you choose other images.
 - **A slip in the script corrected:** at the first boss, Barret's "Let's see what it does when it's tail's up…" now says "its tail's up". He says it only if Cloud is knocked out when the tail first goes up.
 
 ### New in 1.11
@@ -98,7 +100,7 @@ If you have 1.0 or 1.1, this one does not ask for your discs again (see Updating
 | Final Fantasy VII (USA) (Disc 3), PlayStation, \`.bin\` | needed | \`eac916b42d5c24f951c8dec2f13a63de\` |
 | Final Fantasy VII International (Japan) (Disc 1), PlayStation, \`.bin\` | adds Japanese | \`d87de4eaed7710a10774854e34c2e277\` |
 
-You can choose them all at once: the game tells which is which. The Japanese disc can also be added later: Add files in the pause menu's settings asks for it at the next start. The game's data takes 1.5 GB.
+You can choose them all at once: the game tells which is which. Another copy, with another MD5, can be tried anyway. The Japanese disc can also be added later: Add files in the pause menu's settings asks for it at the next start. The game's data takes 1.5 GB.
 
 ### Your saves
 - **Windows and Linux:** \`saves\` beside the game, and the game's data in \`data\`. **Mac:** the same two in \`Final Fantasy VII Data\`, beside the app. **Phones and tablets:** inside the app.

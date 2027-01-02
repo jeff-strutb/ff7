@@ -13,6 +13,7 @@ enum { PART = 1 << 20, LIST = 1 << 16 };
 
 #define PC_CONTENT_MD5 "4b62796e70af16b15b3897c9630f457d"       /* fc_pc_md5 of the PC's install disc */
 #define STAMP "setup.txt"
+#define MARK "unverified.txt"
 
 /* ---- the player's files ---- */
 
@@ -134,9 +135,12 @@ bool setup_check(const char *path, int file, SetupCheck *out, void (*progress)(v
         snprintf(out->note, sizeof out->note, "This is %s, which has a place of its own.", k_file[other].name);
     } else if (other == SETUP_PC) {
         snprintf(out->note, sizeof out->note, "This is an install disc of the PC game, but another release of it, or damaged.");
+        out->may = true;
     } else if (other >= 0) {
         snprintf(out->note, sizeof out->note, "This is the right disc, but the image is damaged or was changed.");
+        out->may = true;
     } else if (fc_psx_program(path, is, sizeof is)) {
+        out->may = file != SETUP_PC;
         if (strcmp(is, "SLPS_010.58") == 0 || strcmp(is, "SLPS_010.59") == 0) {
             snprintf(out->note, sizeof out->note, "This is another disc of Final Fantasy VII International; disc 1 is the one needed.");
         } else {
@@ -150,10 +154,10 @@ bool setup_check(const char *path, int file, SetupCheck *out, void (*progress)(v
 
 void setup_check_text(int file, const char *name, const SetupCheck *check, char *out, size_t bytes)
 {
-    snprintf(out, bytes, "Expected MD5     %s\nYour file's MD5  %s\n%s %s %s%s%s", k_file[file].md5,
+    snprintf(out, bytes, "Expected MD5     %s\nYour file's MD5  %s\n%s %s %s%s%s%s", k_file[file].md5,
              check->md5[0] ? check->md5 : "unknown", check->ok ? "\xE2\x9C\x93" : "\xE2\x9C\x97", name,
-             check->ok ? "matches" : setup_file_needed(file) ? "does not match" : "does not match and is left out",
-             check->note[0] ? ". " : "", check->note);
+             check->ok ? "matches" : setup_file_needed(file) || check->may ? "does not match" : "does not match and is left out",
+             check->note[0] ? ". " : "", check->note, check->may ? " You can try it anyway." : "");
 }
 
 /* ---- what is there ----
@@ -164,11 +168,12 @@ typedef struct Found {
     bool stamped;                       /* there is a stamp, of whatever version */
     bool ready;                         /* it is whole, and this version's */
     bool japanese;                      /* ... with the Japanese texts */
+    bool unverified;                    /* ... but not as expected: the player wanted it all the same */
 } Found;
 
 static Found own;                       /* setup_look's */
 static char other_data[SU_PATH];        /* another copy's data that is to be taken, "" */
-static bool wanted;
+static bool wanted, differs;
 
 static const char *stamp_head(bool japanese, char out[160])
 {
@@ -241,6 +246,7 @@ static Found examine(const char *folder)
         size_t n = strlen(stamp_head(japanese, head));
 
         if (strncmp(stamp, head, n) == 0) {
+            f.unverified = strstr(stamp + n, " " MARK "\n") != NULL;
             f.ready = all_there(folder, stamp + n);
             f.japanese = f.ready && japanese;
             break;
@@ -265,7 +271,7 @@ int setup_look(void)
     other_data[0] = 0;
     own = examine(setup_data());
     wanted_path(path);
-    wanted = own.ready && !own.japanese && su_exists(path);
+    wanted = own.ready && !setup_has_all() && su_exists(path);
     if (own.ready) {
         return wanted ? SETUP_ASK : SETUP_READY;
     }
@@ -279,8 +285,8 @@ int setup_look(void)
     return SETUP_ASK;
 }
 
-bool setup_has(int file) { return own.ready && (file != SETUP_JAPAN || own.japanese); }
-bool setup_has_all(void) { return own.ready && own.japanese; }
+bool setup_has(int file) { return own.ready && !own.unverified && (file != SETUP_JAPAN || own.japanese); }
+bool setup_has_all(void) { return setup_has(SETUP_JAPAN); }
 bool setup_asked_for(void) { return wanted; }
 
 bool setup_can_go(const SetupChoice *choice)
@@ -289,7 +295,7 @@ bool setup_can_go(const SetupChoice *choice)
     int file;
 
     for (file = 0; file < SETUP_FILES; file++) {
-        bool good = choice->chosen[file] && choice->check[file].ok;
+        bool good = choice->chosen[file] && (choice->check[file].ok || choice->check[file].may);
 
         if (choice->checking[file] || (setup_file_needed(file) && !good && !setup_has(file))) {
             return false;
@@ -297,6 +303,60 @@ bool setup_can_go(const SetupChoice *choice)
         any |= good && !setup_has(file);
     }
     return any;
+}
+
+bool setup_takes(const SetupChoice *choice, int file)
+{
+    return choice->chosen[file] && (choice->check[file].ok || (choice->check[file].may && choice->anyway[file]));
+}
+
+bool setup_any_anyway(const SetupChoice *choice)
+{
+    int file;
+
+    for (file = 0; file < SETUP_FILES; file++) {
+        if (setup_takes(choice, file) && !choice->check[file].ok) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool in_doubt(const SetupChoice *choice, int n, int file)
+{
+    return setup_file_needed(file) == (n == 0) && choice->chosen[file] && !choice->check[file].ok && choice->check[file].may;
+}
+
+bool setup_doubt(const SetupChoice *choice, int n, SetupDoubt *out)
+{
+    char names[600] = "";
+    size_t at = 0;
+    int file, files = 0;
+
+    for (file = 0; file < SETUP_FILES; file++) {
+        if (in_doubt(choice, n, file)) {
+            at += (size_t)snprintf(names + at, sizeof names - at, "%s\n", k_file[file].title);
+            files++;
+        }
+    }
+    out->title = files > 1 ? "These files do not match" : "This file does not match";
+    out->yes = n == 0 ? SETUP_ANYWAY : "Use It Anyway";
+    out->no = n == 0 || setup_asked_for() ? "Cancel" : "Leave It Out";
+    snprintf(out->text, sizeof out->text, "%s\nThe MD5 is not the expected one. You can try anyway: the setup may stop, or the game may "
+             "have faults. If it does, Add files in the pause menu lets you choose other images.", names);
+    return files != 0;
+}
+
+bool setup_answer(SetupChoice *choice, int n, bool yes)
+{
+    int file;
+
+    for (file = 0; file < SETUP_FILES; file++) {
+        if (in_doubt(choice, n, file)) {
+            choice->anyway[file] = yes;
+        }
+    }
+    return yes || (n != 0 && !setup_asked_for());
 }
 
 bool setup_want_files(void)
@@ -330,6 +390,9 @@ typedef struct Job {
     char path[SU_PATH];                 /* its path, */
     uint64_t left;                      /* and how much of it is to come */
     su_md5 data, japanese, *sum;        /* the sums of both kinds, and the one it counts in */
+    bool anyway;                        /* other sums will do */
+    char sum_was[33];                   /* the one that was another */
+    const char *sum_expected;
 } Job;
 
 static void further(void *ctx, double f)
@@ -408,11 +471,24 @@ static bool sum_is(Job *job, su_md5 *sum, const char *md5)
     su_md5_final(sum, d);
     su_md5_hex(d, hex);
     if (strcmp(hex, md5) != 0) {
-        su_err(job->error, job->bytes, "The data came out wrong (%s). Are the disc images still as they were? Please report this if they are.",
-               hex);
+        memcpy(job->sum_was, hex, sizeof hex);
+        job->sum_expected = md5;
+        su_err(job->error, job->bytes, "The data is not as expected (MD5 %s, not %s). Please report this if all of your files matched. You can "
+               "also continue with the data as it is.", hex, md5);
         return false;
     }
     return true;
+}
+
+/* The mark of data with another sum: a file of the data like the others, so that a copy of it has it too. */
+static bool mark(Job *job)
+{
+    char text[200];
+
+    snprintf(text, sizeof text, "The player chose to continue although the data is not as expected.\nMD5       %s\nExpected  %s\n",
+             job->sum_was, job->sum_expected);
+    job->error[0] = 0;
+    return put_begin(job, MARK, strlen(text)) && put_write(job, text, strlen(text)) && put_end(job);
 }
 
 static bool room_for(Job *job, uint64_t bytes)
@@ -449,8 +525,14 @@ static bool convert(Job *job, FcJob *fc, bool data, bool japanese)
         }
         return false;
     }
-    return !cancelled(job) && (!data || sum_is(job, &job->data, SETUP_DATA_MD5))
-        && (!japanese || sum_is(job, &job->japanese, SETUP_JAPANESE_MD5));
+    if (cancelled(job)) {
+        return false;
+    }
+    if ((!data || sum_is(job, &job->data, SETUP_DATA_MD5)) && (!japanese || sum_is(job, &job->japanese, SETUP_JAPANESE_MD5))) {
+        return true;
+    }
+    differs = !job->anyway;
+    return job->anyway && mark(job);
 }
 
 static bool write_stamp(Job *job, const char *folder, bool japanese)
@@ -511,25 +593,29 @@ static bool add_japanese(Job *job, const char *disc)
         setup_want_no_files();
         return true;
     }
-    for (n = 0; n < 2; n++) {
-        file_in(setup_data(), n ? "psx/snow" : "ja", job->path, sizeof job->path);
+    for (n = 0; n < 3; n++) {
+        file_in(setup_data(), n == 0 ? "ja" : n == 1 ? "psx/snow" : MARK, job->path, sizeof job->path);
         su_rmtree(job->path);
     }
     return false;
 }
 
-bool setup_work(const char *const files[SETUP_FILES], SetupProgress progress, void *ctx, volatile int *cancel, char *error,
-                size_t bytes)
+bool setup_differs(void) { return differs; }
+
+bool setup_work(const char *const files[SETUP_FILES], bool anyway, SetupProgress progress, void *ctx, volatile int *cancel,
+                char *error, size_t bytes)
 {
     Job *job = calloc(1, sizeof *job);
     bool ok = job != NULL && (job->list = calloc(1, LIST + 160)) != NULL;
 
     error[0] = 0;
+    differs = false;
     if (!ok) {
         su_err(error, bytes, "There is not enough memory.");
         free(job);
         return false;
     }
+    job->anyway = anyway;
     job->progress = progress;
     job->ctx = ctx;
     job->cancel = cancel;
@@ -538,7 +624,7 @@ bool setup_work(const char *const files[SETUP_FILES], SetupProgress progress, vo
     if (files == NULL) {
         said(job, 0, "Copying the game's data from the version played last");
         ok = other_data[0] && places_take_data(other_data, further, job, cancel, error, bytes);
-    } else if (own.ready) {
+    } else if (own.ready && !own.unverified) {
         ok = files[SETUP_JAPAN] != NULL && files[SETUP_JAPAN][0] && add_japanese(job, files[SETUP_JAPAN]);
     } else {
         ok = make_all(job, files);
@@ -572,7 +658,14 @@ const char *setup_ask_title(void) { return setup_asked_for() ? SETUP_ADD_TITLE :
 
 const char *setup_ask_text(void)
 {
-    return setup_asked_for() ? SETUP_ADD_TEXT : own.stamped && !own.ready ? SETUP_LOST_TEXT : SETUP_ASK_TEXT;
+    return setup_asked_for() ? own.unverified ? SETUP_ANEW_TEXT : SETUP_ADD_TEXT : own.stamped && !own.ready ? SETUP_LOST_TEXT : SETUP_ASK_TEXT;
+}
+
+const char *setup_more_text(void)
+{
+    return own.unverified ? "The game's data is not as expected. If something is wrong in the game, Add files in the pause menu lets you choose "
+                            "other images."
+         : !setup_has_all() ? "Add files in the pause menu asks for the Japanese disc, if you want to add it later." : "";
 }
 
 void setup_saves_text(char *out, size_t bytes)

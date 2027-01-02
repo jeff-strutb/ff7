@@ -57,6 +57,7 @@ static volatile int g_cancel;
     double _read[SETUP_FILES];
     SetupChoice _choice;
     int _picking;
+    BOOL _anyway;                               /* data that is not as expected will do */
 }
 
 static void progress(void *ctx, double f, const char *s)
@@ -77,11 +78,11 @@ static void work_main(void *arg)
         char err[1024] = "", *file[SETUP_FILES] = { NULL };
         BOOL open[SETUP_FILES] = { NO };
         for (int f = 0; f < SETUP_FILES; f++)
-            if (me->_file[f] && me->_choice.chosen[f] && me->_choice.check[f].ok) {
+            if (me->_file[f] && setup_takes(&me->_choice, f)) {
                 open[f] = [me->_file[f] startAccessingSecurityScopedResource];
                 file[f] = strdup(me->_file[f].path.fileSystemRepresentation);
             }
-        bool ok = setup_work(me.todo == SETUP_ASK ? (const char *const *)file : NULL, progress, (__bridge void *)me, &g_cancel, err, sizeof err);
+        bool ok = setup_work(me.todo == SETUP_ASK ? (const char *const *)file : NULL, me->_anyway, progress, (__bridge void *)me, &g_cancel, err, sizeof err);
         for (int f = 0; f < SETUP_FILES; f++) {
             free(file[f]);
             if (open[f])
@@ -316,7 +317,32 @@ static void read_cb(void *ctx, double done)
 }
 
 /* ---- 2: the data ---- */
-- (void)setUp { [self work]; }
+- (void)setUp { [self go:0]; }
+
+/* the questions about files that do not match, from the n-th on, then the work */
+- (void)go:(int)n
+{
+    SetupDoubt d;
+    if (self.presentedViewController)
+        return;
+    while (n < SETUP_DOUBTS && !setup_doubt(&_choice, n, &d))
+        n++;
+    if (n == SETUP_DOUBTS) {
+        _anyway = setup_any_anyway(&_choice);
+        [self work];
+        return;
+    }
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@(d.title) message:@(d.text) preferredStyle:UIAlertControllerStyleAlert];
+    void (^answer)(bool) = ^(bool yes) {
+        if (setup_answer(&self->_choice, n, yes))
+            dispatch_async(dispatch_get_main_queue(), ^{ [self go:n + 1]; });       /* (once this one is gone) */
+    };
+    [a addAction:[UIAlertAction actionWithTitle:@(d.no) style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) { (void)x; answer(false); }]];
+    [a addAction:[UIAlertAction actionWithTitle:@(d.yes) style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { (void)x; answer(true); }]];
+    [self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)goAnyway { _anyway = YES; [self work]; }
 
 - (void)work
 {
@@ -353,7 +379,8 @@ static void read_cb(void *ctx, double done)
     [self label:title style:UIFontTextStyleTitle1 bold:YES];
     [self label:text style:UIFontTextStyleBody bold:NO].textColor = UIColor.systemRedColor;
     if (back)
-        [self last:@[ [self button:back main:YES action:@selector(ask)] ]];
+        [self last:setup_differs() ? @[ [self button:@SETUP_ANYWAY main:NO action:@selector(goAnyway)], [self button:back main:YES action:@selector(ask)] ]
+                                   : @[ [self button:back main:YES action:@selector(ask)] ]];
 }
 
 - (void)done:(bool)ok error:(NSString *)err
@@ -371,8 +398,8 @@ static void read_cb(void *ctx, double done)
         [self label:@SETUP_DONE_TEXT style:UIFontTextStyleBody bold:YES];
         setup_saves_text(saves, sizeof saves);
         [self label:@(saves) style:UIFontTextStyleBody bold:NO];
-        if (!setup_has_all())
-            [self label:@SETUP_MORE_TEXT style:UIFontTextStyleBody bold:NO];
+        if (setup_more_text()[0])
+            [self label:@(setup_more_text()) style:UIFontTextStyleBody bold:NO];
         [self last:@[ [self button:@"Play" main:YES action:@selector(play)] ]];
     }
 }
