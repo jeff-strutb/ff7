@@ -67,11 +67,17 @@ A native build of **Final Fantasy VII** (PC, 1998; PlayStation, 1997): the PC ga
 
 **The download is the finished game.** The first time you start it, it asks for images of your own discs, checks them by MD5 and makes its data from them, usually in under a minute. After that you can archive or remove them. They are asked for once: new versions do not ask again. The game's data is copyrighted, so it is not included.
 
+### New in 1.11
+- **Cinematics no longer stutter** when another program uses the graphics card. On a computer, up to ten seconds of pictures are drawn ahead and kept in memory: at most a 64th of what the machine has, and never more than about 700 MB. Phones and tablets keep eight pictures ready, as before.
+- **A film's sound no longer waits for its pictures.** If the pictures ever run out, late ones are passed over and the sound goes on.
+
+The films look and sound the same as before.
+
 ### New in 1.1
 - **Backdrops:** the painted backgrounds of towns, buildings and dungeons are drawn anew with more detail as you play, in every scene of the game, by the same trained neural network that draws the films. Backdrops in the pause menu's settings chooses Restored or Original, apart from Cinematics. A device whose graphics are too slow for it shows the original ones.
 - **Scenes keep moving** while the picture goes black before a film: characters, fans and lights no longer stand still.
 
-If you have 1.0, this one does not ask for your discs again (see Updating below). A quick save made in 1.0 does not load in 1.1, so save in the game itself first.
+If you have 1.0 or 1.1, this one does not ask for your discs again (see Updating below). A quick save made in an older version does not load in this one, so save in the game itself first.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Final Fantasy VII to Applications or a folder of your own, and open it. It is signed and notarized.
